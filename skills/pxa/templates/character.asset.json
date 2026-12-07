@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "id": "hero",
+  "type": "character",
+  "style": "starter",
+  "cell": [56, 48],
+  "pivot": [24, 46],
+  "body": {
+    "plan": "biped",
+    "options": {},
+    "ramps": { "skin": "skin", "hair": "hair", "top": "top", "legs": "legs" },
+    "weapon": { "ramp": "steel", "hilt": "gold", "len": 0.3 }
+  },
+  "facing": { "draw": "right", "flip": "runtime" },
+  "animations": [
+    { "name": "idle", "frames": 4, "fps": 6, "motion": { "kind": "stand", "breath": true, "blink": true } },
+    { "name": "walk", "frames": 8, "fps": 12, "motion": { "kind": "walk", "strides": 1 } },
+    { "name": "attack", "fps": 12, "motion": { "kind": "keys", "grounded": true, "parts": { "weapon": true }, "keys": [
+      { "hands": [0.22, 0.42, null, null] },
+      { "hands": [-0.16, 0.92, null, null], "bow": -0.15, "lean": -0.08, "crouch": 1, "dur": 2 },
+      { "hands": [0.46, 0.62, null, null], "bow": 0.22, "lean": 0.12 },
+      { "hands": [0.44, 0.5, null, null], "bow": 0.28, "lean": 0.12, "dur": 2 },
+      { "hands": [0.34, 0.3, null, null], "bow": 0.3, "lean": 0.08, "crouch": 1 },
+      { "hands": [0.24, 0.4, null, null], "bow": 0.08 }
+    ] } },
+    { "name": "hurt", "fps": 12, "motion": { "kind": "keys", "keys": [
+      { "hands": [0.12, 0.72, 0.08, 0.7], "bow": -0.22, "lean": -0.14, "nod": -0.3, "blink": true, "crouch": 1, "dx": -1, "flash": 0.7 },
+      { "hands": [0.12, 0.72, 0.08, 0.7], "bow": -0.22, "lean": -0.14, "nod": -0.3, "blink": true, "crouch": 1, "dx": -2, "dur": 2 },
+      { "hands": [0.18, 0.5, null, null], "bow": -0.08, "lean": -0.06, "nod": -0.1, "dx": -1 },
+      { "hands": [0.22, 0.42, null, null] }
+    ] } }
+  ],
+  "notes": "Template from pxa new character. Edge pivot: the feet stand on row pivot[1] - 1. The cell includes the sword reach of the attack."
+}

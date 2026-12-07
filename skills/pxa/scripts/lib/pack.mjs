@@ -1,0 +1,72 @@
+// Sheet packing and the output manifest (05 §5). Rows = model.rows (animation × view × facing), columns = frames,
+// `padding` px between cells and around the sheet. The manifest is engine-neutral (core/adapter split, 04 §10.1):
+// image coordinates (top-left origin), edge pivots, no Unity fields.
+import { PXA_VERSION, SCHEMA_VERSION, canonicalJSON, jsonHash, sha256, spriteId, hex6, pixelHash } from './util.mjs';
+
+/** cell rectangles: rect(ri, fi) = [x, y, w, h] in the sheet */
+export function layout(model) {
+  const [w, h] = model.cell, p = model.padding;
+  const cols = Math.max(...model.rows.map((r) => r.anim.frames));
+  const width = cols * (w + p) + p, height = model.rows.length * (h + p) + p;
+  const rect = (ri, fi) => [p + fi * (w + p), p + ri * (h + p), w, h];
+  return { width, height, cols, rect };
+}
+
+/** blit the rendered cells into one RGBA sheet */
+export function packSheet(model, rows) {
+  const L = layout(model), [w, h] = model.cell;
+  const data = new Uint8Array(L.width * L.height * 4);
+  rows.forEach((r, ri) => r.frames.forEach((f, fi) => {
+    const [ox, oy] = L.rect(ri, fi);
+    for (let y = 0; y < h; y++) data.set(f.data.subarray(y * w * 4, (y + 1) * w * 4), ((oy + y) * L.width + ox) * 4);
+  }));
+  return { width: L.width, height: L.height, data, layout: L };
+}
+
+/**
+ * Build the manifest object (without `integrity`) and its canonical text (with it).
+ * @param {any} model @param {{ width: number, height: number, data: Uint8Array, layout: any }} sheet
+ * @param {{ pngSha: string, palette: number[], engine: { version: string, hash: string } }} o
+ */
+export function makeManifest(model, sheet, o) {
+  const sprites = [], animations = [];
+  model.rows.forEach((row, ri) => {
+    const a = row.anim, frames = [];
+    for (let fi = 0; fi < a.frames; fi++) {
+      const name = `${row.prefix}__${fi}`;
+      sprites.push({ name, id: spriteId(model.id, name), rect: sheet.layout.rect(ri, fi), pivot: [...model.pivot] });
+      frames.push({ sprite: name, dur: a.durs[fi] });
+    }
+    const clip = { name: a.name, clip: row.clip, fps: a.fps, loop: a.loop, frames };
+    if (model.viewsDeclared) clip.view = row.view;
+    if (model.facing.flip === 'drawn' && row.clip.endsWith(`__${row.facing}`)) clip.facing = row.facing;
+    animations.push(clip);
+  });
+  const m = {
+    format: 'pxa-sheet',
+    schema: SCHEMA_VERSION,
+    generator: { name: 'pxa', version: PXA_VERSION, engine: `pixelcore ${o.engine.version}`, engineHash: o.engine.hash, renderer: 'cpu' },
+    asset: { id: model.id, type: model.type, sourceHash: model.sourceHash },
+    texture: {
+      file: `${model.id}.png`, width: sheet.width, height: sheet.height, ppu: model.ppu, filter: 'point', alpha: 'binary',
+      sha256: o.pngSha, pixels: pixelHash(sheet.width, sheet.height, sheet.data),
+    },
+    lighting: 'baked',
+    cell: { w: model.cell[0], h: model.cell[1], padding: model.padding },
+    facing: { draw: model.facing.draw, flip: model.facing.flip },
+    sprites,
+    animations,
+    palette: o.palette.map(hex6),
+  };
+  m.integrity = jsonHash(m);
+  return { manifest: m, text: canonicalJSON(m) };
+}
+
+/** recompute a manifest's integrity: true when the file is exactly what pxa wrote (after LF / formatting normalisation) */
+export function verifyIntegrity(m) {
+  if (!m || typeof m !== 'object' || m.format !== 'pxa-sheet' || typeof m.integrity !== 'string') return false;
+  const { integrity, ...rest } = m;
+  return jsonHash(rest) === integrity;
+}
+
+export const sha256Hex = (buf) => sha256(buf);

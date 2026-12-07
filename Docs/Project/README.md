@@ -4,9 +4,10 @@ pixelcore(upstream, MIT)를 외부 생성기로 써서 **Unity 6 URP 2D 게임 �
 upstream 원본 문서는 `skills/pixelcore/`(SKILL.md, references/)에 있다. 이 폴더는 신규 개발 부분만 다룬다.
 
 ## 현재 상태 (2026-12-07)
-- Phase 0~3 완료: 분석 → 요구사항 → 설계 → 독립 검토 반영
-- **다음**: 사용자 결정 (`09` §3) → S0 화풍 스파이크 + S1 Unity 스파이크 (`06` §1)
-- upstream 코드 무수정. Unity 프로젝트 미생성. 커밋·push 없음.
+- Phase 0~3, S0, S1 완료 → **M0 + M1 구현 완료 (사용자 검토·커밋 대기)**: `skills/pxa` CLI, 예제 `examples/sd-hero`, 테스트 61개
+- 계약: `05` v1 (M1 반영, 결정 기록 §12). 실행: `node skills/pxa/scripts/pxa.mjs --help`, 테스트 `node --test skills/pxa/test`
+- **다음**: 사용자 검토(미리보기 시각 판정) → M2 Unity 패키지 (`06` §M2)
+- upstream 코드 무수정. 커밋·push 없음.
 
 ## 읽는 순서
 

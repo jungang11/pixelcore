@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pxa/project.schema.json",
+  "title": "PXA workspace settings (pxa.project.json)",
+  "type": "object",
+  "required": ["schema", "defaults"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": 1 },
+    "unity": {
+      "type": "object",
+      "required": ["assetsRoot", "outDir"],
+      "additionalProperties": false,
+      "description": "outputs go to <assetsRoot>/<outDir>/<asset id>/",
+      "properties": {
+        "assetsRoot": { "$ref": "#/$defs/relpath", "description": "the Unity Assets folder, relative to the workspace" },
+        "outDir": { "$ref": "#/$defs/relpath", "description": "output folder inside Assets" }
+      }
+    },
+    "output": { "$ref": "#/$defs/relpath", "description": "output root when there is no unity block (default build/out)" },
+    "defaults": {
+      "type": "object",
+      "required": ["style"],
+      "additionalProperties": false,
+      "properties": {
+        "style": { "$ref": "#/$defs/id" },
+        "ppu": { "type": "integer", "minimum": 1, "maximum": 4096, "default": 32 },
+        "padding": { "type": "integer", "minimum": 0, "maximum": 16, "default": 1 },
+        "maxTextureSize": { "type": "integer", "minimum": 64, "maximum": 16384, "default": 4096 }
+      }
+    },
+    "engine": {
+      "type": "object",
+      "required": ["source", "version", "hash"],
+      "additionalProperties": false,
+      "description": "written by pxa init: the pinned copy in .pxa/engine/",
+      "properties": {
+        "source": { "const": "pixelcore" },
+        "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+" },
+        "hash": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+      }
+    },
+    "notes": { "type": "string" }
+  },
+  "$defs": {
+    "id": { "type": "string", "maxLength": 48, "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$", "patternText": "an id: lower case letters, digits, single underscores (no '__')" },
+    "relpath": {
+      "type": "string", "minLength": 1, "maxLength": 240,
+      "pattern": "^(?![A-Za-z]:)(?![/\\\\])(?!.*\\\\)[^:*?\"<>|]+$",
+      "patternText": "a relative POSIX path (forward slashes, no drive letter, not starting with /)"
+    }
+  }
+}

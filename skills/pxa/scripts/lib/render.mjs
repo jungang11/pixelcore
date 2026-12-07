@@ -1,0 +1,258 @@
+// CPU renderer (Node, no browser): figure-kit rigs drawn into createUiBuffer cells (V-07: pixel-identical to the GPU
+// albedo). Isolation rules (05 §3, §4.2): setFrame(cellW, cellH, style.unit) before every row, a FRESH rig for every
+// row (animation × view × facing), the rig drawn at (pivot.x, pivot.y − 1) because the pivot is an edge coordinate.
+import { register } from 'node:module';
+import { pathToFileURL } from 'node:url';
+import { parseHex } from './util.mjs';
+
+/** style ramps → engine ramps (0xRRGGBB arrays), memoised per engine module */
+const rampCache = new WeakMap();
+export function rampsOf(E, style) {
+  let byStyle = rampCache.get(E);
+  if (!byStyle) rampCache.set(E, (byStyle = new Map()));
+  const key = JSON.stringify(style.ramps);
+  if (!byStyle.has(key)) {
+    byStyle.set(key, Object.fromEntries(Object.entries(style.ramps).map(([k, r]) => [k, E.rampFrom(r.keys.map(parseHex), r.steps)])));
+  }
+  return byStyle.get(key);
+}
+
+/** every colour a style can put on a CPU figure: all ramp steps + the outline (gate `palette`) */
+export function stylePalette(E, style) {
+  const set = new Set([parseHex(style.outline)]);
+  for (const r of Object.values(rampsOf(E, style))) for (const c of r) set.add(c & 0xffffff);
+  return set;
+}
+
+/** hit flash: every colour but the outline mixed toward white by `amt` (S0: a game may do this in a shader instead) */
+export const flashColor = (c, amt, outline) => {
+  if (c === outline) return c;
+  const m = (v) => Math.round(v + (255 - v) * amt);
+  return (m((c >> 16) & 255) << 16) | (m((c >> 8) & 255) << 8) | m(c & 255);
+};
+
+/** a short blade along the near forearm, past the hand (characters.md §0.1 pattern); drawn while st.on */
+function blade(len, st) {
+  return (fig, J, layer) => {
+    if (layer !== 'front' || !st.on) return;
+    const du = J.handU[0] - J.elU[0], dv = J.handV[0] - J.elV[0], k = len / (Math.hypot(du, dv) || 1);
+    fig.capsule(J.handU[0] - du * 0.15, J.handV[0] - dv * 0.15, J.handU[0] + du * k, J.handV[0] + dv * k, 1.3, 0.9, fig.part.blade);
+    fig.capsule(J.handU[0] - du * 0.05, J.handV[0] - dv * 0.05, J.handU[0] - du * 0.05, J.handV[0] - dv * 0.05, 1.2, 1.2, fig.part.hilt);
+  };
+}
+
+/** plan options from JSON: ramp names → ramps, "#rrggbb" → 0xRRGGBB, gait.table name → E.GAITS[name] */
+function planOptions(E, v, RA, key = '') {
+  if (Array.isArray(v)) return v.map((x) => planOptions(E, x, RA));
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, planOptions(E, x, RA, k)]));
+  if (typeof v === 'string') {
+    if (/ramp$/i.test(key)) return RA[v];
+    if (key === 'table' && E.GAITS[v]) return E.GAITS[v];
+    if (/^#[0-9a-fA-F]{6}$/.test(v)) return parseHex(v);
+  }
+  return v;
+}
+
+/** yaw of a view for a facing (anim/sheet.js VIEWS); side = NaN (the profile, `turn` picks left or right) */
+function yawOf(E, view, facing) {
+  const V = E.VIEWS, l = facing === 'l';
+  switch (view) {
+    case 'front': return V.front;
+    case 'back': return V.back;
+    case 'threeQuarter': return l ? V.threeQuarterLeft : V.threeQuarter;
+    case 'threeQuarterBack': return l ? V.threeQuarterBackLeft : V.threeQuarterBack;
+    default: return NaN;
+  }
+}
+
+let hooked = false, fresh = 0;
+/**
+ * Import a FRESH instance of a custom module (asset.js) and its relative imports (fresh-hooks.mjs). Each render pass
+ * gets its own instance, so state or randomness at load time makes the two passes differ (deterministic gate).
+ */
+export async function loadModule(file) {
+  if (!file) return null;
+  if (!hooked) { register(new URL('./fresh-hooks.mjs', import.meta.url)); hooked = true; }
+  return import(`${pathToFileURL(file).href}?pxa-fresh=${++fresh}`);
+}
+
+/**
+ * A fresh rig for one row. Returns { R, draw(target, px, py), dropped() }.
+ * @param {any} E @param {any} model @param {any} mod custom module or null
+ */
+function makeRig(E, model, mod) {
+  const { body, style } = model, RA = rampsOf(E, style), o = body.options;
+  const outline = parseHex(style.outline), light = style.light;
+  const ramp = (role) => (body.ramps[role] ? RA[body.ramps[role]] : undefined);
+  if (mod && typeof mod.build === 'function') {
+    const R = mod.build({ E, spec: model.spec, style, ramps: RA, options: o });
+    return { R, draw: (t, x, y) => (mod.draw ? mod.draw(R, t, x, y) : (R.build(), R.draw(t, x, y - 1))) };
+  }
+  if (body.plan === 'biped') {
+    const st = { on: false }, w = body.weapon, parts = {};
+    let add;
+    if (w) {
+      parts.blade = { ramp: RA[w.ramp], layer: 'front' };
+      parts.hilt = { ramp: RA[w.hilt ?? w.ramp], layer: 'front' };
+      add = blade(Math.round(o.H * w.len), st);
+    }
+    const opts = { ...o, outline, light, parts, add };
+    if (typeof o.brow === 'string') opts.brow = parseHex(o.brow);
+    for (const role of ['skin', 'top', 'legs', 'shoes', 'hair', 'over']) { const r = ramp(role); if (r) opts[role] = r; }
+    const R = E.createBiped(opts);
+    R.weapon = st;
+    return { R, draw: (t, x, y) => { R.build(); R.draw(t, x, y - 1); } };
+  }
+  if (body.plan === 'quadruped') {
+    const opts = { ...o, outline, light, coat: ramp('coat') };
+    if (ramp('belly')) opts.belly = ramp('belly');
+    if (ramp('dark')) opts.dark = ramp('dark');
+    const R = E.createQuadruped(opts);
+    return { R, draw: (t, x, y) => { R.build(); R.draw(t, x, y - 1); } };
+  }
+  if (body.plan === 'plan') {
+    const R = E.createPlan({ outline, light, ...planOptions(E, o, RA) });
+    return { R, draw: (t, x, y) => { R.build(); R.draw(t, x, y - 1); } };
+  }
+  // tiny: a few hand-placed rects; drawTiny(b, x, y) puts the feet on y − 1 (tiny.js:30), so it takes the pivot as is
+  const mid = (r) => r[Math.floor(r.length / 2)];
+  const top = ramp('top'), skin = ramp('skin'), legs = ramp('legs'), hair = ramp('hair');
+  const C = { skin: mid(skin), top: mid(top), topLit: top[Math.min(top.length - 1, Math.floor(top.length / 2) + 1)], legs: mid(legs),
+    hair: hair ? hair[1] ?? hair[0] : outline };
+  if (ramp('carry')) C.carry = mid(ramp('carry'));
+  const R = { pose: { phase: 0, walk: 0, facing: 1 } };
+  const lightSide = light[0] < 0 ? -1 : 1;
+  return { R, tiny: true, draw: (t, x, y) => E.drawTiny(t.batch, x, y, o.H, C, { phase: R.pose.phase, walk: R.pose.walk, facing: R.pose.facing, light: lightSide }) };
+}
+
+/** px of breath → the plan's pose.breath (each body rounds breath × its own factor to whole px) */
+function breathScale(model) {
+  const o = model.body.options;
+  if (model.body.plan === 'biped') return 2;                                     // body.js: round(b · 0.5 + 0.25)
+  if (model.body.plan === 'quadruped') return 1 / Math.max(1, (o.girth ?? 0.42) * (o.L ?? 24) * 0.04);
+  if (model.body.plan === 'plan') return 1 / Math.max(1, (o.body?.rv ?? 0) * (o.scale ?? 1) * 0.04);
+  return 0;
+}
+
+const resetHands = (p) => { p.hands[0] = p.hands[1] = p.hands[2] = p.hands[3] = NaN; };
+const H2 = (v, H) => (v === null || v === undefined ? NaN : v * H);
+
+/**
+ * Pose rig `rig` for frame i of a row. Returns { dx, flash } for the draw.
+ * The pose state is rewritten completely every frame: nothing carries over from the previous frame.
+ */
+function applyPose(E, model, rig, row, i, mod, S) {
+  const a = row.anim, m = a.motion, n = a.frames, R = rig.R, p = R.pose, plan = model.body.plan;
+  const out = { dx: 0, flash: 0 };
+  const loopK = (i / n) % 1;
+  if (rig.tiny) {
+    p.facing = row.turn; p.walk = a.kind === 'walk' ? 1 : 0; p.phase = a.kind === 'walk' ? ((m.strides ?? 1) * i / n) % 1 : 0;
+    return out;
+  }
+  if (a.kind === 'custom') { mod.pose(R, { ...a, view: row.view, facing: row.facing }, i, n); return out; }
+  p.yaw = yawOf(E, row.view, row.facing);
+  p.turn = row.turn;
+  const bs = breathScale(model);
+  if (plan === 'biped') {
+    if (R.weapon) R.weapon.on = false;
+    p.blink = 0; p.breath = 0;
+    if (a.kind === 'stand' || a.kind === 'walk' || a.kind === 'keys') {
+      resetHands(p); p.bow = 0; p.lean = 0; p.crouch = 0; p.nod = 0; p.look = 0;
+    }
+    if (a.kind === 'stand') {
+      p.legs = 'stand'; p.breath = bs * a.breath[i % n]; p.blink = a.blink.has(i % n) ? 1 : 0;
+      if (R.weapon) R.weapon.on = !!m.parts?.weapon;
+    } else if (a.kind === 'walk') {
+      p.legs = 'walk'; p.stride = ((m.strides ?? 1) * i / n) % 1;
+      if (R.weapon) R.weapon.on = !!m.parts?.weapon;
+    } else if (a.kind === 'run' || a.kind === 'climb') {
+      S.pose(a.kind, loopK, row.turn);
+    } else if (a.kind === 'states') {
+      const it = m.seq[i], st = typeof it === 'string' ? { state: it } : it;
+      S.pose(st.state, st.k ?? 0, row.turn);
+    } else if (a.kind === 'keys') {
+      const k = m.keys[i], H = R.H;
+      p.legs = 'stand';
+      if (k.hands) { p.hands[0] = H2(k.hands[0], H); p.hands[1] = H2(k.hands[1], H); p.hands[2] = H2(k.hands[2], H); p.hands[3] = H2(k.hands[3], H); }
+      p.bow = k.bow ?? 0; p.lean = k.lean ?? 0; p.crouch = k.crouch ?? 0; p.nod = k.nod ?? 0; p.look = k.look ?? 0;
+      p.blink = k.blink ? 1 : 0;
+      if (R.weapon) R.weapon.on = !!(k.parts?.weapon ?? m.parts?.weapon);
+      out.dx = (k.dx ?? 0) * row.turn; out.flash = k.flash ?? 0;
+    }
+  } else if (plan === 'quadruped') {
+    p.blink = 0; p.breath = 0; p.head = 0; p.ear = 0; p.look = 0; p.tail = 0; p.pitch = 0; p.lift = 0;
+    const sw = Math.sin(2 * Math.PI * i / n);
+    if (a.kind === 'stand') { p.mode = 'stand'; p.breath = bs * a.breath[i % n]; p.blink = a.blink.has(i % n) ? 1 : 0; p.tail = (m.tail ?? 0.5) * sw; }
+    else if (a.kind === 'walk') { p.mode = 'walk'; p.stride = ((m.strides ?? 1) * i / n) % 1; p.tail = (m.tail ?? 0.3) * sw; }
+    else if (a.kind === 'keys') {
+      const k = m.keys[i];
+      p.mode = 'free'; p.feet.fill(0);
+      p.pitch = k.pitch ?? 0; p.lift = k.lift ?? 0; p.head = k.head ?? 0; p.tail = k.tail ?? 0; p.ear = k.ear ?? 0; p.look = k.look ?? 0;
+      p.blink = k.blink ? 1 : 0;
+      out.dx = (k.dx ?? 0) * row.turn; out.flash = k.flash ?? 0;
+    }
+  } else if (plan === 'plan') {
+    p.blink = 0; p.breath = 0;
+    if (a.kind === 'stand') { p.mode = 'stand'; p.breath = bs * a.breath[i % n]; p.blink = a.blink.has(i % n) ? 1 : 0; }
+    else if (a.kind === 'walk') { p.mode = 'walk'; p.stride = ((m.strides ?? 1) * i / n) % 1; }
+  }
+  return out;
+}
+
+/**
+ * Render one cell. drawFn gets EDGE pivot coordinates inside a buffer with a margin on every side, so pixels that
+ * leave the cell are counted (gate fits-cell) instead of being clipped away silently.
+ */
+function renderCell(E, cell, pivot, drawFn, tint) {
+  const [w, h] = cell, M = Math.max(w, h), W = w + 2 * M, H = h + 2 * M;
+  const buf = E.createUiBuffer(W, H);
+  const target = { batch: { style() {}, rect: (x, y, rw, rh, c, al) => buf.rect(x, y, rw, rh, tint ? tint(c) : c, al) }, fx: null, time: 0 };
+  drawFn(target, M + pivot[0], M + pivot[1]);
+  const data = new Uint8Array(w * h * 4);
+  let overflow = 0, border = 0, lowest = -1, alphaOdd = 0, opaque = 0;
+  const src = buf.data;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const s = (y * W + x) * 4, al = src[s + 3];
+    if (!al) continue;
+    const cx = x - M, cy = y - M;
+    if (cx < 0 || cy < 0 || cx >= w || cy >= h) { overflow++; continue; }
+    const d = (cy * w + cx) * 4;
+    data[d] = src[s]; data[d + 1] = src[s + 1]; data[d + 2] = src[s + 2]; data[d + 3] = al;
+    opaque++;
+    if (al !== 255) alphaOdd++;
+    if (cx === 0 || cy === 0 || cx === w - 1 || cy === h - 1) border++;
+    if (cy > lowest) lowest = cy;
+  }
+  return { data, overflow, border, lowest, alphaOdd, opaque };
+}
+
+/**
+ * Render rows (in the given order) → array aligned with model.rows: { frames: [cell…], seam: cell | null, dropped }.
+ * @param {any} E @param {any} model @param {number[]} [order] row indices to render, in this order
+ */
+export async function renderRows(E, model, order) {
+  const mod = await loadModule(model.module);
+  const out = new Array(model.rows.length);
+  const outline = parseHex(model.style.outline);
+  for (const ri of order ?? model.rows.map((_, i) => i)) {
+    const row = model.rows[ri], a = row.anim;
+    E.setFrame(model.cell[0], model.cell[1], model.style.unit);
+    const rig = makeRig(E, model, mod);
+    const S = model.body.plan === 'biped' && ['run', 'climb', 'states'].includes(a.kind) ? E.createStates(rig.R) : null;
+    let dropped = 0;
+    const one = (i) => {
+      const { dx, flash } = applyPose(E, model, rig, row, i, mod, S);
+      const tint = flash > 0 ? (c) => flashColor(c, flash, outline) : null;
+      const cell = renderCell(E, model.cell, model.pivot, (t, px, py) => rig.draw(t, px + dx, py), tint);
+      const st = rig.R.fig?.stats?.();
+      if (st) dropped += st.dropped;
+      return cell;
+    };
+    const frames = [];
+    for (let i = 0; i < a.frames; i++) frames.push(one(i));
+    // the loop seam: t = T drawn with the same rig after the last frame must equal frame 0 (continuous motions only)
+    const seam = a.loop && ['stand', 'walk', 'run', 'climb'].includes(a.kind) ? one(a.frames) : null;
+    out[ri] = { frames, seam, dropped };
+  }
+  return out;
+}

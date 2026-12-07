@@ -1,0 +1,66 @@
+#!/usr/bin/env node
+// Stable .meta files for the Unity package skeleton(s) under unity/ (Node >= 22, no dependencies).
+//
+//   node tools/unity-meta.mjs [--check]
+//
+// A package installed from a git URL is read-only: Unity cannot write .meta files into it, so every file and folder
+// needs a committed .meta. The GUID is fixed: md5 of the repository-relative POSIX path (32 hex), e.g.
+// md5("unity/com.pixelcoreunity.pxa/package.json"). Renaming or moving a file therefore changes its GUID — do it
+// before anything references the asset. --check reports missing or different .meta files (exit 1) and writes nothing.
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+export const guidOf = (rel) => crypto.createHash('md5').update(rel).digest('hex');
+
+/** importer block by asset kind (Unity 6 defaults) */
+function importer(rel, isDir) {
+  if (isDir) return 'folderAsset: yes\nDefaultImporter';
+  if (rel.endsWith('/package.json')) return 'PackageManifestImporter';
+  if (/\.asmdef$/.test(rel) || /\.asmref$/.test(rel)) return 'AssemblyDefinitionImporter';
+  if (/\.(md|txt|json|xml|bytes|csv|yaml)$/i.test(rel)) return 'TextScriptImporter';
+  if (/\.cs$/.test(rel)) return 'MonoImporter';
+  return 'DefaultImporter';
+}
+
+/** the .meta text for a repository-relative path */
+export function metaText(rel, isDir) {
+  const imp = importer(rel, isDir);
+  const name = imp.split('\n').pop();
+  const extra = name === 'MonoImporter' ? '  serializedVersion: 2\n  defaultReferences: []\n  executionOrder: 0\n  icon: {instanceID: 0}\n' : '';
+  return `fileFormatVersion: 2\nguid: ${guidOf(rel)}\n${imp}:\n  externalObjects: {}\n${extra}  userData: \n  assetBundleName: \n  assetBundleVariant: \n`;
+}
+
+/** every asset (file or folder) below each package folder in unity/, with its expected .meta */
+export function expected(root = ROOT) {
+  const out = [];
+  const unity = path.join(root, 'unity');
+  if (!fs.existsSync(unity)) return out;
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+      if (e.name.startsWith('.') || e.name.endsWith('.meta') || e.name.endsWith('~')) continue;   // Unity skips these too
+      const abs = path.join(dir, e.name), rel = path.relative(root, abs).split(path.sep).join('/');
+      out.push({ rel, meta: abs + '.meta', text: metaText(rel, e.isDirectory()) });
+      if (e.isDirectory()) walk(abs);
+    }
+  };
+  for (const p of fs.readdirSync(unity, { withFileTypes: true })) if (p.isDirectory() && !p.name.startsWith('.')) walk(path.join(unity, p.name));
+  return out;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const check = process.argv.includes('--check');
+  let bad = 0, wrote = 0;
+  for (const x of expected()) {
+    let cur = null;
+    try { cur = fs.readFileSync(x.meta, 'utf8').replace(/\r\n/g, '\n'); } catch { /* missing */ }
+    if (cur === x.text) continue;
+    if (check) { bad++; console.log(`${cur === null ? 'missing  ' : 'different'} ${x.rel}.meta`); }
+    else { fs.writeFileSync(x.meta, x.text); wrote++; console.log(`wrote ${x.rel}.meta`); }
+  }
+  console.log(check ? `unity-meta: ${bad ? 'FAIL' : 'PASS'} (${bad} problem(s))` : `unity-meta: ${wrote} written`);
+  process.exit(bad ? 1 : 0);
+}

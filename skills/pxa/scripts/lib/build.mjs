@@ -1,0 +1,206 @@
+// Build orchestration (04 §5): spec → render (CPU) → verify pass → gates → pack → PNG + manifest → atomic write with
+// overwrite protection (05 §8). Timing is split into spec / render / verify / gates / encode / write (03 §8.3).
+import fs from 'node:fs';
+import path from 'node:path';
+import { loadWorkspace, listAssets, loadAsset } from './spec.mjs';
+import { loadEngine, engineHash, scrubRoots } from './engine.mjs';
+import { renderRows, stylePalette } from './render.mjs';
+import { runGates, manifestClean } from './gates.mjs';
+import { packSheet, makeManifest, verifyIntegrity } from './pack.mjs';
+import { contactSheet, writeGif, hasFfmpeg } from './preview.mjs';
+import { writeAtomic, readIf } from './io.mjs';
+import { PxaError, EXIT, sha256, shuffled, md5, posix, canonicalJSON, now, scrub, scrubDeep, isId } from './util.mjs';
+
+const hashChecked = new Map();
+/** the pinned engine's hash, checked once per workspace and process against pxa.project.json */
+function engineInfo(ws) {
+  if (!ws.project.engine) throw new PxaError('pxa.project.json has no engine block', EXIT.ENV, { hint: 'run `pxa init` in the workspace' });
+  if (!hashChecked.has(ws.dir)) {
+    const actual = engineHash(path.join(ws.dir, '.pxa/engine'));
+    hashChecked.set(ws.dir, { version: ws.project.engine.version, hash: actual, recorded: ws.project.engine.hash });
+  }
+  return hashChecked.get(ws.dir);
+}
+
+/**
+ * Decide what to do with existing outputs (05 §8). Returns { action: 'write' | 'unchanged', note? } or throws CONFLICT.
+ * `names` are the display paths of the two files (relative to Assets or the workspace).
+ */
+export function planWrite(pngPath, manPath, pngBytes, manifest, o, names = { png: path.basename(pngPath), man: path.basename(manPath) }) {
+  const pngOld = readIf(pngPath), manText = readIf(manPath, 'utf8');
+  if (pngOld === null && manText === null) return { action: 'write', note: 'new' };
+  if (o.force) return { action: 'write', note: 'forced' };
+  let old = null;
+  if (manText !== null) {
+    try { old = JSON.parse(manText.charCodeAt(0) === 0xfeff ? manText.slice(1) : manText); } catch (e) {
+      // a damaged manifest may be ours: never take it over silently (--adopt is for files pxa did not write)
+      throw new PxaError(`${names.man} exists but is not valid JSON (damaged or edited by hand)`, EXIT.CONFLICT,
+        { hint: `inspect ${names.man} (restore it from VCS), or --force to overwrite it` });
+    }
+  }
+  const ours = old && typeof old === 'object' && old.format === 'pxa-sheet';
+  if (!ours) {
+    if (o.adopt) return { action: 'write', note: 'adopted' };
+    const foreign = [pngOld !== null ? names.png : null, manText !== null ? names.man : null].filter(Boolean).join(' and ');
+    throw new PxaError(`${foreign} already exist${foreign.includes(' and ') ? '' : 's'} and ${foreign.includes(' and ') ? 'were' : 'was'} not written by pxa`, EXIT.CONFLICT,
+      { hint: '--adopt takes them over (overwrites), --force ignores every protection' });
+  }
+  if (!verifyIntegrity(old)) {
+    throw new PxaError(`${names.man} was edited by hand (integrity mismatch)`, EXIT.CONFLICT, { hint: 'restore it from VCS, or --force to overwrite' });
+  }
+  if (pngOld !== null && sha256(pngOld) !== old.texture?.sha256) {
+    throw new PxaError(`${names.png} was edited by hand (sha256 differs from the manifest)`, EXIT.CONFLICT, { hint: 'restore it, or --force to overwrite' });
+  }
+  if (pngOld !== null && old.integrity === manifest.integrity && sha256(pngOld) === sha256(pngBytes)) return { action: 'unchanged' };
+  return { action: 'write', note: 'updated' };
+}
+
+/**
+ * Render + gate one asset. Returns everything the callers (build, check, preview) need.
+ * @param {any} ws @param {string} id
+ */
+export async function renderAsset(ws, id) {
+  const t = { start: now() };
+  const { E, png } = await loadEngine(ws.dir);
+  const engine = engineInfo(ws);
+  t.engine = now();
+  const model = loadAsset(ws, id);
+  t.spec = now();
+  const rows = await renderRows(E, model);
+  t.render = now();
+  const order = shuffled(model.rows.map((_, i) => i), parseInt(md5(id).slice(0, 8), 16));
+  const rows2 = await renderRows(E, model, order);
+  t.verify = now();
+  const sheet = packSheet(model, rows);
+  const { gates, palette } = runGates(model, rows, rows2, stylePalette(E, model.style), { sheet });
+  t.gates = now();
+  const pngBytes = png.encodePNG({ width: sheet.width, height: sheet.height, data: sheet.data }, { alpha: true });
+  const { manifest, text } = makeManifest(model, sheet, { pngSha: sha256(pngBytes), palette, engine });
+  gates.push(manifestClean(text));
+  t.encode = now();
+  const warnings = [...model.warnings];
+  if (engine.hash !== engine.recorded) warnings.push('.pxa/engine differs from engine.hash in pxa.project.json (pinned engine edited?)');
+  for (const g of gates) if (g.level === 'warn') warnings.push(`${g.id}: ${g.first ?? ''}`);
+  return { model, rows, sheet, gates, pngBytes, manifest, text, warnings, t, png, E };
+}
+
+const ms = (a, b) => Math.round((b - a) * 10) / 10;
+
+/**
+ * pxa build / pxa check.
+ * @param {string} wsDir @param {string[]} ids @param {{ all?: boolean, force?: boolean, adopt?: boolean, write?: boolean, report?: boolean }} o
+ */
+export async function build(wsDir, ids, o = {}) {
+  const ws = loadWorkspace(wsDir);
+  const roots = scrubRoots(ws.dir);
+  const all = listAssets(ws);
+  if (o.all) ids = all;
+  if (!ids.length) throw new PxaError(o.all ? 'no assets in assets/' : 'name the assets to build, or --all', EXIT.USAGE);
+  const results = [];
+  for (const id of ids) {
+    let res;
+    try { res = await buildOne(ws, id, all, o); } catch (e) {
+      // last resort: one asset never aborts the others; the result keeps the usual shape
+      res = { id, ok: false, exit: EXIT.GATE, renderer: 'cpu', backend: null, gates: [], warnings: [], outputs: [], status: 'failed', ms: {}, error: `internal error: ${e.message}` };
+    }
+    res = scrubDeep(res, roots);   // messages may quote engine or module paths: never absolute (05 §7)
+    results.push(res);
+    // the report is written for every asset with a valid id, also on render / usage failures and for `pxa check`
+    if (o.report !== false && isId(id)) {
+      try { writeAtomic(path.join(ws.dir, 'build', `${id}.report.json`), canonicalJSON(res)); } catch (e) {
+        res.warnings.push(scrub(`report not written: ${e.code ?? e.message}`, roots));
+      }
+    }
+  }
+  return { ws, results, exit: overallExit(results) };
+}
+
+/** one asset of build(): never throws; every failure becomes res.exit / res.error / res.status */
+async function buildOne(ws, id, all, o) {
+  const res = { id, ok: false, exit: EXIT.OK, renderer: 'cpu', backend: null, gates: [], warnings: [], outputs: [], status: null, ms: {} };
+  const fail = (e, status) => {
+    if (e instanceof PxaError) { res.exit = e.code; res.error = e.message; if (e.details) res.details = e.details; if (e.hint) res.hint = e.hint; }
+    else { res.exit = EXIT.GATE; res.error = `render failed: ${e.message}`; res.gates.push({ id: 'render-ok', tier: 'T0', ok: false, first: e.message }); }
+    res.status = status;
+    return res;
+  };
+  let r;
+  try {
+    if (!all.includes(id)) throw new PxaError(`asset "${id}" not found (assets/${id}/asset.json)`, EXIT.USAGE);
+    r = await renderAsset(ws, id);
+  } catch (e) {
+    return fail(e, e instanceof PxaError ? (e.code === EXIT.ENV ? 'environment error' : 'spec error') : 'render failed');
+  }
+  {
+    const { model, gates, t } = r;
+    res.gates = [{ id: 'render-ok', tier: 'T0', ok: true }, ...gates];
+    res.warnings = r.warnings;
+    res.size = [r.sheet.width, r.sheet.height];
+    res.rows = model.rows.length;
+    res.frames = model.rows.reduce((s, x) => s + x.anim.frames, 0);
+    res.pixels = r.manifest.texture.pixels;
+    res.ms = { engine: ms(t.start, t.engine), spec: ms(t.engine, t.spec), render: ms(t.spec, t.render), verify: ms(t.render, t.verify), gates: ms(t.verify, t.gates), encode: ms(t.gates, t.encode) };
+    const failed = res.gates.filter((g) => !g.ok);
+    if (failed.length) { res.exit = EXIT.GATE; res.error = `gate ${failed[0].id} failed: ${failed[0].first ?? ''}`; res.hint = failed[0].fix; }
+    const tw = now();
+    const outDir = path.join(ws.outRoot, id);
+    const pngPath = path.join(outDir, `${id}.png`), manPath = path.join(outDir, `${id}.pxa.json`);
+    res.outputs = [pngPath, manPath].map((p) => posix(path.relative(ws.outBase, p)));
+    if (o.write !== false && !failed.length) {
+      let plan;
+      try {
+        plan = planWrite(pngPath, manPath, r.pngBytes, r.manifest, o, { png: res.outputs[0], man: res.outputs[1] });
+      } catch (e) {
+        if (e instanceof PxaError) { res.exit = e.code; res.error = e.message; res.hint = e.hint; res.status = 'conflict'; }
+        else { res.exit = EXIT.ENV; res.error = `reading the existing outputs failed: ${e.message}`; res.status = 'write failed'; }
+      }
+      if (plan) {
+        try {
+          if (plan.action === 'write') {
+            writeAtomic(pngPath, r.pngBytes);   // PNG first, manifest second (07 §3: the importer keeps old rects for a stale PNG)
+            writeAtomic(manPath, r.text);
+          }
+          res.status = plan.action === 'unchanged' ? 'unchanged' : plan.note;
+        } catch (e) {
+          // disk full, read-only folder, a file held open past the retries: an environment problem of this asset only
+          res.exit = EXIT.ENV; res.status = 'write failed';
+          res.error = `writing ${res.outputs.join(' / ')} failed: ${e.code ?? ''} ${e.message}`.replace(/\s+/g, ' ');
+          res.hint = 'check that the output folder is writable and not locked (Unity, a virus scanner), then build again';
+        }
+      }
+    } else res.status = o.write === false ? 'not written (dry run)' : 'not written (gate failed)';
+    res.ms.write = ms(tw, now());
+    res.ms.total = ms(t.start, now());
+    res.ok = res.exit === EXIT.OK;
+  }
+  return res;
+}
+
+/** most significant exit code of several assets: environment > usage > conflict > gate */
+export function overallExit(results) {
+  for (const c of [EXIT.ENV, EXIT.USAGE, EXIT.CONFLICT, EXIT.GATE]) if (results.some((r) => r.exit === c)) return c;
+  return EXIT.OK;
+}
+
+/**
+ * pxa preview: render, write build/<id>.preview.png (1× + 4× contact sheet) and build/<id>.preview.gif when ffmpeg exists.
+ * Outputs in the game project are not touched.
+ */
+export async function preview(wsDir, id, o = {}) {
+  const ws = loadWorkspace(wsDir);
+  if (!listAssets(ws).includes(id)) throw new PxaError(`asset "${id}" not found (assets/${id}/asset.json)`, EXIT.USAGE);
+  const r = await renderAsset(ws, id);
+  const scale = o.scale ?? 4;
+  const cs = contactSheet(r.sheet, scale);
+  const file = path.join(ws.dir, 'build', `${id}.preview.png`);
+  writeAtomic(file, r.png.encodePNG(cs, { alpha: false }));
+  const files = [posix(path.relative(ws.dir, file))];
+  let gif = null;
+  if (o.gif !== false && hasFfmpeg()) {
+    const gf = path.join(ws.dir, 'build', `${id}.preview.gif`);
+    fs.mkdirSync(path.dirname(gf), { recursive: true });
+    if (writeGif(gf, r.model, r.rows, r.png.encodePNG)) { gif = posix(path.relative(ws.dir, gf)); files.push(gif); }
+  }
+  const failed = r.gates.filter((g) => !g.ok);
+  return { id, files, gif, ffmpeg: hasFfmpeg(), gates: r.gates, failed: failed.map((g) => g.id), warnings: r.warnings, size: [r.sheet.width, r.sheet.height] };
+}

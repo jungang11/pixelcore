@@ -1,0 +1,24 @@
+{
+  "note": "PXA_UPDATE_GOLDEN=1 node --test skills/pxa/test rewrites this file",
+  "engineHash": "sha256:326048faa1d704f8c8748c84442d2ae368de648e555fb3de20ac212aed925857",
+  "assets": {
+    "hero": {
+      "pixels": "sha256:b26bd5b0f6fe777f53c1577f14a384c172c19c2f5614e36de0a5f4bf511d36bf",
+      "size": [
+        457,
+        491
+      ],
+      "sprites": 56,
+      "integrity": "sha256:2b2da96be1a92eb3a095b4828d59e63825657e92a90a2c89aa81c69c373a0b12"
+    },
+    "wolf": {
+      "pixels": "sha256:82783fe08aa60be1cf17b188593d8ffac9b90083447ede38f48aa9233123b89e",
+      "size": [
+        457,
+        124
+      ],
+      "sprites": 15,
+      "integrity": "sha256:ca25110c05be0cbbdb1c288c8819b1df55eedd448235a513e43502bac24f5a38"
+    }
+  }
+}

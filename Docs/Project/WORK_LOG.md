@@ -2,6 +2,31 @@
 
 새 항목을 위에 추가한다. 날짜는 절대 날짜로 쓴다.
 
+## 2026-12-07 (6) — M0+M1 독립 리뷰 20건 수정 (커밋 전)
+
+- 결정 기록: `05` §12.1 E-16~E-31. 본문도 같은 내용으로 고침 (§1 해시, §2 출력 경로, §4.1 pivot, §4.5 모듈, §6 리포트, §7 CLI, §8 쓰기)
+- 결정론: 커스텀 모듈은 상대 import만 허용하고 재귀로 검사. 금지어(점·대괄호 형태, `Date()`, `crypto` 난수 포함)는 모든 파일에 적용, 모든 파일을 sourceHash에 포함. 렌더 패스마다 새 모듈 인스턴스 (`?pxa-fresh` + `lib/fresh-hooks.mjs` resolve 훅)
+- 해시: integrity·sourceHash = 압축 정규 JSON(JCS 방식) sha256. **manifest의 integrity 값이 바뀜** (픽셀 해시는 그대로). 골든에 integrity 추가
+- 안전: 메시지·리포트·`--json` 경로 치환, 손상된 엔진은 exit 3, 손상된 manifest는 exit 4(`--force`만), 에셋별 `write failed`(exit 3) 후 계속, 출력 폴더는 Assets/워크스페이스 안, 숨김 임시 파일 `.<file>.<pid>.tmp`와 SIGINT/SIGTERM 정리
+- CLI: `check`·실패 시에도 리포트, GIF `build/<id>.preview.gif`, `new --style` 검사, 잘못된 기존 project 파일은 `init`이 exit 2, Node ≥ 22 확인, `--json` help/version, realpath 기준 진입 판정
+- 스펙: `pivot.y` 2..h−1, `motion.parts`(run/climb/states/custom)·`motion.tail`(quadruped stand/walk 외) 오류
+- 도구: check-public 자리표시 예외 축소, WSL·UNC·PNG 텍스트 청크 검사, allow 표시는 `skills/pxa/test/`·`tools/`만(info 출력). `tools/unity-meta.mjs`로 Unity 패키지 .meta 5개 생성 (GUID = md5(저장소 상대 경로))
+- 테스트 39 → 61 (io, safety, repo 추가; names-unique는 `nameClash` 단위 테스트로 교체; 손으로 칠한 픽셀은 PNG 재인코딩)
+- 검증: `node --test skills/pxa/test` 61/61, check-public PASS, 예제 CLI 빌드를 두 폴더에서 두 번 해서 PNG·manifest 바이트 동일, `pxa doctor` PASS (vulkan)
+- gap: SIGINT/SIGTERM은 Windows에서 실제 신호 대신 `process.emit`으로 검사. 금지어 검사는 정적이라 문자열 조합 우회는 결정론 게이트에 의존
+
+## 2026-12-07 (5) — M0 + M1 구현 (커밋 전, 사용자 검토 대기)
+
+- M0: `NOTICE.md`, `UPSTREAM.md`(동기 커밋 d6ed15e = pixelcore 0.2.0), `skills/pxa/LICENSE`(MIT, 저작권자 자리표시), `tools/check-public.mjs`(절대 경로·이메일·토큰·로컬 사용자/호스트명·1MiB 초과·upstream 변경 검사, PASS), `skills/pxa` 골격, `unity/com.pixelcoreunity.pxa` 빈 패키지 골격(가칭 ID, Editor asmdef), `pxa doctor`
+- M1: 스키마 3종 + 무의존 검증기(오류 경로 표시), CLI `init new build check preview`, CPU 렌더(biped·quadruped·plan·tiny, SD 기본, front/side/back/threeQuarter, drawn l/r), 모션 stand·walk·run·climb·states·keys·custom, 게이트 T0/T1, 패커·manifest(정규 JSON, integrity), 원자적 쓰기·덮어쓰기 보호(exit 4, --adopt, --force)
+- 예제 `examples/sd-hero`: hero(56×48, 3 view, idle/walk/attack/hurt, 56프레임) + wolf(quadruped, 15프레임). 전 게이트 통과
+- 테스트 `node --test skills/pxa/test` 39/39 (스키마, 레이아웃 393×148, sprite id 리터럴, 이름 규칙, 골든 RGBA 해시, 2회 빌드·다른 폴더 바이트 동일, 행 순서 섞기, pivot, 덮어쓰기 보호, CLI 종료코드, plan/tiny/states/custom, drawn 좌향 = pivot 반전 +1px)
+- doctor 실측: 기본 D3D11은 `[gl] link failed for composite`(V-03 재현) → vulkan PASS. 실패 백엔드 뒤 Chrome DevTools 소켓 때문에 프로세스 종료가 약 30초 늦어지는 문제 → doctor는 출력 후 즉시 종료
+- 시간(이 PC): 엔진 import 약 0.5초(프로세스당 1회), hero 렌더 약 45 ms + 검증 렌더 25 ms
+- `05` 본문에 S0 9건·§10·§11 통합, 구현 결정 E-01~E-15 기록 (`05` §12)
+- gap: macOS·Linux 바이트 일치 미확인, Unity 쪽 전부(M2), 패키지 .meta 없음(Unity가 생성), 정면 머리카락이 띠처럼 보임·정면 공격 약함·늑대 실루엣(미적, 사용자 판정 필요), UI·타일 S0 항목(#8, #9) 미구현
+- 정리 필요(승인 대기): 세션 도구가 만든 `.omc/` 폴더들(git 무시됨)
+
 ## 2026-12-07 (4) — S1 Unity 참조 유지 스파이크
 
 - 6000.3.5f2 batchmode 샌드박스(임시 폴더). 시나리오 a–k를 GUID와 localFileID로 판정 → **U1 확정** (`12_S1_RESULTS.md`)

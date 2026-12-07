@@ -1,7 +1,9 @@
 # 05. 데이터 계약과 출력 규격 (Phase 2)
 
-- 작성일: 2026-12-07 · 상태: **초안 v1**
-- JSON Schema 파일은 구현 단계(M1)에서 `skills/pxa/schema/`에 작성한다. 이 문서가 규범이다.
+- 작성일: 2026-12-07 · 상태: **v1 (M1 구현 반영, 2026-12-07)**
+- JSON Schema: `skills/pxa/schema/` (style, project, asset). 영문 요약: `skills/pxa/references/spec.md`, `gates.md`. 이 문서가 규범이다.
+- M1에서 S0(`11` §5) 9건, §10, §11을 본문에 통합했다. 대체된 문장은 ~~취소선~~과 "(대체: …)"로 남긴다. 구현 중 내린 결정은 §12.
+- 표기: **[M1]** = 구현·테스트됨, **(P1)/(P2)/(M2+)** = 예약 필드, 아직 검증·출력하지 않음.
 
 ---
 
@@ -14,8 +16,10 @@
 | 좌표 | **픽셀, 좌상단 원점, y 아래 방향** (이미지 규약). Unity 변환은 importer가 담당 (§5.3) |
 | ID | `^[a-z][a-z0-9]*(_[a-z0-9]+)*$`, 48자 이하 (에셋, 애니메이션, 스타일, 뷰, 변형). **`__`(밑줄 2개) 금지**: 스프라이트 이름의 구분자로 예약 (§5.1) |
 | pivot | **가장자리(edge) 좌표.** `pivot.y`는 발이 서는 행의 *아래 가장자리*다. 발 행 = `pivot.y − 1`. figure 리그는 `R.draw(t, pivot.x, pivot.y − 1)`, `drawTiny`는 `drawTiny(b, pivot.x, pivot.y)`로 호출한다 (tiny.js:30 "feet end on y−1"). 근거: figure.js:357 rest (0,0) = 루트 셀의 지면 행 [V, 검토 재현: y=44로 그리면 최저 불투명 행 44] |
-| pivot x | figure의 중심선은 `x + 0.5`다 (figure.js:357). `pivot.x`가 열 경계이므로 flipX 시 1px 이동이 생길 수 있다. 문서화하고 필요하면 컨트롤러에서 보정 (D-16) |
-| 해시 | 텍스트는 LF 정규화 후, JSON은 정규 직렬화(키 정렬, LF) 후 sha256. **픽셀 결정론·골든은 디코드한 RGBA + 크기의 해시(`pixels`)** 로 판정한다. PNG 파일 sha256은 덮어쓰기 감지 용도로만 쓴다 (zlib 빌드 차이 가능성) |
+| pivot x | figure의 중심선은 `x + 0.5`다 (figure.js:357). `pivot.x`가 열 경계이므로 flipX하면 **정확히 1px 이동**한다 (S0 측정: 그린 좌향 = 우향을 pivot 가장자리 기준으로 반전 + 1px, 마스크 차이 0. M1 테스트 `plans.test.mjs`로 고정). D-16 = 문서화: 기본 `flip: "runtime"`은 컨트롤러가 보정하고, 정확해야 하면 `flip: "drawn"` (§4.2) |
+| 해시 | 텍스트는 LF 정규화 후 sha256. **JSON 해시는 압축 정규 JSON(아래 "해시용 JSON")의 UTF-8 바이트 sha256** (리뷰 반영 E-23; ~~정규 직렬화(키 정렬, LF) 후 sha256~~ — 보기 좋은 형식에 의존했음). **픽셀 결정론·골든은 디코드한 RGBA + 크기의 해시(`pixels` = `"sha256:" + sha256("<w>x<h>:" + RGBA)`)** 로 판정한다. PNG 파일 sha256은 덮어쓰기 감지 용도로만 쓴다 (zlib 빌드 차이 가능성) |
+| 파일 형식 JSON [M1] | **표시용 (해시하지 않음).** 키 정렬, 들여쓰기 2칸, LF, 끝 줄바꿈. 원시값만 담은 배열·객체는 *그 한 줄 텍스트 길이 + 현재 들여쓰기* 가 100 이하이면 한 줄로 쓴다 (앞에 붙는 `"key": `는 세지 않는다. ~~100자 이하이면 한 줄~~). `-0`은 `0`, NaN·Infinity·undefined 값은 오류 (undefined 멤버는 생략) |
+| 해시용 JSON [M1, E-23] | `compactJSON`: 객체 키를 UTF-16 코드 단위 순서로 정렬(JS 기본 sort), 공백 없음, 문자열·숫자는 `JSON.stringify`와 같은 텍스트(ECMAScript 숫자 직렬화), `-0`→`0`, undefined 멤버 생략. 해시 = `"sha256:" + hex(sha256(UTF-8(compactJSON(v))))`. RFC 8785(JCS)와 같은 규칙이므로 C# importer가 그대로 재현할 수 있다. 예: `{"b":2,"a":[1,"x"]}` → `{"a":[1,"x"],"b":2}` → `sha256:8cbd548a…aa37` (테스트에 고정) |
 | 경로 | 워크스페이스 기준 POSIX 상대 경로. 절대 경로 금지 |
 | 줄바꿈·인코딩 | UTF-8, LF, 키 순서 고정 (결정론적 직렬화) |
 
@@ -27,12 +31,16 @@
 {
   "schema": 1,
   "unity": { "assetsRoot": "../../Assets", "outDir": "Art/PXA" },
-  "defaults": { "style": "forest", "ppu": 32, "padding": 1 },
+  "defaults": { "style": "forest", "ppu": 32, "padding": 1, "maxTextureSize": 4096 },
   "engine": { "source": "pixelcore", "version": "0.2.0", "hash": "sha256:…" }
 }
 ```
-- `assetsRoot`: 워크스페이스 기준 Unity `Assets` 폴더 경로. 출력 = `assetsRoot/outDir/<id>/`.
-- `engine.hash`: `.pxa/engine/`의 **LF 정규화** 파일 내용을 경로순으로 해시한 값. OS와 autocrlf 설정에 관계없이 같아야 한다. 고정 대상에는 엔진뿐 아니라 PXA가 import하는 upstream 도구(`scripts/lib/png.mjs`, `image.mjs`, `harness.mjs`, `serve.mjs`, `lib/px.mjs` 등)도 포함한다 (`.pxa/engine/tools/`). 형제 스킬을 직접 import하면 upstream 업데이트가 기존 워크스페이스의 출력을 바꾸기 때문이다. `pxa init`이 기록하고 `pxa engine update`만 바꾼다.
+- `assetsRoot`: 워크스페이스 기준 Unity `Assets` 폴더 **상대** 경로 (절대 경로는 스키마 오류). **`..`는 `assetsRoot`에만 허용한다.** `unity.outDir`와 `output`에 `.`/`..` 세그먼트가 있거나 결과 폴더가 `assetsRoot`(또는 워크스페이스) 밖이면 exit 2 (E-21). 출력 = `assetsRoot/outDir/<id>/`. `pxa init --unity <outDir>`는 상위 폴더에서 `Assets` + `ProjectSettings`가 있는 Unity 프로젝트를 찾아 `assetsRoot`를 계산하고, 못 찾으면 `../../Assets`를 쓴다 [M1].
+- `unity` 블록이 없으면 출력은 `output`(기본 `build/out`) 아래 `<id>/`다 [M1]. 엔진 중립 core를 Unity 없이 쓰기 위한 기본값 (§12 E-06).
+- `engine.hash`: `.pxa/engine/`의 **LF 정규화** 파일 내용을 경로순으로 해시한 값. OS와 autocrlf 설정에 관계없이 같아야 한다. 고정 대상에는 엔진뿐 아니라 PXA가 import하는 upstream 도구도 포함한다 (`.pxa/engine/tools/`). 형제 스킬을 직접 import하면 upstream 업데이트가 기존 워크스페이스의 출력을 바꾸기 때문이다. `pxa init`이 기록하고 `pxa engine update`(미구현, M3+)만 바꾼다.
+  - [M1] 고정 도구는 CPU 경로가 쓰는 `scripts/lib/png.mjs` 하나다. GPU 경로 도구(`image.mjs`, `harness.mjs`, `serve.mjs`, `lib/px.mjs`)는 GPU 렌더러를 넣는 M3에서 추가한다 (§12 E-07). upstream 라이선스는 `.pxa/engine/LICENSE.pixelcore`로 함께 복사한다.
+  - [M1] 해시 = 경로순으로 각 파일의 `"<상대경로>\0<LF 정규화 내용>\0"`을 이어 sha256. 점(.)으로 시작하는 파일·폴더는 제외한다 (도구가 만드는 `.omc/` 등).
+  - [M1] `.pxa/engine`이 없거나 엔진을 불러오지 못하면 exit 3. 게임 저장소에는 `.pxa/engine`을 커밋하고 `.pxa/cache/`, `build/`, `.*.tmp`만 무시한다 (`pxa init`이 `.gitignore` 작성).
 
 ## 3. 스타일 `styles/<style>.json`
 
@@ -50,10 +58,21 @@
   "light": [-0.55, -0.83],
   "unit": 1,
   "paletteBudget": 48,
-  "lit": { "env": "sheet", "bloom": false, "dither": 0 }
+  "proportion": "sd",
+  "bloom": "off"
 }
 ```
-- ramp는 `rampFrom(keys, steps)`로 변환한다. 스타일 팔레트는 모든 ramp 색 + outline의 합집합이다.
+- ramp는 `rampFrom(keys, steps)`로 변환한다. 스타일 팔레트는 모든 ramp 색 + outline의 합집합이다. ~~`lit: { env, bloom, dither }`~~ (대체: 최상위 `bloom`, D-18. `lit`은 GPU 경로와 함께 M3에서 다시 정한다)
+- `proportion` [M1]: `"sd"`(기본, D-17) | `"normal"`. 캐릭터 옵션의 기본값 세트를 고른다. **개별 `body.options`가 우선한다.** 값 (S0 + M1 시각 비교로 확정, §12 E-13):
+
+| plan | sd | normal |
+|---|---|---|
+| biped | `H 28, head 0.5, build 1.3, hem 0.3, sleeve "short", hairLen 0, folds 1, face true` | `H 36, head 0.25, build 1.0, hem 0.36, sleeve "long", face true` |
+| quadruped | `L 24, headSize 0.25, legs 0.32, girth 0.46, snout 0.7, earLen 1.1, tailLen 0.35` | `L 30` (나머지 upstream 기본) |
+| tiny | `H 9` | `H 12` |
+| plan | 프리셋 없음 (createPlan 객체가 전부 명시) | |
+
+- `bloom` (D-18): `"off"`(기본) | `"baked"` | `"separate"`(P1). `baked`는 GPU 경로에서 블룸 번짐을 알파로 남기고 이진 알파 게이트를 면제하며, manifest `texture.alpha: "soft"`로 표시한다 (M3). **CPU 경로(character)에서는 효과가 없고 경고만 낸다** [M1].
 - `light`: 화면 공간에서 광원을 향하는 방향 (figure kit 규약: x 오른쪽, y 아래). 캐릭터 명암과 GPU 키 라이트에 공통으로 쓴다.
 - `paletteBudget`: 이 스타일을 쓰는 한 에셋의 고유 색 상한 (게이트 `palette`).
 - `unit`: **엔진 프레임 단위 고정값.** upstream은 `setFrame(w,h)`가 전역 `unitOf() = min(w,h)/360`을 바꾸고, anim/에서 17개, paint/에서 4개 기본값이 이를 따른다 (scale.js:82-122). 고정하지 않으면 셀 크기와 빌드 순서에 따라 그림이 달라진다 (검토 재현: 기본 키가 48² 셀에서 6px, 128² 셀에서 11px). CLI는 에셋마다 `setFrame(cellW, cellH, unit)`로 고정한다. 스펙에서 크기를 명시하는 것(`H` 등)이 원칙이고, `unit`은 명시하지 않은 기본값을 안정시키는 장치다.
@@ -67,51 +86,70 @@
 | `id` | ○ | 폴더명과 같아야 함 |
 | `type` | ○ | `character` \| `prop` \| `background` \| `ui` (P2: `tile`, `fx`) |
 | `style` | | 기본값은 project defaults |
-| `renderer` | | `auto`(기본) \| `cpu` \| `gpu`. auto: character/ui → cpu, prop/background → gpu |
-| `cell` | ○(애니메이션) | `[w, h]` 고정 프레임 크기 px |
-| `pivot` | | `[x, y]` 셀 안 **가장자리 좌표** (§1). character 기본 = `[floor(w/2), h − 2]` → 발 행은 h−3, 아래 2px은 여유 (게이트 `fits-cell`의 1px 테두리 규칙 충족) |
-| `views` | | (v1 예약) `["side"]` 기본. 탑다운용 `["front","back","side"]` (pose.yaw, sheet.js:110). 결정 D-15 |
+| `renderer` | | `auto`(기본) \| `cpu` \| `gpu`. auto: character/ui → cpu, prop/background → gpu. [M1] character에 `gpu`는 exit 2. character 이외의 type은 "아직 구현 안 됨"으로 exit 2 |
+| `cell` | ○(애니메이션) | `[w, h]` 고정 프레임 크기 px. **무기·이펙트 도달 범위를 포함한 최대 프레임 기준** (S0 #4: 48² 셀은 공격 시 칼끝 이탈). 템플릿 기본 `[56, 48]` |
+| `padding` | | 셀 사이·외곽 여백 px, 기본 project `defaults.padding` (1) |
+| `bloom` | | 스타일 값을 덮어쓴다 (§3) |
+| `pivot` | | `[x, y]` 셀 안 **가장자리 좌표** (§1). character 기본 = `[floor(w/2), h − 2]` → 발 행은 h−3, 아래 2px은 여유 (게이트 `fits-cell`의 1px 테두리 규칙 충족). 범위: `x` 1..w−1, **`y` 2..h−1** (발 행 ≤ h−2, 맨 아래 행은 테두리; E-27) |
+| `views` | | [M1] `side` `front` `back` `threeQuarter` `threeQuarterBack`. 생략하면 side로 그리되 **스프라이트 이름에 view 세그먼트가 없다.** 선언하면 모든 이름에 view가 붙는다 (§5.1, §12 E-02). 애니메이션별 `views`는 에셋 `views`의 부분집합. ~~(v1 예약) `["side"]` 기본.~~ 탑다운용 `["front","back","side"]` (pose.yaw, sheet.js:110). 결정 D-15 |
 | `variants` | | (v1 예약, P1) 팔레트 변형: `[{ "name": "red", "ramps": { "top": "cloak_red" } }]` → 같은 레이아웃, 같은 타이밍, 별도 PNG/manifest |
 | `shadow` | | (v1 예약, P1) 접지 그림자를 별도 스프라이트로 출력. CPU 경로는 `r.fx`로 그리는 접촉 그림자를 그리지 않기 때문이다 (body.js:503) |
 | `ppu` | | 기본 style.ppu |
-| `seed` | | 정수, 기본 1. 무작위성이 있는 페인터에만 의미 |
+| `seed` | | 정수, 기본 1. 무작위성이 있는 페인터에만 의미 (CPU character는 쓰지 않음) |
 | `module` | | `"asset.js"`: 커스텀 그리기 모듈 (§4.5) |
 | `outputs` | | `{ "albedo": true, "normal": false, "emission": false }` (P2) |
-| `notes` | | 사람·에이전트용 설명 (빌드에 영향 없음, 해시에서 제외) |
+| `notes` | | 사람·에이전트용 설명 (빌드에 영향 없음, 해시에서 제외). 애니메이션·키 안의 `notes`도 제외 [M1] |
+
+- `asset.sourceHash` [M1] = jsonHash({ asset: `notes`를 뺀 asset.json, style, defaults: { padding, ppu }, module: { "<워크스페이스 상대 경로>": LF 정규화 텍스트 } }). `module`에는 `asset.js`와 **그것이 import하는 모든 파일**이 들어간다 (E-16).
+- 예약 필드(`variants`, `shadow`, `outputs`)는 스키마만 통과시키고 빌드에서 무시한다.
 
 ### 4.2 character
 ```json
 {
   "schema": 1, "id": "hero", "type": "character", "style": "forest",
-  "cell": [48, 48], "pivot": [24, 46],
+  "cell": [56, 48], "pivot": [24, 46],
+  "views": ["side", "front", "back"],
   "body": {
     "plan": "biped",
-    "options": { "H": 32, "head": 0.3, "build": 1.0, "belt": true, "hairLen": 0.1, "sleeve": "long", "face": true },
-    "ramps": { "skin": "skin", "top": "cloak", "legs": "steel", "hair": "steel" }
+    "options": { "belt": true },
+    "ramps": { "skin": "skin", "top": "cloak", "legs": "steel", "hair": "hair" },
+    "weapon": { "ramp": "steel", "hilt": "gold", "len": 0.3 }
   },
-  "facing": { "draw": "right", "flip": "unity" },
+  "facing": { "draw": "right", "flip": "runtime" },
   "animations": [
-    { "name": "idle", "frames": 4, "fps": 6,  "loop": true,  "motion": { "kind": "stand", "breath": true } },
-    { "name": "walk", "frames": 8, "fps": 12, "loop": true,  "motion": { "kind": "walk", "strides": 1 } },
-    { "name": "jump", "frames": 3, "fps": 10, "loop": false, "motion": { "kind": "states", "seq": ["rise", "apex", "fall"] } }
+    { "name": "idle", "frames": 4, "fps": 6,  "motion": { "kind": "stand", "breath": true, "blink": true } },
+    { "name": "walk", "frames": 8, "fps": 12, "motion": { "kind": "walk", "strides": 1 } },
+    { "name": "jump", "fps": 10, "views": ["side"], "motion": { "kind": "states", "seq": ["rise", "apex", { "state": "fall", "dur": 2 }] } },
+    { "name": "attack", "fps": 12, "views": ["side", "front"], "motion": { "kind": "keys", "grounded": true, "parts": { "weapon": true }, "keys": [
+        { "hands": [0.1, 0.75, null, null], "lean": -0.05, "dur": 1 },
+        { "hands": [0.45, 0.35, null, null], "lean": 0.08, "dur": 2 } ] } },
+    { "name": "hurt", "fps": 12, "motion": { "kind": "keys", "keys": [ { "flash": 0.7, "dx": -1, "lean": -0.1, "dur": 1 }, { "dur": 2 } ] } }
   ]
 }
 ```
-- `body.plan`: `biped` \| `quadruped` \| `plan` \| `tiny`. `options`는 upstream 생성자 옵션(`BipedOptions`, body.js:79-121 등)의 숫자·문자열·불리언 필드를 그대로 넘긴다 (화이트리스트 검증). ramp 필드(`skin`, `top`, `legs`, `shoes`, `hair`, `over`)는 `ramps`에서 스타일 ramp 이름으로 지정하고, `outline`·`light`는 스타일에서 채운다. `add`·`drawHead` 같은 콜백은 `asset.js`로만 가능하다.
+- `body.plan`: `biped` \| `quadruped` \| `plan` \| `tiny` [M1 모두 구현]. `options`는 upstream 생성자 옵션(`BipedOptions`, body.js:79-121 등)의 숫자·문자열·불리언 필드를 그대로 넘긴다 (화이트리스트 검증). ramp 필드(`skin`, `top`, `legs`, `shoes`, `hair`, `over`)는 `ramps`에서 스타일 ramp 이름으로 지정하고, `outline`·`light`는 스타일에서 채운다. `add`·`drawHead` 같은 콜백은 `asset.js`로만 가능하다.
+- [M1] 옵션 화이트리스트 — biped: `H head build hem sleeve hairLen belt folds face eyes brow smooth` · quadruped: `L legs girth headSize neck snout ears earLen tailLen tailW smooth` · tiny: `H` · plan: createPlan 객체 전체 (ramp 자리에는 스타일 ramp 이름, `gait.table`은 이름 문자열, 색은 `"#rrggbb"`). 모르는 옵션은 exit 2.
+- [M1] ramp 역할 — biped: `skin`*, `top`*, `legs`, `shoes`, `hair`, `over` · quadruped: `coat`*, `belly`, `dark` · tiny: `skin`*, `top`*, `legs`*, `hair`, `carry` (* 필수).
+- [M1] `body.weapon` (biped): `{ ramp, hilt?, len }` 가까운 손의 칼날. `parts.weapon`이 true인 프레임에만 그린다. 리그 위 사용자 상태라서 애니메이션마다 초기화한다 (S0 #3).
+- [M1] 경고 (S0 #5): `views`에 front가 있는데 `hairLen > 0` 또는 `over`를 쓰면 경고 (얼굴 가림, 평판). quadruped의 front/back view는 품질 경고.
 - `motion.kind`별 엔진 호출 (Phase 3 검토로 확정, 재현 확인):
 
 | kind | 엔진 호출 (프레임 i, 총 N) | 주의 |
 |---|---|---|
-| `stand` | `pose.legs='stand'`, `pose.breath = 곡선(i/N)` (−1..1, 기본 삼각파), 선택적 `pose.blink` 프레임 지정 | **`S.pose('idle', k)`는 k를 무시한다** (states.js:127-164, 호흡은 내부 시간 `V[TIME]` 의존 :208). 검토 재현: k=0..0.75 네 프레임 해시 동일 |
-| `walk` | `pose.legs='walk'`, `pose.stride = strides × i/N` (mod 1) | 보폭 위상만 사용 |
-| `run`, `air`, `land`, `climb` | `createStates(R)`의 `S.pose(name, k)` | 허용 이름은 `POSE_STATES` 그대로: `idle run anticipate rise apex fall land climb` (states.js:54). `slide`·`wall`·`swim`은 바디 머신(`bipedPlan`) 전용 → v1에서는 `custom` |
-| `keys` (P1) | 키 포즈 목록 + 프레임별 `dur` | attack/hurt/death |
-| `custom` | `asset.js`의 `pose(state, anim, i, n)` | escape hatch |
+| `stand` | `pose.legs='stand'`, 프레임마다 **px 단위 호흡** (S0 #1): `breath: true` = `[-1, 0, 1, 0]` 형태의 삼각 px 시퀀스(N에 맞춤), 또는 프레임별 정수 px 목록(−3..3). 엔진 값으로는 plan별 변환 (biped `2·px`, quadruped `px / max(1, girth·L·0.04)`, plan `px / max(1, rv·scale·0.04)`). `blink: true` = 마지막 프레임, 또는 프레임 번호 목록. ~~`pose.breath = 곡선(i/N)` (−1..1)~~ (대체: −1과 0이 같은 그림이 됨, S0 #1) | **`S.pose('idle', k)`는 k를 무시한다** (states.js:127-164, 호흡은 내부 시간 `V[TIME]` 의존 :208). 검토 재현: k=0..0.75 네 프레임 해시 동일 |
+| `walk` | `pose.legs='walk'`, `pose.stride = strides × i/N` (mod 1) | 보폭 위상만 사용. 모든 plan |
+| `run`, `climb` [M1] | `createStates(R)`의 `S.pose(name, i/N)` 루프 | biped, **side view 전용**. ~~`air`, `land` kind~~ (대체: `states`의 `seq`로 표현) |
+| `states` [M1] | `seq`의 각 항목 = `S.pose(state, k)` 한 프레임. 항목은 이름 또는 `{ state, k?, dur? }` | biped, side 전용, 비루프 기본 |
+| (원문) `run`, `air`, `land`, `climb` | `createStates(R)`의 `S.pose(name, k)` | 허용 이름은 `POSE_STATES` 그대로: `idle run anticipate rise apex fall land climb` (states.js:54). `slide`·`wall`·`swim`은 바디 머신(`bipedPlan`) 전용 → v1에서는 `custom` |
+| `keys` [M1, **P0으로 승격**, S0 #2] | 키 포즈 목록, 키마다 `dur`(정수, 1 = 1/fps). 프레임 수 = 키 수. **키마다 모든 포즈 필드를 기본값으로 리셋** 후 적용 | biped 필드: `hands [near u, near v, far u, far v]`(H 비율, `null` = 늘어뜨림; ~~NaN~~ JSON에 없으므로 null), `bow`, `lean`, `crouch`, `nod`, `look`, `blink`, `dx`(px, facing 방향, 음수 = 넉백), `flash`(0..1 흰색 쪽 혼합, 외곽선 유지; ~~`tint`~~ 대체), `parts.weapon`. quadruped: `head`, `tail`, `ear`, `pitch`, `lift`, `look`, `blink`, `dx`, `flash`. `grounded: true`면 pivot 게이트 적용. 비루프 기본 |
+| `custom` | `asset.js`의 `pose(rig, anim, i, n)` (`frames` 필수) | escape hatch. biped, quadruped, plan |
 
-- **애니메이션마다 새 리그를 만든다** (`build()`는 약 6 ms). 리그 `R.pose`는 애니메이션 사이에 상태가 남아서 (`S.pose('rise')` 뒤 walk의 해시가 새 리그의 walk와 다름, 검토 재현), 스펙의 애니메이션 순서가 다른 애니메이션의 픽셀을 바꾸기 때문이다.
+- **애니메이션(= 시트의 행: 애니메이션 × view × facing)마다 새 리그를 만들고 `setFrame(cellW, cellH, unit)`을 다시 호출한다** [M1] (`build()`는 약 6 ms). 리그 `R.pose`는 애니메이션 사이에 상태가 남아서 (`S.pose('rise')` 뒤 walk의 해시가 새 리그의 walk와 다름, 검토 재현), 스펙의 애니메이션 순서가 다른 애니메이션의 픽셀을 바꾸기 때문이다.
 - `createClothTail`(펄럭이는 망토)은 verlet 시뮬레이션이라 닫힌 형태의 루프가 아니다 → `seam` 게이트를 통과할 수 없다. v1에서는 쓰지 않는다. 예시의 "cloak"는 `top` 의복 ramp다.
-- `facing.flip`: `unity`(한 방향만 그리고 SpriteRenderer.flipX 사용. 명암 방향이 반전됨을 감수) \| `drawn`(양방향 모두 출력, 스프라이트 이름의 facing 세그먼트 `l`/`r`, P1).
-- 프레임 시각: 루프면 `t_i = i/N`, 비루프면 키 시퀀스 순서.
+- `facing.flip` [M1]: `runtime`(기본. 한 방향만 그리고 게임 엔진이 런타임에 반전 — Unity는 SpriteRenderer.flipX. 명암 방향 반전과 1px 이동(§1)을 감수) \| `drawn`(side·threeQuarter 계열 view에 `r`/`l` 두 행을 출력, 이름에 facing 세그먼트). ~~`unity`~~ (대체: core 계약에 엔진 이름을 두지 않음, §12 E-01). front/back은 facing 세그먼트가 없다.
+- 루프 기본값: `stand`·`walk`·`run`·`climb`은 `loop: true`, `states`·`keys`·`custom`은 `false`. `loop`로 덮어쓴다.
+- 프레임 시각: 루프면 `t_i = i/N`, 비루프면 키 시퀀스 순서. 루프 행은 `t = 1`(= N번째) 프레임도 그려서 프레임 0과 비교한다 (게이트 `seam`).
+- 프레임 중복 제거는 하지 않는다: 스프라이트 i = 프레임 i (§12 E-03). 같은 그림이 이웃하면 `frame-unique` 경고 → 키 하나에 `dur: 2`로 합치게 한다.
 
 ### 4.3 prop (GPU, 조명 계산)
 ```json
@@ -138,14 +176,45 @@
 ### 4.5 커스텀 모듈 `asset.js` 계약
 ```js
 // CPU 렌더러 (character/ui): 순수 함수만, DOM 없음, Math.random 금지 (lint로 검사)
-export function build(ctx) { /* ctx: { spec, style, ramps, engine } → rig 또는 상태 객체 반환 */ }
-export function pose(state, anim, i, n) { /* 프레임 i의 포즈 설정 */ }
-export function draw(state, target, pivotX, pivotY) { /* target: { style(), rect(x,y,w,h,c) } */ }
+export function build(ctx) { /* ctx: { E (엔진 모듈), spec, style, ramps, options } → 리그 반환 (없으면 body.plan으로 만든 리그) */ }
+export function pose(rig, anim, i, n) { /* 프레임 i의 포즈 설정. anim = { name, view, facing, frames, … } */ }
+export function draw(rig, target, pivotX, pivotY) { /* target: { style(), rect(x,y,w,h,c) } */ }
 // GPU 렌더러 (prop/background): 템플릿 페이지가 import
 export function paint(ctx, P, spec) { /* bakeScene stage 안에서 레이어 P에 칠하기 */ }
 ```
+- ~~[M1] 모듈은 행마다 `import`가 아니라 한 번 불러오고 … 소스에 `Math.random`, `Date`, `performance.now`가 있으면 exit 2~~ (대체: 아래, 리뷰 E-16/E-17)
+- **import 규칙 (E-16)**: 상대 경로(`./`, `../`) import만 허용하고 재귀로 따라간다. 워크스페이스 밖, `.pxa/` 안(엔진은 `ctx.E`/리그로 전달), bare·`node:` specifier, 계산된 `import()`는 exit 2.
+- **금지어 검사**: 모듈과 import된 모든 파일에서 `Math.random`, `Math['random']`, `Date.now`, `Date()`, `new Date`, `performance.now`, `crypto.getRandomValues/randomUUID/randomBytes/randomInt`(점·대괄호 모두)를 찾으면 exit 2. 메시지에 파일과 줄 번호.
+- **새 인스턴스 (E-17)**: 렌더 패스마다 `asset.js?pxa-fresh=<n>`로 새로 import하고, resolve 훅(`lib/fresh-hooks.mjs`, `node:module` register)이 같은 쿼리를 상대 import에 전달한다. 두 패스(본 렌더, 섞은 순서의 검증 렌더)가 서로 다른 모듈 인스턴스를 쓰므로 로드 시점의 난수·상태가 `deterministic` 게이트에서 잡힌다. 리그는 행마다 새로 만든다.
+- 한계: 금지어 검사는 정적이다(`globalThis['Ma'+'th']` 같은 우회는 못 찾음). 그런 값은 두 패스에서 달라지므로 결정론 게이트가 대신 잡는다 (테스트: 로드 카운터).
 
 ## 5. 출력 manifest `<id>.pxa.json` (Unity가 읽는 계약)
+
+[M1] 실제 출력 (키 정렬 정규 JSON, 일부 생략). 아래 "원문 예시"는 예약 필드를 보이기 위해 남긴다.
+
+```json
+{
+  "animations": [
+    { "clip": "walk__side", "fps": 12, "loop": true, "name": "walk", "view": "side",
+      "frames": [ { "dur": 1, "sprite": "hero__walk__side__0" }, … ] },
+    { "clip": "attack__side", "fps": 12, "loop": false, "name": "attack", "view": "side",
+      "frames": [ { "dur": 1, "sprite": "hero__attack__side__0" }, { "dur": 2, "sprite": "hero__attack__side__1" }, … ] }
+  ],
+  "asset": { "id": "hero", "sourceHash": "sha256:…", "type": "character" },
+  "cell": { "h": 48, "padding": 1, "w": 56 },
+  "facing": { "draw": "right", "flip": "runtime" },
+  "format": "pxa-sheet",
+  "generator": { "engine": "pixelcore 0.2.0", "engineHash": "sha256:…", "name": "pxa", "renderer": "cpu", "version": "0.1.0" },
+  "integrity": "sha256:…",
+  "lighting": "baked",
+  "palette": ["#0b0a0e", "…"],
+  "schema": 1,
+  "sprites": [ { "id": "(32 hex)", "name": "hero__idle__front__0", "pivot": [24, 46], "rect": [1, 1, 56, 48] }, … ],
+  "texture": { "alpha": "binary", "file": "hero.png", "filter": "point", "height": 491, "pixels": "sha256:…", "ppu": 32, "sha256": "…", "width": 457 }
+}
+```
+
+원문 예시 (v1 초안, 예약 필드 포함):
 
 ```json
 {
@@ -170,24 +239,30 @@ export function paint(ctx, P, spec) { /* bakeScene stage 안에서 레이어 P�
   "flip": "unity"
 }
 ```
+- 원문 대비 [M1] 변경: ~~`flip: "unity"`~~ → `facing: { draw, flip: "runtime" | "drawn" }` · `texture.alpha`(`binary` | `soft`, D-18) 추가 · 최상위 `lighting: "baked"`(명암이 픽셀에 구워짐, M3의 GPU 노멀맵 경로와 구분) · 애니메이션에 `clip`(`<anim>[__<view>][__<facing>]`, 시트의 행 = Unity clip 하나)과 `view`/`facing` 추가 · `integrity` 추가 (§8) · `secondary`, `border`, `events`, `points`, `box`는 **출력하지 않음** (P1/P2 예약, 빈 값도 쓰지 않는다). Unity 전용 필드는 넣지 않는다 (core/adapter 분리, 04 §10).
 
 ### 5.1 규칙
 - `rect`: 시트 내 좌상단 원점 `[x, y, w, h]`. `pivot`: 셀 내 좌상단 원점의 **가장자리 좌표** (§1).
 - `texture.sha256` = PNG 파일 바이트 (덮어쓰기 감지용), `texture.pixels` = 디코드 RGBA + 크기 해시 (결정론·골든용).
-- 스프라이트 이름: `<asset>__<anim>[__<view>][__<facing>]__<i>`. 세그먼트는 `__`로 구분하고 ID에는 `__`를 쓸 수 없으므로 충돌하지 않는다 (예: 애니메이션 `walk_l`과 facing `l`이 구분됨).
-- `id`: `md5("pxa/" + asset.id + "/" + sprite.name)`의 32자 hex. 이름이 같으면 재생성해도 같다 (R-10). 이 값이 Unity fileID와 연결되는지는 M2 스파이크로 확인한다 (`07` §3).
+- 스프라이트 이름: `<asset>__<anim>[__<view>][__<facing>]__<i>`. [M1] view 세그먼트는 에셋에 `views`를 **선언했을 때만**, facing 세그먼트는 `flip: "drawn"`이고 side/threeQuarter 계열 view일 때만 붙는다. 이름 중복은 대소문자 무시로 검사한다 (게이트 `names-unique`, Windows·macOS 파일시스템 대비). 세그먼트는 `__`로 구분하고 ID에는 `__`를 쓸 수 없으므로 충돌하지 않는다 (예: 애니메이션 `walk_l`과 facing `l`이 구분됨).
+- `id`: `md5("pxa/" + asset.id + "/" + sprite.name)`의 32자 hex. 이름이 같으면 재생성해도 같다 (R-10). ~~이 값이 Unity fileID와 연결되는지는 M2 스파이크로 확인한다 (`07` §3).~~ (대체: S1에서 확인됨, 아래)
+  - [S1 확정] Unity internalID = `spriteID.GetHashCode()` → 씬·프리팹·clip 참조의 localFileID. 에셋 id와 스프라이트 이름을 고정하면 Library 삭제나 .meta 재생성 뒤에도 fileID가 같다 (S1 a–h, k). **스프라이트 이름을 바꾸면 새 fileID가 된다** (기존 참조는 Missing). 따라서 애니메이션 이름 변경, `views`를 나중에 선언, `flip` 전환은 모두 참조를 끊는다 — 씬에서 쓰기 전에 정한다.
+  - 게임 프로젝트는 PNG의 `.meta`를 반드시 VCS에 커밋한다 (internalID와 nameFileIdTable 저장 위치).
+  - 삭제된 프레임 이름은 nameFileIdTable에 남긴다. 같은 이름을 다시 추가하면 같은 fileID로 복구된다 (S1-d). (Unity 패키지 책임, M2)
+  - 테스트: md5 값 하나를 리터럴로 고정 (`pack.test.mjs`).
 - `frames[]` (v1 스키마에 포함, 일부 필드는 P1에서 채움):
-  - `dur`: 이 프레임의 길이 (1 = 1/fps). 홀드는 **시트에 셀을 중복하지 않고** `dur`로 표현한다 (rect 수 = 고유 프레임 수).
+  - `dur`: 이 프레임의 길이 (1 = 1/fps). 홀드는 **시트에 셀을 중복하지 않고** `dur`로 표현한다 (keys·states의 `dur`). [M1] 자동 중복 제거는 하지 않으므로 루프 애니메이션에서 같은 그림이 나와도 셀은 따로 있다 (§12 E-03).
   - `events[]` (P1): 예: `{"name":"footstep"}` → Unity AnimationEvent. 엔진이 발디딤 위상을 안다 (states.js:218 "footfalls at 0 and 0.5").
   - `points{}` (P1): 프레임별 소켓 (손, 머리, 발; 셀 좌표). 리그 `R.J` / `R.at()`에서 나온다. 무기 부착·이펙트 위치용으로, 절차적 리그만의 장점이다.
   - `box` (P1): 프레임별 불투명 바운드 또는 히트박스 (`fig.bounds`).
-- `border`: 9-slice (UI, P1). 순서는 Unity `Vector4(left, bottom, right, top)`와 같게 정의한다.
+- `border`: 9-slice (UI, P1). 값: 장식 있는 window 스타일 `[6,6,6,6]`, 장식 없음 `[2,2,2,2]` (S0 #7, 재구성 차이 0). 패널 장식은 24px 미만에서 사라지므로 9-slice 원본은 24×24 이상으로 렌더한다. 순서는 Unity `Vector4(left, bottom, right, top)`와 같게 정의한다.
 - `secondary[]` (P2): `{ "name": "_NormalMap", "file": "hero_n.png", "sha256": "…" }`.
 - 금지: 절대 경로, 사용자명, 기기·GPU 문자열, 타임스탬프. 바이트 결정론을 지키기 위해서다. 이런 정보는 `build/<id>.report.json`(커밋하지 않음)에만 둔다.
 
 ### 5.2 시트 레이아웃
-- 행 = `animations` 순서, 열 = 프레임. 셀 사이와 외곽에 `padding` px. 정적 에셋은 1×1.
-- 너비 = `maxFrames × (w + p) + p`, 높이 = `rows × (h + p) + p`. 2의 거듭제곱 강제는 하지 않는다 (Point·비압축 기본). 예: 48×48, p=1, 최대 8프레임, 3행 → 393×148.
+- 행 = `animations` 순서 × (그 애니메이션의 view, 에셋 `views` 순서) × (facing `r`, `l`) [M1], 열 = 프레임. 셀 사이와 외곽에 `padding` px. 정적 에셋은 1×1.
+- 너비 = `maxFrames × (w + p) + p`, 높이 = `rows × (h + p) + p`. 2의 거듭제곱 강제는 하지 않는다 (Point·비압축 기본). 예: 48×48, p=1, 최대 8프레임, 3행 → 393×148 (테스트로 고정).
+- [M1] 그리기: 셀 안쪽 `margin = max(w, h)`만큼 넓은 임시 버퍼에 그려 셀 밖으로 나간 픽셀 수를 센다 (`fits-cell`). 셀 밖 픽셀은 잘려서 이웃 셀을 침범하지 않는다.
 - 크기 상한: 기본 4096. 초과하면 빌드 실패 (Unity `maxTextureSize`가 작으면 조용히 축소되어 픽셀아트가 깨지므로, importer가 크기 이상의 2의 거듭제곱으로 설정한다).
 
 ### 5.3 Unity 좌표 변환 (importer 책임)
@@ -201,25 +276,39 @@ export function paint(ctx, P, spec) { /* bakeScene stage 안에서 레이어 P�
   "gates": [ { "id": "alpha-binary", "ok": true }, { "id": "seam", "ok": true, "anim": "walk" } ],
   "warnings": [], "outputs": ["Art/PXA/hero/hero.png", "Art/PXA/hero/hero.pxa.json"] }
 ```
+- [M1] 실제 필드: `id ok exit status renderer backend size rows frames pixels gates[] warnings[] outputs[] ms{}`. `gates[]` 항목은 `{ id, tier, ok, warn?, first?, fix?, … }` (`first` = 첫 실패 위치, `fix` = 한 줄 조언, `skills/pxa/references/gates.md`).
+- `ms` = 시간 분리 `engine spec render verify gates encode write total` (D-14 측정 요구). `engine`은 프로세스당 한 번(엔진 import)이라 두 번째 에셋부터 0이다. `verify` = 결정론 게이트용 두 번째 렌더.
+- `outputs`는 Unity 출력이면 `Assets` 기준, 아니면 워크스페이스 기준 상대 경로. **리포트는 `pxa build`·`pxa check`·`--no-write` 모두, 게이트·렌더·스펙 오류·쓰기 실패에도 쓴다** (id가 유효할 때; E-25).
+- [M1, E-18] 메시지·리포트·`--json` 출력의 경로는 치환한다: 워크스페이스 → `<workspace>`, 고정 엔진(`.pxa/engine`)·upstream 스킬 → `<engine>`, pxa 스킬 → `<pxa>`, 홈 → `~`, `file://` URL → 경로로 바꾼 뒤 같은 치환, 남은 절대 경로 → `<path>`.
+- 게이트 (T0/T1, 전체 표는 `gates.md`): T0 `render-ok deterministic alpha-binary non-empty fits-cell palette texture-size names-unique manifest-clean` (+ 경고 `lone-px`), T1 `seam pivot-stable` (+ 경고 `frame-unique`). `deterministic`은 행 순서를 섞고(고정 시드) 새 리그로 한 번 더 렌더해 픽셀을 비교한다. `palette`의 허용 색 = 스타일 ramp + outline + `body.options`에 명시한 `#rrggbb` + 피격 플래시 색.
 
 ## 7. CLI 계약
 
 | 명령 | 동작 | 주요 옵션 |
 |---|---|---|
-| `pxa doctor` | Node, Chrome, GPU 백엔드(실제 엔진 셰이더 컴파일 포함), ffmpeg, 쓰기 권한 점검 | `--json` |
-| `pxa init [dir]` | 워크스페이스 생성, 엔진 고정 복사, 예제 스타일 | `--unity <Assets 경로>` |
-| `pxa new <type> <id>` | 스펙 템플릿 생성 | `--style` |
-| `pxa build [<id>…] \| --all` | 렌더→게이트→출력 | `--force`, `--no-write`(dry), `--renderer`, `--gpu` |
-| `pxa check <id>` | 게이트만 (출력 없음) | `--strict-visual`(P1) |
-| `pxa preview <id>` | 1×/4× contact sheet, GIF(ffmpeg 있으면) | `--scale` |
-| `pxa engine status\|update` | 고정 엔진과 upstream 비교, 골든 재생성 비교 | `--accept` |
-| `pxa clean` | 캐시와 build/ 정리 | |
+| `pxa doctor` [M1] | Node ≥ 22, pixelcore 스킬, 쓰기 권한, Chrome, GPU 백엔드(실제 엔진 셰이더 링크 포함), ffmpeg(선택) 점검. GPU 백엔드를 순서대로 재시도 (Windows `vulkan` → `swiftshader`, macOS `metal` → `swiftshader`, Linux 하드웨어 → `swiftshader`; `PX_GPU`가 있으면 먼저) | `--json`, `--cpu`(Chrome·GPU 생략) |
+| `pxa init [dir]` [M1] | 워크스페이스 생성(기존 파일 유지), 엔진 고정 복사, 시작 스타일, `.gitignore` | `--unity <Assets 기준 출력 폴더>` |
+| `pxa new <type> <id>` [M1: character] | 스펙 템플릿 생성. 이미 있으면 exit 4 | `--style` |
+| `pxa build [<id>…] \| --all` [M1] | 렌더→게이트→PNG→manifest. 미리보기는 만들지 않음 | `--force`, `--adopt`, `--no-write`(dry), `--json`. ~~`--renderer`, `--gpu`~~ (M3) |
+| `pxa check <id>` [M1] | 게이트만 (출력 없음, `build/<id>.report.json`은 씀) | `--json`, `--strict-visual`(P1) |
+| `pxa preview <id>` [M1] | `build/<id>.preview.png`: 위 1×, 아래 `--scale`×(기본 4), 체커 배경. ffmpeg가 있으면 `build/<id>.preview.gif` (24 fps 타임라인, 행마다 자기 clip의 fps·dur로 재생) | `--scale`, `--no-gif` |
+| `pxa engine status\|update` (미구현) | 고정 엔진과 upstream 비교, 골든 재생성 비교 | `--accept` |
+| `pxa clean` (미구현) | 캐시와 build/ 정리 | |
 
-- 종료코드: `0` 성공 · `1` 게이트 실패 또는 렌더 실패 · `2` 사용법·스키마 오류 · `3` 환경 오류(Chrome/GPU 없음) · `4` 출력 충돌(사람이 수정한 파일 보호, §8).
+- 공통 옵션 [M1]: `-C <workspace>`(기본: 현재 폴더에서 위로 `pxa.project.json` 탐색), `--help`, `--version`. `--json`과 함께 쓰면 help·version도 JSON 1개(`{ ok, help }`, `{ ok, version }`)를 낸다 (E-29).
+- 모든 명령은 시작할 때 Node ≥ 22를 확인한다 (아니면 exit 3; help·version 제외).
+- `pxa new --style <id>`는 id 형식을 검사한다 (exit 2). `pxa init`은 기존 `pxa.project.json`이 JSON·스키마 오류면 고치지 않고 exit 2.
+- 다중 에셋: 에셋 하나의 쓰기 실패(디스크, 잠금, 폴더 자리에 파일)는 그 에셋만 `status: "write failed"`, `exit: 3`으로 기록하고 나머지를 계속 빌드한다. `--json` 결과의 모양은 성공·실패 모두 같다 (E-22).
+
+- 종료코드: `0` 성공 · `1` 게이트 실패 또는 렌더 실패 · `2` 사용법·스키마 오류 · `3` 환경 오류(Chrome/GPU 없음, 고정 엔진 없음, Node < 22) · `4` 출력 충돌(사람이 수정한 파일 보호, §8; 이미 있는 스펙에 `new`).
+- [M1] 여러 에셋을 빌드하면 에셋마다 결과를 내고, 전체 종료코드는 우선순위 **3 > 2 > 4 > 1 > 0** 중 가장 앞의 것이다. 한 에셋이 실패해도 나머지는 빌드한다.
+- [M1] 스키마 오류 메시지는 경로를 포함한다: `assets/hero/asset.json: animations[0].motion.kind: must be one of …`. 메시지·리포트·manifest에 절대 경로를 쓰지 않는다.
 - 표준출력: 요약 ≤ 10줄. `--json`이면 표준출력에 JSON 1개만.
 
 ## 8. 덮어쓰기 안전 규칙
 - PNG는 이전 manifest의 `texture.sha256`과 현재 파일이 일치할 때만 덮어쓴다. manifest 자체는 **정규화 비교**한다 (LF 정규화 + 정규 JSON). Windows의 git autocrlf가 줄바꿈만 바꾼 것을 사람의 수정으로 오인하지 않기 위해서다. 불일치면 사람이 수정한 것으로 보고 exit 4.
+- [M1 구현] manifest의 `integrity` = `integrity` 필드를 뺀 manifest의 정규 JSON sha256. 기존 manifest를 파싱해 다시 계산한 값이 `integrity`와 같으면 pxa가 쓴 그대로다 (줄바꿈·공백 변경에 무관, 테스트로 확인). 다르면 손으로 고친 것 → exit 4 (`--force`만 통과, `--adopt`로는 안 됨). **manifest가 있는데 JSON으로 읽히지 않으면 손상으로 보고 exit 4, `--force`만 통과**하며 메시지는 그 manifest 경로를 쓴다 (E-20; `--adopt`는 pxa가 쓰지 않은 파일 전용). 출력 상태: `new` `updated` `unchanged`(바이트 동일, 쓰지 않음) `forced` `adopted` `conflict` `write failed` `not written (dry run)` `not written (gate failed)` (실패 시 `spec error` `render failed` `environment error`).
+- [M1] 쓰기 순서: PNG를 먼저, manifest를 나중에 원자적으로 쓴다 (숨김 임시 파일 `.<file>.<pid>.tmp` → rename; ~~`<file>.<pid>.pxa-tmp`~~ 는 Unity가 import할 수 있어 대체, E-24). 임시 파일은 `exit`·SIGINT(→ exit 130)·SIGTERM(→ exit 143)에서 지운다. `.gitignore`는 `.*.tmp`. 중간에 끊기면 manifest가 옛 PNG 해시를 가리키므로 다음 빌드가 PNG 수정으로 보고 멈춘다 → 사람이 확인 후 `--force`.
 - 첫 빌드 때 출력 폴더에 같은 이름의 파일이 이미 있으면 거부한다 (`--adopt`로 현재 파일을 인수한 뒤 덮어씀). `--force`는 모든 보호를 무시한다.
 - 손 보정 흐름 (P1): 사람이 PNG를 고친 경우 `pxa keep <id>` → 스펙에 `locked: true`와 보정본 해시를 기록 → 이후 빌드에서 건너뛰고 경고만 출력. 스펙을 다시 바꿀 때 보정을 버릴지 묻는다.
 - Unity 프로젝트에 `*.pxa.json text eol=lf`를 넣은 `.gitattributes`를 권장한다 (`pxa init`이 안내).
@@ -228,14 +317,54 @@ export function paint(ctx, P, spec) { /* bakeScene stage 안에서 레이어 P�
 
 ---
 
-## 10. S0 이후 추가 필드 (2026-12-07, D-17·D-18)
-- style `proportion`: `"sd"`(기본) | `"normal"`. 캐릭터 옵션(`head`, `H`, `build`)의 기본값 세트를 고른다. 개별 옵션이 우선한다.
-- style/asset `bloom`: `"off"`(기본) | `"baked"` | `"separate"`(P1).
-  - `baked`: GPU 경로에서 블룸 번짐을 알파로 남긴다. 이진 알파 게이트는 이 에셋에서 면제한다.
-  - manifest `alpha: "binary" | "soft"`로 표시하고, Unity importer는 `soft`이면 alphaIsTransparency를 유지한다.
-- 나머지 S0 반영 사항(`11` §6, 9건)은 S1 결과와 함께 이 문서 본문에 통합한다.
+## 10. ~~S0 이후 추가 필드~~ → 본문 통합 (M1, 2026-12-07)
+- `proportion`, `bloom` → §3, §4.1. manifest `alpha` → `texture.alpha` (§5). Unity importer는 `soft`이면 alphaIsTransparency를 유지한다 (M2/M3).
+- `11` §5의 9건: #1 호흡 px → §4.2 stand · #2 keys P0 → §4.2 · #3 행마다 새 리그·사용자 상태 초기화 → §4.2 · #4 셀 크기·fits-cell → §4.1, §6 · #5 정면 머리카락·quadruped 경고 → §4.2 · #6 flip 1px → §1, §4.2 (D-16 = 문서화, `drawn` 선택 가능) · #7 border 값 → §5.1 · #8 UI `fillAlpha` 1 강제, 버튼 반투명 그림자 줄 처리, press 상태 셀 높이 h+1 → **UI 타입(M4)에서 반영, 미구현** · #9 타일은 주기 있는 패턴만 → **P2, 미구현**.
 
-## 11. S1 확정 사항 (2026-12-07, `12_S1_RESULTS.md`)
+## 11. S1 확정 사항 (2026-12-07, `12_S1_RESULTS.md`) → §5.1에 통합
 - Unity internalID = `spriteID.GetHashCode()` → 씬·프리팹·clip 참조의 localFileID. 에셋 id와 스프라이트 이름을 고정하면 Library 삭제나 .meta 재생성 뒤에도 fileID가 같다 (S1 a–h, k). **스프라이트 이름을 바꾸면 새 fileID가 된다** (기존 참조는 Missing). 이것을 계약으로 둔다 (§5.1 "스파이크로 확인" 문구를 대체).
 - 게임 프로젝트는 PNG의 `.meta`를 반드시 VCS에 커밋한다 (internalID와 nameFileIdTable이 저장되는 곳).
 - 삭제된 프레임 이름은 nameFileIdTable에 남긴다. 같은 이름을 다시 추가하면 같은 fileID로 복구된다 (S1-d).
+
+## 12. M1 구현 결정 기록 (2026-12-07)
+
+구현 중 문서에 없던 것을 정하거나 문서와 다르게 한 것. 바꾸려면 이 표와 테스트를 같이 고친다.
+
+| # | 결정 | 이유 | 대안 |
+|---|---|---|---|
+| E-01 | `facing.flip`: ~~`unity`~~ → `runtime` | core 계약(manifest, 스펙)에 특정 게임 엔진 이름을 두지 않는다 (04 §10 core/adapter) | `unity` 유지 + 별칭 |
+| E-02 | view 세그먼트는 `views`를 선언했을 때만 | 횡스크롤 에셋 이름을 짧게 (`hero__idle__0`). 대신 나중에 선언하면 이름이 바뀌어 참조가 끊긴다 → spec.md에 경고 | 항상 view 세그먼트 |
+| E-03 | 프레임 자동 중복 제거 없음 (스프라이트 i = 프레임 i) | 이름·fileID가 프레임 내용에 따라 바뀌지 않게. 홀드는 `dur`로 명시 | 같은 픽셀 셀 병합 |
+| E-04 | manifest `integrity` 자기 해시 | §8의 "정규화 비교"를 파일 하나로 판정. autocrlf 무관 | 별도 상태 파일 |
+| E-05 | 애니메이션 항목에 `clip`, 최상위 `lighting`, `texture.alpha` | Unity clip = 시트의 행. 조명·알파 방식을 importer가 분기 | name+view+facing 조합을 importer가 계산 |
+| E-06 | `unity` 블록이 없으면 출력은 `build/out` | Unity 없이 core만 쓰는 경우 | init에서 unity 필수 |
+| E-07 | 엔진 고정 도구는 `png.mjs`만 | CPU 경로만 구현. GPU 도구는 M3에서 고정 (그때 engineHash가 바뀌고 골든 재확인) | 지금 모두 복사 |
+| E-08 | 저장소 예제(`examples/sd-hero`)는 `.pxa`를 커밋하지 않음 | upstream 복사본의 중복 방지. 테스트는 임시 폴더에서 `init` 후 빌드 | 예제에 엔진 포함 |
+| E-09 | 행마다 새 리그 + `setFrame`, 결정론 게이트가 행 순서를 섞어 다시 렌더 | 순서 독립을 빌드마다 검사 | 테스트에서만 검사 |
+| E-10 | `doctor`는 `--cpu` 없이 Chrome·GPU를 필수로 본다 | M3 GPU 경로 준비. CPU만 쓰면 `--cpu` | GPU 선택 사항 |
+| E-11 | 키 필드 `flash` (~~`tint`~~), `run`/`climb`/`states`는 side 전용 | 플래시는 흰색 혼합 + 외곽선 유지 하나로 충분. createStates 포즈는 측면용 | 임의 색 tint |
+| E-12 | `pxa build`는 미리보기를 만들지 않음 | 빌드를 빠르고 결정적으로. 미리보기는 `pxa preview` | 빌드마다 미리보기 |
+| E-13 | SD 프리셋 biped `H 28, head 0.5, build 1.3, hem 0.3` | 6개 변형 시각 비교. head 0.55·H 24는 pivot-stable 실패, `hairLen 0.05`는 정면 얼굴 가림 | head 0.44 (SD 느낌 약함) |
+| E-14 | 다중 에셋 종료코드 우선순위 3 > 2 > 4 > 1 | 환경·사용법 오류를 먼저 고치게 | 첫 실패 코드 |
+| E-15 | `body.options`에 명시한 `#rrggbb`는 팔레트 게이트 허용 색 | plan의 눈 하이라이트 등 의도한 색 | 스타일 ramp에 추가 강제 |
+
+### 12.1 독립 리뷰 반영 (2026-12-07, M1 수정)
+
+| # | 결정 | 이유 |
+|---|---|---|
+| E-16 | 커스텀 모듈: 상대 import만 허용·재귀 검사, 금지어(점·대괄호, `Date()`, `new Date`, `performance.now`, `crypto` 난수)를 모든 파일에 적용, 모든 파일을 `sourceHash`에 포함 | helper 파일의 `Math.random()`이 통과해 빌드마다 픽셀이 바뀌던 결함 |
+| E-17 | 렌더 패스마다 모듈 새 인스턴스(`?pxa-fresh=<n>` + resolve 훅으로 하위 import까지) | 로드 시점 난수·상태를 결정론 게이트로 잡기 |
+| E-18 | 모든 메시지·리포트·`--json` 출력 경로 치환 (`<workspace>`, `<engine>`, `<pxa>`, `~`, `<path>`) | 렌더 실패 메시지에 절대 경로가 새던 결함 |
+| E-19 | 고정 엔진 import 실패 = exit 3 (메시지 치환) | 손상된 `.pxa/engine`이 exit 1(게이트)로 보이던 결함 |
+| E-20 | 읽을 수 없는 manifest = exit 4, `--force`만 통과 | `--adopt`가 손상된 manifest를 덮어쓰던 결함 |
+| E-21 | `..`는 `unity.assetsRoot`에만, 출력 폴더는 Assets(또는 워크스페이스) 안 | 출력이 프로젝트 밖으로 나갈 수 있던 결함 |
+| E-22 | 에셋별 쓰기 실패 = `write failed`, exit 3, 나머지 계속 | 쓰기 오류 하나가 다중 빌드 전체를 중단하던 결함 |
+| E-23 | 해시 = 압축 정규 JSON(JCS 방식) sha256. 보기 좋은 형식은 표시 전용 | integrity·sourceHash가 출력 포매터에 의존 → C# importer가 재현 불가. **integrity·sourceHash 값이 바뀜** (골든 갱신, 픽셀 해시는 그대로) |
+| E-24 | 임시 파일 `.<file>.<pid>.tmp` (숨김), SIGINT/SIGTERM 정리 후 130/143 | Unity가 `*.pxa-tmp`를 import할 수 있음 |
+| E-25 | `pxa check`·실패 시에도 리포트 작성 | 05 §7과 구현 불일치 |
+| E-26 | GIF = `build/<id>.preview.gif` | 계약과 구현(`build/<id>.gif`) 불일치 |
+| E-27 | `pivot.y` 2..h−1 | h는 발 행이 테두리에 닿음 |
+| E-28 | 무시되던 필드는 exit 2: `motion.parts`는 stand/walk/keys만, `motion.tail`은 quadruped stand/walk만 | 조용히 무시되던 입력 |
+| E-29 | 모든 명령 Node ≥ 22 확인(exit 3), `--json`이면 help·version도 JSON, CLI 진입 판정은 realpath 비교(심볼릭 링크·정션) | 리뷰 지적 |
+| E-30 | Unity 패키지 `.meta` 커밋, GUID = md5(저장소 상대 POSIX 경로). 생성·검사 `tools/unity-meta.mjs [--check]` | git URL 설치 패키지는 읽기 전용이라 Unity가 .meta를 만들 수 없음. 파일 이동 시 GUID가 바뀌므로 참조 전에 위치 확정 |
+| E-31 | check-public: 자리표시 예외는 드라이브/Users 바로 뒤의 `<…>`·`…`만, WSL `/mnt/<d>/…`·UNC 검사, PNG 텍스트 청크 검사, `check-public: allow`는 `skills/pxa/test/`·`tools/`에서만 (info로 표시) | 실제 사용자명이 예외로 빠질 수 있던 결함 |
