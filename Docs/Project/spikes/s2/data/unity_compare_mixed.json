@@ -1,0 +1,92 @@
+{
+ "native": {
+  "frames": 7,
+  "blocksUniformPct": 100,
+  "vsEngine": {
+   "pct": 8.016,
+   "pct8": 4.825,
+   "mean": 1.041,
+   "max": 135
+  },
+  "vsNode": {
+   "frames": [
+    0,
+    60,
+    90,
+    150
+   ],
+   "pct": 7.1676,
+   "pct8": 4.8555,
+   "max": 106
+  },
+  "flipped": [
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false
+  ]
+ },
+ "hd": {
+  "frames": 7,
+  "blocksUniformPct": 100,
+  "vsEngine": {
+   "pct": 8.016,
+   "pct8": 4.825,
+   "mean": 1.041,
+   "max": 135
+  },
+  "vsNode": {
+   "frames": [
+    0,
+    60,
+    90,
+    150
+   ],
+   "pct": 7.1676,
+   "pct8": 4.8555,
+   "max": 106
+  },
+  "flipped": [
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false
+  ]
+ },
+ "hdgamma": {
+  "frames": 7,
+  "blocksUniformPct": 75.617,
+  "vsEngine": {
+   "pct": 72.234,
+   "pct8": 69.379,
+   "mean": 45.924,
+   "max": 255
+  },
+  "vsNode": {
+   "frames": [
+    0,
+    60,
+    90,
+    150
+   ],
+   "pct": 75.578,
+   "pct8": 72.7546,
+   "max": 255
+  },
+  "flipped": [
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false
+  ]
+ }
+}

@@ -11,7 +11,8 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 const SKILL = path.resolve(process.env.PIXELCORE || fileURLToPath(new URL('../../../../../skills/pixelcore', import.meta.url)));
 const IMG = await import(pathToFileURL(path.join(SKILL, 'scripts/lib/image.mjs')).href);
 const [capDir, outDir] = process.argv.slice(2).map((p) => path.resolve(p));
-const W = 480, H = 270, NPX = W * H, FPS = 30, N = 180;
+const FIRST = IMG.loadImage(path.join(capDir, 'full', 'final_000.png'));
+const W = FIRST.width, H = FIRST.height, NPX = W * H, FPS = 30, N = 180, K = W / 480;   // K: page constants below were read at 480x270
 const SC = path.join(outDir, 'scene'); fs.mkdirSync(SC, { recursive: true }); fs.mkdirSync(path.join(outDir, 'frames'), { recursive: true });
 const ld = (run, view, f) => IMG.loadImage(path.join(capDir, run, `${view}_${String(f).padStart(3, '0')}.png`)).data;
 const blank = (w = W, h = H) => IMG.createImage(w, h, [0, 0, 0, 0]);
@@ -32,7 +33,10 @@ function bandsOf(depth) {
 const Z_OF = { sky: 1.0, far: 0.92, sea: 0.83, mid: 0.72, smoke: 0.68, gull: 0.62, back: 0.575, haze: 0.57, wheel_shadow: 0.145, wheel: 0.5, front: 0.43, fore: 0.14 };
 const PARALLAX = { sky: 0.05, far: 0.25, sea: 0.5, mid: 0.75, smoke: 0.75, gull: 1, back: 1, haze: 1, wheel_shadow: 1, wheel: 1, front: 1, fore: 1.1 };
 
-const M = { bands: BANDS, layers: [], sprites: [], additive: [], checks: {} };
+// S2_MODE=over: every layer alpha-over (bloom baked into the static layers, fx and the wheel's light change as the
+// final snapped colours): exact in any colour space, so a Linear Unity project shows the engine's px unchanged
+const OVER = process.env.S2_MODE === 'over';
+const M = { mode: OVER ? 'over' : 'mixed', bands: BANDS, layers: [], sprites: [], additive: [], checks: {} };
 const manifest = { version: 0, kind: 'scene', name: 'harbour-mill-dusk', size: [W, H], loop: { seconds: 6, fps: FPS, frames: N },
   lighting: 'baked', pivot: 'top-left px of the frame', layers: [] };
 
@@ -46,7 +50,7 @@ for (const [name, iso, bands] of STATIC) {
   const img = blank(); let vis = 0, hid = 0, isoDiffN = 0, isoDiffSum = 0, isoDiffMax = 0;
   for (let p = 0, i = 0; p < NPX; p++, i += 4) {
     if (want.has(baseNBb[p])) {
-      vis++; for (let c = 0; c < 3; c++) img.data[i + c] = baseNB[i + c]; img.data[i + 3] = 255;
+      vis++; for (let c = 0; c < 3; c++) img.data[i + c] = (OVER ? base : baseNB)[i + c]; img.data[i + 3] = 255;
       if (want.has(isoB[p])) {          // the isolation error on px both renders show
         const d = Math.max(Math.abs(isoF[i] - baseNB[i]), Math.abs(isoF[i + 1] - baseNB[i + 1]), Math.abs(isoF[i + 2] - baseNB[i + 2]));
         if (d) { isoDiffN++; isoDiffSum += d; isoDiffMax = Math.max(isoDiffMax, d); }
@@ -67,8 +71,8 @@ for (let i = 0; i < NPX * 4; i += 4) {
   let any = 0; for (let c = 0; c < 3; c++) { const d = base[i + c] - baseNB[i + c]; if (d < 0) bloomNeg++; const v = Math.max(0, d); bloom.data[i + c] = v; any |= v; }
   if (any) { bloom.data[i + 3] = 255; bloomN++; }
 }
-M.additive.push({ name: 'bloom', px: bloomN, negChannels: bloomNeg, pngBytes: save('add_bloom.png', bloom) });
-manifest.layers.push({ id: 'bloom', type: 'static', file: 'add_bloom.png', z: 0.0, parallax: 1, blend: 'add', rect: [0, 0, W, H], note: 'engine bloom of the static emitters; a game may use its own bloom instead' });
+if (!OVER) M.additive.push({ name: 'bloom', px: bloomN, negChannels: bloomNeg, pngBytes: save('add_bloom.png', bloom) });
+if (!OVER) manifest.layers.push({ id: 'bloom', type: 'static', file: 'add_bloom.png', z: 0.0, parallax: 1, blend: 'add', rect: [0, 0, W, H], note: 'engine bloom of the static emitters; a game may use its own bloom instead' });
 
 // ---- helpers for animated items: per-frame cells over a fixed rect, identical frames deduplicated
 function packSheet(name, cells, rect, meta) {
@@ -95,7 +99,7 @@ function crop(src, mask, rect, alphaOf) {
 }
 
 // ---- 3. the wheel: 30 held steps, depth-keyed from the wheel run; its shadow on the static layers as a multiply layer
-const SHADOW_MIN = 6, SHADOW_X0 = 220;   // what the wheel changes on the static layers: |delta| >= 6, right of x 220 (the mill); the rest is dropped and measured
+const SHADOW_MIN = 6, SHADOW_X0 = process.env.S2_SHADOW_X0 != null ? +process.env.S2_SHADOW_X0 : Math.round(220 * K);   // what the wheel changes on the static layers: |delta| >= 6, right of x 220 (the mill); the rest is dropped and measured
 const WF = Array.from({ length: 30 }, (_, k) => k * 6);
 const wheelMasks = [], shadowMasks = [], wheelF = [], wheelB = [];
 for (const f of WF) {
@@ -115,6 +119,7 @@ const shadowCells = wheelF.map((fin, k) => {        // multiply factor per chann
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const p = (y0 + y) * W + x0 + x; if (!shadowMasks[k][p]) continue;
     const i = p * 4, o = (y * w + x) * 4;
+    if (OVER) { for (let c = 0; c < 3; c++) img.data[o + c] = fin[i + c]; img.data[o + 3] = 255; continue; }
     for (let c = 0; c < 3; c++) { const r = base[i + c] ? fin[i + c] / base[i + c] : 1; if (r > 1) brighter++; img.data[o + c] = Math.min(255, Math.round(255 * Math.min(1, r))); }
     img.data[o + 3] = 255;
   }
@@ -130,15 +135,15 @@ const brightCells = wheelF.map((fin, k) => {        // the part the wheel makes 
   }
   return img;
 });
-const brightSheet = packSheet('sheet_wheel_light', brightCells, shadowRect, { fps: 5 });
-M.sprites.push({ name: 'wheel_light', ...brightSheet, frames: undefined });
-manifest.layers.push({ id: 'wheel_light', type: 'sheet', ...pick(brightSheet), z: 0.144, parallax: 1, blend: 'add', note: 'GI the turning wheel adds (small)' });
+const brightSheet = OVER ? null : packSheet('sheet_wheel_light', brightCells, shadowRect, { fps: 5 });
+if (!OVER) M.sprites.push({ name: 'wheel_light', ...brightSheet, frames: undefined });
+if (!OVER) manifest.layers.push({ id: 'wheel_light', type: 'sheet', ...pick(brightSheet), z: 0.144, parallax: 1, blend: 'add', note: 'GI the turning wheel adds (small)' });
 { let dropped = 0, droppedMax = 0; for (let k = 0; k < 30; k++) { const fin = wheelF[k], b = wheelB[k]; for (let p = 0, i = 0; p < NPX; p++, i += 4) { if (b[p] === BI.wheel || shadowMasks[k][p]) continue; const d = Math.max(Math.abs(fin[i] - base[i]), Math.abs(fin[i + 1] - base[i + 1]), Math.abs(fin[i + 2] - base[i + 2])); if (d) { dropped++; droppedMax = Math.max(droppedMax, d); } } }
   M.checks.wheelEffectDropped = { pxPerFrame: Math.round(dropped / 30), max: droppedMax }; }
 const shadowSheet = packSheet('sheet_wheel_shadow', shadowCells, shadowRect, { fps: 5 });
 M.sprites.push({ name: 'wheel', ...wheelSheet, frames: undefined, seq: wheelSheet.frames.length });
 M.sprites.push({ name: 'wheel_shadow', ...shadowSheet, frames: undefined, brighterChannels: brighter, pxPerFrameMean: Math.round(shadowMasks.reduce((s, m) => s + m.reduce((a, v) => a + v, 0), 0) / 30) });
-manifest.layers.push({ id: 'wheel_shadow', type: 'sheet', ...pick(shadowSheet), z: Z_OF.wheel_shadow, parallax: 1, blend: 'multiply', note: 'the lamp light the wheel blocks, on the mill wall and quay' });
+manifest.layers.push({ id: 'wheel_shadow', type: 'sheet', ...pick(shadowSheet), z: Z_OF.wheel_shadow, parallax: 1, blend: OVER ? 'alpha' : 'multiply', note: OVER ? 'the px the wheel relights (shadow and GI), final colours' : 'the lamp light the wheel blocks, on the mill wall and quay' });
 manifest.layers.push({ id: 'wheel', type: 'sheet', ...pick(wheelSheet), z: Z_OF.wheel, parallax: 1, blend: 'alpha', note: '1/8 turn per loop (the wheel is 8-fold): 30 held steps, 6 frames each at 30 fps' });
 function pick(s) { return { file: s.file, rect: s.rect, cell: s.cell, cols: s.cols, padding: s.padding, fps: s.fps, unique: s.unique, frames: s.frames }; }
 
@@ -170,9 +175,9 @@ function trimmed(name, masks, src, z, parallax, fps) {
 // centres from frame 0 clusters: smoke by chimney x, gulls by ellipse centre (page constants at 480x270)
 const smokeX = []; { const cols = new Uint32Array(W); for (let f = 0; f < N; f += 10) for (let p = 0; p < NPX; p++) if (spB[f][p] === BI.smoke) cols[p % W]++;
   let run = null; for (let x = 0; x < W; x++) { if (cols[x] && !run) run = [x, x]; else if (cols[x]) run[1] = x; else if (run && x - run[1] > 8) { smokeX.push((run[0] + run[1]) / 2); run = null; } } if (run) smokeX.push((run[0] + run[1]) / 2); }
-const smokeItems = items('smoke', smokeX.map((x) => [x, 60, 1, 50]));
+const smokeItems = items('smoke', smokeX.map((x) => [x, 60 * K, 1, 50 * K]));
 smokeItems.forEach((ms, k) => trimmed(`sheet_smoke${k + 1}`, ms, spF, Z_OF.smoke, PARALLAX.smoke, FPS));
-const gullItems = items('gull', [[163, 54, 26, 8], [115, 73, 20, 6], [250, 32, 15, 5]]);
+const gullItems = items('gull', [[163, 54, 26, 8], [115, 73, 20, 6], [250, 32, 15, 5]].map((g) => g.map((v) => v * K)));
 gullItems.forEach((ms, k) => trimmed(`sheet_gull${k + 1}`, ms, spF, Z_OF.gull, PARALLAX.gull, FPS));
 const spriteMask = (f) => { const m = new Uint8Array(NPX); for (let p = 0; p < NPX; p++) if (spB[f][p] === BI.smoke || spB[f][p] === BI.gull) m[p] = 1; return m; };
 // light the smoke and gulls change on the static layers (they cast nothing by design: check)
@@ -182,6 +187,7 @@ M.checks.spriteSideEffectPx = spriteSide;
 // ---- 5. fx: each item alone minus the static render. rays/haze/beacon additive, glints alpha marks
 const FX = { rays: { blend: 'add', z: Z_OF.sky - 0.001, parallax: PARALLAX.sky }, haze: { blend: 'add', z: Z_OF.haze, parallax: 1 },
   beacon: { blend: 'add', z: 0.0, parallax: PARALLAX.far }, glints: { blend: 'alpha', z: Z_OF.sea - 0.01, parallax: PARALLAX.sea } };
+if (OVER) for (const o of Object.values(FX)) o.blend = 'alpha';
 const fxFrames = {};
 for (const [X, o] of Object.entries(FX)) {
   const fr = [], masks = []; let neg = 0;
@@ -225,7 +231,7 @@ function recompose(f, o = {}) {
     if (o.skip && o.skip.has(L.id)) continue;
     if (L.type === 'static') { (L.blend === 'add' ? add : over)(L.id === 'bloom' ? bloom : staticImg[L.id]); continue; }
     if (L.id === 'wheel') over(wheelSheetCells[step], wheelRect[0], wheelRect[1]);
-    else if (L.id === 'wheel_shadow') mul(shadowCells[step], shadowRect[0], shadowRect[1]);
+    else if (L.id === 'wheel_shadow') (L.blend === 'alpha' ? over : mul)(shadowCells[step], shadowRect[0], shadowRect[1]);
     else if (L.id === 'wheel_light') add(brightCells[step], shadowRect[0], shadowRect[1]);
     else if (L.id.startsWith('sheet_smoke') || L.id.startsWith('sheet_gull')) { const it = ITEM[L.id]; over(it.cells[f], it.boxes[f][0], it.boxes[f][1]); }
     else if (FX[L.id]) {
@@ -278,7 +284,7 @@ M.recompose.errorPxByBand = byBand;
 { const h = blank(); for (let p = 0; p < NPX; p++) { const v = heatMax[p]; h.data[p * 4] = v ? Math.min(255, 64 + v * 8) : 0; h.data[p * 4 + 1] = v ? Math.min(255, v * 4) : 0; h.data[p * 4 + 2] = 0; h.data[p * 4 + 3] = 255; } IMG.saveImage(path.join(outDir, 'heat_max.png'), h); }
 
 // ---- 7. a flickering lamp as an additive layer: off + k x (on - off), against real renders at 1.1 and 1.9 (palette fixed)
-{
+if (fs.existsSync(path.join(capDir, 'lamp_off'))) {
   const off = ld('lamp_off', 'final', 0), lampL = new Int16Array(NPX * 4);
   let neg = 0; for (let i = 0; i < NPX * 4; i++) { lampL[i] = base[i] - off[i]; if (i % 4 !== 3 && lampL[i] < 0) neg++; }
   const pred = (k) => { const o = new Uint8Array(NPX * 4); for (let i = 0; i < NPX * 4; i++) o[i] = i % 4 === 3 ? 255 : Math.max(0, Math.min(255, Math.round(off[i] + k * Math.max(0, lampL[i])))); return o; };

@@ -1,0 +1,851 @@
+{
+ "bands": [
+  [
+   "sky",
+   0,
+   8
+  ],
+  [
+   "far",
+   9,
+   32
+  ],
+  [
+   "sea",
+   33,
+   56
+  ],
+  [
+   "mid",
+   57,
+   79
+  ],
+  [
+   "smoke",
+   80,
+   90
+  ],
+  [
+   "gull",
+   91,
+   100
+  ],
+  [
+   "back",
+   101,
+   118
+  ],
+  [
+   "wheel",
+   119,
+   134
+  ],
+  [
+   "front",
+   135,
+   199
+  ],
+  [
+   "fore",
+   200,
+   255
+  ]
+ ],
+ "layers": [
+  {
+   "name": "sky",
+   "visible": 73554,
+   "hiddenFilled": 156846,
+   "isoVsFull": {
+    "pxDiffer": 0,
+    "pctOfVisible": 0,
+    "meanMax": 0,
+    "max": 0
+   },
+   "pngBytes": 7600
+  },
+  {
+   "name": "far",
+   "visible": 10025,
+   "hiddenFilled": 3956,
+   "isoVsFull": {
+    "pxDiffer": 0,
+    "pctOfVisible": 0,
+    "meanMax": 0,
+    "max": 0
+   },
+   "pngBytes": 4840
+  },
+  {
+   "name": "sea",
+   "visible": 17915,
+   "hiddenFilled": 28165,
+   "isoVsFull": {
+    "pxDiffer": 0,
+    "pctOfVisible": 0,
+    "meanMax": 0,
+    "max": 0
+   },
+   "pngBytes": 3465
+  },
+  {
+   "name": "mid",
+   "visible": 31195,
+   "hiddenFilled": 32064,
+   "isoVsFull": {
+    "pxDiffer": 0,
+    "pctOfVisible": 0,
+    "meanMax": 0,
+    "max": 0
+   },
+   "pngBytes": 12794
+  },
+  {
+   "name": "back",
+   "visible": 36296,
+   "hiddenFilled": 0,
+   "isoVsFull": {
+    "pxDiffer": 7977,
+    "pctOfVisible": 21.98,
+    "meanMax": 22.5,
+    "max": 143
+   },
+   "pngBytes": 12708
+  },
+  {
+   "name": "front",
+   "visible": 47019,
+   "hiddenFilled": 5400,
+   "isoVsFull": {
+    "pxDiffer": 579,
+    "pctOfVisible": 1.23,
+    "meanMax": 11.6,
+    "max": 72
+   },
+   "pngBytes": 20879
+  },
+  {
+   "name": "fore",
+   "visible": 14396,
+   "hiddenFilled": 0,
+   "isoVsFull": {
+    "pxDiffer": 0,
+    "pctOfVisible": 0,
+    "meanMax": 0,
+    "max": 0
+   },
+   "pngBytes": 2418
+  }
+ ],
+ "sprites": [
+  {
+   "name": "wheel_light",
+   "file": "sheet_wheel_light.png",
+   "rect": [
+    26,
+    56,
+    612,
+    257
+   ],
+   "cell": [
+    612,
+    257
+   ],
+   "cols": 3,
+   "padding": 1,
+   "unique": 30,
+   "pngBytes": 97091,
+   "rawBytes": 18874080,
+   "fps": 5
+  },
+  {
+   "name": "wheel",
+   "file": "sheet_wheel.png",
+   "rect": [
+    302,
+    140,
+    165,
+    140
+   ],
+   "cell": [
+    165,
+    140
+   ],
+   "cols": 12,
+   "padding": 1,
+   "unique": 30,
+   "pngBytes": 288755,
+   "rawBytes": 2772000,
+   "fps": 5,
+   "steps": 30,
+   "seq": 30
+  },
+  {
+   "name": "wheel_shadow",
+   "file": "sheet_wheel_shadow.png",
+   "rect": [
+    26,
+    56,
+    612,
+    257
+   ],
+   "cell": [
+    612,
+    257
+   ],
+   "cols": 3,
+   "padding": 1,
+   "unique": 30,
+   "pngBytes": 227329,
+   "rawBytes": 18874080,
+   "fps": 5,
+   "brighterChannels": 88622,
+   "pxPerFrameMean": 6057
+  },
+  {
+   "name": "sheet_smoke1",
+   "cell": [
+    27,
+    57
+   ],
+   "unique": 179,
+   "pngBytes": 22120,
+   "rawBytes": 1101924
+  },
+  {
+   "name": "sheet_smoke2",
+   "cell": [
+    27,
+    57
+   ],
+   "unique": 179,
+   "pngBytes": 22422,
+   "rawBytes": 1101924
+  },
+  {
+   "name": "sheet_smoke3",
+   "cell": [
+    27,
+    50
+   ],
+   "unique": 179,
+   "pngBytes": 21852,
+   "rawBytes": 966600
+  },
+  {
+   "name": "sheet_gull1",
+   "cell": [
+    9,
+    3
+   ],
+   "unique": 6,
+   "pngBytes": 187,
+   "rawBytes": 648
+  },
+  {
+   "name": "sheet_gull2",
+   "cell": [
+    9,
+    3
+   ],
+   "unique": 6,
+   "pngBytes": 186,
+   "rawBytes": 648
+  },
+  {
+   "name": "sheet_gull3",
+   "cell": [
+    9,
+    3
+   ],
+   "unique": 6,
+   "pngBytes": 184,
+   "rawBytes": 648
+  }
+ ],
+ "additive": [
+  {
+   "name": "bloom",
+   "px": 2234,
+   "negChannels": 644,
+   "pngBytes": 4014
+  },
+  {
+   "name": "rays",
+   "blend": "add",
+   "rect": [
+    79,
+    0,
+    208,
+    155
+   ],
+   "unique": 23,
+   "negChannels": 73335,
+   "pngBytes": 42662,
+   "rawBytes": 2966080
+  },
+  {
+   "name": "haze",
+   "blend": "add",
+   "rect": [
+    174,
+    132,
+    39,
+    148
+   ],
+   "unique": 180,
+   "negChannels": 81922,
+   "pngBytes": 84850,
+   "rawBytes": 4155840
+  },
+  {
+   "name": "beacon",
+   "blend": "add",
+   "rect": [
+    50,
+    100,
+    8,
+    7
+   ],
+   "unique": 2,
+   "negChannels": 0,
+   "pngBytes": 131,
+   "rawBytes": 448
+  },
+  {
+   "name": "glints",
+   "blend": "alpha",
+   "rect": [
+    88,
+    212,
+    341,
+    66
+   ],
+   "unique": 26,
+   "negChannels": 0,
+   "pngBytes": 3369,
+   "rawBytes": 2340624
+  },
+  {
+   "name": "rays_static_x_opacity",
+   "pngBytes": 4574,
+   "opacity": {
+    "min": 0.836,
+    "max": 1.16
+   }
+  }
+ ],
+ "checks": {
+  "wheelEffectDropped": {
+   "pxPerFrame": 1982,
+   "max": 5
+  },
+  "spriteSideEffectPx": 0
+ },
+ "recompose": {
+  "decomposed": {
+   "frames": 180,
+   "pctDifferMean": 1.534,
+   "pctDifferMax": 1.595,
+   "pctOver8Mean": 0.036,
+   "meanAbs": 0.032,
+   "maxAbs": 117
+  },
+  "raysStatic": {
+   "frames": 36,
+   "pctDifferMean": 4.551,
+   "pctDifferMax": 4.651,
+   "pctOver8Mean": 0.272,
+   "meanAbs": 0.1131,
+   "maxAbs": 117
+  },
+  "noShadowLayer": {
+   "frames": 36,
+   "pctDifferMean": 4.144,
+   "pctDifferMax": 4.225,
+   "pctOver8Mean": 2.432,
+   "meanAbs": 0.7533,
+   "maxAbs": 167
+  },
+  "fxReplace": {
+   "frames": 36,
+   "pctDifferMean": 1.18,
+   "pctDifferMax": 1.206,
+   "pctOver8Mean": 0.055,
+   "meanAbs": 0.0324,
+   "maxAbs": 117
+  },
+  "noBloomLayer": {
+   "frames": 36,
+   "pctDifferMean": 2.171,
+   "pctDifferMax": 2.214,
+   "pctOver8Mean": 0.938,
+   "meanAbs": 0.2028,
+   "maxAbs": 142
+  },
+  "staticOnly": {
+   "frames": 36,
+   "pctDifferMean": 11.371,
+   "pctDifferMax": 11.438,
+   "pctOver8Mean": 9.93,
+   "meanAbs": 2.8393,
+   "maxAbs": 211
+  },
+  "errorPxByBand": {
+   "sky": 803,
+   "back": 2280,
+   "front": 295,
+   "mid": 484,
+   "wheel": 147,
+   "far": 139,
+   "sea": 546
+  }
+ },
+ "memory": {
+  "decomposedRawBytes": 64063088,
+  "decomposedPngBytes": 884430,
+  "files": 22,
+  "fullSequenceRawBytes": 165888000,
+  "ratio": 2.6,
+  "fullSequence15fps": 82944000,
+  "fullSeqPngBytes": 18303956
+ },
+ "capture": {
+  "gpu": {
+   "webgl2": true,
+   "renderer": "ANGLE (NVIDIA, Vulkan 1.4.341 (NVIDIA NVIDIA GeForce RTX 3070 (0x00002488)), NVIDIA)",
+   "vendor": "Google Inc. (NVIDIA)",
+   "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+   "floatFbo": true,
+   "maxTextureSize": 32768,
+   "hardware": true
+  },
+  "fps": 30,
+  "T": 6,
+  "runs": [
+   {
+    "name": "full",
+    "params": {},
+    "frames": 180,
+    "views": [
+     "final",
+     "depth"
+    ],
+    "loadMs": 1252,
+    "msPerFrame": 76.4,
+    "p95": 91.8,
+    "seekMs": 9.2,
+    "captureMsPerView": 33.6
+   },
+   {
+    "name": "base",
+    "params": {
+     "hide": "wheel,smoke,gulls,glints,rays,haze,beacon"
+    },
+    "frames": 2,
+    "views": [
+     "final",
+     "depth"
+    ],
+    "loadMs": 1322,
+    "msPerFrame": 79.6,
+    "p95": 81.7,
+    "seekMs": 14.1,
+    "captureMsPerView": 32.7
+   },
+   {
+    "name": "base_nb",
+    "params": {
+     "hide": "wheel,smoke,gulls,glints,rays,haze,beacon",
+     "env": "{\"bloom\":{\"intensity\":0}}"
+    },
+    "frames": 1,
+    "views": [
+     "final",
+     "depth"
+    ],
+    "loadMs": 1354,
+    "msPerFrame": 155.1,
+    "p95": 155.1,
+    "seekMs": 19.6,
+    "captureMsPerView": 67.7
+   },
+   {
+    "name": "iso_sky",
+    "params": {
+     "only": "sky",
+     "hide": "wheel,smoke,gulls,glints,rays,haze,beacon",
+     "env": "{\"bloom\":{\"intensity\":0}}"
+    },
+    "frames": 1,
+    "views": [
+     "final",
+     "depth"
+    ],
+    "loadMs": 1181,
+    "msPerFrame": 45.7,
+    "p95": 45.7,
+    "seekMs": 8,
+    "captureMsPerView": 18.8
+   },
+   {
+    "name": "iso_far",
+    "params": {
+     "only": "far",
+     "hide": "wheel,smoke,gulls,glints,rays,haze,beacon",
+     "env": "{\"bloom\":{\"intensity\":0}}"
+    },
+    "frames": 1,
+    "views": [
+     "final",
+     "depth"
+    ],
+    "loadMs": 1129,
+    "msPerFrame": 104.9,
+    "p95": 104.9,
+    "seekMs": 14.4,
+    "captureMsPerView": 45.3
+   },
+   {
+    "name": "iso_sea",
+    "params": {
+     "only": "sea",
+     "hide": "wheel,smoke,gulls,glints,rays,haze,beacon",
+     "env": "{\"bloom\":{\"intensity\":0}}"
+    },
+    "frames": 1,
+    "views": [
+     "final",
+     "depth"
+    ],
+    "loadMs": 1114,
+    "msPerFrame": 176.5,
+    "p95": 176.5,
+    "seekMs": 18.1,
+    "captureMsPerView": 79.2
+   },
+   {
+    "name": "iso_mid",
+    "params": {
+     "only": "mid",
+     "hide": "wheel,smoke,gulls,glints,rays,haze,beacon",
+     "env": "{\"bloom\":{\"intensity\":0}}"
+    },
+    "frames": 1,
+    "views": [
+     "final",
+     "depth"
+    ],
+    "loadMs": 1126,
+    "msPerFrame": 162.9,
+    "p95": 162.9,
+    "seekMs": 14.9,
+    "captureMsPerView": 74
+   },
+   {
+    "name": "iso_surface",
+    "params": {
+     "only": "surface",
+     "hide": "wheel,smoke,gulls,glints,rays,haze,beacon",
+     "env": "{\"bloom\":{\"intensity\":0}}"
+    },
+    "frames": 1,
+    "views": [
+     "final",
+     "depth"
+    ],
+    "loadMs": 1181,
+    "msPerFrame": 144.7,
+    "p95": 144.7,
+    "seekMs": 19.6,
+    "captureMsPerView": 62.5
+   },
+   {
+    "name": "iso_fore",
+    "params": {
+     "only": "fore",
+     "hide": "wheel,smoke,gulls,glints,rays,haze,beacon",
+     "env": "{\"bloom\":{\"intensity\":0}}"
+    },
+    "frames": 1,
+    "views": [
+     "final",
+     "depth"
+    ],
+    "loadMs": 961,
+    "msPerFrame": 54.1,
+    "p95": 54.1,
+    "seekMs": 14.9,
+    "captureMsPerView": 19.6
+   },
+   {
+    "name": "wheel",
+    "params": {
+     "hide": "smoke,gulls,glints,rays,haze,beacon"
+    },
+    "frames": 30,
+    "views": [
+     "final",
+     "depth"
+    ],
+    "loadMs": 1365,
+    "msPerFrame": 83.9,
+    "p95": 103.6,
+    "seekMs": 16.2,
+    "captureMsPerView": 33.8
+   },
+   {
+    "name": "sprites",
+    "params": {
+     "hide": "wheel,glints,rays,haze,beacon"
+    },
+    "frames": 180,
+    "views": [
+     "final",
+     "depth"
+    ],
+    "loadMs": 1339,
+    "msPerFrame": 70.1,
+    "p95": 75.9,
+    "seekMs": 7.6,
+    "captureMsPerView": 31.2
+   },
+   {
+    "name": "fx_rays",
+    "params": {
+     "hide": "wheel,smoke,gulls,glints,haze,beacon"
+    },
+    "frames": 180,
+    "views": [
+     "final"
+    ],
+    "loadMs": 1316,
+    "msPerFrame": 40.1,
+    "p95": 43.7,
+    "seekMs": 8.2,
+    "captureMsPerView": 31.9
+   },
+   {
+    "name": "fx_haze",
+    "params": {
+     "hide": "wheel,smoke,gulls,glints,rays,beacon"
+    },
+    "frames": 180,
+    "views": [
+     "final"
+    ],
+    "loadMs": 1304,
+    "msPerFrame": 40.6,
+    "p95": 45.6,
+    "seekMs": 8.2,
+    "captureMsPerView": 32.4
+   },
+   {
+    "name": "fx_beacon",
+    "params": {
+     "hide": "wheel,smoke,gulls,glints,rays,haze"
+    },
+    "frames": 180,
+    "views": [
+     "final"
+    ],
+    "loadMs": 1981,
+    "msPerFrame": 42.1,
+    "p95": 48.1,
+    "seekMs": 8.5,
+    "captureMsPerView": 33.5
+   },
+   {
+    "name": "fx_glints",
+    "params": {
+     "hide": "wheel,smoke,gulls,rays,haze,beacon"
+    },
+    "frames": 180,
+    "views": [
+     "final"
+    ],
+    "loadMs": 1171,
+    "msPerFrame": 40.2,
+    "p95": 45,
+    "seekMs": 8.2,
+    "captureMsPerView": 32
+   }
+  ],
+  "bench": {
+   "frames": 60,
+   "rounds": 3,
+   "quality": "high",
+   "guard": 48,
+   "total": 1.39,
+   "base": 0.278,
+   "gi": 0.943,
+   "sun": 0.122,
+   "shafts": 0.007,
+   "bloom": 0.072
+  },
+  "stats": {
+   "frame": 0,
+   "drawCalls": 20,
+   "instances": 722,
+   "batchInstances": 681,
+   "fxInstances": 41,
+   "uiInstances": 0,
+   "lights": 3,
+   "submitMs": {
+    "gbuffer": 0,
+    "extract": 0,
+    "sun": 0,
+    "gi": 0,
+    "shafts": 0,
+    "composite": 0,
+    "fx": 0,
+    "bloom": 0,
+    "lut": 0,
+    "ui": 0,
+    "present": 0,
+    "total": 0
+   },
+   "passMs": {
+    "gbuffer": 0,
+    "extract": 0,
+    "sun": 0,
+    "gi": 0,
+    "shafts": 0,
+    "composite": 0,
+    "fx": 0,
+    "bloom": 0,
+    "lut": 0,
+    "ui": 0,
+    "present": 0,
+    "total": 0
+   },
+   "gpuMs": null,
+   "giSkipped": "none",
+   "calibration": null,
+   "glErrors": 0,
+   "contextLost": false,
+   "scale": 2,
+   "lutBuildMs": 154.19999999925494,
+   "lightFreezes": 1,
+   "lightFreezeCams": 1,
+   "lightFreezeMs": 2.5,
+   "restoreMs": [
+    0,
+    0
+   ],
+   "skyMap": {
+    "bakes": 6,
+    "partial": 0,
+    "views": 1,
+    "done": 1,
+    "ready": false,
+    "tier": "high",
+    "bytes": 921600
+   },
+   "autoTier": "",
+   "gpuBytes": 63234745,
+   "passesOff": [],
+   "points": 3,
+   "pointCandidates": 3,
+   "lightBudget": {
+    "candidates": 3,
+    "used": 3,
+    "budget": 12,
+    "slots": 16,
+    "dropped": 0,
+    "droppedIdx": {
+     "0": 0,
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 0,
+     "6": 0,
+     "7": 0,
+     "8": 0,
+     "9": 0,
+     "10": 0,
+     "11": 0,
+     "12": 0,
+     "13": 0,
+     "14": 0,
+     "15": 0,
+     "16": 0,
+     "17": 0,
+     "18": 0,
+     "19": 0,
+     "20": 0,
+     "21": 0,
+     "22": 0,
+     "23": 0,
+     "24": 0,
+     "25": 0,
+     "26": 0,
+     "27": 0,
+     "28": 0,
+     "29": 0,
+     "30": 0,
+     "31": 0,
+     "32": 0,
+     "33": 0,
+     "34": 0,
+     "35": 0,
+     "36": 0,
+     "37": 0,
+     "38": 0,
+     "39": 0,
+     "40": 0,
+     "41": 0,
+     "42": 0,
+     "43": 0,
+     "44": 0,
+     "45": 0,
+     "46": 0,
+     "47": 0,
+     "48": 0,
+     "49": 0,
+     "50": 0,
+     "51": 0,
+     "52": 0,
+     "53": 0,
+     "54": 0,
+     "55": 0,
+     "56": 0,
+     "57": 0,
+     "58": 0,
+     "59": 0,
+     "60": 0,
+     "61": 0,
+     "62": 0,
+     "63": 0
+    },
+    "overCap": 0
+   },
+   "lightsInSolid": 0,
+   "ambientCeiling": 0,
+   "key": {
+    "sun": 0.813,
+    "shadows": 1,
+    "cast": 1,
+    "cookie": 0,
+    "drift": 0,
+    "shafts": 0,
+    "rim": 0,
+    "farShadow": 0,
+    "cloud": 0,
+    "cookieFar": 0
+   },
+   "tick": 0,
+   "sceneTick": 0,
+   "scene": "main",
+   "fps": 0,
+   "paused": true,
+   "enterMs": 399.5,
+   "bake": {
+    "totalMs": 214.5,
+    "msPerScreen": 214.5
+   }
+  },
+  "palette": 245
+ }
+}

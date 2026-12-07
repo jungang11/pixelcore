@@ -1,0 +1,92 @@
+{
+ "native": {
+  "frames": 7,
+  "blocksUniformPct": 100,
+  "vsEngine": {
+   "pct": 0.87,
+   "pct8": 0.006,
+   "mean": 0.038,
+   "max": 117
+  },
+  "vsNode": {
+   "frames": [
+    0,
+    60,
+    90,
+    150
+   ],
+   "pct": 0,
+   "pct8": 0,
+   "max": 0
+  },
+  "flipped": [
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false
+  ]
+ },
+ "hd": {
+  "frames": 7,
+  "blocksUniformPct": 100,
+  "vsEngine": {
+   "pct": 0.87,
+   "pct8": 0.006,
+   "mean": 0.038,
+   "max": 117
+  },
+  "vsNode": {
+   "frames": [
+    0,
+    60,
+    90,
+    150
+   ],
+   "pct": 0,
+   "pct8": 0,
+   "max": 0
+  },
+  "flipped": [
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false
+  ]
+ },
+ "hdgamma": {
+  "frames": 7,
+  "blocksUniformPct": 100,
+  "vsEngine": {
+   "pct": 0.87,
+   "pct8": 0.006,
+   "mean": 0.038,
+   "max": 117
+  },
+  "vsNode": {
+   "frames": [
+    0,
+    60,
+    90,
+    150
+   ],
+   "pct": 0,
+   "pct8": 0,
+   "max": 0
+  },
+  "flipped": [
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false
+  ]
+ }
+}

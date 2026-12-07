@@ -1,0 +1,4 @@
+native 640x360 sRGBtarget=True renderMs/frame=0.46 ortho=180
+hd 1920x1080 sRGBtarget=True renderMs/frame=0.55 ortho=180
+hdgamma 1920x1080 sRGBtarget=False renderMs/frame=0.58 ortho=180
+colorSpace=Linear pipeline=UniversalRP

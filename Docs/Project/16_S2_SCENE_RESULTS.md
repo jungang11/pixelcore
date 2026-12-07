@@ -1,13 +1,24 @@
 # 16. S2 결과: 살아있는 장면 배경 분해 스파이크
 
-- 작성일: 2026-12-07 · 상태: **완료 (판정: F26 가능, 조건 5개)**
+- 작성일: 2026-12-07 · 상태: **완료 (판정: F26 가능, 조건 5개) + S2b 후속 완료 (Unity 재조립, 갤러리 품질 시험)**
 - 범위: `06` §S2, `03` §8.4 F26. upstream과 제품 코드는 고치지 않았다. 장면 페이지의 URL 파라미터(`only=`, `hide=`, `lampI=`)와 오프라인 Node 도구만 사용했다.
 - 스파이크 소스: `Docs/Project/spikes/s2/`
-  - `scene/`: `main.js`, `index.html`, `brief.json`, `plan.json`
-  - `tools/`: `capture.mjs`, `decompose.mjs`, `sheet.mjs`
-  - `data/`: `scene.manifest.json`, `metrics.json`
+  - `scene/`: v1 장면 (480×270). `scene640/`: S2b 장면 (640×360, §10)
+  - `tools/`: `capture.mjs`, `decompose.mjs`(`S2_MODE=over` 추가), `sheet.mjs`, `flatmap.mjs`, `regions.mjs`, `unitycmp.mjs`
+  - `unity/`: Unity 스파이크 소스 사본 (`PxaS2SpriteBlend.shader`, `S2Player.cs`, `S2Builder.cs`). 원본은 테스트 프로젝트 `Assets/__PxaS2__/`
+  - `data/`: `scene.manifest.json`, `metrics.json` (v1), `metrics640_{mixed,over}.json`, `unity_compare_{over,mixed}.json`, `unity_capture.txt`, `scene640_over.unity.json`
   - `previews/`
 - 일회성 코드이며 M3/M5 구현의 기준이 아니다.
+
+### S2b 요약 (§9, §10)
+
+| 항목 | 결과 |
+|---|---|
+| 갤러리 장면 원본 | **repo에 없다.** `made-with-engine/`에는 PNG·MP4·GIF만 있고 페이지 소스(main.js)가 없다. depth·light 뷰를 다시 렌더할 수 없으므로 clocktower 분해는 불가능하다 |
+| 대신 한 것 | 항구 장면을 640×360으로 올리고 look 라운드 8회. 일반 look 지표 **10/10 PASS** (v1은 4 FAIL). clocktower 기준 대역으로는 15개 중 6개 FAIL (v1은 12개) |
+| 640×360 분해 | over 방식(전부 알파): px **0.87 %** 다름, 8 넘는 차이는 0.005 %. 메모리 44 MB, 통짜 166 MB (3.8배) |
+| Unity 재조립 | URP 17.3, 2D Renderer, **Linear** 색공간.<br>over 방식은 Node 재조립과 **바이트 단위로 동일**하다 (640×360과 1080p 모두, PixelPerfect 3배 블록 100 % 균일).<br>add·multiply 레이어는 Linear 블렌드 때문에 엔진과 **8 %** 달라진다 |
+| D-25 영향 | fx를 A(가산 차분)로 정했지만, Linear 프로젝트에서는 오차가 8 %다. **fx 출력 방식의 재결정을 권한다** (§9.4 대안 표) |
 
 ## 1. 핵심 결과
 
@@ -264,26 +275,142 @@ depth 뷰의 회색 값은 `g = round(255·(1−z))`이다. 요소마다 고유�
 
 - 시트 규칙은 `05` §5.1–§5.3(셀, padding, y 반전, 결정적 sprite id)을 그대로 따른다.
 - 열린 문제:
-  - 가산·곱셈 블렌드를 gamma에서 할지 linear에서 할지. Node 측정은 8비트 sRGB였다.
+  - 가산·곱셈 블렌드를 gamma에서 할지 linear에서 할지. Node 측정은 8비트 sRGB였다. → S2b에서 답함: 기본은 over (§9.4)
   - 가려진 px를 채운 영역을 manifest에 기록할지.
 
-## 9. 검증하지 못한 것 (gap)
+## 9. Unity 재조립 (S2b)
 
-- **Unity 재조립은 하지 않았다.** Node 오프라인 합성만 했다. URP 2D의 가산·곱셈 머티리얼과 linear 색공간 블렌드에서 오차가 달라질 수 있다.
-- 장면 1개, 480×270만 했다. 640×360과 갤러리 장면(clocktower, glasshouse) 분해는 하지 않았다.
-- play 평면 단독 렌더의 차이(B8)가 GI 때문이라는 것은 분리 검증하지 않았다.
-- 바퀴 빛 add 시트를 뺐을 때의 오차는 측정하지 않았다.
-- 시간 디더를 켠 경우(B10)는 측정하지 않았다.
-- 미리보기 GIF는 ffmpeg 팔레트로 양자화한 것이고 5 fps(6프레임마다)다. 수치는 PNG 원본에서 계산했다.
-- 장면 품질은 갤러리에 못 미친다 (§1). 분해 수치는 이 장면 기준이다.
+### 9.1 환경과 구성
 
-## 10. 재현
+| 항목 | 값 |
+|---|---|
+| 프로젝트 | 사용자 테스트 프로젝트 `PixelCoreUnity` (Unity MCP 인스턴스 `PixelCoreUnity@b21f117d`). git 밖이다 |
+| 렌더 파이프라인 | URP 17.3.0, **2D Renderer** (`Renderer2D.asset`).<br>품질 단계 Very Low(활성), 파이프라인 HDR 지원, 카메라는 HDR·MSAA 끔 |
+| 색공간 | **Linear**. ProjectSettings와 패키지는 바꾸지 않았다 |
+| 스파이크 폴더 | `Assets/__PxaS2__/` 아래에만 만들었다.<br>`SceneOver/`(over 레이어, 이 씬이 씀), `Scene/`(mixed 레이어), `Shaders/`, `Scripts/`, `Editor/`, `Materials/`, `S2.unity`, `Captures~/`(Unity가 import하지 않는 폴더) |
+| 셰이더 | URP 17.3에 있는 스프라이트 셰이더는 `2D/Sprite-Unlit-Default`, `Sprite-Lit-Default`, `Mesh2D-*`, `Sprite-Mask`뿐이다. **가산·곱셈 스프라이트 셰이더는 없다**.<br>스파이크 셰이더 `PxaS2/SpriteBlend`: `Blend [_Src] [_Dst]`, LightMode 태그 없음(2D Renderer가 `SRPDefaultUnlit` 패스로 그림), 알파 0.5에서 clip.<br>머티리얼: `S2_Alpha`, `S2_Add`, `S2_Multiply` |
+| 필요한 import 설정 | Sprite(Single), PPU 1, pivot 왼쪽 위, FullRect 메시, **Point 필터, 비압축, mipmap 없음, sRGB 켬**, Clamp, NPOT None, **최대 크기 8192**.<br>시트가 1839×2580까지 커서 기본 2048이면 축소된다 |
+| 씬 `S2.unity` | `Main Camera`: 직교, 크기 180, `PixelPerfectCamera`(assetsPPU 1, 기준 640×360).<br>`S2` 루트: `S2Player`와 레이어 SpriteRenderer 19개. z 내림차순으로 `sortingOrder`를 주었고, 정적 레이어는 import한 스프라이트다.<br>시트 레이어는 `S2Player`가 로드할 때 `Sprite.Create`로 셀을 만들고, 프레임마다 `frames[f·fps/30]`와 `offsets`를 적용한다.<br>패럴랙스는 카메라 이동량 × (1 − parallax)로 적용한다 |
+| 캡처 | 편집기 메뉴 `PXA S2/3 Capture`로 `Camera.Render`를 RT에 그리고 읽어 온다.<br>프레임: 0, 37, 60, 90, 121, 150, 179.<br>해상도: 640×360, 그리고 1920×1080 (= 1080p Game view, PixelPerfect 3배). 1080p는 3배 nearest로 줄여 비교했다.<br>Game view 스크린샷(편집 모드와 플레이 모드)도 육안으로 같은 그림이었다 (수치 비교는 RT 캡처로만 했다). 플레이 모드에서 Console 오류·경고 0 |
 
-1. `node skills/pixelcore/scripts/new-project.mjs <work folder> --kind loop --size 480x270`로 작업 폴더를 만든다.
-2. `spikes/s2/scene/*`을 그 폴더에 복사한다.
+### 9.2 결과
+
+| 레이어 방식 | 출력 대상 | vs 엔진 (px 다름 / >8 / 최대) | vs Node 재조립 | 1080p 3×3 블록 균일 |
+|---|---|---|---|---|
+| **over** (전부 알파) | sRGB RT 640×360 | **0.87 % / 0.006 % / 117** | **0 px (바이트 동일)** | — |
+| over | sRGB RT 1920×1080 | 0.87 % / 0.006 % / 117 | 0 px | **100 %** |
+| over | 비sRGB RT + 셰이더 sRGB 출력 | 0.87 % / 0.006 % / 117 | 0 px | 100 % |
+| mixed (add·multiply) | sRGB RT (Linear 블렌드) | **8.02 % / 4.83 % / 135** | 7.17 % | 100 % |
+| mixed | 비sRGB RT + 셰이더 sRGB 출력 | 72 % (그림 깨짐) | 76 % | 75.6 % |
+
+- 미리보기: `previews/s2b_unity_check.png`.
+  - 위: 엔진 f60과 Unity 1080p(over).
+  - 아래: over 차이 ×8, mixed 차이 ×8.
+- **알파 레이어는 Linear에서도 정확하다.** sRGB 텍스처를 linear로 풀고 sRGB 타깃에 다시 인코딩하는 8비트 왕복이 손실 없다.
+- over 방식에 남은 0.87 %는 Unity가 아니라 분해 자체의 오차다. 바퀴 효과 중 문턱(|Δ| ≥ 6) 아래의 GI가 프레임당 1982 px, 최대 5. Node 재조립과 같은 값이다.
+- **add·multiply는 Linear에서 틀어진다.** 블렌드가 linear 값에서 일어나는데, 엔진의 가산 차분은 sRGB 8비트 값의 차이다. 그래서 빛줄기, 가로등 안개, bloom이 약해지고 바퀴 그림자의 곱셈도 어긋난다.
+- 비sRGB 타깃으로 sRGB 값 블렌드를 흉내 낸 경로는 mixed에서 그림이 깨졌다. 시트 텍스처 전체가 타일처럼 나왔다. 원인은 조사하지 않았다 (gap). 같은 경로에서 over는 정상이었다.
+- 편집기 CPU 시간 `Camera.Render`: 0.46–0.61 ms/프레임 (GPU 시간 아님).
+- 1080p는 모든 3×3 블록이 단색이다. PixelPerfect 3배 정수 확대가 정확하다는 뜻이다.
+
+### 9.3 over 방식 분해 (640×360)
+
+over 방식(`S2_MODE=over`, `tools/decompose.mjs`):
+- bloom은 정적 레이어에 굽는다.
+- fx(rays, haze, beacon, glints)와 바퀴가 바꾼 px는 **엔진의 최종 스냅 색**을 알파 시트로 낸다.
+
+| 방식 | px 다름 / >8 / 최대 | 메모리 (RGBA8) | PNG |
+|---|---|---|---|
+| mixed, 그림자 창 x ≥ 293 | 1.58 % / 0.074 % / 117 | 47.5 MB | 0.81 MB |
+| mixed, 그림자 창 전폭 | 1.53 % / 0.036 % / 117 | 64.1 MB | 0.88 MB |
+| **over, 전폭** | **0.87 % / 0.005 % / 117** | **44.2 MB** | **0.76 MB** |
+| 통짜 180프레임 | — | 165.9 MB | 18.3 MB |
+
+- 640×360에서는 문 등불이 바퀴 오른쪽에 있어서 바퀴 그림자가 왼쪽(집 쪽)으로도 떨어진다. 그래서 그림자 창을 전폭으로 넓혀야 했다.
+- 가장 큰 항목은 바퀴 효과 시트다: 612×257 × 30셀 = 18.9 MB.
+  - 프레임별 dirty rect로 자르면 크게 줄어든다 (미측정).
+
+### 9.4 D-25 fx 결정 재검토 (사용자 선택 필요)
+
+| 대안 | Linear 프로젝트 오차 | 장점 | 단점 |
+|---|---|---|---|
+| A. 가산 차분 (D-25 현재) | 8 % (빛줄기·bloom 약해짐) | fx를 런타임에 페이드·색조 조절 가능, fx와 배경의 패럴랙스가 독립 | Gamma 색공간 프로젝트(ProjectSettings 변경)나 sRGB 블렌드 경로가 필요하다. 후자는 이번에 실패 |
+| **B. over (최종 색 덮기)** | **0 % (Node와 동일)** | 색공간과 무관, 팔레트 스냅 색 그대로, 메모리 최소 | fx 시트에 뒤 배경이 구워진다. fx와 그 뒤 레이어의 패럴랙스가 같아야 한다 (이 장면은 rays와 sky 0.05, haze와 play 1로 같았다). 런타임 페이드 불가 |
+| C. 혼합 | 굽는 것은 B, 런타임 효과만 Unity 쪽 add (Light2D, 포스트 bloom) | 상호작용 효과는 Unity에 맡김 | 엔진 룩과 Unity 효과의 이음새 |
+
+권장은 B다. 굽는 레이어는 모두 over로 내고, `blend`가 add/multiply인 레이어는 manifest에 남기되 Gamma 프로젝트용 옵션으로 둔다.
+
+§8 계약의 열린 문제 "가산·곱셈 블렌드를 gamma에서 할지 linear에서 할지"에 대한 답: **기본은 over**.
+
+## 10. 갤러리 품질 시험 (S2b)
+
+### 10.1 갤러리 장면 원본
+
+- `skills/pixelcore/assets/gallery/made-with-engine/`에 있는 파일: `clocktower-interior-dusk.png`, `@2x.png`, `-loop.mp4`, `-loop.gif`, 그리고 glasshouse의 같은 네 파일.
+- `references/gallery.md`는 이 장면들을 "made with the engine by an agent"라고만 적고 소스 경로를 주지 않는다.
+- repo 전체에서 `clocktower`가 나오는 곳은 문서뿐이다.
+- 결론: **페이지 소스가 없어서 clocktower를 분해할 수 없다.** 분해에는 depth 뷰, 레이어별 렌더, 아이템 토글이 필요하다. 원본은 upstream 작성자에게 요청하거나 같은 brief로 다시 만들어야 한다.
+
+### 10.2 항구 장면 개선 (640×360, look 라운드)
+
+| 라운드 | 바꾼 것 | isolated | flat | contrast | largest |
+|---|---|---|---|---|---|
+| 기준 (일반 대역) | | ≤ 2.5 | ≤ 22 | ≥ 0.11 | ≤ 2.5 |
+| r0 | v1 장면을 640×360으로 (plan 다시 생성) | 2.58 | 39.6 | 0.068 | 12.34 |
+| r1 | 그늘진 자갈 색을 팔레트에 추가, 구름 띠 3개, 바다 띠를 촘촘히 | 2.50 | 24.7 | 0.071 | 8.45 |
+| r2 | 청색 시간대: 주변광·하늘·바다를 어둡게, 가로등 2.2, 방앗간 문 등불 추가 | 2.71 | 23.7 | 0.097 | 7.10 |
+| r3 | 하늘 꼭대기와 잉크를 더 어둡게, 안개를 줄임, 줄눈을 얇게, light dither 0 | 2.67 | 21.6 | 0.103 | 3.09 |
+| r4 | 등불 반경을 키움, 자갈 조약돌 2–3 px, 곶에 clumps 패턴 | 2.76 | 20.4 | 0.122 | 2.91 |
+| r5 | 앞 능선 추가, 구름 덮개, 바다 줄무늬를 줄임, 하늘 seam 2 | 2.01 | 20.1 | 0.122 | 3.17 |
+| r6 | 곶을 unlit 실루엣으로, `airRamps(HEAD/SEA)` 추가 | 2.02 | 18.8 | 0.122 | 2.57 |
+| **r7** | 앞 능선 z를 .885로 (공기가 덜 낌) | **2.01** | **18.8** | **0.122** | **2.37** |
+
+- r7: 일반 look **10/10 PASS**. 루프 검사도 SEAM OK와 CADENCE OK다. 팔레트는 245색으로 한도 256에 가깝다.
+- 갤러리 clocktower 대역(`look --ref`)으로는 15개 중 **6개 FAIL**이다 (v1은 12개).
+
+| 지표 | 이 장면 | clocktower 대역 |
+|---|---|---|
+| flat | 18.8 | ≤ 17.8 |
+| contrast | 0.122 | ≥ 0.137 |
+| 어두운 평면 | 15.8 % | 29.9–45.2 % |
+| 중간 평면 | 64.4 % | 37.8–55.9 % |
+| 진검정 | 7.4 % | ≤ 0.5 % |
+| 색상 엔트로피 | 3.51 | 2.1–3.07 |
+
+- 남은 차이는 실내 장면과 실외 장면의 명암 구조 차이다. 실외는 어둠이 적고, 진검정은 잉크 전경에서 나온다.
+- 미리보기:
+  - `previews/s2b_gallery_compare.png`: 갤러리 clocktower, v2, v1을 각자 원래 크기로
+  - `previews/s2b_gallery_vs_harbour.gif`: 갤러리 GIF와 이 장면, 둘 다 640×360. 18프레임마다 1장
+- 이 라운드에서 얻은, PXA 팔레트 검사로 옮길 교훈:
+  1. **스냅 붕괴.** albedo는 3톤인데 final은 1색이었다 (부두 #343442, 화면의 12 %). 그늘에서 받는 빛 아래의 재질 톤이 팔레트에 없어서다. → 빛 수준별 재질 램프가 필요하다.
+  2. **공기 원근 붕괴.** 곶의 HEAD 톤이 모두 한 색(#544158)이 되었다. 하늘 기반 `airRamps(SKY)`만 있었기 때문이다. → 재질마다 그 z에서의 `airRamps`가 필요하다.
+  - 제안: "albedo 고유색 수 대비 final 고유색 수"를 영역별로 재는 **snap-collapse 검사**를 PXA look 단계에 추가한다.
+
+## 11. 검증하지 못한 것 (gap)
+
+- 비sRGB 타깃 + 셰이더 sRGB 출력 경로에서 mixed 레이어가 깨진 원인은 조사하지 않았다 (§9.2).
+- Unity에서 패럴랙스는 코드만 넣었다. 카메라를 움직여 가려진 px가 드러나는지는 확인하지 않았다.
+- Unity GPU 프레임 시간, 텍스처 메모리 실측(Profiler)은 하지 않았다. 메모리는 RGBA8 계산값이다.
+- Unity 비교 프레임은 7개다 (0, 37, 60, 90, 121, 150, 179). Node 재조립과 비교한 것은 그중 6의 배수인 4개다.
+- 갤러리 장면은 원본이 없어 분해하지 못했다 (§10.1). 640×360 수치는 항구 장면 기준이다.
+- play 평면 단독 렌더의 차이(B8)가 GI 때문이라는 것은 분리 검증하지 않았다. 640×360에서는 22 %, 최대 143으로 커졌다 (문 등불).
+- 바퀴 빛 add 시트를 뺐을 때의 오차, 시간 디더를 켠 경우(B10)는 측정하지 않았다.
+- 미리보기 GIF는 ffmpeg 팔레트로 양자화했다. 수치는 PNG 원본에서 계산했다.
+
+## 12. 재현
+
+1. `node skills/pixelcore/scripts/new-project.mjs <work folder> --kind loop --size 480x270`로 작업 폴더를 만든다. S2b는 `--size 640x360`.
+2. `spikes/s2/scene/*`(S2b는 `scene640/*`)을 그 폴더에 복사한다.
 3. Windows에서는 `CHROME=<chrome.exe 경로>`와 `PX_GPU=vulkan`을 설정한다.
-4. `node Docs/Project/spikes/s2/tools/capture.mjs <work folder> <cap>`를 실행한다 (약 1분).
-5. `node Docs/Project/spikes/s2/tools/decompose.mjs <cap> <out>`를 실행한다 (약 6초).
+4. `node Docs/Project/spikes/s2/tools/capture.mjs <work folder> <cap> [--size 640x360]`를 실행한다 (약 1–2분).
+5. `node Docs/Project/spikes/s2/tools/decompose.mjs <cap> <out>`를 실행한다 (6–15초).
    - 출력: `<out>/scene/` (레이어 PNG, 시트, `scene.json`), `<out>/metrics.json`, `<out>/frames/rc_*.png`
+   - `S2_MODE=over`: 전부 알파 레이어.
+   - `S2_SHADOW_X0=0`: 바퀴 효과 창을 전폭으로.
+6. Unity:
+   1. `unity/*`를 테스트 프로젝트 `Assets/__PxaS2__/{Shaders,Scripts,Editor}`에 둔다.
+   2. 레이어와 `s2_unity.json`(`data/scene640_over.unity.json`과 같은 형식)을 `Assets/__PxaS2__/SceneOver/`에 둔다.
+   3. 메뉴 `PXA S2/1 Configure Import`, `2 Build Scene`, `3 Capture`를 차례로 실행한다.
+   4. `node tools/unitycmp.mjs <Captures~> <cap> <out>/frames`로 비교한다.
 - 도구는 upstream `scripts/lib/image.mjs`, `harness.mjs`, `serve.mjs`를 읽기 전용으로 import한다 (`PIXELCORE` 환경변수, 기본값은 이 repo의 `skills/pixelcore`).
 - 출력 폴더 이름으로 `out/`은 쓰지 않는다 (upstream `.gitignore`).

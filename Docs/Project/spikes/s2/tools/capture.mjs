@@ -1,5 +1,5 @@
 // capture.mjs — every render the S2 decomposition needs, from ONE headless Chrome (GPU from PX_GPU, default vulkan).
-//   node capture.mjs <work dir with index.html> <out dir> [--fps 30] [--only run1,run2]
+//   node capture.mjs <work dir with index.html> <out dir> [--size 480x270] [--fps 30] [--only run1,run2]
 // Runs (each: URL params of the scene page, times, views):
 //   full        everything on                         final + depth, every frame
 //   base / base_nb   no dynamic item (bloom on / off)    final + depth, t 0 (+ t 3: is the static scene static?)
@@ -41,7 +41,8 @@ const RUNS = [
 
 const srv = await startServer({ root: work, port: 0, log: () => {} });
 const base = `http://localhost:${srv.port}`;
-const page = await launch({ width: 960, height: 540, gpu: process.env.PX_GPU || 'vulkan', base, rafCheck: false, quiet: true });
+const [VW, VH] = opt('--size', '480x270').split('x').map(Number);   // the scene's native size; the window is 2x
+const page = await launch({ width: VW * 2, height: VH * 2, gpu: process.env.PX_GPU || 'vulkan', base, rafCheck: false, quiet: true });
 await page.addInitScript(HOLD_FRAMES);
 const report = { gpu: page.gpu, fps: FPS, T, runs: /** @type {any[]} */ ([]) };
 try {
