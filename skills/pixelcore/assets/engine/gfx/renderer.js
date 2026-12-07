@@ -103,6 +103,8 @@ export const DEBUG_VIEW_NAMES = Object.freeze([
   'occlusion', // the baked ao byte: white = open, darker = deeper in contact / crevice occlusion
   'shadow', // the key's SHADOW TERM alone (depth and cast shadows; 'sun' is shadow × the cloud cookie, so a drifting
             // cookie darkens it with no caster at all): what "does anything cast?" is read from
+  'layer',  // pxa fork patch: what drew each px, as a grey id byte — 0 sky / nothing, i = the i-th baked layer of
+            // r.layerIdNames() (far → near), 255 a Batch primitive. fx are not in the G-buffer and never show here
 ]);
 
 /** the light-pass slots, in frame order */
@@ -1609,6 +1611,7 @@ export function createRenderer(canvas, opts = {}) {
       case 'sun': return grade.renderDebug('sun', tex.gAlbedo, tex.gAux, tex.sun, cls, 1, out);
       case 'shadow': return grade.renderDebug('shadow', tex.gAlbedo, tex.gAux, tex.sun, cls, 1, out);
       case 'material': case 'occlusion': return grade.renderDebug(view, tex.gAlbedo, tex.gAux, tex.gMat, cls, 1, out);
+      case 'layer': return gbuffer.renderIds(E, out);
       case 'gi': return grade.renderDebug('gi', tex.gAlbedo, tex.gAux, tex.gi, cls, 2, out);
       case 'shafts': return grade.renderDebug('shafts', tex.gAlbedo, tex.gAux, tex.shafts, cls, 2, out);
       case 'bloom': return grade.renderDebug('linear', tex.gAlbedo, tex.gAux, bloomTex, cls, 1, out);
@@ -1662,6 +1665,9 @@ export function createRenderer(canvas, opts = {}) {
 
     /** The LightEnv in use: the object setEnvironment() was given (read it, do not keep it). */
     get environment() { return env; },
+
+    /** pxa fork patch: the names the 'layer' view's ids stand for: [null (0: sky / nothing), layer 1, layer 2, …] */
+    layerIdNames() { return [null, ...gbuffer.layerNames()]; },
 
     /**
      * The lights queued since the last begin(), as plain rows in world px: [{ name, x, y, radius, kind, intensity,

@@ -79,3 +79,36 @@ void main() {
   gl_FragDepth = zb / 255.0;
 }
 `;
+
+// ---- 'layer' view (renderer debugView / capture('layer'); pxa fork patch, opt-in: compiled on first use) ----------
+// What drew each px of the G-buffer: r = g = b = id byte, a = 1. id 0 = sky or nothing, 1..N = baked layer i of the
+// uploaded set (far → near, gbuffer layerNames()), 255 = a Batch primitive. A layer texel claims its px when its z byte
+// equals the G-buffer's there (layers are drawn far → near, so on a tie the nearer layer wins, as in the G-buffer).
+
+/** Full-screen fill: 255 where the G-buffer holds a z byte that is neither empty (0) nor the sky (255). */
+export const ID_FILL_FS = /* glsl */`${HEADER}
+uniform sampler2D u_gAux;
+out vec4 o_id;
+void main() {
+  float zb = floor(texelFetch(u_gAux, ivec2(gl_FragCoord.xy), 0).r * 255.0 + 0.5);
+  float id = zb > 0.5 && zb < 254.5 ? 1.0 : 0.0;
+  o_id = vec4(id, id, id, 1.0);
+}
+`;
+
+/** One baked-layer chunk of the id pass: the layer's id where its texel is the one the G-buffer kept. */
+export const LAYER_ID_FS = /* glsl */`${HEADER}
+uniform sampler2D u_aux;    // the chunk's aux
+uniform sampler2D u_gAux;   // the G-buffer's aux
+uniform ivec2 u_off;
+uniform float u_id;         // id byte / 255
+out vec4 o_id;
+void main() {
+  ivec2 t = ivec2(gl_FragCoord.xy) - u_off;
+  float zb = floor(texelFetch(u_aux, t, 0).r * 255.0 + 0.5);
+  if (zb < 0.5) discard;
+  float gz = floor(texelFetch(u_gAux, ivec2(gl_FragCoord.xy), 0).r * 255.0 + 0.5);
+  if (gz != zb) discard;
+  o_id = vec4(u_id, u_id, u_id, 1.0);
+}
+`;

@@ -37,7 +37,7 @@
 //     every side — the light scene of the GI pass (lights and walls just outside the view).
 
 import { createProgram, createTarget, createTexture, FULLSCREEN_VS } from '../gl.js';
-import { SKY_FS, LAYER_VS, LAYER_FS } from '../shaders/gbuffer.glsl.js';
+import { SKY_FS, LAYER_VS, LAYER_FS, ID_FILL_FS, LAYER_ID_FS } from '../shaders/gbuffer.glsl.js';
 import { DEPTH } from '../depth.js';
 
 export const MAX_CLS = 8;
@@ -589,6 +589,49 @@ export function createGBufferPass(gl, caps, size) {
     return draws;
   }
 
+  /** @type {{ fill: any, layer: any }|null} programs of the 'layer' view (compiled on first use) */
+  let idProgs = null;
+  /**
+   * pxa fork patch (opt-in, renderer view 'layer'): the id of what drew each px of the current G-buffer into `out`
+   * (a BUF-size RGBA8 target): 0 sky / nothing, 1..N baked layer (layerNames() order), 255 a Batch primitive
+   * (shaders/gbuffer.glsl.js ID_FILL_FS). Uses the camera of the last render().
+   * @param {any} E @param {import('../gl.js').Target} out @returns {WebGLTexture}
+   */
+  function renderIds(E, out) {
+    if (!idProgs) {
+      idProgs = { fill: createProgram(gl, FULLSCREEN_VS, ID_FILL_FS, 'layerIdFill'), layer: createProgram(gl, LAYER_VS, LAYER_ID_FS, 'layerId') };
+      gl.useProgram(idProgs.fill.program); gl.uniform1i(idProgs.fill.loc.u_gAux, 3);
+      gl.useProgram(idProgs.layer.program); gl.uniform1i(idProgs.layer.loc.u_aux, 1); gl.uniform1i(idProgs.layer.loc.u_gAux, 3);
+    }
+    out.bind();
+    gl.disable(gl.BLEND);
+    gl.disable(gl.DEPTH_TEST);
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, target.tex[1]);
+    gl.useProgram(idProgs.fill.program);
+    gl.bindVertexArray(null);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const P = idProgs.layer, camX = E.camF[0], camY = E.camF[1];
+    gl.useProgram(P.program);
+    gl.uniform2f(P.loc.u_bufSize, W, H);
+    for (let i = 0; i < layers.length && i < 254; i++) {
+      const l = layers[i];
+      const ox = l.x - Math.floor(camX * l.px) + PAD, oy = l.y - Math.floor(camY * l.py) + PAD;
+      gl.uniform1f(P.loc.u_id, (i + 1) / 255);
+      for (let j = 0; j < l.chunks.length; j++) {
+        const c = l.chunks[j];
+        if (!c.tex) continue;
+        const x0 = ox + c.cx, y0 = oy + c.cy;
+        if (x0 >= W || y0 >= H || x0 + c.cw <= 0 || y0 + c.ch <= 0) continue;
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, c.aux);
+        gl.uniform4f(P.loc.u_rect, x0, y0, x0 + c.cw, y0 + c.ch);
+        gl.uniform2i(P.loc.u_off, x0, y0);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+    }
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, null);
+    return out.tex[0];
+  }
+
   return {
     target,
     /** gAlbedo */ get albedo() { return target.tex[0]; },
@@ -606,6 +649,7 @@ export function createGBufferPass(gl, caps, size) {
     scrollHash,
     render,
     renderWide,
+    renderIds,
     /** release the guard-band target (guard switched off) */
     freeWide() { if (wide) { wide.dispose(); wide = null; wideGuard = 0; } },
     /** numbers of the last setLayers(): layers, chunks, bytes (GPU) vs fullBytes, textures reused / created */
@@ -638,6 +682,7 @@ export function createGBufferPass(gl, caps, size) {
       gl.deleteTexture(noMat);
       gl.deleteProgram(sky.program);
       gl.deleteProgram(layerProg.program);
+      if (idProgs) { gl.deleteProgram(idProgs.fill.program); gl.deleteProgram(idProgs.layer.program); idProgs = null; }
     },
   };
 }
