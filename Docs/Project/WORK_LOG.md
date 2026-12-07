@@ -4,7 +4,7 @@
 
 ## 2026-12-07 (4) — S1 Unity 참조 유지 스파이크
 
-- 6000.3.5f2 batchmode 샌드박스(임시 폴더). 시나리오 a–k를 GUID와 localFileID로 판정 → **U1 확정** ()
+- 6000.3.5f2 batchmode 샌드박스(임시 폴더). 시나리오 a–k를 GUID와 localFileID로 판정 → **U1 확정** (`12_S1_RESULTS.md`)
 - 통과: 픽셀 변경, 셀 배치 변경, 프레임 추가, 의도한 삭제(해당 참조만 Missing, 같은 이름 재추가 시 복구), .meta 저장, Library 재구축, 패키지 제거, .meta 없는 복사
 - M2 필수 수정 2건: manifest 변경 2중 감지(이동 후 의존성 미동작), clip을 GUID로 찾기(이동 시 clip 중복) → 04 §10.5, 05 §11, 07 §9
 - 환경: E: 드라이브 여유 공간 부족(약 7MB)으로 사용자 프로젝트 생성 실패 원인 확인. 폴더 잠금은 Unity.Licensing.Client의 작업 폴더였음
