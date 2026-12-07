@@ -1,6 +1,6 @@
 # 07. Unity 연동 및 테스트 계획 (Phase 5·6 준비)
 
-- 작성일: 2026-12-07 · 상태: **계획 (이번 세션에서 Unity 프로젝트는 만들지 않음)**
+- 작성일: 2026-12-07 · 상태: **M2 구현 (2026-12-07, §10)**. §1–§8은 계획 원문이고, §9(S1)와 §10(M2 구현)이 우선한다.
 - Unity API 관련 내용은 이번 세션에서 실행하지 않았다. 모두 **[I] 설계 가정**이며, M2 스파이크와 EditMode 테스트로 확정한다.
 
 ---
@@ -10,7 +10,7 @@
 | 항목 | 제안 | 비고 |
 |---|---|---|
 | 기준 Unity | **6000.3 LTS** (개발 PC에 설치되어 있음) | 결정 D-02 |
-| 최저 지원 | 6000.0 LTS | 패키지 `"unity": "6000.0"`. batchmode 테스트 1회로 근거를 확보한다 (`06` §4) |
+| 최저 지원 | ~~6000.0 LTS~~ (대체: 보장하지 않음, D-02) | 패키지 `"unity": "6000.3"`. 6000.0은 batchmode 테스트로 확인하기 전까지 지원을 주장하지 않는다 (`06` §4, 미실시) |
 | 렌더 파이프라인 | URP + 2D Renderer | 2D 템플릿 기준 |
 | 의존 패키지 | `com.unity.2d.sprite` (Sprite Editor Data Provider), 테스트: `com.unity.test-framework` | 런타임 의존 없음 |
 | 샌드박스 위치 | fork 밖 별도 폴더 (예: `<개인 작업 폴더>/pxa-sandbox`) | 결정 D-06. 패키지는 `file:` 경로로 참조 |
@@ -48,7 +48,7 @@
 
 ## 4. AnimationClip 생성
 
-- 바인딩: `EditorCurveBinding.PPtrCurve(path, typeof(SpriteRenderer), "m_Sprite")`. `path` 기본값은 `""`이고, SpriteRenderer가 자식 오브젝트에 있으면 설정으로 바꾼다. 키프레임은 `ObjectReferenceKeyframe { time = 누적(dur)/fps, value = sprite }`이고, 마지막 프레임 유지를 위해 끝 시각에 키를 하나 더 둔다.
+- 바인딩: `EditorCurveBinding.PPtrCurve(path, typeof(SpriteRenderer), "m_Sprite")`. `path` 기본값은 `""`이고, SpriteRenderer가 자식 오브젝트에 있으면 설정으로 바꾼다. 키프레임은 `ObjectReferenceKeyframe { time = 누적(dur)/fps, value = sprite }`이고, ~~마지막 프레임 유지를 위해 끝 시각에 키를 하나 더 둔다~~ (대체: 마지막 프레임의 `dur` > 1일 때만 닫는 키를 둔다, §10 M-01).
 - (P1) `frames[].events` → `AnimationUtility.SetAnimationEvents`. `frames[].points` → 자식 Transform 위치 커브 (소켓).
 - `clip.frameRate = fps`, `AnimationClipSettings.loopTime = loop`.
 - 기존 `.anim`이 있으면 `AnimationUtility.SetObjectReferenceCurve`로 커브만 교체한다 (파일 GUID 유지, 사용자가 추가한 이벤트는 보존할지 여부는 정책 결정, 기본 보존).
@@ -117,3 +117,89 @@
 - clip 찾기: 기존 `.anim`은 **라벨 또는 userData에 기록한 GUID로 찾는다.** PNG 경로에서 clip 경로를 유도하지 않는다 (S1-e: 이동 후 clip이 중복 생성되고 Animator의 clip이 갱신되지 않음).
 - 샌드박스와 테스트 프로젝트는 짧은 경로에 둔다 (260자 제한으로 패키지 Import 오류가 난다). 드라이브 여유 공간을 먼저 확인한다 (10GB 이상).
 - 미검증: S1-i5의 원인 불명 실패 1회, 위 수정안 (1)(2)의 실제 동작, 애니메이션 이름 변경, 6000.0 → M2 EditMode 테스트로 확인한다.
+
+## 10. M2 구현 (2026-12-07) — §2–§4, §9보다 우선
+
+패키지 `unity/com.pixelcoreunity.pxa` (Editor 전용 asmdef `PixelcoreUnity.Pxa.Editor`, 참조 `Unity.2D.Sprite.Editor`). 런타임 코드·Node 의존 없음. 생성물은 표준 TextureImporter 설정(.meta)과 `.anim`이므로 패키지를 지워도 남는다 (U1, S1-h).
+
+| 파일 | 역할 |
+|---|---|
+| `Editor/PxaJson.cs` | 무의존 JSON 파서 + 해시용 압축 정규 JSON(`05` §1 E-23). 키 UTF-16 정렬, ECMAScript 숫자 표기, `JSON.stringify` 문자열 이스케이프 |
+| `Editor/PxaManifest.cs` | manifest 모델·검증(오류 = 적용 안 함, 메모 = 적용 + 경고), 내용 키, integrity 검사, 좌표 변환 `PxaCoordinates` (`05` §5.3) |
+| `Editor/PxaTextureImport.cs` | Import 설정, `SetSpriteRects` → `SetNameFileIdPairs`(삭제된 이름 유지) → `Apply`, `userData` 기록 |
+| `Editor/PxaPostprocessor.cs` | `OnPreprocessTexture`(의존성 등록 + 적용, 조용함), `OnPostprocessAllAssets`(내용 키 검사·강제 재Import, clip 빌드, 모든 Console 메시지) |
+| `Editor/PxaClipBuilder.cs` | 라벨로 clip 찾기, 제자리 갱신, 내용이 같으면 쓰지 않음 |
+| `Editor/PxaSettings.cs` | 프로젝트 설정 (Project Settings > Pixelcore for Unity (PXA)) |
+| `Editor/PxaMenu.cs` | Assets > PXA > Reimport PXA Sheets, GameObject > PXA > Use Unlit Sprite Material |
+| `Tests/Editor/` | EditMode 테스트 63개 (§10.5 리뷰 반영 후), fixture `Fixtures~/hero.{png,pxa.json}` (= `examples/sd-hero`의 `pxa build hero`, `~` 폴더라 Unity가 Import하지 않음) |
+
+### 10.1 동작
+- PXA 시트 판정: `<name>.png` 옆에 `<name>.pxa.json`. `texture.file`은 쓰지 않는다 (이름 변경에 안전).
+- `OnPreprocessTexture`: `DependsOnSourceAsset(manifest 경로)` 등록 → 파싱·검증 실패면 중단 → PNG 파일 sha256 ≠ `texture.sha256`이면 중단 (이전 rect·설정·userData 유지) → 적용. 적용 값: Sprite / Multiple / PPU(`texture.ppu`, 없으면 설정값) / Point / Uncompressed / mip off / Clamp / sRGB / alpha FromInput / alphaIsTransparency / NPOT None / FullRect / `maxTextureSize` = 크기 이상의 2의 거듭제곱(최소 32, 최대 16384). 플랫폼 오버라이드와 isReadable은 건드리지 않는다.
+- `userData` = `pxa;v<ImportVersion>;<내용 키>`. 내용 키 = `integrity`를 뺀 manifest의 jsonHash (손대지 않았으면 `integrity`와 같다). 공백을 넣지 않는다 (.meta YAML이 긴 값을 공백에서 접는다).
+- `OnPostprocessAllAssets`: Import·이동된 PNG와 manifest마다 검사. manifest 오류 → 경고 1회, 이전 스프라이트 유지. PNG 불일치 → manifest가 Import·이동된 경우만 경고 (CLI는 PNG를 먼저 쓰므로 PNG만 바뀐 순간은 정상, 조용히 넘김). integrity 불일치 → 적용하고 경고. `userData` ≠ 내용 키 → `ImportAsset(png, ForceUpdate)` (이동·이름 변경 뒤 의존성이 안 걸리는 S1-i, PNG가 manifest보다 먼저 Import된 첫 빌드). ~~같은 (PNG, 키)의 강제 재Import는 한 refresh에 1회 (`delayCall`로 초기화).~~ (대체: §10.5 M-15 루프 가드)
+- clip: 라벨 `pxa`, `pxa.tex.<PNG GUID>`, `pxa.clip.<clip>`로 찾는다 (라벨은 `.anim.meta`에 있어 이동해도 유지). 없으면 `<PNG 폴더>/<asset.id>__<clip>.anim`에 만든다 ~~(이름이 차 있으면 고유 이름)~~ (대체: §10.5 M-11, M-19). 있으면 `SetObjectReferenceCurve`로 SpriteRenderer.m_Sprite 커브만 교체하고 ~~다른 경로의 m_Sprite 커브는 지운다~~ (대체: §10.5 M-12) (사용자 커브·이벤트 유지). 키·fps·loop가 같으면 쓰지 않는다 (VCS 잡음 없음). manifest에서 빠진 애니메이션의 clip은 그대로 둔다.
+- Console 메시지는 모두 `OnPostprocessAllAssets`(메인 프로세스)에서 낸다. `OnPreprocessTexture`는 병렬 Import 작업자 프로세스에서 돌 수 있기 때문이다. 메시지는 `[PXA]` 접두어, 사용자가 고칠 문제는 경고(오류 아님), 같은 내용은 세션당 1회.
+
+### 10.2 결정
+
+| # | 결정 | 이유 | 대안 |
+|---|---|---|---|
+| M-01 | 닫는 키는 마지막 프레임 `dur` > 1일 때만, 시각 (Σdur − 1)/fps | Unity sprite clip 길이 = 마지막 키 + 1/frameRate. 항상 끝에 키를 두면(§4 원문, S1 스파이크) 루프가 1프레임 길어짐 (테스트로 발견: idle 4/6 s → 5/6 s) | 원문 유지 |
+| M-02 | manifest 변경 감지 = 의존성 + 내용 키 (S1 §5-1 필수) | 이동 후 의존성 미동작 (S1-i) | 의존성만 |
+| M-03 | clip은 라벨로 찾음, 경로 유도 안 함 (S1 §5-2) | 이동 후 clip 중복 (S1-e) | clip .meta userData + 전체 검색 |
+| M-04 | integrity 불일치 = 적용 + 경고 | 사람이 pivot 등을 고친 의도를 존중. 다음 `pxa build`는 exit 4로 막으므로 알림 | 적용 거부 |
+| M-05 | `schema` ≠ 1, internalID 충돌(S1 §5-3), 범위 밖 rect·pivot = 적용 안 함 + 경고 | 잘못된 rect로 참조를 깨지 않게 | 부분 적용 |
+| M-06 | alpha `binary`·`soft` 모두 alphaIsTransparency on. 모르는 값은 soft로 처리 + 경고 | `05` §10 (soft는 유지) | soft만 on |
+| M-07 | lighting `baked` → 세션당 1회 Log(경고 아님) + 메뉴로만 Sprite-Unlit-Default 지정 | 기존 렌더러를 자동으로 바꾸지 않음 | 자동 변경 |
+| M-08 | 설정 = `ProjectSettings/PixelcoreUnityPxaSettings.asset` (값을 바꿀 때만 생성): clip 바인딩 경로(기본 `""`), 기본 PPU, 조명 힌트 | Unity 전용 값은 manifest에 두지 않음 (core/adapter). 바인딩 경로는 프로젝트 전체 하나 | 에셋별 설정 (P1) |
+| M-09 | fixture를 패키지 `Tests/Editor/Fixtures~`에 커밋, 테스트 변형(픽셀·프레임 추가/삭제·pivot)은 C#에서 만들고 integrity를 다시 계산 | Unity 테스트가 Node 없이 돌게. Node CLI integrity = C# 정규 해시를 fixture로 교차 확인 | 테스트마다 CLI 실행 |
+| M-10 | 패키지 설치 시 프로젝트의 모든 텍스처가 1회 재Import됨 | Texture postprocessor 버전이 모든 텍스처의 Import 의존성에 들어감 (S1-h와 같은 현상). 피할 수 없음 → 문서화 | — |
+
+### 10.3 테스트 매트릭스 상태 (§5)
+
+| # | 상태 | 근거 |
+|---|---|---|
+| U1 | **PASS** | EditMode `Import_AppliesTextureSettings` (457×491 → maxTextureSize 512) |
+| U2 | 미실시 | Game 뷰·Pixel Perfect Camera 육안 확인 필요 (gap) |
+| U3 | **PASS (부분)** | PPU 32·Point·비압축 EditMode, 단위 크기는 U5 테스트가 `bounds`로 확인. Pixel Perfect Camera 측정은 미실시 |
+| U4 | **PASS** | `Import_SlicesSpritesWithConvertedRectsAndPivots` (56개 이름·rect·pivot) |
+| U5 | **PASS** | `Pivot_FootRowBottomEdgeEqualsTransformY`: 12개 idle 프레임에서 최저 불투명 행의 아래 가장자리 월드 y = transform y (오차 1e-4) |
+| U6 | **PASS** | `Clips_OnePerAnimation_*` (길이 = Σdur/fps, 키·시각·loop·라벨), 수동: Smoke 씬 Play에서 idle 상태 재생(normalizedTime 증가, 길이 1 s = 6프레임/6 fps). 끊김 육안 확인은 안 함 |
+| U7 | **부분** | SpriteRenderer + Animator (Smoke 씬). UI Image는 미실시 |
+| U8 | 미실시 | 해당 시 (P1) |
+| U9 | **PASS** | EditMode `Regenerate_PixelChange_*`, 수동: `belt: true` + idle 4→6 프레임 재빌드가 자동 반영 |
+| U10 | **PASS** | EditMode: 픽셀 변경·프레임 추가·삭제 후 재추가(같은 fileID)·manifest만 변경·이동/이름 변경 후 변경에서 fileID와 clip GUID 동일. 수동: Smoke 씬·controller 참조 동일 (WORK_LOG 2026-12-07 (7)) |
+| U11 | 미재실시 | S1-h(스파이크) PASS. M2 패키지로 제거 시험은 안 함 (gap) |
+| U12 | 미실시 | asmdef `includePlatforms: ["Editor"]`로 구조상 제외. 플레이어 빌드로 확인 안 함 (gap) |
+| U13 | **PASS** | 수동 Import·재빌드·Play 동안 `[PXA]` 오류·경고 0 (필터 없이 확인). MCP 브리지 자체 경고 1건만 있음 |
+
+EditMode 테스트 실행: Unity Test Runner(MCP `run_tests`)로 43/43 (최초), 리뷰 반영 후 63/63 (§10.5). 로컬 `file:` 패키지의 테스트를 보려면 프로젝트 `Packages/manifest.json`에 `"testables": ["com.pixelcoreunity.pxa"]`가 필요하다. 테스트는 `Assets/__PxaTests__`만 만들고 지운다.
+
+### 10.4 남은 일 (M2 이후)
+- 6000.0 LTS(보장 안 함, D-02), macOS 확인.
+- **병렬 Import(작업자 프로세스)**: 프로젝트 설정 변경이라 켜서 시험하지 않았다 (gap). 대신 Console 메시지를 메인 프로세스로 모으고(§10.1) 루프 가드를 둔다 (M-15).
+- 에셋별 clip 바인딩 경로, UI Image 바인딩, AnimatorController 생성, events/points (P1).
+- U2, U11(M2 패키지로), U12 확인.
+
+### 10.5 독립 리뷰 반영 (2026-12-07)
+
+| # | 결정 | 회귀 테스트 |
+|---|---|---|
+| M-11 | clip 생성 시 `.anim` importer userData에 자기 GUID를 쓴다 (`pxa;guid=<GUID>;path=<바인딩 경로, URL 인코딩>`). 기록된 GUID ≠ 자기 GUID = 복사본 → 무시하고 덮어쓰지 않는다. 같은 clip 이름 후보가 여럿이면 정규 경로 `<폴더>/<id>__<clip>.anim`이 우선. 복사본 경고는 "복사본은 그대로 둠, 원본 갱신"만 말하고 원본 삭제를 권하지 않는다. 참고: 6000.3의 `AssetDatabase.CopyAsset`은 라벨·userData를 복사하지 않았다 (테스트 출력). 테스트는 라벨·userData까지 복사된 최악의 경우(파일 단위 복사)를 재현 | `Clips_DuplicatedClip_OriginalUpdates_CopyUntouched` |
+| M-12 | 바인딩 경로가 바뀌면 **PXA가 마지막에 쓴 경로**(clip userData)의 커브만 지운다. 다른 경로의 사용자 sprite 커브는 유지. 같으면 쓰지 않음 | `Clips_UserCurveOnOtherPathSurvives_NoOpReimportKeepsBytes` (바이트 비교) |
+| M-13 | 라벨 `pxa.asset.<id>` 추가. 텍스처 라벨의 GUID가 더는 살아 있지 않으면(경로 없음·파일 없음·역조회 불일치) 같은 asset id·clip 이름의 clip을 인수하고 라벨을 새 텍스처로 바꾼다 | `DeletedAndReaddedSheet_UpdatesTheSameClips` |
+| M-14 | 시트별 검사를 try/catch로 감싸 예외를 경고로 바꾼다. JSON 숫자는 TryParse, 무한대·NaN은 파싱 오류 | `Parse_RejectsInvalidJson("1e999")` |
+| M-15 | 루프 가드: 강제 재Import 뒤에도 userData가 적용되지 않으면 그 시트·키는 다시 강제하지 않고 세션당 1회 경고. 병렬 Import는 켜지 않는다 (ProjectSettings 변경) | `LoopGuard_ForcedReimportThatDoesNotApply_WarnsOnceAndStops` |
+| M-16 | 숫자 표기 = ECMAScript Number::toString 정확 구현 (BigInteger로 반올림 구간 계산, 같은 길이 후보는 가까운 쪽, 동률은 짝수). 런타임 double 포매터에 의존하지 않음. CLI는 manifest 숫자를 유한·\|x\| < 1e15로 제한 (`05` §12 E-32) | Node 벡터 8개 + 기존 12개 |
+| M-17 | ImportVersion이 바뀌면 `[InitializeOnLoad]` + `delayCall`로 userData 버전이 다른 시트만 재Import (세션·버전당 1회 검사) | `ImportVersion_OutdatedSheetsAreReimported` |
+| M-18 | PXA 텍스처에 Sprite Editor "Slice on Import"가 켜져 있으면 Apply 때 지우고 Log 1회 (2D Sprite의 재슬라이스가 manifest rect를 덮지 않게). 공급자 인터페이스가 internal이라 직렬화 속성 `m_SpriteSheet.m_SpriteCustomMetadata.m_Entries`로 처리 | `SliceOnImport_IsTurnedOffOnApply` |
+| M-19 | 라벨은 있는데 clip을 못 불러오면(Library 재구축 순서) 만들지 않고 `delayCall`로 최대 3회 재시도. 정규 경로에 다른 파일이 있으면 경고만 하고 `" 1.anim"`은 절대 만들지 않는다 | (재현 어려움, 미작성) |
+| M-20 | manifest에 `texture.ppu`가 없을 때만 `DependsOnCustomDependency("pxa/ppu")`. 설정 값은 `RegisterCustomDependency`로 등록 (에디터 시작·설정 변경 시) | `Ppu_WithoutManifestPpu_FollowsSettingThroughCustomDependency` |
+| M-21 | sprite id = 소문자 hex 32자, 전부 0 금지. 아니면 적용 안 함 + 경고 | `Validation_ReportsContractViolations` |
+| M-22 | package.json 의존성 `com.unity.modules.animation`, `com.unity.modules.imageconversion` 추가. imageconversion은 테스트(PNG 디코드)용인데 UPM에 개발 전용 의존성이 없어 일반 의존성으로 둔다. `"unity": "6000.3"` 유지 (D-02) | — |
+| M-23 | 설정 화면의 재Import 버튼은 `delayCall`로 실행. 경고의 컨텍스트 객체는 경고를 낼 때만 로드. manifest 파싱·PNG sha256은 한 Import 주기 안에서 (경로, 수정 시각, 크기) 키로 캐시하고 다음 에디터 틱에 비운다 | — |
+| M-24 | 테스트 강화: 내부 훅으로 preprocess 횟수를 세고, fallback을 끈 상태에서 manifest만 바꾸면 PNG Import가 정확히 1회(`DependsOnSourceAsset` 단독 증명), fallback을 켜도 1회. 손수정 테스트는 PNG 강제 재Import 없이 clip 재빌드 확인. 삭제 프레임 테스트는 `.meta` nameFileIdTable의 "이름: fileID" 유지 확인. 프리셋 의존 2048 단정 제거 | `ManifestOnlyChange_DependencyAlone_ImportsPngOnce`, `ManifestOnlyChange_WithFallback_StillOneImport` 등 |
+
+- 발견: `GUIDFromAssetPath`·`GUIDToAssetPath`는 방금 지운 에셋에도 값을 돌려준다 (같은 경로를 쓰는 테스트에서 clip이 생성되지 않음). 경로 점유와 텍스처 생존은 파일 존재와 역조회로 판정한다.
+- 수동 확인: 이전 버전으로 만든 Smoke 프로젝트 clip 13개가 메뉴 재Import로 새 라벨·userData를 얻고 GUID 13개·스프라이트 fileID 56개 변화 0, `" 1.anim"` 0개, `Assets/Art/PXA` 관련 Console 경고 0.

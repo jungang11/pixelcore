@@ -368,3 +368,4 @@ export function paint(ctx, P, spec) { /* bakeScene stage 안에서 레이어 P�
 | E-29 | 모든 명령 Node ≥ 22 확인(exit 3), `--json`이면 help·version도 JSON, CLI 진입 판정은 realpath 비교(심볼릭 링크·정션) | 리뷰 지적 |
 | E-30 | Unity 패키지 `.meta` 커밋, GUID = md5(저장소 상대 POSIX 경로). 생성·검사 `tools/unity-meta.mjs [--check]` | git URL 설치 패키지는 읽기 전용이라 Unity가 .meta를 만들 수 없음. 파일 이동 시 GUID가 바뀌므로 참조 전에 위치 확정 |
 | E-31 | check-public: 자리표시 예외는 드라이브/Users 바로 뒤의 `<…>`·`…`만, WSL `/mnt/<d>/…`·UNC 검사, PNG 텍스트 청크 검사, `check-public: allow`는 `skills/pxa/test/`·`tools/`에서만 (info로 표시) | 실제 사용자명이 예외로 빠질 수 있던 결함 |
+| E-32 | manifest의 모든 숫자는 유한하고 \|x\| < 1e15. 벗어나면 CLI가 manifest를 만들지 않는다 (exit 2, `pack.mjs` `checkManifestNumbers`) | 해시 입력의 ECMAScript 숫자 표기를 다른 언어 importer(C#)가 큰 수·지수 표기 경계 없이 재현하게. Unity importer는 ECMAScript Number::toString을 정확히 구현하되 이 범위를 전제로 테스트한다 (07 §10.5 M-16, 2026-12-07 M2 리뷰) |

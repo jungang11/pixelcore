@@ -1,7 +1,7 @@
 // Sheet packing and the output manifest (05 §5). Rows = model.rows (animation × view × facing), columns = frames,
 // `padding` px between cells and around the sheet. The manifest is engine-neutral (core/adapter split, 04 §10.1):
 // image coordinates (top-left origin), edge pivots, no Unity fields.
-import { PXA_VERSION, SCHEMA_VERSION, canonicalJSON, jsonHash, sha256, spriteId, hex6, pixelHash } from './util.mjs';
+import { PXA_VERSION, SCHEMA_VERSION, canonicalJSON, jsonHash, sha256, spriteId, hex6, pixelHash, PxaError, EXIT } from './util.mjs';
 
 /** cell rectangles: rect(ri, fi) = [x, y, w, h] in the sheet */
 export function layout(model) {
@@ -58,8 +58,20 @@ export function makeManifest(model, sheet, o) {
     animations,
     palette: o.palette.map(hex6),
   };
+  checkManifestNumbers(m);
   m.integrity = jsonHash(m);
   return { manifest: m, text: canonicalJSON(m) };
+}
+
+/**
+ * Manifest numbers must be finite and |x| < 1e15 (05 §12 E-32): importers in other languages then reproduce the
+ * ECMAScript number text of the hash input without big-number formatting edge cases.
+ */
+export function checkManifestNumbers(v, at = 'manifest') {
+  if (typeof v === 'number') {
+    if (!Number.isFinite(v) || Math.abs(v) >= 1e15) throw new PxaError(`${at}: number ${v} is outside the manifest range (finite, |x| < 1e15)`, EXIT.USAGE);
+  } else if (Array.isArray(v)) v.forEach((x, i) => checkManifestNumbers(x, `${at}[${i}]`));
+  else if (v && typeof v === 'object') for (const k of Object.keys(v)) checkManifestNumbers(v[k], `${at}.${k}`);
 }
 
 /** recompute a manifest's integrity: true when the file is exactly what pxa wrote (after LF / formatting normalisation) */

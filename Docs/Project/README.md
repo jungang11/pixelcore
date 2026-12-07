@@ -6,7 +6,8 @@ upstream 원본 문서는 `skills/pixelcore/`(SKILL.md, references/)에 있다. 
 ## 현재 상태 (2026-12-07)
 - Phase 0~3, S0, S1 완료 → **M0 + M1 구현 완료 (사용자 검토·커밋 대기)**: `skills/pxa` CLI, 예제 `examples/sd-hero`, 테스트 61개
 - 계약: `05` v1 (M1 반영, 결정 기록 §12). 실행: `node skills/pxa/scripts/pxa.mjs --help`, 테스트 `node --test skills/pxa/test`
-- **다음**: 사용자 검토(미리보기 시각 판정) → M2 Unity 패키지 (`06` §M2)
+- **M2 Unity Import 코어 구현 (사용자 검토·커밋 대기)**: `unity/com.pixelcoreunity.pxa`, EditMode 테스트 63개(리뷰 반영), 구현 노트·U1–U13 상태는 `07` §10
+- **다음**: 사용자 검토 (M1 미리보기 시각 판정, M2 Smoke 씬) → M3 GPU 경로 또는 M4 (`06`)
 - upstream 코드 무수정. 커밋·push 없음.
 
 ## 읽는 순서

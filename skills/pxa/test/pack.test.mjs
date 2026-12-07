@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { layout, verifyIntegrity } from '../scripts/lib/pack.mjs';
+import { layout, verifyIntegrity, checkManifestNumbers } from '../scripts/lib/pack.mjs';
 import { canonicalJSON, compactJSON, spriteId, jsonHash, pixelHash, lf } from '../scripts/lib/util.mjs';
 
 const model = (cell, padding, rows) => ({ cell, padding, rows: rows.map((n) => ({ anim: { frames: n } })) });
@@ -72,4 +72,12 @@ test('pixel hash covers size and bytes', () => {
   const d = new Uint8Array(16);
   assert.notEqual(pixelHash(2, 2, d), pixelHash(4, 1, d));
   assert.match(pixelHash(2, 2, d), /^sha256:[0-9a-f]{64}$/);
+});
+
+test('manifest numbers: finite and |x| < 1e15 (E-32)', () => {
+  checkManifestNumbers({ a: [1, 2.5, -3], b: { c: 999999999999999 } });
+  assert.throws(() => checkManifestNumbers({ a: [1, 1e15] }), /manifest\.a\[1\]: number 1000000000000000 is outside/);
+  assert.throws(() => checkManifestNumbers({ fps: Infinity }), /outside the manifest range/);
+  assert.throws(() => checkManifestNumbers({ x: { y: NaN } }), /manifest\.x\.y/);
+  assert.throws(() => checkManifestNumbers({ x: -1e15 }));
 });

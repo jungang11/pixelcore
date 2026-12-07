@@ -2,6 +2,27 @@
 
 새 항목을 위에 추가한다. 날짜는 절대 날짜로 쓴다.
 
+## 2026-12-07 (8) — M2 독립 리뷰 18건 반영 (커밋 전)
+
+- 결정 기록: `07` §10.5 M-11~M-24, `05` §12 E-32. 회귀 테스트를 먼저 쓰고 수정
+- clip 식별: `.anim` userData에 자기 GUID + 마지막 바인딩 경로, 라벨 `pxa.asset.<id>` 추가. 복사본은 무시(덮어쓰지 않음, 원본 삭제를 권하지 않는 경고), 정규 경로 우선, PNG 삭제·재추가 시 같은 clip 인수, 못 불러온 clip은 지연 재시도, `" 1.anim"`은 만들지 않음. 사용자 sprite 커브(다른 경로) 유지, 무변경 재Import는 바이트 동일
+- 안정성: 시트별 try/catch → 경고, 숫자 TryParse(무한대 거부), 루프 가드(강제 재Import가 실패하면 세션당 1회 경고 후 중단), ImportVersion 변경 시 해당 시트만 재Import, Slice on Import 해제, PPU 설정 custom dependency, id = 소문자 hex 32자·0 아님, 파싱·sha256 Import 주기 캐시, 설정 버튼 delayCall
+- 숫자 표기: ECMAScript Number::toString을 BigInteger로 정확 구현 (Node 벡터 8개). CLI는 manifest 숫자를 유한·|x| < 1e15로 제한 (`pack.mjs`, 테스트 1개 추가)
+- package.json: `com.unity.modules.animation`, `com.unity.modules.imageconversion` 추가, `"unity": "6000.3"` 유지. 07 §1의 "6000.0 최저 지원" 문구를 보장 안 함으로 정정 (D-02)
+- 발견: 6000.3에서 `GUIDFromAssetPath`·`GUIDToAssetPath`가 방금 지운 에셋에도 값을 돌려줌 → 파일 존재·역조회로 판정. `AssetDatabase.CopyAsset`은 라벨·userData를 복사하지 않음
+- 테스트: Unity EditMode 63/63, Node 62/62, unity-meta --check PASS, check-public PASS
+- 수동: Smoke 프로젝트 clip 13개가 메뉴 재Import로 새 식별 정보를 얻음. clip GUID·스프라이트 fileID·씬/controller 참조 변화 0, `Assets/Art/PXA` Console 경고 0
+- gap: 병렬 Import 모드(설정 변경이라 미시험), M-19 지연 재시도 자동 테스트 없음, 6000.0, macOS, U2·U11·U12
+
+## 2026-12-07 (7) — M2 Unity Import 코어 (커밋 전, 사용자 검토 대기)
+
+- 패키지 `unity/com.pixelcoreunity.pxa`: JSON·정규 해시(C#), manifest 검증, TextureImporter 설정, 스프라이트 슬라이스(SetSpriteRects → SetNameFileIdPairs → Apply), clip 빌더, 설정·메뉴. 구현 노트·결정 M-01~M-10·U1–U13 상태는 `07` §10. `05` 계약 변경 없음
+- S1 필수 수정 반영: manifest 변경 2중 감지(의존성 + userData 내용 키, 이동·이름 변경 후 포함), clip은 라벨로 찾고 제자리 갱신
+- 발견·수정: 끝에 닫는 키를 항상 두면 Unity clip이 1프레임 길어짐 (스파이크·07 §4 원문의 결함) → 마지막 `dur` > 1일 때만 (M-01)
+- 테스트: Unity EditMode 43/43 (JSON·해시 20, manifest 5, Import 18: 설정, 슬라이스, fileID = hash(id), U5 발 아래 가장자리, clip, 재Import 시 .anim 미변경, 바인딩 경로, 픽셀 변경, 프레임 추가, 삭제 후 재추가, manifest만 변경, 이동·이름 변경 후 변경, stale 2종, 손수정, 잘못된 JSON, manifest 없는 PNG). Node 61/61, unity-meta --check PASS, check-public PASS
+- 수동 E2E (사용자 테스트 프로젝트 `<work folder>/PixelCoreUnity`, Unity 6000.3.5f2, URP 2D): `Packages/manifest.json`에 `file:` 참조 + `testables`, 워크스페이스 `ArtSource/pxa` (sd-hero 복사, `pxa init --unity Art/PXA`) → `pxa build --all` → hero 56·wolf 15 스프라이트, clip 10+3 자동 생성. 새 씬 `Assets/__PxaSmoke__/Smoke.unity`(SpriteRenderer idle__side__0 + Animator, 정적 walk__side__3, `Hero.controller` idle/walk). 스펙 변경(`belt: true`, idle 4→6) 후 재빌드: 기존 56개 fileID 변화 0, 신규 6개, clip GUID 13개 동일, 씬 참조 `1230331437`(idle__side__0)·`1807554469`(walk__side__3)과 controller의 clip GUID `24d7d80b…`·`13b52839…` 동일, idle__side clip 6키·1 s. Play에서 idle 재생. 메뉴 재Import 후 .anim 파일 미변경. Console `[PXA]` 오류·경고 0
+- gap: U2(육안), U11(M2 패키지 제거 재시험), U12(플레이어 빌드), 6000.0, macOS, 병렬 Import 모드, UI Image, 에셋별 바인딩 경로. 패키지 설치 시 전체 텍스처 1회 재Import(M-10)
+
 ## 2026-12-07 (6) — M0+M1 독립 리뷰 20건 수정 (커밋 전)
 
 - 결정 기록: `05` §12.1 E-16~E-31. 본문도 같은 내용으로 고침 (§1 해시, §2 출력 경로, §4.1 pivot, §4.5 모듈, §6 리포트, §7 CLI, §8 쓰기)
