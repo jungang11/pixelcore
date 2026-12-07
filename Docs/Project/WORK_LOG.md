@@ -9,7 +9,7 @@
 - 리뷰 수정: legacy 기본값 골든, check-public 악성 병합 검출 + 임시 git 저장소 테스트, `--update-engine` 원자적 교체·복구, hueRamp 극단 색 단조, 작은 ramp selective, rampOf 정렬, 엔진 버전 `0.2.0+pxa.2` + 고정 엔진 README 패치 목록, 템플릿 hi/stylized
 - 예제 로스터 9개 (hero·knight·mage·villager·merchant hi, farmer lo, wolf, toad(createPlan), legacy). 측정 `15` §7, 결과 `14` §10, 미리보기 `spikes/s3/previews/roster-*.png` (6장 약 150 KB)
 - Unity(테스트 프로젝트): 로스터 8개 추가, hero·wolf 기존 fileID 79개·GUID 17개 변화 0, 쇼케이스 메뉴 8시트 106 clip, EditMode 72/72, Console 오류 0
-- 검증: Node 테스트 전체, check-public, unity-meta --check (커밋 후 결과는 아래 줄)
+- 검증 (커밋 `a2cf099` upstream-patch, `dc0178c` feat 후): Node 81/81, check-public PASS, unity-meta --check PASS
 - gap: villager Q5 1.3 %, merchant·wolf Q6, Q9 세 쌍 0.849, wolf 측면만, 사람의 1×/2× 판정, GPU 경로
 
 ## 2026-12-07 (10) — Unity Showcase 씬 도구
