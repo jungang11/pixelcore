@@ -153,6 +153,16 @@ const TAU = Math.PI * 2;
  * @property {number} [persp]             seen from the front or the back while walking ('walk') or running ('free'):
  *                                        the foot and the hand farther from the camera sit this share of their depth
  *                                        offset higher (default 0; 0.3–0.5), so a stride along the view axis reads
+ * @property {number} [walkBob]           px the walk rides up and down, twice per cycle (default 1; 2 reads as weight)
+ * @property {number} [headLag]           0..1: the head follows pose.trail (the head's place one frame earlier minus
+ *                                        now) this share, at most 1 px each way: the head trails the body by a frame
+ * @property {number} [hairLag]           0..1: the fringe, tufts (sideways) and side locks follow pose.trail this share on top of
+ *                                        the head, at most 1 px each way (hair settles after the head moves)
+ * @property {number} [swingFront]        0..1: seen from the front or the back while walking, the hand swung toward
+ *                                        the camera hangs up to 0.05 H lower and the other one higher (arms read
+ *                                        against the legs end-on); default 0
+ * @property {number} [sway]              px: seen from the front or the back while walking, the shoulder over the
+ *                                        leg in the air dips this much (default 0; 1)
  */
 
 /**
@@ -266,7 +276,9 @@ export function createBiped(o) {
   const GW = Math.ceil(H * 1.7) + 12, GH = Math.ceil(H * 1.3) + 10 + below;
   const fig = createFigure({ size: [GW, GH], outline: o.outline, light: o.light ?? [-0.6, -0.8], parts, root: [GW >> 1, GH - 4 - below], selout: o.selout });
   const P = fig.part;
-  const W = createWalk({ stance: 0.62, halfStride: H * 0.18, lift: Math.max(1, H * 0.06), bob: 1 });
+  const W = createWalk({ stance: 0.62, halfStride: H * 0.18, lift: Math.max(1, H * 0.06), bob: o.walkBob ?? 1 });
+  /** a lag offset in whole px: share k of a trail value, at most 1 px either way */
+  const lag1 = (/** @type {number} */ t, /** @type {number} */ k) => { const v = Math.round(t * k); return v > 1 ? 1 : v < -1 ? -1 : v; };
   const zz = o.z ?? Z.HERO;
   const S_FIG = liveStyle({ z: zz, occ: 0, emis: 0, emisGI: null, outline: null, shade: 'flat' });
   const S_EYE = liveStyle({ z: zz - 0.004, occ: 0, emis: 0, emisGI: null, outline: null, shade: 'flat' });
@@ -353,6 +365,9 @@ export function createBiped(o) {
     const af = front < 0 ? -front : front;
     up(sw * 0.5, shV0 - 0.05 * H + br); J.shU[0] = Q[0]; J.shV[0] = Q[1];          // 3/4 view: the near arm on the front edge
     up(-sw * 0.6, shV0 - 0.05 * H + br); J.shU[1] = Q[0]; J.shV[1] = Q[1];         // the far arm on the back edge
+    // end-on walk options (swingFront, sway): only seen from the front or the back
+    const walkEnd = mode === 'walk' && (fig.turn < 0 ? -fig.turn : fig.turn) <= 0.34;
+    if (o.sway && walkEnd) J.shV[W.v[0] <= W.v[1] ? 1 : 0] -= o.sway;            // the shoulder over the lifted leg dips
     for (let i = 0; i < 2; i++) {
       let tu = p.hands[2 * i], tv = p.hands[2 * i + 1];
       if (Number.isNaN(tu) || Number.isNaN(tv)) {                 // hang (and swing with the stride)
@@ -362,6 +377,7 @@ export function createBiped(o) {
       }
       // `persp`, seen end-on while walking or running: a hand swung toward the camera reads lower, away higher
       if (ps !== 0 && (mode === 'walk' || mode === 'free')) tv -= ps * 0.5 * (tu - J.shU[i]) * front;
+      if (o.swingFront && walkEnd) tv -= o.swingFront * 0.05 * H * Math.cos(TAU * p.stride + (i ? 0 : Math.PI));
       J.handU[i] = tu; J.handV[i] = tv;
     }
     // `arms`: toward the front and the back both arms hang on the torso's sides and the far one is drawn after it
@@ -452,7 +468,9 @@ export function createBiped(o) {
     const nu = Q[0], nv = Q[1];
     const ha = p.bow * 0.6 + p.nod, hc = Math.cos(ha), hsn = Math.sin(ha);
     const ru = 0.02 * H + (smooth ? p.look * 0.6 : Math.round(p.look * 0.6)), rv = hr + 0.02 * H;   // head centre relative to the neck, before the nod
-    const hU = nu + ru * hc + rv * hsn, hV = nv - ru * hsn + rv * hc;
+    let hU = nu + ru * hc + rv * hsn, hV = nv - ru * hsn + rv * hc;
+    if (o.headLag) { hU += lag1(p.trail[0], o.headLag); hV += lag1(p.trail[1], o.headLag); }
+    const gu = o.hairLag ? lag1(p.trail[0], o.hairLag) : 0, gv = o.hairLag ? lag1(p.trail[1], o.hairLag) : 0;   // fringe, tufts, locks
     J.headU = hU; J.headV = hV; J.headR = hr;
     fig.capsule(nu, nv - 0.03 * H, nu + 0.005 * H, nv + 0.03 * H, Math.max(0.8, 0.045 * H), Math.max(0.8, 0.045 * H), P.body);   // a collar
     if (o.drawHead) o.drawHead(fig, J);
@@ -488,19 +506,19 @@ export function createBiped(o) {
         const cs = o.capScale ?? 1, bs = Math.max(1, cs * 0.97);
         fig.ellipse(cu, cv + hr * (cs - 1) * 0.5, hu * 0.86 * cs, hr * capR * (1 - 0.25 * fl) * cs, P.hair, -ha - 0.15);
         if (faceO && front >= -0.25 && fl < 0.7) fig.ellipse(hU - hu * 0.56 * hc, hV + hu * 0.56 * hsn + hr * 0.12, hu * 0.48 * (1 - fl), hr * 0.74, P.hair, -ha);
-        if (front < -0.25) fig.ellipse(hU - hu * 0.1 * hc, hV + hr * 0.05, hu * 0.98 * bs, hr * 0.92 * bs, P.hair, -ha);   // the back of the head
+        if (front < -0.25) fig.ellipse(hU + gu - hu * 0.1 * hc, hV + gv + hr * 0.05, hu * 0.98 * bs, hr * 0.92 * bs, P.hair, -ha);   // the back of the head (hairLag: it settles late)
         if (o.fringe && front > -0.25) {                            // a fringe over the forehead; side locks from the front
           fig.solid(1.25);
-          fig.ellipse(hU + hu * (0.12 + 0.18 * fl) * hc, hV + hr * (0.58 - 0.08 * fl), hu * 0.62, hr * o.fringe * (0.55 + 0.45 * fl), P.hair, -ha - 0.25);
+          fig.ellipse(hU + gu + hu * (0.12 + 0.18 * fl) * hc, hV + gv + hr * (0.58 - 0.08 * fl), hu * 0.62, hr * o.fringe * (0.55 + 0.45 * fl), P.hair, -ha - 0.25);
           fig.solid(0);
           if (o.tufts) {                                            // tufts break the cap's smooth outline
-            const tu0 = hU - hu * 0.1, tv0 = hV + hr * 0.95 * cs;
+            const tu0 = hU + gu - hu * 0.1, tv0 = hV + hr * 0.95 * cs;          // tufts lag sideways only: the head top keeps the bob
             fig.capsule(tu0, tv0 - 1, tu0 - hu * 0.35, tv0 + hr * 0.22, hu * 0.22, 0.5, P.hair);
             fig.capsule(tu0 + hu * 0.35, tv0 - 1, tu0 + hu * 0.25, tv0 + hr * 0.2, hu * 0.2, 0.5, P.hair);
-            if (fl < 0.5) fig.capsule(hU - hu * 0.7, hV + hr * 0.4, hU - hu * 1.1, hV + hr * 0.25, hu * 0.2, 0.5, P.hair);
+            if (fl < 0.5) fig.capsule(hU - hu * 0.7, hV + hr * 0.4, hU + gu - hu * 1.1, hV + gv + hr * 0.25, hu * 0.2, 0.5, P.hair);
           }
           if (fl > 0.85) {
-            for (let s = -1; s <= 1; s += 2) { fig.z(s * hu * 0.86); fig.capsule(hU, hV + hr * 0.45, hU, hV - hr * 0.2, hu * 0.2, hu * 0.14, P.hair); }
+            for (let s = -1; s <= 1; s += 2) { fig.z(s * hu * 0.86); fig.capsule(hU, hV + hr * 0.45, hU + gu, hV + gv - hr * 0.2, hu * 0.2, hu * 0.14, P.hair); }
             fig.z(0);
           }
         }
