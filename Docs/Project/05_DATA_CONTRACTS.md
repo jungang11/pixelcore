@@ -412,6 +412,9 @@ export function paint(ctx, P, spec) { /* bakeScene stage 안에서 레이어 P�
 | E-54 | 걷기 모션 옵션 `walkBob` `headLag` `hairLag` `swingFront` `sway` (upstream P17, opt-in, 프리셋 hi/lo가 사용), hi 걷기는 걸음마다 고개 끄덕임 (`nod`) | bob 2 px, 머리 1프레임 지연, 정면 팔·어깨, 머리 잔차 0.08–0.31 | 커스텀 모듈 |
 | E-55 | `outlineMode: "material"` (외곽선 고리 없음, 안쪽 톤 / 빛 반대쪽 한 단계 어둡게) 추가, hi 기본값은 `selective` 유지 | 데이브식 외곽 밝기비 0.9–1.0. 밝은 배경에서 얼굴·손 가장자리가 배경에 묻혀 기본값으로는 채택 안 함 (`spikes/s3/previews/pass2-outline-selective-vs-material.png`) | hi 기본값 교체 |
 | E-56 | 빌드 리포트 Q11–Q13 (걷기 주기·bob·보폭, 스미어 폭, 머리 변화), 레퍼런스 측정과 같은 정의, 미달은 경고 | 움직임 품질을 숫자로 유지 | 육안만 |
+| E-57 | 걷기 자세 옵션 `upright` (곧은 다리·접지 순간 곧게·엉덩이가 bob을 정수 px로), `tilt` (정면·후면 반대 기울기 px), 걷기 보폭 `motion.stride` (반보폭 / 키, 0.1–0.3, tier 기본 0.19, legacy 0.18). upstream P20, opt-in, 프리셋 hi·lo | 2차 측면 걷기가 웅크린 자세로 읽힘 (`17` §4.5) | 프리셋만 조정 (무릎 굽힘이 다리 뼈 길이에서 나와 불가) |
+| E-58 | `steadyShade`: 몸통 파트에 figure 파트 옵션 `formThrough` (빛 행진이 앞 파트를 건너감, 2칸 안 앞 파트는 1단계 가림). figure.js 기본 false | 달리기 셔츠 음영이 팔에 따라 깜빡임 (몸통 톤 변화 0.43 → 0.36) | 몸통 음영 고정(형태 무시), 팔 가림 제거 |
+| E-59 | `poseFolds` (hi): 당김 주름·능선·밑단 빛이 팔 흔들기와 앞 다리 쪽을 따라감. 정면·후면 스미어는 머리 위 기둥에 닿는 쪽을 버리고 칼 쪽 호만 | 옷이 포즈를 따라 움직이게, 정면 스미어가 머리 꼭대기와 겹침 | 주름 고정(기존 `folds`), 스미어를 머리 뒤로 반투명 |
 
 ## 13. 장면 계약 `pxa-scene` (M3, 2026-12-07)
 

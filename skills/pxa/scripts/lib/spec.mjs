@@ -24,12 +24,12 @@ const TIER_BIPED = {
   hi: {
     H: 48, sleeve: 'short', hairLen: 0, folds: 2, face: { flat: true }, arms: 0.85, taper: 0.1, chestW: 0.95, chestH: 1.2,
     limbs: 1.2, handSize: 1.35, handTone: 1, persp: 0.4, shoeSize: 1.25, fringe: 0.34, capScale: 1.08, tufts: true, hairSides: true, eyeW: 2, eyeH: 3, glint: true,
-    walkBob: 2, headLag: 1, hairLag: 1, swingFront: 1, sway: 1,
+    walkBob: 2, headLag: 1, hairLag: 1, swingFront: 1.6, upright: true, tilt: 1, steadyShade: true, poseFolds: true,
   },
   lo: {
     H: 28, sleeve: 'short', hairLen: 0, folds: 0, face: { flat: true, white: false, mouth: false }, arms: 0.8, taper: 0.12, chestH: 1.3,
     limbs: 1.45, handSize: 1.5, handTone: 2, persp: 0.4, fringe: 0.34, capScale: 1.08, tufts: true, hairSides: true, eyeW: 1, eyeH: 2,
-    walkBob: 2, swingFront: 1,
+    walkBob: 2, swingFront: 1.4, upright: true, steadyShade: true,
   },
 };
 /** head share, hip height share of the body below the head, width, hem (just under the hips) per tier × proportion */
@@ -102,7 +102,7 @@ const OPTIONS = {
     legLen: num(0.35, 0.7), ponytail: num(0, 1), skirt: num(0, 1.5), hatShape: oneOf('cap', 'helmet', 'pointy'),
     topFinish: oneOf('matte', 'metal', 'gloss'), handTone: int(0, 2), persp: num(0, 1),
     // motion (17 §5; third body.js patch): walk bob, head and hair lag, end-on arm swing and shoulder dip
-    walkBob: int(1, 3), headLag: num(0, 1), hairLag: num(0, 1), swingFront: num(0, 1), sway: int(0, 2),
+    walkBob: int(1, 3), headLag: num(0, 1), hairLag: num(0, 1), swingFront: num(0, 2), sway: int(0, 2), upright: bool, tilt: int(0, 2), steadyShade: bool, poseFolds: bool,
   },
   quadruped: {
     L: num(8, 160), legs: num(0.1, 1), girth: num(0.2, 1), headSize: num(0.08, 0.4), neck: num(0, 0.6), snout: num(0, 2),
@@ -474,6 +474,7 @@ export function loadAsset(ws, id) {
     for (const f of ['keys', 'seq']) if (m[f] !== undefined && kind !== (f === 'keys' ? 'keys' : 'states')) E(`${p}.motion.${f}`, `is only for kind "${f === 'keys' ? 'keys' : 'states'}"`);
     for (const f of ['breath', 'blink']) if (m[f] !== undefined && kind !== 'stand') E(`${p}.motion.${f}`, 'is only for kind "stand"');
     if (m.air !== undefined && kind !== 'run') E(`${p}.motion.air`, 'is only for kind "run"');
+    if (m.stride !== undefined && kind !== 'walk') E(`${p}.motion.stride`, 'is only for kind "walk"');
     if (m.strides !== undefined && kind !== 'walk') E(`${p}.motion.strides`, 'is only for kind "walk"');
     if (m.grounded !== undefined && kind !== 'keys') E(`${p}.motion.grounded`, 'is only for kind "keys" (stand and walk are always grounded)');
     let breath = null, blink = new Set();

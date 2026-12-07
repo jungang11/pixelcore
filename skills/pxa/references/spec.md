@@ -89,8 +89,12 @@ sets them):
 | `walkBob` | 1..3 (int) | walk bob in px (upstream 1); presets hi and lo: 2 |
 | `headLag` | 0..1 | the head follows the previous frame's movement this share (±1 px): it settles one frame late (preset hi: 1) |
 | `hairLag` | 0..1 | the fringe, tufts (sideways), side locks and the back of the head follow the same way (preset hi: 1) |
-| `swingFront` | 0..1 | front / back walk: the hands swing up and down opposite the legs (presets: 1) |
-| `sway` | 0..2 (int) | front / back walk: the shoulder over the lifted leg dips this many px (preset hi: 1) |
+| `swingFront` | 0..2 | front / back walk: the hands swing up and down opposite the legs (presets: hi 1.6, lo 1.4) |
+| `sway` | 0..2 (int) | front / back walk: the shoulder over the lifted leg dips this many px (no preset since pass 3; `tilt` replaces it) |
+| `upright` | true / false | upright walk: straight legs standing and at a contact, the knee bends only on the passing leg, the hips ride the bob in whole px, the back heel lifts at passing (presets hi and lo) |
+| `tilt` | 0..2 (int) | front / back walk: counter-tilt while one foot is up, the shoulder over it rises and the hip over it drops this many px (preset hi: 1) |
+| `steadyShade` | true / false | the torso's light bands follow its own form, not an arm swinging across it (no shading flicker in a run; presets hi and lo) |
+| `poseFolds` | true / false | the top garment creases with the pose: a pull fold from the shoulder of the arm swung forward toward the opposite hip with a light ridge, and the hem over the forward knee catches the light (preset hi) |
 
 `pxa build` warns about option combinations that draw nothing (glint without eye whites, hair options without a hair
 ramp, `tufts` without `fringe`, `hatShape` without a hat ramp, `belly` with `belt`, eyes larger than the head allows,
@@ -102,7 +106,7 @@ With `tier: "hi"` long hair and the hem trail one frame behind the body (seconda
 | kind | plans | frames | notes |
 |---|---|---|---|
 | `stand` | all | default 4, loop | `breath: true` = whole-px steps −1→1→−1, or a px list per frame; `blink: true` = last frame, or a list |
-| `walk` | all | default 8, loop | `strides` whole cycles per loop (seam-safe); hi bipeds nod with each step |
+| `walk` | all | default 8, loop | `strides` whole cycles per loop (seam-safe); `stride` half stride / body height (0.1–0.3, default 0.19 with a tier, 0.18 legacy); hi bipeds nod with each step |
 | `run` | biped | default 8, loop | `createStates` pose cycle; side, front and back; `air` (0..12 px) lifts the whole figure between the footfalls (flight) |
 | `climb` | biped | default 8, loop | `createStates` pose cycle; side view only |
 | `states` | biped | = `seq` length | `seq: ["rise", "apex", {"state": "fall", "dur": 2}]` (idle run anticipate rise apex fall land climb) |

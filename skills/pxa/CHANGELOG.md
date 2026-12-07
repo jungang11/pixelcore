@@ -2,6 +2,14 @@
 
 ## 0.1.0 — unreleased (M0 + M1, S3 character quality)
 
+- S3 animation pass 3 (`Docs/Project/17` §4.5): new biped options `upright` (straight legs standing and at a contact,
+  the hips ride the bob in whole px), `tilt` (end-on counter-tilt), `steadyShade` (the torso's light bands do not
+  jump under a swinging arm; new figure part option `formThrough`), `poseFolds` (creases and a hem highlight that
+  follow the pose); `swingFront` range 0..2 (upstream patch P20). Walk `motion.stride` (half stride / height,
+  default 0.19 with a tier, 0.18 legacy); the hi head nod dips just after a contact; tier runs crouch less; end-on
+  smears keep clear of the head. Presets hi / lo use them; legacy output unchanged. Sprite names, fileIDs and GUIDs
+  unchanged.
+
 - S3 animation pass 2 (`Docs/Project/17`): weapon key field `smear` (a crescent in the blade's light tones, behind
   the body in end-on views; the blade starts at the real hand), per-frame `motion.durs` for stand / walk / run / climb, run
   `air` (flight px), a walk head nod under tier hi. New biped options `walkBob` `headLag` `hairLag` `swingFront` `sway`

@@ -42,7 +42,12 @@ function blade(len, st) {
     if (!st.on) return;
     // seen end-on the smear goes behind the body (it never covers the face); in profile it is drawn with the blade
     const endOn = Math.abs(fig.turn ?? 1) <= 0.34;
-    if (layer === 'back') { if (endOn && st.smear > 0 && st.prev && st.tip0) smear(fig, st, st.tip0, true); return; }
+    if (layer === 'back') {
+      // the head (the last frame's place; it moves a px at most) keeps clear of an end-on smear
+      st.head = Number.isFinite(J.headV) && Number.isFinite(J.headR) ? [0, J.headV, J.headR] : null;
+      if (endOn && st.smear > 0 && st.prev && st.tip0) smear(fig, st, st.tip0, true);
+      return;
+    }
     if (layer !== 'front') return;
     if (st.legacy && st.handZ[0] !== st.handZ[0]) {
       const du = J.handU[0] - J.elU[0], dv = J.handV[0] - J.elV[0], k = len / (Math.hypot(du, dv) || 1);
@@ -94,7 +99,19 @@ function smear(fig, st, b, endOn) {
   const dirAt = (t) => { const th = tb * t, c = Math.cos(th), sn = Math.sin(th); return [ua[0] * c + ey[0] * sn, ua[1] * c + ey[1] * sn, ua[2] * c + ey[2] * sn]; };
   const arc = Math.abs(tb) * Math.max(ra, rb);
   const full = st.smear >= 1, t0 = full ? 0.15 : 1 - st.smear, n = Math.ceil(arc * 1.5);
-  for (let s = 0; s <= n; s++) {
+  // end-on: the arc passes behind the head and only the part on the blade's side of it shows (no stray bits beyond)
+  let sMin = 0;
+  if (endOn && st.head) {
+    const [hz, hv, hr] = st.head;
+    for (let s = 0; s <= n; s++) {
+      const d = dirAt(t0 + (1 - t0) * (s / n)), dl = Math.hypot(...d) || 1, r = Math.max(ra, rb) * 1.14;
+      for (const k of [0.6, 0.8, 1]) {
+        const z = sz + (d[2] / dl) * r * k, v = sv + (d[1] / dl) * r * k;
+        if (Math.abs(z - hz) <= hr * 1.3 + 1.5 && v >= hv - hr) { sMin = s + 1; break; }
+      }
+    }
+  }
+  for (let s = sMin; s <= n; s++) {
     const t = t0 + (1 - t0) * (s / n);
     if (!full && s % 3 === 2) continue;                       // the tail breaks up
     const d = dirAt(t);
@@ -238,8 +255,10 @@ function applyPose(E, model, rig, row, i, mod, S) {
       if (R.weapon) R.weapon.on = !!m.parts?.weapon;
     } else if (a.kind === 'walk') {
       p.legs = 'walk'; p.stride = ((m.strides ?? 1) * i / n) % 1;
+      // stride (17 §5.3): the upright walk reaches 0.5–0.6 H from heel to toe at a contact
+      p.halfStride = (m.stride ?? (model.style.tier ? 0.19 : 0.18)) * R.dims.H;
       // hi: the head nods with each step (lowest just after a contact), so the face and hair shading move (17 §5.8)
-      if (model.style.tier === 'hi') p.nod = 0.045 * Math.cos(2 * 2 * Math.PI * (p.stride - 0.08));
+      if (model.style.tier === 'hi') p.nod = -0.015 * Math.cos(2 * 2 * Math.PI * (p.stride - 0.16));
       if (R.weapon) R.weapon.on = !!m.parts?.weapon;
     } else if (a.kind === 'run' || a.kind === 'climb') {
       S.pose(a.kind, loopK, row.turn);
@@ -247,6 +266,8 @@ function applyPose(E, model, rig, row, i, mod, S) {
       // phase 0.33 and 0.83), up to m.air px
       if (a.kind === 'run' && m.air) out.dy = -Math.round(m.air * Math.max(0, Math.cos(2 * 2 * Math.PI * (loopK - 0.33))));
       if (a.kind === 'run' && row.view !== 'side') p.yaw = yawOf(E, row.view, row.facing);   // the run cycle seen end-on
+      // tiers (17 §4.5): the run leans but its legs extend: a shallower crouch, so the stance leg straightens at a contact
+      if (a.kind === 'run' && model.style.tier) p.crouch *= 0.3;
     } else if (a.kind === 'states') {
       const it = m.seq[i], st = typeof it === 'string' ? { state: it } : it;
       S.pose(st.state, st.k ?? 0, row.turn);

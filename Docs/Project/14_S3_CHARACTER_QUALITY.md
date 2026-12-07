@@ -203,3 +203,23 @@ P1–P6 합계 약 60–70줄, 한 파일(`body.js`) 안. 프로토타입은 모
 | 미리보기 | `spikes/s3/previews/pass2-walk-before-after.{png,gif}`, `pass2-attack-before-after.{png,gif}`, `pass2-run-idle.{png,gif}`, `pass2-roster-attack-3x.png`, `pass2-roster-walk-dark-3x.png`, `pass2-outline-selective-vs-material.png` |
 
 남은 약점: 측면 걷기 무릎 상시 굽힘·보폭 상한 0.49 H(레퍼런스 0.47–0.64의 아래쪽), 내부 주름·하이라이트 이동 없음(Gap 8), 달리기 명암 깜빡임(Gap 10), hero 걷기 bob 3 px(목표 2, `headLag` 1 px 포함), 정면 스미어가 머리 위쪽 일부와 겹침, wolf 정면·후면 view 없음(4족 플랜 미지원, 이번 범위 밖), 사람 눈 판정(1×/2×) 미실시.
+
+## 13. 결과 5 — 애니메이션 3차 (2026-12-07, 2차 육안 리뷰 지적 대응, `17` §4.5)
+
+지적: 측면 걷기가 웅크린 살금걸음(무릎 상시 굽힘, 몸통·머리 앞으로), 정면 걷기 약함, 달리기 셔츠 음영 깜빡임, 옷 주름 고정, 정면 스미어가 머리 꼭대기와 겹침.
+
+| 항목 | 결과 |
+|---|---|
+| 측면 걷기 자세 | `upright` (upstream P20): 다리 뼈를 엉덩이-발목 거리에 맞춰 서 있을 때 곧게, 접지 순간 두 다리 곧게, 무릎은 지나가는 다리만. 엉덩이가 bob을 정수 px로 따라 내려가고, 뒷발은 passing에서 뒤꿈치가 듦(최대 0.05 H). 측면 다리 뿌리 대칭(±0.02 H, 좌우 엉덩이 높이 차 제거), 팔은 어깨에서 거의 곧게. 몸통 기울기 0–1 px, 머리가 엉덩이 위. 보폭 기본 0.19 H(`motion.stride`) → 접지 보폭 0.50–0.57 H. hero·knight bob 3 → **2 px**, 발 들림 2 → 4 px |
+| 고개 끄덕임 | 위상이 접지 bob과 겹쳐 bob 3 px의 원인 → 접지 직후 아래로(±0.015). 머리 변화 0.10–0.15 (기준 0.08–0.31) |
+| 정면·후면 걷기 | `swingFront` 1 → 1.6 (lo 1.4, 들린 발 반대쪽 손이 아래로), `tilt` 1 (들린 발 쪽 어깨 위·엉덩이 아래, `sway` 대체), 발 들림 4 → 5 px, 몸통 상하 2 px |
+| 달리기 | 다리: tier에서 createStates 웅크림 0.3배 (다리 조금 더 폄, 차이 작음). 음영: `steadyShade` (figure 파트 옵션 `formThrough`) → 몸통 셀 프레임 간 톤 변화 0.43 → 0.36. 남은 변화는 팔이 몸통의 밝은 면을 가리는 기하학적 차이 |
+| 옷 주름 | `poseFolds` (hi): 앞으로 흔든 팔의 어깨 → 반대 엉덩이 당김 주름 + 밝은 능선, 앞 무릎 쪽 밑단 빛. 프레임당 10–35 px. 내부 비율 측면 0.61, 정면 0.80 (목표 약 0.5 이상, 이미 충족) |
+| 정면 스미어 | 정면·후면에서 머리 위 기둥에 닿는 쪽 호를 버리고 칼 쪽만: 머리와 겹침 0, 정면 스미어는 짧아짐 |
+| upstream 패치 P20 | `body.js` `upright` `tilt` `steadyShade` `poseFolds` (`swingFront` 0..2), `figure.js` 파트 옵션 `formThrough`. 전부 opt-in, 기본 출력 동일 (`defaults.test`). P18·P19는 M3 렌더러 패치 번호라 P20 |
+| 테스트 | `motion.test.mjs` +3: 스펙 검증(`motion.stride` 걷기만, 새 옵션 타입), `upright` 엉덩이 정수 px·발 접지, `formThrough`가 팔 아래 톤 변화를 30 % 이상 줄임. Node 95/95, check-public PASS (깨끗한 worktree) |
+| 이름 안정성 | 프레임 수 변화 없음 → 스프라이트 이름·fileID·GUID 변화 0 (Unity 8시트 비교) |
+| Unity | ArtSource/pxa를 HEAD 엔진(P16–P20 + P18·P19, `+pxa.7`)으로 재고정, 캐릭터 8개 재빌드 (픽셀은 깨끗한 빌드와 동일), harbour 장면 재빌드 확인. EditMode 82/82, 쇼케이스 8시트 106 clip |
+| 미리보기 | `spikes/s3/previews/pass3-walk-before-after.{png,gif}`, `pass3-run-before-after.{png,gif}`, `pass3-attack-front.{png,gif}` |
+
+남은 약점: merchant Q6 미달 (곧은 다리에서 leather 4단계가 2 % 미만), 달리기 다리 뻗음은 createStates 발 목표가 정해 변화가 작음(upstream states.js 수정 필요), 달리기 음영 변화 0.36 (팔이 덮는 가장자리), 정면 스미어가 짧은 초승달로 읽힘, 사람 눈 판정 미실시.

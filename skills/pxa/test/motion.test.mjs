@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { rowMotion, measureMotion, MOTION_BAR } from '../scripts/lib/motion.mjs';
 import { loadWorkspace, loadAsset } from '../scripts/lib/spec.mjs';
 import { renderAsset } from '../scripts/lib/build.mjs';
@@ -113,4 +114,65 @@ test('outline pass "material": no rim; the edge takes the tone inside, one step 
   assert.equal(at(5, 5), ramp[1], 'shadow corner: one step darker');
   assert.equal(at(3, 5), ramp[1], 'shadow bottom edge');
   for (let y = 1; y < 6; y++) for (let x = 1; x < 6; x++) assert.notEqual(at(x, y), ramp[0], `no darkest-step rim at ${x},${y}`);
+});
+
+// ---- pass 3 (17 §4.5): upright walk, end-on counter-tilt, steady torso shading, pose folds -------------------------
+test('spec pass 3: motion.stride is for walk only; upright / tilt / steadyShade / poseFolds are checked', () => {
+  assert.match(err((a) => { anim(a, 'run').motion.stride = 0.2; }), /motion\.stride.*is only for kind "walk"/);
+  assert.equal(err((a) => { anim(a, 'walk').motion.stride = 0.2; }), null);
+  assert.match(err((a) => { a.body.options = { ...a.body.options, tilt: 3 }; }), /tilt/);
+  for (const k of ['upright', 'steadyShade', 'poseFolds']) assert.match(err((a) => { a.body.options = { ...a.body.options, [k]: 1 }; }), new RegExp(k));
+});
+
+const ENGINE = path.join(REPO, 'skills/pixelcore/assets/engine');
+const engine = () => import(pathToFileURL(path.join(ENGINE, 'pixelcore.js')).href);
+const RAMP = (E) => ({
+  skin: E.rampFrom([0x2c1810, 0x6e4030, 0xb07858, 0xdcaa84, 0xf6dcc0], 6), top: E.rampFrom([0x2a0c14, 0x6a1c2c, 0xb03a48, 0xe0707a, 0xf8b8b0], 6),
+  legs: E.rampFrom([0x0c1020, 0x1c2848, 0x34487a, 0x5a74a8, 0x9ab0d4], 6),
+});
+
+test('upright: the walk hips sink in whole px (3 at most), a foot is always on the ground', async () => {
+  const E = await engine();
+  const walk = (o) => {
+    E.setFrame(128, 128, 1);
+    const rig = E.createBiped({ outline: 0x0b0a0e, ...RAMP(E), H: 48, walkBob: 2, ...o }), p = rig.pose, J = rig.J, hips = [], low = [];
+    for (let k = 0; k < 12; k++) { p.legs = 'walk'; p.stride = k / 12; p.halfStride = 0.19 * 48; rig.build(); hips.push(J.hipV); low.push(Math.min(J.footV[0], J.footV[1])); }
+    return { hips, low };
+  };
+  const up = walk({ upright: true }), bent = walk({});
+  // whole px down from the standing height at a contact: 2–3 px (the head-top bob is the 2 px of Q11)
+  assert.ok(Math.max(...up.hips) - Math.min(...up.hips) <= 3.5, `hip range ${Math.min(...up.hips)}–${Math.max(...up.hips)}`);
+  assert.ok(Math.max(...up.low) - Math.min(...up.low) < 0.5, `a foot on the ground in every frame: ${up.low.map((v) => v.toFixed(1))}`);
+  // without upright the hips stay put (the whole body bobs instead): the option is what moves them
+  assert.ok(Math.max(...bent.hips) - Math.min(...bent.hips) < 0.01);
+});
+
+test('formThrough (figure.js): an arm over the torso moves far fewer of its tones (3+ cells off the arm)', async () => {
+  const E = await engine();
+  const tones = (through, arm) => {
+    E.setFrame(96, 96, 1);
+    const fig = E.createFigure({ size: [64, 64], outline: 0x0b0a0e, parts: {
+      body: { ramp: E.rampFrom([0x2a0c14, 0x6a1c2c, 0xb03a48, 0xe0707a, 0xf8b8b0], 6), formThrough: through },
+      arm: { ramp: E.rampFrom([0x2c1810, 0x6e4030, 0xb07858, 0xdcaa84, 0xf6dcc0], 6) },
+    } });
+    fig.begin(); fig.ellipse(0, 20, 9, 14, fig.part.body, 0);
+    if (arm) fig.capsule(-6, 30, -2, 12, 2, 2, fig.part.arm);
+    fig.finish();
+    return { part: Uint8Array.from(fig.G.part), tone: Uint8Array.from(fig.G.tone) };
+  };
+  const count = (through) => {
+    const a = tones(through, false), b = tones(through, true), W = 64, P = 1;
+    let n = 0, d = 0;
+    for (let i = 0; i < a.part.length; i++) {
+      if (b.part[i] !== P || a.part[i] !== P) continue;
+      let near = false;
+      for (let dy = -3; dy <= 3 && !near; dy++) for (let dx = -3; dx <= 3; dx++) if (b.part[i + dy * W + dx] === 2) { near = true; break; }
+      if (near) continue;
+      n++; if (a.tone[i] !== b.tone[i]) d++;
+    }
+    return d / n;
+  };
+  // the rest that moves lies where the march leaves the torso past the arm (its edge there is not known)
+  const on = count(true), off = count(false);
+  assert.ok(off > 0.05 && on < off * 0.7, `changed tones: ${on.toFixed(3)} with, ${off.toFixed(3)} without`);
 });

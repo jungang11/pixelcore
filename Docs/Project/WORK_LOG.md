@@ -2,6 +2,17 @@
 
 새 항목을 위에 추가한다. 날짜는 절대 날짜로 쓴다.
 
+## 2026-12-07 (15) — S3 애니메이션 3차: 곧은 걷기 자세·정면 걷기·달리기 음영·옷 주름 (`14` §13, `17` §4.5)
+
+- 측면 걷기: upstream P20 `upright` (곧은 다리, 접지 순간 곧게, 무릎은 지나가는 다리만, 엉덩이가 bob을 정수 px로, 뒤꿈치 들림), 보폭 `motion.stride` 기본 0.19 H, 고개 끄덕임을 접지 직후 아래로. hero·knight bob 3 → 2 px, 접지 보폭 0.50–0.57 H, 발 들림 4 px, 몸통 기울기 0–1 px
+- 정면·후면: `swingFront` 1.6 (lo 1.4), `tilt` 1 (반대 기울기, `sway` 대체), 발 들림 5 px, 몸통 상하 2 px
+- 달리기: `steadyShade` (figure 파트 옵션 `formThrough`) → 몸통 톤 변화 0.43 → 0.36, tier 달리기 웅크림 0.3배 (다리 변화 작음)
+- 옷: `poseFolds` (hi) 당김 주름·능선·밑단 빛, 프레임당 10–35 px. 정면·후면 스미어가 머리 위를 지나지 않음 (칼 쪽 호만)
+- 커밋: `1092ee2` upstream-patch P20 (body.js·figure.js), 이어 M3 `9a22ef4`·`836feff`·`32bb564`가 그 위에 올라옴 → 3차 feat 커밋은 `32bb564` 위에서, golden은 그 위에서 재생성 (엔진 해시만 변경, 캐릭터 픽셀은 P20 변경분)
+- 검증: Node 전체 (깨끗한 worktree, HEAD + 3차 파일), check-public, defaults.test 바이트 동일, legacy·wolf·toad golden 픽셀 그대로. Unity: 워크스페이스 엔진 HEAD로 재고정 (`+pxa.7`), 캐릭터 8개 재빌드, fileID·GUID 변화 0, EditMode 82/82, 쇼케이스 8시트 106 clip
+- 미리보기 `spikes/s3/previews/pass3-{walk-before-after,run-before-after,attack-front}.{png,gif}`
+- gap: merchant Q6 미달 (곧은 다리에서 leather 4단계 2 % 미만), 달리기 다리 뻗음은 createStates 발 목표 수정 필요(upstream states.js), 달리기 음영 남은 변화 0.36, 정면 스미어가 짧아짐, 사람 눈 판정 미실시
+
 ## 2026-12-07 (14) — M3 장면 에셋 1부: 분해된 살아있는 배경 (`05` §13, `07` §11)
 
 - `pxa build <scene>`: GPU 렌더 → 정적 레이어(이동체 앞뒤 `_back`/`_front`) · 이동체 시트 · 빛 변화 시트(`<mover>_light`) · fx(over) 분해, `pxa-scene` manifest (이름 기반 스프라이트 id, integrity), 게이트 10개 (seam, recompose ≤ 2 %, palette, texture-size, memory ≤ 64 MB 등). 코드 `skills/pxa/scripts/lib/scene*.mjs`, 스키마 `scene.schema.json`. E-60~E-68
