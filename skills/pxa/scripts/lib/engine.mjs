@@ -39,6 +39,7 @@ export const LOCAL_PATCHES = Object.freeze([
   { id: 'P1-P6', file: 'anim/body.js', marker: 'o.arms', what: 'body.js opt-in character quality options (D-22): arms, taper, chest, belly, limbs, hands, shoes, fringe, tufts, hair cap, hair sides, eyes, glint, selout' },
   { id: 'P7-P15', file: 'anim/body.js', marker: 'o.legLen', what: 'body.js opt-in quality-bar options (D-24, 15): legLen, ponytail, skirt, hat / hatShape, topFinish, handTone, persp, pose.handZ, pose.trail; eye px kept on the skin, J.sz with arms' },
   { id: 'P16', file: 'anim/body.js', marker: 'J.legR', what: 'body.js S3 review fixes: sized eyes clipped px by px to the skin, the eye white beside a glint, joint J.legR (leg radius, for the Q1 measure)' },
+  { id: 'P17', file: 'anim/body.js', marker: 'o.walkBob', what: 'body.js opt-in motion options (S3 pass 2): walkBob, headLag, hairLag, swingFront, sway' },
 ]);
 
 /** @param {string} engineDir @returns {Array<typeof LOCAL_PATCHES[number]>} the patches the engine folder carries */

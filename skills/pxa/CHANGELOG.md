@@ -2,6 +2,14 @@
 
 ## 0.1.0 — unreleased (M0 + M1, S3 character quality)
 
+- S3 animation pass 2 (`Docs/Project/17`): weapon key field `smear` (a crescent in the blade's light tones, behind
+  the body in end-on views; the blade starts at the real hand), per-frame `motion.durs` for stand / walk / run / climb, run
+  `air` (flight px), a walk head nod under tier hi. New biped options `walkBob` `headLag` `hairLag` `swingFront` `sway`
+  (upstream patch P17, pinned version `0.2.0+pxa.4`; presets hi / lo use them). Opt-in `outlineMode: "material"` (no
+  rim). Build report Q11–Q13 motion metrics (walk cycle / bob / stride, smear width, head change). Example roster: walk
+  12 frames at 12 fps (1.0 s), idle with held extremes, attack 7 frames (120 ms anticipation, smear, 120 ms hold,
+  overshoot), enemy telegraphs 250–280 ms. Hero sprite names only gain frames (fileIDs and clip GUIDs unchanged).
+
 - S3 review fixes: a style with neither `tier` nor `proportion` is the old default `sd` again (warning; legacy
   swords on the old path; output checked against the pre-D-24 commit). Q1 measures the crotch (hip − leg radius) over
   the drawn height incl. hair; presets have longer legs. Q9 compares each view's standing frame, same view only, ties

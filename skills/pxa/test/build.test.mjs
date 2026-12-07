@@ -107,8 +107,8 @@ test('manifest: engine-neutral contract fields, relative file, LF, no absolute p
   assert.equal(m.texture.alpha, 'binary');
   assert.equal(m.lighting, 'baked');
   assert.deepEqual(m.facing, { draw: 'right', flip: 'runtime' });
-  assert.equal(m.sprites.length, 96);
-  assert.equal(m.animations.find((x) => x.clip === 'attack__side').frames.map((f) => f.dur).join(','), '1,2,1,2,1,1');
+  assert.equal(m.sprites.length, 111);
+  assert.equal(m.animations.find((x) => x.clip === 'attack__side').frames.map((f) => f.dur).join(','), '3,2,2,3,2,2,2');
   assert.ok(!/unity|Unity/.test(Object.keys(m).join()));
   assert.ok(!/[A-Za-z]:[\\/]|\/Users\/|\/home\//.test(text));
   const sha = crypto.createHash('sha256').update(fs.readFileSync(out(A, 'hero', 'png'))).digest('hex');

@@ -119,11 +119,17 @@
     {
       "name": "idle",
       "frames": 4,
-      "fps": 6,
+      "fps": 10,
       "motion": {
         "kind": "stand",
         "breath": true,
-        "blink": true
+        "blink": true,
+        "durs": [
+          3,
+          2,
+          3,
+          2
+        ]
       }
     },
     {
@@ -143,7 +149,8 @@
           {
             "crouch": 0.4,
             "nod": 0.15,
-            "notes": "squat"
+            "notes": "squat",
+            "dur": 3
           },
           {
             "crouch": 0.6,

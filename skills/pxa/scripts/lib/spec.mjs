@@ -24,10 +24,12 @@ const TIER_BIPED = {
   hi: {
     H: 48, sleeve: 'short', hairLen: 0, folds: 2, face: { flat: true }, arms: 0.85, taper: 0.1, chestW: 0.95, chestH: 1.2,
     limbs: 1.2, handSize: 1.35, handTone: 1, persp: 0.4, shoeSize: 1.25, fringe: 0.34, capScale: 1.08, tufts: true, hairSides: true, eyeW: 2, eyeH: 3, glint: true,
+    walkBob: 2, headLag: 1, hairLag: 1, swingFront: 1, sway: 1,
   },
   lo: {
     H: 28, sleeve: 'short', hairLen: 0, folds: 0, face: { flat: true, white: false, mouth: false }, arms: 0.8, taper: 0.12, chestH: 1.3,
     limbs: 1.45, handSize: 1.5, handTone: 2, persp: 0.4, fringe: 0.34, capScale: 1.08, tufts: true, hairSides: true, eyeW: 1, eyeH: 2,
+    walkBob: 2, swingFront: 1,
   },
 };
 /** head share, hip height share of the body below the head, width, hem (just under the hips) per tier × proportion */
@@ -99,6 +101,8 @@ const OPTIONS = {
     // quality bar (15; second body.js patch): leg length, tied hair, a flared hem, a hat, armour
     legLen: num(0.35, 0.7), ponytail: num(0, 1), skirt: num(0, 1.5), hatShape: oneOf('cap', 'helmet', 'pointy'),
     topFinish: oneOf('matte', 'metal', 'gloss'), handTone: int(0, 2), persp: num(0, 1),
+    // motion (17 §5; third body.js patch): walk bob, head and hair lag, end-on arm swing and shoulder dip
+    walkBob: int(1, 3), headLag: num(0, 1), hairLag: num(0, 1), swingFront: num(0, 1), sway: int(0, 2),
   },
   quadruped: {
     L: num(8, 160), legs: num(0.1, 1), girth: num(0.2, 1), headSize: num(0.08, 0.4), neck: num(0, 0.6), snout: num(0, 2),
@@ -122,7 +126,7 @@ const KINDS = {
 };
 /** key fields per plan (05 §4.2 keys; every key resets the others) */
 const KEY_FIELDS = {
-  biped: ['dur', 'hands', 'handsZ', 'bow', 'lean', 'crouch', 'nod', 'look', 'blink', 'dx', 'flash', 'parts', 'notes'],
+  biped: ['dur', 'hands', 'handsZ', 'bow', 'lean', 'crouch', 'nod', 'look', 'blink', 'dx', 'flash', 'smear', 'parts', 'notes'],
   quadruped: ['dur', 'head', 'tail', 'ear', 'pitch', 'lift', 'look', 'blink', 'dx', 'flash', 'notes'],
   plan: ['dur', 'crouch', 'lean', 'nod', 'look', 'bob', 'blink', 'dx', 'flash', 'notes'],
 };
@@ -440,6 +444,7 @@ export function loadAsset(ws, id) {
       keys.forEach((k, ki) => {
         for (const f of Object.keys(k)) if (!allowed.includes(f)) E(`${p}.motion.keys[${ki}].${f}`, `is not a ${plan} key field (have: ${allowed.join(', ')})`);
         if (k.parts?.weapon && !weapon) E(`${p}.motion.keys[${ki}].parts.weapon`, 'needs body.weapon');
+        if (k.smear !== undefined && !(weapon && (k.parts?.weapon ?? m.parts?.weapon))) E(`${p}.motion.keys[${ki}].smear`, 'needs body.weapon shown on that key (parts.weapon)');
       });
     } else if (kind === 'states') {
       if (!m.seq) E(`${p}.motion.seq`, 'is required for kind "states"');
@@ -453,7 +458,14 @@ export function loadAsset(ws, id) {
         frames = DEFAULT_FRAMES[kind] ?? 1;
       }
       durs = new Array(frames).fill(1);
+      // per-frame lengths (17 §5.1): hold the extremes of a stand, ease a cycle
+      if (m.durs !== undefined) {
+        if (kind === 'custom') E(`${p}.motion.durs`, 'is not used by kind "custom"');
+        else if (m.durs.length !== frames) E(`${p}.motion.durs`, `has ${m.durs.length} value(s) for ${frames} frame(s)`);
+        else durs = m.durs.slice();
+      }
     }
+    if (m.durs !== undefined && (kind === 'keys' || kind === 'states')) E(`${p}.motion.durs`, `is not for kind "${kind}" (give each key or seq item its dur)`);
     if (m.parts?.weapon && !weapon) E(`${p}.motion.parts.weapon`, 'needs body.weapon');
     // fields the renderer would ignore are errors, not silent no-ops
     if (m.parts !== undefined && !['stand', 'walk', 'keys'].includes(kind)) E(`${p}.motion.parts`, `is not used by kind "${kind}" (stand, walk, keys only; a custom module sets rig.weapon.on itself)`);
@@ -461,6 +473,7 @@ export function loadAsset(ws, id) {
     if (kind === 'custom' && !a.module) E(`${p}.motion.kind`, '"custom" needs a module (asset.js) with pose(rig, anim, i, n)');
     for (const f of ['keys', 'seq']) if (m[f] !== undefined && kind !== (f === 'keys' ? 'keys' : 'states')) E(`${p}.motion.${f}`, `is only for kind "${f === 'keys' ? 'keys' : 'states'}"`);
     for (const f of ['breath', 'blink']) if (m[f] !== undefined && kind !== 'stand') E(`${p}.motion.${f}`, 'is only for kind "stand"');
+    if (m.air !== undefined && kind !== 'run') E(`${p}.motion.air`, 'is only for kind "run"');
     if (m.strides !== undefined && kind !== 'walk') E(`${p}.motion.strides`, 'is only for kind "walk"');
     if (m.grounded !== undefined && kind !== 'keys') E(`${p}.motion.grounded`, 'is only for kind "keys" (stand and walk are always grounded)');
     let breath = null, blink = new Set();

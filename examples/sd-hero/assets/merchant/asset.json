@@ -47,16 +47,22 @@
     {
       "name": "idle",
       "frames": 4,
-      "fps": 6,
+      "fps": 10,
       "motion": {
         "kind": "stand",
         "breath": true,
-        "blink": true
+        "blink": true,
+        "durs": [
+          3,
+          2,
+          3,
+          2
+        ]
       }
     },
     {
       "name": "walk",
-      "frames": 8,
+      "frames": 12,
       "fps": 12,
       "motion": {
         "kind": "walk",
@@ -66,19 +72,20 @@
     {
       "name": "run",
       "frames": 8,
-      "fps": 14,
+      "fps": 13,
       "views": [
         "front",
         "side",
         "back"
       ],
       "motion": {
-        "kind": "run"
+        "kind": "run",
+        "air": 4
       }
     },
     {
       "name": "attack",
-      "fps": 12,
+      "fps": 25,
       "views": [
         "front",
         "side",
@@ -90,22 +97,25 @@
         "keys": [
           {
             "hands": [
-              0.2,
-              0.52,
-              0.12,
-              0.5
+              -0.04,
+              0.54,
+              0.18,
+              0.58
             ],
-            "notes": "guard"
+            "bow": -0.06,
+            "lean": -0.04,
+            "dur": 7,
+            "notes": "telegraph: fist drawn back"
           },
           {
             "hands": [
-              -0.08,
-              0.56,
+              -0.1,
+              0.57,
               0.2,
               0.62
             ],
-            "bow": -0.1,
-            "lean": -0.06,
+            "bow": -0.12,
+            "lean": -0.07,
             "crouch": 1,
             "dur": 2,
             "notes": "wind-up"
@@ -123,6 +133,7 @@
             ],
             "bow": 0.16,
             "lean": 0.12,
+            "dur": 2,
             "notes": "punch"
           },
           {
@@ -138,16 +149,30 @@
             ],
             "bow": 0.18,
             "lean": 0.12,
+            "dur": 3,
             "notes": "hold"
           },
           {
             "hands": [
-              0.26,
-              0.52,
+              0.36,
+              0.56,
+              0.08,
+              0.5
+            ],
+            "bow": 0.1,
+            "lean": 0.06,
+            "dur": 2
+          },
+          {
+            "hands": [
+              0.24,
+              0.5,
               0.12,
               0.5
             ],
-            "bow": 0.04
+            "bow": 0.02,
+            "dur": 2,
+            "notes": "recover"
           }
         ]
       }

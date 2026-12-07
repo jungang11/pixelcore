@@ -51,16 +51,22 @@
     {
       "name": "idle",
       "frames": 4,
-      "fps": 6,
+      "fps": 10,
       "motion": {
         "kind": "stand",
         "breath": true,
-        "blink": true
+        "blink": true,
+        "durs": [
+          3,
+          2,
+          3,
+          2
+        ]
       }
     },
     {
       "name": "walk",
-      "frames": 8,
+      "frames": 12,
       "fps": 12,
       "motion": {
         "kind": "walk",
@@ -70,19 +76,20 @@
     {
       "name": "run",
       "frames": 8,
-      "fps": 14,
+      "fps": 13,
       "views": [
         "front",
         "side",
         "back"
       ],
       "motion": {
-        "kind": "run"
+        "kind": "run",
+        "air": 4
       }
     },
     {
       "name": "attack",
-      "fps": 12,
+      "fps": 25,
       "views": [
         "front",
         "side",
@@ -97,15 +104,6 @@
         "keys": [
           {
             "hands": [
-              0.22,
-              0.42,
-              null,
-              null
-            ],
-            "notes": "ready"
-          },
-          {
-            "hands": [
               0.04,
               0.9,
               null,
@@ -117,13 +115,13 @@
             ],
             "bow": -0.12,
             "lean": -0.06,
-            "dur": 2,
+            "dur": 3,
             "notes": "staff raised"
           },
           {
             "hands": [
-              0.4,
-              0.68,
+              0.46,
+              0.62,
               null,
               null
             ],
@@ -133,12 +131,14 @@
             ],
             "bow": 0.14,
             "lean": 0.08,
-            "notes": "thrust"
+            "smear": 0.8,
+            "dur": 2,
+            "notes": "thrust, swept arc"
           },
           {
             "hands": [
-              0.42,
-              0.64,
+              0.44,
+              0.6,
               null,
               null
             ],
@@ -148,17 +148,45 @@
             ],
             "bow": 0.16,
             "lean": 0.08,
-            "dur": 2,
+            "smear": 0.4,
+            "dur": 2
+          },
+          {
+            "hands": [
+              0.44,
+              0.6,
+              null,
+              null
+            ],
+            "handsZ": [
+              0.3,
+              null
+            ],
+            "bow": 0.16,
+            "lean": 0.08,
+            "dur": 3,
             "notes": "hold"
           },
           {
             "hands": [
-              0.3,
-              0.48,
+              0.32,
+              0.5,
               null,
               null
             ],
-            "bow": 0.06
+            "bow": 0.08,
+            "dur": 2
+          },
+          {
+            "hands": [
+              0.2,
+              0.44,
+              null,
+              null
+            ],
+            "bow": -0.02,
+            "dur": 2,
+            "notes": "overshoot"
           }
         ]
       }

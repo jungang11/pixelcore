@@ -35,17 +35,23 @@
     {
       "name": "idle",
       "frames": 4,
-      "fps": 6,
+      "fps": 10,
       "motion": {
         "kind": "stand",
         "breath": true,
-        "blink": true
+        "blink": true,
+        "durs": [
+          3,
+          2,
+          3,
+          2
+        ]
       }
     },
     {
       "name": "walk",
-      "frames": 6,
-      "fps": 10,
+      "frames": 8,
+      "fps": 8,
       "motion": {
         "kind": "walk",
         "strides": 1
@@ -54,19 +60,20 @@
     {
       "name": "run",
       "frames": 6,
-      "fps": 12,
+      "fps": 10,
       "views": [
         "front",
         "side",
         "back"
       ],
       "motion": {
-        "kind": "run"
+        "kind": "run",
+        "air": 2
       }
     },
     {
       "name": "attack",
-      "fps": 12,
+      "fps": 10,
       "views": [
         "front",
         "side",
@@ -78,24 +85,14 @@
         "keys": [
           {
             "hands": [
-              0.2,
-              0.52,
-              0.12,
-              0.5
+              -0.04,
+              0.54,
+              0.18,
+              0.58
             ],
-            "notes": "guard"
-          },
-          {
-            "hands": [
-              -0.08,
-              0.56,
-              0.2,
-              0.62
-            ],
-            "bow": -0.1,
-            "lean": -0.06,
-            "crouch": 1,
-            "notes": "wind-up"
+            "bow": -0.06,
+            "lean": -0.04,
+            "dur": 3
           },
           {
             "hands": [
@@ -110,16 +107,32 @@
             ],
             "bow": 0.16,
             "lean": 0.12,
-            "notes": "punch"
+            "dur": 2
           },
           {
             "hands": [
-              0.26,
-              0.52,
+              0.5,
+              0.6,
+              0.02,
+              0.52
+            ],
+            "handsZ": [
+              0.04,
+              null
+            ],
+            "bow": 0.18,
+            "lean": 0.12,
+            "dur": 1
+          },
+          {
+            "hands": [
+              0.24,
+              0.5,
               0.12,
               0.5
             ],
-            "bow": 0.04
+            "bow": 0.02,
+            "dur": 2
           }
         ]
       }
@@ -166,5 +179,5 @@
       }
     }
   ],
-  "notes": "Villager, tier lo (style farm, chibi): proves the tier switch: 28 px, 4-step ramps, coloured outline, 1 x 2 eyes; walk 6, run 6, attack 4, hurt 2 frames."
+  "notes": "Villager, tier lo (style farm, chibi): proves the tier switch: 28 px, 4-step ramps, coloured outline, 1 x 2 eyes; walk 8 (1.0 s), run 6, attack 4, hurt 2 frames."
 }

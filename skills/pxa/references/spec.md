@@ -21,7 +21,7 @@ Outputs go to `<assetsRoot>/<outDir>/<id>/<id>.png` and `<id>.pxa.json`, or `bui
 |---|---|---|
 | `ramps` | required | dark → light, each either `{ keys: ["#rrggbb", …], steps: 6 }` (interpolated) or `{ base: "#rrggbb", steps?, hueShift: 20 }` (hue-shifted, see below) |
 | `outline` | required | 1 px silhouette colour (also the eyes) |
-| `outlineMode` | by `tier` | `ink` (legacy styles): the outline colour · `colour` (lo): each silhouette px takes the darkest step of the material next to it · `selective` (hi): as colour, the lit side one step lighter (ramps of up to 4 colours keep the darkest step there). Only ramp colours are written (palette gate) |
+| `outlineMode` | by `tier` | `ink` (legacy styles): the outline colour · `colour` (lo): each silhouette px takes the darkest step of the material next to it · `selective` (hi): as colour, the lit side one step lighter (ramps of up to 4 colours keep the darkest step there) · `material` (opt-in, no rim): each silhouette px takes the tone just inside it, one step darker away from the light (edge / inside lightness ≈ 0.9–1.0, as Dave the Diver; softer on light backgrounds). Only ramp colours are written (palette gate) |
 | `light` | `[-0.55, -0.83]` | screen direction toward the key light |
 | `unit` | 1 | fixed engine frame unit (`setFrame(w, h, unit)` per row) |
 | `paletteBudget` | 48 | most colours one asset may use |
@@ -86,6 +86,11 @@ sets them):
 | `topFinish` | `metal` | the torso and arms shade as metal (armour) |
 | `handTone` | 0..2 (int) | hands this many ramp steps lighter, so they read against the sleeves |
 | `persp` | 0..1 | front / back walk and run: the far foot rises and hands move with depth, so the legs read as crossing |
+| `walkBob` | 1..3 (int) | walk bob in px (upstream 1); presets hi and lo: 2 |
+| `headLag` | 0..1 | the head follows the previous frame's movement this share (±1 px): it settles one frame late (preset hi: 1) |
+| `hairLag` | 0..1 | the fringe, tufts (sideways), side locks and the back of the head follow the same way (preset hi: 1) |
+| `swingFront` | 0..1 | front / back walk: the hands swing up and down opposite the legs (presets: 1) |
+| `sway` | 0..2 (int) | front / back walk: the shoulder over the lifted leg dips this many px (preset hi: 1) |
 
 `pxa build` warns about option combinations that draw nothing (glint without eye whites, hair options without a hair
 ramp, `tufts` without `fringe`, `hatShape` without a hat ramp, `belly` with `belt`, eyes larger than the head allows,
@@ -97,32 +102,39 @@ With `tier: "hi"` long hair and the hem trail one frame behind the body (seconda
 | kind | plans | frames | notes |
 |---|---|---|---|
 | `stand` | all | default 4, loop | `breath: true` = whole-px steps −1→1→−1, or a px list per frame; `blink: true` = last frame, or a list |
-| `walk` | all | default 8, loop | `strides` whole cycles per loop (seam-safe) |
-| `run` | biped | default 8, loop | `createStates` pose cycle; side, front and back |
+| `walk` | all | default 8, loop | `strides` whole cycles per loop (seam-safe); hi bipeds nod with each step |
+| `run` | biped | default 8, loop | `createStates` pose cycle; side, front and back; `air` (0..12 px) lifts the whole figure between the footfalls (flight) |
 | `climb` | biped | default 8, loop | `createStates` pose cycle; side view only |
 | `states` | biped | = `seq` length | `seq: ["rise", "apex", {"state": "fall", "dur": 2}]` (idle run anticipate rise apex fall land climb) |
 | `keys` | biped, quadruped, plan | = `keys` length | held key poses, each with `dur`; fields reset per key; `grounded: true` applies the pivot gate; `parts.weapon` |
 | `custom` | biped, quadruped, plan | required | `module: "asset.js"` exporting `pose(rig, anim, i, n)` (and optionally `build(ctx)`, `draw(rig, target, x, y)`); relative imports only (all scanned and hashed); no `Math.random`, `Date`, `performance.now`, `crypto` randomness; each render pass gets a fresh module instance |
 
 `motion.parts` is for stand / walk / keys, `motion.tail` for quadruped stand / walk; elsewhere they are errors.
+`motion.durs` (stand / walk / run / climb): ticks per frame (1..64, one per frame), to hold the extremes (idle
+200 / 200 / 400 ms); keys and states give each key / seq item its `dur` instead. The manifest carries per-frame durations.
 
 Key fields — biped: `hands [near u, near v, far u, far v]` (share of H, `null` = hang), `handsZ [near, far]` (−1..1 ×
 H, sideways depth of a hand seen from the front / back, `null` = shoulder; the blade follows the near hand, so a front
 attack can pass beside the face instead of over it), `bow`, `lean`, `crouch`, `nod`, `look`, `blink`, `dx` (px along
-the facing; negative = knock-back), `flash` (0..1 toward white, outline kept), `parts.weapon`. Quadruped: `head`,
+the facing; negative = knock-back), `flash` (0..1 toward white, outline kept), `parts.weapon`, `smear` (0..1, needs the weapon shown: a crescent in the blade's
+lightest tones from where the tip was one frame before (1 = full arc, < 1 = a thinner broken tail from two frames
+before); end-on views draw it behind the body so it never covers the face). Quadruped: `head`,
 `tail`, `ear`, `pitch`, `lift`, `look`, `blink`, `dx`, `flash`. Plan: `crouch`, `lean`, `nod`, `look`, `bob` (px up,
 a leap: not grounded), `blink`, `dx`, `flash`.
 
 ## Quality report (`Docs/Project/15`)
 
-Each build reports Q1–Q10 per asset in `build/<id>.report.json` (`quality`) and as one line on the console; a miss is
+Each build reports Q1–Q13 per asset in `build/<id>.report.json` (`quality`) and as one line on the console; a miss is
 a warning (`quality Qn: …`), not a failure (yet). Q1 crotch (hip joint − leg radius) over the drawn height from the
 soles to the top of the hair (hat and weapon left out), Q2 head / height (biped rig), Q3 eyes
 (size, white or glint), Q4 hands (a skin block ≥ 2 × 2 hi, 1 × 2 lo, lighter than the outline), Q5 lone px, Q6 tones
 inside each material (≥ 2 % of its px) and hue shift, Q7 colours without flash frames, Q8 outline mode and pure-black
 share of the silhouette, Q9 silhouette IoU against the most similar asset of the same tier (frame 0 of each view's
 standing row, aligned on the pivot, compared view by view over the views both have, the most similar view counts; ties
-go to the smaller id), Q10 the gates. Q9 is measured only by a build of every asset (`build --all`): a partial build
+go to the smaller id), Q10 the gates. Motion (bipeds, measured on the rendered frames with the reference study's
+definitions, `Docs/Project/17`): Q11 side walk cycle 0.9–1.2 s, head-top bob 1–3 px, foot spread ≥ 0.45 × height;
+Q12 an attack with smear keys has a frame ≥ 0.9 × the body height wide; Q13 (hi) 0.08–0.31 of the head band changes
+per walk frame. Q9 is measured only by a build of every asset (`build --all`): a partial build
 reports "not measured" or keeps the previous report's value (`measured: false`). Legacy styles are measured against
 the lo bar and left out of Q9. A generated ramp too close to black or white for distinct steps is a style warning.
 

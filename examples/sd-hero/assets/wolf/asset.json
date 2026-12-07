@@ -31,16 +31,22 @@
     {
       "name": "idle",
       "frames": 4,
-      "fps": 6,
+      "fps": 10,
       "motion": {
         "kind": "stand",
-        "breath": true
+        "breath": true,
+        "durs": [
+          3,
+          2,
+          3,
+          2
+        ]
       }
     },
     {
       "name": "walk",
       "frames": 8,
-      "fps": 12,
+      "fps": 8,
       "motion": {
         "kind": "walk"
       }
@@ -55,7 +61,8 @@
             "pitch": -0.1,
             "lift": -2,
             "head": -0.4,
-            "notes": "crouch, head low"
+            "notes": "crouch, head low",
+            "dur": 3
           },
           {
             "pitch": -0.12,

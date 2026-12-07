@@ -52,16 +52,22 @@
     {
       "name": "idle",
       "frames": 4,
-      "fps": 6,
+      "fps": 10,
       "motion": {
         "kind": "stand",
         "breath": true,
-        "blink": true
+        "blink": true,
+        "durs": [
+          3,
+          2,
+          3,
+          2
+        ]
       }
     },
     {
       "name": "walk",
-      "frames": 8,
+      "frames": 12,
       "fps": 12,
       "motion": {
         "kind": "walk",
@@ -71,19 +77,20 @@
     {
       "name": "run",
       "frames": 8,
-      "fps": 14,
+      "fps": 13,
       "views": [
         "front",
         "side",
         "back"
       ],
       "motion": {
-        "kind": "run"
+        "kind": "run",
+        "air": 4
       }
     },
     {
       "name": "attack",
-      "fps": 12,
+      "fps": 25,
       "views": [
         "front",
         "side",
@@ -98,17 +105,8 @@
         "keys": [
           {
             "hands": [
-              0.22,
-              0.42,
-              null,
-              null
-            ],
-            "notes": "ready"
-          },
-          {
-            "hands": [
-              -0.16,
-              0.92,
+              -0.3,
+              0.78,
               null,
               null
             ],
@@ -119,44 +117,64 @@
             "bow": -0.15,
             "lean": -0.08,
             "crouch": 1,
-            "dur": 2,
-            "notes": "anticipation: raised beside the head"
+            "dur": 3,
+            "notes": "anticipation: drawn back and up (beside the head from the front)"
           },
           {
             "hands": [
-              0.46,
-              0.6,
+              0.5,
+              0.5,
               null,
               null
             ],
             "handsZ": [
-              -0.08,
+              -0.12,
               null
             ],
-            "bow": 0.22,
+            "bow": 0.24,
             "lean": 0.12,
-            "notes": "strike, across the body"
+            "smear": 1,
+            "dur": 2,
+            "notes": "strike: blade forward in the picture plane, smear behind it"
           },
           {
             "hands": [
-              0.44,
               0.42,
+              0.28,
               null,
               null
             ],
             "handsZ": [
-              -0.2,
+              -0.22,
               null
             ],
-            "bow": 0.28,
+            "bow": 0.3,
             "lean": 0.12,
+            "smear": 0.5,
             "dur": 2,
-            "notes": "follow-through, low across the body"
+            "notes": "follow-through, low across the body, smear tail"
+          },
+          {
+            "hands": [
+              0.42,
+              0.28,
+              null,
+              null
+            ],
+            "handsZ": [
+              -0.22,
+              null
+            ],
+            "bow": 0.3,
+            "lean": 0.12,
+            "crouch": 1,
+            "dur": 3,
+            "notes": "hold (impact)"
           },
           {
             "hands": [
               0.34,
-              0.3,
+              0.32,
               null,
               null
             ],
@@ -164,19 +182,33 @@
               -0.1,
               null
             ],
-            "bow": 0.24,
+            "bow": 0.2,
             "lean": 0.08,
             "crouch": 1,
+            "dur": 2,
             "notes": "recover"
           },
           {
             "hands": [
-              0.24,
-              0.4,
+              0.26,
+              0.38,
               null,
               null
             ],
-            "bow": 0.08
+            "bow": 0.08,
+            "dur": 2
+          },
+          {
+            "hands": [
+              0.18,
+              0.44,
+              null,
+              null
+            ],
+            "bow": -0.03,
+            "lean": -0.02,
+            "dur": 2,
+            "notes": "overshoot past the stand, then idle"
           }
         ]
       }

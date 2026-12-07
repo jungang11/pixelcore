@@ -149,7 +149,7 @@ export function outlineIndex(ramps, outline) {
 /**
  * Recolour the silhouette of an RGBA buffer in place.
  * @param {Uint8Array | Uint8ClampedArray} data RGBA @param {number} w @param {number} h
- * @param {'colour' | 'selective'} mode @param {[number, number]} light screen direction toward the light
+ * @param {'colour' | 'selective' | 'material'} mode @param {[number, number]} light screen direction toward the light
  * @param {ReturnType<typeof outlineIndex>} ix
  */
 export function recolourOutline(data, w, h, mode, light, ix) {
@@ -169,15 +169,30 @@ export function recolourOutline(data, w, h, mode, light, ix) {
     for (let d = 0; d < 4 && !ramp; d++) if (at(x + NX[d], y + NY[d]) < 0) ramp = matOf(at(x - NX[d], y - NY[d]));
     for (let d = 0; d < 8 && !ramp; d++) ramp = matOf(at(x + NX[d], y + NY[d]));
     if (!ramp) continue;
-    const fl = Math.hypot(fx, fy), lit = mode === 'selective' && fl > 0 && (fx * lx + fy * ly) / fl > 0.45;
-    // the lit side one step up, but never onto the mid step the fill uses (index 1 of a ramp of up to 4 colours):
-    // there a small ramp keeps its darkest step all round, or the outline would vanish on the lit side
-    const nc = (lit ? ramp[Math.max(0, midStep(ramp.length) - 1)] : ramp[0]) & 0xffffff;
+    const fl = Math.hypot(fx, fy), lit = mode !== 'colour' && fl > 0 && (fx * lx + fy * ly) / fl > 0.45;
+    let nc;
+    if (mode === 'material') {
+      // no rim (17 §5.8): the edge is the tone just inside it, one step darker away from the light; the same tone on
+      // the lit side. The tone inside is read along the inward direction (up to 3 px), past other edge px
+      const ux = fl > 0 ? -fx / fl : 0, uy = fl > 0 ? -fy / fl : 0;
+      let inner = -1, r = ramp;
+      for (let k = 1; k <= 3 && inner < 0; k++) {
+        const ci = at(Math.round(x + ux * k), Math.round(y + uy * k)), ri = matOf(ci);
+        if (ri && !ix.darkest.has(ci)) { inner = ri.findIndex((q) => (q & 0xffffff) === ci); r = ri; }
+      }
+      if (inner < 0) inner = Math.max(1, midStep(ramp.length) - 1);
+      nc = r[Math.max(0, inner - (lit ? 0 : 1))] & 0xffffff;
+    } else {
+      // the lit side one step up, but never onto the mid step the fill uses (index 1 of a ramp of up to 4 colours):
+      // there a small ramp keeps its darkest step all round, or the outline would vanish on the lit side
+      nc = (lit ? ramp[Math.max(0, midStep(ramp.length) - 1)] : ramp[0]) & 0xffffff;
+    }
     if (nc === c) continue;
     const i = (y * w + x) * 4;
     data[i] = (nc >> 16) & 255; data[i + 1] = (nc >> 8) & 255; data[i + 2] = nc & 255;
     changed++;
   }
+  if (mode === 'material') return changed;
   // clean-up: a silhouette px in an outline tone with no equal 8-neighbour (a 1 px step where the lit side meets the
   // shadow side, or two materials meet) takes the outline tone most of its silhouette neighbours have. Only outline
   // tones are written, so the palette holds; the inside of the figure is never touched.

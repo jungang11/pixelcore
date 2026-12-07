@@ -70,8 +70,8 @@ test('animation names: duplicates and unknown views are schema/usage errors (exi
 test('keys: frames and durations follow the keys; source hash ignores notes', () => {
   const m = loadAsset(ws(), 'hero');
   const atk = m.anims.find((a) => a.name === 'attack');
-  assert.equal(atk.frames, 6);
-  assert.deepEqual(atk.durs, [1, 2, 1, 2, 1, 1]);
+  assert.equal(atk.frames, 7);
+  assert.deepEqual(atk.durs, [3, 2, 2, 3, 2, 2, 2]);
   assert.equal(atk.loop, false);
   assert.equal(atk.grounded, true);
   const m2 = loadAsset(ws((a) => { a.notes = 'changed'; a.animations[0].notes = 'x'; }), 'hero');

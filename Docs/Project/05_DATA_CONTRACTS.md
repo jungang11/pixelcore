@@ -400,3 +400,15 @@ export function paint(ctx, P, spec) { /* bakeScene stage 안에서 레이어 P�
 | E-48 | hueRamp는 반올림 뒤 단계를 밝기 방향으로 밀어 겹침·역전 제거, 여지가 없으면(순흑·순백) 스타일 경고. 외곽선 패스 끝에 1 px 외곽선 계단 정리(외곽선 톤만 씀). glint가 있으면 흰자는 glint 옆 (P16) | 깨끗한 ramp, Q5 | 그대로 두고 경고만 |
 | E-49 | `--update-engine`: 끊긴 교체(`engine` 없음 + `.pxa-old`)를 먼저 복구, 모든 rename 실패가 PxaError이고 메시지가 실제 상태를 말함 | 중단·잠금 뒤에도 엔진이 사라지지 않음 | 수동 복구 안내 |
 
+
+### 12.4 애니메이션 2차 (2026-12-07, D-26 접근 B, `17_ANIMATION_REFERENCE.md`)
+
+| ID | 결정 | 이유 | 대안 |
+|---|---|---|---|
+| E-50 | 키 필드 `smear` (0..1, 무기 표시 키만): 한 프레임 전 칼끝 → 현재 칼끝을 어깨 중심 호(화면 평면, 위로 도는 쪽)로 잇는 초승달, 칼 램프의 밝은 3단계. 1 = 전체 호, < 1 = 두 프레임 전부터 가는 꼬리. 정면·후면은 몸 뒤에 그림 | 레퍼런스 공격 가독성 (스미어 1–2프레임, 폭 0.9–1.5 H), 정면에서 얼굴 가림 금지 | 별도 이펙트 스프라이트 |
+| E-51 | 칼은 실제 손 위치(팔 길이로 잘린 위치)에서 시작 | 손이 닿지 않는 키 목표에서 칼이 손과 떨어져 보이던 문제 | 키 값 제한 |
+| E-52 | `motion.durs` (stand / walk / run / climb, 프레임당 tick 1..64, 길이 = frames). keys·states는 각 키 `dur` | 극점 보유 (대기 200/200/400 ms), manifest 프레임별 dur는 이미 지원 | 균등 고정 |
+| E-53 | run `air` (0..12 px): 발이 바뀌는 사이 몸 전체가 뜸 | 측면 체공 4–6 px | upstream run BOB 변경 |
+| E-54 | 걷기 모션 옵션 `walkBob` `headLag` `hairLag` `swingFront` `sway` (upstream P17, opt-in, 프리셋 hi/lo가 사용), hi 걷기는 걸음마다 고개 끄덕임 (`nod`) | bob 2 px, 머리 1프레임 지연, 정면 팔·어깨, 머리 잔차 0.08–0.31 | 커스텀 모듈 |
+| E-55 | `outlineMode: "material"` (외곽선 고리 없음, 안쪽 톤 / 빛 반대쪽 한 단계 어둡게) 추가, hi 기본값은 `selective` 유지 | 데이브식 외곽 밝기비 0.9–1.0. 밝은 배경에서 얼굴·손 가장자리가 배경에 묻혀 기본값으로는 채택 안 함 (`spikes/s3/previews/pass2-outline-selective-vs-material.png`) | hi 기본값 교체 |
+| E-56 | 빌드 리포트 Q11–Q13 (걷기 주기·bob·보폭, 스미어 폭, 머리 변화), 레퍼런스 측정과 같은 정의, 미달은 경고 | 움직임 품질을 숫자로 유지 | 육안만 |

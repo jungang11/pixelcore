@@ -1,7 +1,8 @@
-// Quality report (15 §2 Q1–Q10): measured numbers per asset in the build report. Every miss is a WARNING for now
+// Quality report (15 §2 Q1–Q10, §3 Q11–Q13 motion): measured numbers per asset in the build report. Every miss is a WARNING for now
 // (15 §6: promoted to gates once the bar is confirmed). Q9 (silhouette IoU) needs the whole roster: build() adds it.
 import { standingRig, rampsOf } from './render.mjs';
 import { toOklch } from './color.mjs';
+import { measureMotion } from './motion.mjs';
 
 /** thresholds per tier (proportion where it matters); legacy styles are measured against lo / their proportion */
 const BAR = {
@@ -137,6 +138,7 @@ export function measureQuality(E, model, rows, gates) {
   put('Q8', `${style.outlineMode}, black ${br}`, modeOk && (bar.black === 0 ? black === 0 : br <= bar.black), `selective / colour outline, pure black <= ${bar.black * 100} % of the silhouette`);
   const failedGates = gates.filter((g) => !g.ok).map((g) => g.id);
   put('Q10', failedGates.length ? failedGates.join(', ') : 'all pass', failedGates.length === 0, 'every T0 / T1 gate passes');
+  if (plan === 'biped') measureMotion(model, rows, put);           // Q11–Q13 motion (15 §3)
   // the silhouettes for Q9, one per view: frame 0 of the view's standing row (kind stand), else of its first row
   const masks = {};
   for (const v of new Set(model.rows.map((r) => r.view ?? '-'))) {

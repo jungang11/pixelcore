@@ -39,7 +39,11 @@ export const flashColor = (c, amt, outline) => {
  */
 function blade(len, st) {
   return (fig, J, layer) => {
-    if (layer !== 'front' || !st.on) return;
+    if (!st.on) return;
+    // seen end-on the smear goes behind the body (it never covers the face); in profile it is drawn with the blade
+    const endOn = Math.abs(fig.turn ?? 1) <= 0.34;
+    if (layer === 'back') { if (endOn && st.smear > 0 && st.prev && st.tip0) smear(fig, st, st.tip0, true); return; }
+    if (layer !== 'front') return;
     if (st.legacy && st.handZ[0] !== st.handZ[0]) {
       const du = J.handU[0] - J.elU[0], dv = J.handV[0] - J.elV[0], k = len / (Math.hypot(du, dv) || 1);
       fig.capsule(J.handU[0] - du * 0.15, J.handV[0] - dv * 0.15, J.handU[0] + du * k, J.handV[0] + dv * k, 1.3, 0.9, fig.part.blade);
@@ -49,12 +53,58 @@ function blade(len, st) {
     // from the front the blade also points the way the hand moved out from the shoulder (handZ): a raised sword stands
     // beside the head, a strike lies across the body; in the side view z has no effect
     const hz0 = st.handZ[0], hz = hz0 === hz0 ? hz0 : J.sz, dz = (hz - J.sz) * 0.6;
-    const du = J.handU[0] - J.elU[0], dv = J.handV[0] - J.elV[0], k = len / (Math.hypot(du, dv) || 1);
+    const du = J.handU[0] - J.elU[0], dv = J.handV[0] - J.elV[0], dl = Math.hypot(du, dv) || 1, k = len / dl;
+    // the grip is where the arm really ends: a hand target out of the arm's reach leaves the hand short of it
+    const g = st.la ? Math.min(1, (st.la * 0.96) / dl) : 1, gu = J.elU[0] + du * g, gv = J.elV[0] + dv * g;
+    st.grip[0] = gu; st.grip[1] = gv; st.grip[2] = hz;
+    st.tip[0] = gu + du * k; st.tip[1] = gv + dv * k; st.tip[2] = hz + dz * k;
+    st.sh[0] = J.shU[0]; st.sh[1] = J.shV[0]; st.sh[2] = J.sz;
+    if (st.smear > 0 && st.prev && !endOn) smear(fig, st, st.tip, false);
     fig.z(hz);
-    fig.capsuleZ(J.handU[0] - du * 0.15, J.handV[0] - dv * 0.15, hz - dz * 0.15, J.handU[0] + du * k, J.handV[0] + dv * k, hz + dz * k, 1.3, 0.9, fig.part.blade);
-    fig.capsuleZ(J.handU[0] - du * 0.05, J.handV[0] - dv * 0.05, hz - dz * 0.05, J.handU[0] - du * 0.05, J.handV[0] - dv * 0.05, hz - dz * 0.05, 1.2, 1.2, fig.part.hilt);
+    fig.capsuleZ(gu - du * 0.15, gv - dv * 0.15, hz - dz * 0.15, st.tip[0], st.tip[1], st.tip[2], 1.3, 0.9, fig.part.blade);
+    fig.capsuleZ(gu - du * 0.05, gv - dv * 0.05, hz - dz * 0.05, gu - du * 0.05, gv - dv * 0.05, hz - dz * 0.05, 1.2, 1.2, fig.part.hilt);
     fig.z(0);
   };
+}
+
+/**
+ * A smear (17 §5.6): the arc the blade tip swept since an earlier frame (st.prev), about the shoulder, as a crescent in
+ * the weapon's light steps: pointed where the sweep began, broadest just behind the blade. The arc bends over the top
+ (in the plane of the two ends, the way round that passes up), so a swing from behind to the front reads as a slash, not a
+ * line through the body. st.smear 1 = the full crescent on the strike frame, below 1 = a thinner, broken tail.
+ */
+function smear(fig, st, b, endOn) {
+  if (fig.part.smear === undefined) return;
+  const [su, sv, sz] = st.sh, a = st.prev;
+  // the arc lies in the picture plane: depth (z in profile, u end-on) is dropped, the sweep is what the eye sees
+  const A = [endOn ? 0 : a[0] - su, a[1] - sv, endOn ? a[2] - sz : 0], B = [endOn ? 0 : b[0] - su, b[1] - sv, endOn ? b[2] - sz : 0];
+  const ra = Math.hypot(...A) || 1, rb = Math.hypot(...B) || 1;
+  const ua = A.map((x) => x / ra), ub = B.map((x) => x / rb);
+  if (ua[0] * ub[0] + ua[1] * ub[1] + ua[2] * ub[2] > 0.98) return;            // hardly moved: no smear
+  // the swing plane (ua, ub; with up when they are opposite), and the way round it that passes over the top
+  const cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+  const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+  let nv = cross(ua, ub);
+  if (Math.hypot(...nv) < 0.2) nv = cross(ua, [0, 1, 0]);
+  const nl = Math.hypot(...nv) || 1, nn = nv.map((x) => x / nl), ey = cross(nn, ua);
+  let tb = Math.atan2(dot(ub, ey), dot(ub, ua));
+  const tu = Math.atan2(ey[1], ua[1]);                          // where 'up' (0, 1, 0) lies in the plane
+  const within = (x) => (tb >= 0 ? x >= 0 && x <= tb : x <= 0 && x >= tb);
+  if (!within(tu) && !within(tu - 2 * Math.PI * Math.sign(tu || 1))) tb = tb >= 0 ? tb - 2 * Math.PI : tb + 2 * Math.PI;
+  const dirAt = (t) => { const th = tb * t, c = Math.cos(th), sn = Math.sin(th); return [ua[0] * c + ey[0] * sn, ua[1] * c + ey[1] * sn, ua[2] * c + ey[2] * sn]; };
+  const arc = Math.abs(tb) * Math.max(ra, rb);
+  const full = st.smear >= 1, t0 = full ? 0.15 : 1 - st.smear, n = Math.ceil(arc * 1.5);
+  for (let s = 0; s <= n; s++) {
+    const t = t0 + (1 - t0) * (s / n);
+    if (!full && s % 3 === 2) continue;                       // the tail breaks up
+    const d = dirAt(t);
+    const q = (t - t0) / (1 - t0), dl = Math.hypot(...d) || 1, r = (ra + (rb - ra) * t) * (full ? 1 + 0.14 * Math.sin(Math.PI * q) : 1);   // the smear bulges past the blade
+    const th = r * 0.3 * Math.min(1, st.smear) * Math.pow(q, 0.9) * (full ? 1 : 0.6);
+    if (th < 0.6) continue;
+    const ox = su + (d[0] / dl) * r, oy = sv + (d[1] / dl) * r, oz = sz + (d[2] / dl) * r;
+    const ix = su + (d[0] / dl) * (r - th), iy = sv + (d[1] / dl) * (r - th), iz = sz + (d[2] / dl) * (r - th);
+    fig.capsuleZ(ix, iy, iz, ox, oy, oz, 0.7, 0.9, fig.part.smear);
+  }
 }
 
 /** plan options from JSON: ramp names → ramps, "#rrggbb" → 0xRRGGBB, gait.table name → E.GAITS[name] */
@@ -105,9 +155,12 @@ function makeRig(E, model, mod) {
     return { R, draw: (t, x, y) => (mod.draw ? mod.draw(R, t, x, y) : (R.build(), R.draw(t, x, y - 1))) };
   }
   if (body.plan === 'biped') {
-    const st = { on: false, legacy: !!style.legacy }, w = body.weapon, parts = {};
+    const st = { on: false, legacy: !!style.legacy, smear: 0, prev: null, grip: new Float64Array(3), tip: new Float64Array(3), sh: new Float64Array(3) },
+      w = body.weapon, parts = {};
     let add;
     if (w) {
+      // the smear: the weapon ramp's three lightest steps (a swept blur reads lighter than the blade)
+      if (!style.legacy) { const r = RA[w.ramp]; parts.smear = { ramp: r.slice(Math.max(0, r.length - 3)), layer: 'front' }; }
       parts.blade = { ramp: RA[w.ramp], layer: 'front' };
       parts.hilt = { ramp: RA[w.hilt ?? w.ramp], layer: 'front' };
       add = blade(Math.round(o.H * w.len), st);
@@ -119,7 +172,7 @@ function makeRig(E, model, mod) {
     }
     for (const role of ['skin', 'top', 'legs', 'shoes', 'hair', 'over', 'hat']) { const r = ramp(role); if (r) opts[role] = r; }
     const R = E.createBiped(opts);
-    st.handZ = R.pose.handZ;
+    st.handZ = R.pose.handZ; st.la = R.dims.la;
     R.weapon = st;
     return { R, draw: (t, x, y) => { R.build(); R.draw(t, x, y - 1); } };
   }
@@ -163,7 +216,7 @@ const H2 = (v, H) => (v === null || v === undefined ? NaN : v * H);
  */
 function applyPose(E, model, rig, row, i, mod, S) {
   const a = row.anim, m = a.motion, n = a.frames, R = rig.R, p = R.pose, plan = model.body.plan;
-  const out = { dx: 0, flash: 0 };
+  const out = { dx: 0, dy: 0, flash: 0 };
   const loopK = (i / n) % 1;
   if (rig.tiny) {
     p.facing = row.turn; p.walk = a.kind === 'walk' ? 1 : 0; p.phase = a.kind === 'walk' ? ((m.strides ?? 1) * i / n) % 1 : 0;
@@ -174,7 +227,7 @@ function applyPose(E, model, rig, row, i, mod, S) {
   p.turn = row.turn;
   const bs = breathScale(model);
   if (plan === 'biped') {
-    if (R.weapon) R.weapon.on = false;
+    if (R.weapon) { R.weapon.on = false; R.weapon.smear = 0; }
     p.blink = 0; p.breath = 0;
     if (p.handZ) { p.handZ[0] = p.handZ[1] = NaN; p.trail.fill(0); }
     if (a.kind === 'stand' || a.kind === 'walk' || a.kind === 'keys') {
@@ -185,9 +238,14 @@ function applyPose(E, model, rig, row, i, mod, S) {
       if (R.weapon) R.weapon.on = !!m.parts?.weapon;
     } else if (a.kind === 'walk') {
       p.legs = 'walk'; p.stride = ((m.strides ?? 1) * i / n) % 1;
+      // hi: the head nods with each step (lowest just after a contact), so the face and hair shading move (17 §5.8)
+      if (model.style.tier === 'hi') p.nod = 0.045 * Math.cos(2 * 2 * Math.PI * (p.stride - 0.08));
       if (R.weapon) R.weapon.on = !!m.parts?.weapon;
     } else if (a.kind === 'run' || a.kind === 'climb') {
       S.pose(a.kind, loopK, row.turn);
+      // run air (17 §5.5): the whole figure leaves the ground between the footfalls (createStates' run is highest at
+      // phase 0.33 and 0.83), up to m.air px
+      if (a.kind === 'run' && m.air) out.dy = -Math.round(m.air * Math.max(0, Math.cos(2 * 2 * Math.PI * (loopK - 0.33))));
       if (a.kind === 'run' && row.view !== 'side') p.yaw = yawOf(E, row.view, row.facing);   // the run cycle seen end-on
     } else if (a.kind === 'states') {
       const it = m.seq[i], st = typeof it === 'string' ? { state: it } : it;
@@ -199,7 +257,7 @@ function applyPose(E, model, rig, row, i, mod, S) {
       if (k.handsZ && p.handZ) { p.handZ[0] = H2(k.handsZ[0], H); p.handZ[1] = H2(k.handsZ[1], H); }
       p.bow = k.bow ?? 0; p.lean = k.lean ?? 0; p.crouch = k.crouch ?? 0; p.nod = k.nod ?? 0; p.look = k.look ?? 0;
       p.blink = k.blink ? 1 : 0;
-      if (R.weapon) R.weapon.on = !!(k.parts?.weapon ?? m.parts?.weapon);
+      if (R.weapon) { R.weapon.on = !!(k.parts?.weapon ?? m.parts?.weapon); R.weapon.smear = k.smear ?? 0; }
       out.dx = (k.dx ?? 0) * row.turn; out.flash = k.flash ?? 0;
     }
   } else if (plan === 'quadruped') {
@@ -238,10 +296,10 @@ function trailer(E, model, rig, row, mod, S) {
   const a = row.anim, n = a.frames, R = rig.R, J = R.J, H = R.H, lim = 0.08 * H, prev = new Float64Array(4);
   const clamp = (v) => (v < -lim ? -lim : v > lim ? lim : v);
   const place = (i, out) => {
-    const { dx } = applyPose(E, model, rig, row, i, mod, S);
+    const { dx, dy } = applyPose(E, model, rig, row, i, mod, S);
     R.build();
     const d = dx * row.turn;
-    out[0] = J.headU + d; out[1] = J.headV; out[2] = J.chestU + d; out[3] = J.chestV;
+    out[0] = J.headU + d; out[1] = J.headV - dy; out[2] = J.chestU + d; out[3] = J.chestV - dy;
   };
   const cur = new Float64Array(4);
   let on = false;
@@ -250,10 +308,10 @@ function trailer(E, model, rig, row, mod, S) {
     on = pi >= 0;
     if (on) place(pi % n, prev);
   };
-  f.apply = (dx) => {
+  f.apply = (dx, dy = 0) => {
     if (!on) return;
     const d = dx * row.turn;
-    R.build(); cur[0] = J.headU + d; cur[1] = J.headV; cur[2] = J.chestU + d; cur[3] = J.chestV;
+    R.build(); cur[0] = J.headU + d; cur[1] = J.headV - dy; cur[2] = J.chestU + d; cur[3] = J.chestV - dy;
     const p = R.pose;
     p.trail[0] = clamp(prev[0] - cur[0]); p.trail[1] = clamp(prev[1] - cur[1]);
     p.trail[2] = clamp((prev[2] - cur[2]) * 0.6); p.trail[3] = clamp((prev[3] - cur[3]) * 0.6);
@@ -317,11 +375,21 @@ export async function renderRows(E, model, order) {
     // secondary motion (hi tier bipeds, 15 §3): hair ends and a hem trail the head / chest of the previous frame
     const lag = model.body.plan === 'biped' && !mod && model.style.tier === 'hi' ? trailer(E, model, rig, row, mod, S) : null;
     const one = (i) => {
+      // a smear key: where the blade tip was on the frame before (posed and built once, like the lag)
+      const wst = rig.R?.weapon, sk = a.kind === 'keys' ? a.motion.keys[i % a.frames]?.smear ?? 0 : 0;
+      if (wst) wst.prev = null;
+      if (wst && sk > 0 && (i > 0 || a.loop)) {
+        const back = sk >= 1 ? 1 : 2, pi = i - back >= 0 ? i - back : a.loop ? i - back + a.frames : 0;   // a tail reaches back to the sweep's start
+        applyPose(E, model, rig, row, pi, mod, S);
+        rig.R.build();
+        wst.prev = wst.on ? Float64Array.from(wst.tip) : null;
+      }
       if (lag) lag(i);
-      const { dx, flash } = applyPose(E, model, rig, row, i, mod, S);
-      if (lag) lag.apply(dx);
+      const { dx, dy, flash } = applyPose(E, model, rig, row, i, mod, S);
+      if (lag) lag.apply(dx, dy);
+      if (wst?.prev) { rig.R.build(); wst.tip0 = Float64Array.from(wst.tip); }   // this frame's tip, for a smear drawn behind
       const tint = flash > 0 ? (c) => flashColor(c, flash, outline) : null;
-      const cell = renderCell(E, model.cell, model.pivot, (t, px, py) => rig.draw(t, px + dx, py), tint, post);
+      const cell = renderCell(E, model.cell, model.pivot, (t, px, py) => rig.draw(t, px + dx, py + dy), tint, post);
       const st = rig.R.fig?.stats?.();
       if (st) dropped += st.dropped;
       return cell;

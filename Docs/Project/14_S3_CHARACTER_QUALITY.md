@@ -184,3 +184,22 @@ P1–P6 합계 약 60–70줄, 한 파일(`body.js`) 안. 프로토타입은 모
 | Unity | ArtSource/pxa 재고정(`+pxa.3`)·재빌드 8/8. 스프라이트 이름·fileID·GUID 변화 0, 픽셀은 의도대로 바뀜 (다리 길이·외곽선 정리: farmer 66/66, hero 96/96, knight 87/87, mage 84/84, merchant 84/84, villager 84/84, wolf 20/20, toad 26/60). EditMode 72/72, 쇼케이스 8시트 106 clip |
 
 남은 약점: Q9 최댓값 0.786은 키 차이로 벌린 값(체형이 비슷한 인간형의 한계), wolf는 측면만, 손가락 없음, 사람의 1×/2× 판정 미실시. 쇼케이스 메뉴가 1920×1080에서 "Too large for 1x"(축소 표시)를 알림 — 이전 실행과 비교하지 않음 (knight 셀 88×84 확대가 원인일 수 있음).
+
+## 12. 결과 4 — 애니메이션 2차 (2026-12-07, D-26 접근 B, `17_ANIMATION_REFERENCE.md`)
+
+목표: 사용자 피드백 "부드럽고 퀄리티 좋은" — 상용 생성 서비스보다 움직임이 매끄럽고 캐릭터 품질이 높게. 측정은 `17` §3 도구와 같은 정의, 결과 `17` §4.4, 기준 `15` §3·§8.
+
+| 항목 | 결과 |
+|---|---|
+| 공격 (Gap 1) | 키 필드 `smear`: 한 프레임 전 칼끝 → 현재 칼끝을 어깨 중심 호(화면 평면, 위로 도는 쪽)로 잇는 초승달, 칼 램프의 밝은 3단계, 가운데가 칼끝보다 14 % 부풂. `smear < 1`은 두 프레임 전부터 끊어진 가는 꼬리. 정면·후면은 몸 뒤('back' 레이어)에 그려 얼굴을 가리지 않음. 칼은 실제 손(팔 길이로 잘린 위치)에서 시작. hero·knight: 예비 120 ms → 타격(스미어) 80 → 꼬리 80 → 보유 120 → 회수 2 → 오버슈트 (7프레임 0.64 s). 맨손 적 텔레그래프 280 ms, wolf·toad 250 ms. 스미어 폭 0.93–0.99 × 몸 키 |
+| 걷기 (Gap 2–5) | 12f @ 12 fps = 1.0 s (lo 8f @ 8). 새 opt-in 옵션(upstream P17) `walkBob` 2, `headLag`/`hairLag` 1(머리·앞머리·옆머리·뒷머리가 한 프레임 늦게), `swingFront`(정면·후면 손 상하), `sway`(들린 다리 쪽 어깨 1 px 내려감), hi는 걸음마다 고개 끄덕임(`nod` ±0.045). 머리 잔차 0.00–0.02 → 0.15–0.22 |
+| 대기 (Gap 7) | `motion.durs` (stand/walk/run/climb 프레임별 tick): hero 400/200/200/400/200/200 ms, 4프레임 300/200/300/200 ms |
+| 달리기 (Gap 11) | run `air` (hi 4 px, lo 2 px): 발이 바뀌는 사이 몸 전체가 뜸. 측면 bob 4 → 5 px, 0.62 s |
+| 외곽선 (Gap 6) | `outlineMode: "material"` 추가 (고리 없음, 안쪽 톤 / 빛 반대쪽 한 단계 어둡게, 밝기비 0.89–1.08). 밝은 배경에서 가장자리가 묻혀 hi 기본값은 `selective` 유지 (`spikes/s3/previews/pass2-outline-selective-vs-material.png`) |
+| 리포트 | Q11 걷기(주기·bob·보폭), Q12 스미어 폭, Q13 머리 변화 (`motion.mjs`, 미달 = 경고). 테스트 `motion.test.mjs` (합성 프레임 지표, 통과·미달 음성 대조, 예제 로스터, 스펙 검증, material 외곽선) |
+| upstream 패치 4 (P17) | `body.js` `walkBob` `headLag` `hairLag` `swingFront` `sway`, 전부 opt-in. 기본 출력 동일 (`defaults.test` 통과). 엔진 버전 `0.2.0+pxa.4` |
+| 이름 안정성 | 프레임은 추가만: hero walk 8 → 12(각 view `__8`–`__11` 추가), attack 6 → 7(`__6` 추가). 모든 기존 스프라이트 이름 유지 (hero 96 → 111, knight 87 → 102, mage·villager·merchant 84 → 99, farmer 66 → 72) |
+| Unity | ArtSource/pxa 재고정(`+pxa.4`, 다른 작업의 미커밋 `gfx/` 변경을 빼고 HEAD + P17로 고정)·재빌드 8/8. 기존 fileID·GUID 변화 0 (새 스프라이트만 추가), clip 시간 = manifest dur (hero attack 120/80/80/120/80/80/80 ms). EditMode 72/72, 쇼케이스 8시트 106 clip, Console 오류·경고 없음 |
+| 미리보기 | `spikes/s3/previews/pass2-walk-before-after.{png,gif}`, `pass2-attack-before-after.{png,gif}`, `pass2-run-idle.{png,gif}`, `pass2-roster-attack-3x.png`, `pass2-roster-walk-dark-3x.png`, `pass2-outline-selective-vs-material.png` |
+
+남은 약점: 측면 걷기 무릎 상시 굽힘·보폭 상한 0.49 H(레퍼런스 0.47–0.64의 아래쪽), 내부 주름·하이라이트 이동 없음(Gap 8), 달리기 명암 깜빡임(Gap 10), hero 걷기 bob 3 px(목표 2, `headLag` 1 px 포함), 정면 스미어가 머리 위쪽 일부와 겹침, wolf 정면·후면 view 없음(4족 플랜 미지원, 이번 범위 밖), 사람 눈 판정(1×/2×) 미실시.
