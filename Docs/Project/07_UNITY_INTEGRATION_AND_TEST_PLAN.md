@@ -131,7 +131,10 @@
 | `Editor/PxaClipBuilder.cs` | 라벨로 clip 찾기, 제자리 갱신, 내용이 같으면 쓰지 않음 |
 | `Editor/PxaSettings.cs` | 프로젝트 설정 (Project Settings > Pixelcore for Unity (PXA)) |
 | `Editor/PxaMenu.cs` | Assets > PXA > Reimport PXA Sheets, GameObject > PXA > Use Unlit Sprite Material |
+| `Editor/PxaShowcase.cs` | PXA > Create Showcase Scene / Showcase Fit to View / Zoom 1x·2x·4x (2026-12-07 추가, 아래 줄) |
 | `Tests/Editor/` | EditMode 테스트 63개 (§10.5 리뷰 반영 후), fixture `Fixtures~/hero.{png,pxa.json}` (= `examples/sd-hero`의 `pxa build hero`, `~` 폴더라 Unity가 Import하지 않음) |
+
+- Showcase (2026-12-07): `Assets/__PxaShowcase__/Showcase.unity`에 모든 PXA clip을 시트별 묶음·clip별 셀(SpriteRenderer + Animator + TextMesh 라벨 `<asset> / <anim> / <view>`)로 회색 배경 + 어두운 배경 두 벌 배치. clip마다 controller 1개(`Controllers/<asset>__<clip>__<clip GUID 앞 8자>.controller`, 비루프 clip은 마지막 프레임 0.5 s 유지 후 재시작), 재빌드는 루트 GameObject만 교체하고 씬·controller·`Backdrop.png` GUID 유지. 배치(줄당 셀 수·시트 열 수·어두운 블록 아래/오른쪽)는 Game view 크기에서 정수 배율이 가장 큰 것을 고르고, 1x도 안 되면 잘라내지 않고 축소(픽셀 퍼펙트 아님). URP Pixel Perfect Camera는 리플렉션으로 붙임(패키지 의존성 없음). Play 모드에서 재생. 테스트 9개 (EditMode 합계 72)
 
 ### 10.1 동작
 - PXA 시트 판정: `<name>.png` 옆에 `<name>.pxa.json`. `texture.file`은 쓰지 않는다 (이름 변경에 안전).

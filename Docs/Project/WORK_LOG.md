@@ -2,6 +2,13 @@
 
 새 항목을 위에 추가한다. 날짜는 절대 날짜로 쓴다.
 
+## 2026-12-07 (10) — Unity Showcase 씬 도구
+
+- `Editor/PxaShowcase.cs`: PXA > Create Showcase Scene / Showcase Fit to View / Showcase Zoom 1x·2x·4x. 모든 PXA 시트의 clip을 셀 격자(회색 + 어두운 배경)로 배치, clip별 controller 재사용(경로·GUID 고정), 재빌드는 루트만 교체·씬 GUID 유지. 배치는 Game view에 맞춰 줄바꿈·열 수·어두운 블록 위치를 골라 정수 배율 최대, 1x도 안 되면 축소. 런타임 스크립트 없음. 상세 `07` §10
+- 테스트: EditMode 72/72 (새 9: fixture 격자·라벨·겹침 없음, 재빌드 멱등(오브젝트 수·controller GUID·바이트), 시트 0개, 로드된 씬 저장·GUID, 화면 안에 다 들어옴 5개 뷰(1920×1080·1920×1200·1080×1920 1시트, 1920×1080·1280×720 8시트)). unity-meta --check PASS, check-public PASS (HEAD + 이 변경만 둔 임시 worktree; 작업 트리 전체는 다른 작업의 미커밋 `body.js` 때문에 FAIL)
+- 수동(테스트 프로젝트): 메뉴 실행 → hero·wolf 13 clip, 1920×1080에서 4셀/줄·어두운 블록 오른쪽·2x, 스크린샷에서 잘림 없음. Play에서 normalizedTime 증가(비루프 재시작 확인), Console 오류·경고 0(MCP 브리지 메시지만). 재빌드 2회 후 controller 13개·씬·Backdrop GUID와 controller 바이트 동일
+- gap: 8개 로스터 실물(다른 에이전트 작업 대기, 8× fixture로 1920×1080 1x 확인), 2D Pixel Perfect 패키지(legacy) 경로, 제거된 clip의 controller는 지우지 않음, 씬 파일은 재빌드마다 fileID가 바뀜
+
 ## 2026-12-07 (9) — S3 캐릭터 품질 적용 (D-22 범위 B)
 
 - upstream 패치 `1ec5dac` (`body.js` opt-in 옵션 P1–P6, `UPSTREAM.md` "Local patches"). 기본값 바이트 동일: pxa 골든 픽셀 해시 + 478 렌더 비교 차이 0

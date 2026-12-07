@@ -7,7 +7,7 @@ namespace PixelcoreUnity.Pxa.Editor
 {
     static class PxaMenu
     {
-        const string UnlitMaterialPath = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
+        internal const string UnlitMaterialPath = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
 
         /// <summary>Every PNG under Assets/ that has a sibling .pxa.json.</summary>
         public static List<string> FindSheets()
