@@ -1,0 +1,14 @@
+{
+    "name": "Pxa.Spike.Editor",
+    "rootNamespace": "Pxa.Spike",
+    "references": ["Unity.2D.Sprite.Editor"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

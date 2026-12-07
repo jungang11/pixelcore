@@ -105,3 +105,15 @@
 - Pixel Perfect Camera: Assets PPU = 스타일 PPU, 기준 해상도는 게임 설계값 (예: 320×180 / 480×270).
 - flipX 정책: 스타일 광원이 좌상단이면 왼쪽을 보는 캐릭터의 명암이 반전된다. 문제가 되면 `facing.flip: "drawn"`(P1)이나 정면 위 광원 `[0, -1]`을 쓴다.
 - flipX 1px 이동: figure의 중심선은 열 중앙(x+0.5)이고 pivot은 열 경계이므로 뒤집을 때 1px 이동이 생길 수 있다 (D-16).
+
+---
+
+## 9. S1 확정 사항 (2026-12-07, `12_S1_RESULTS.md`) — §3·§4보다 우선
+- **Import 방식: U1 확정.** ScriptedImporter는 쓰지 않는다 (패키지를 제거하면 clip이 사라져 요건 h와 충돌).
+- 슬라이스 호출 순서: `SetSpriteRects` → `SetNameFileIdPairs`(삭제된 이름 유지) → `Apply()`. `ISpriteNameFileIdDataProvider`는 6000.3 + `com.unity.2d.sprite` 1.0.0에서 사용 가능.
+- manifest 변경 감지는 **2중 필수**:
+  - (1) `DependsOnSourceAsset`. manifest만 바뀐 경우에 동작한다 (S1-i, j). 이동·이름 변경 직후에는 동작하지 않는다.
+  - (2) `OnPostprocessAllAssets`에서 manifest 내용 키를 TextureImporter `userData`와 비교하고, 다르면 PNG를 강제로 다시 Import한다. 이동된 경로도 이 단계에서 처리한다.
+- clip 찾기: 기존 `.anim`은 **라벨 또는 userData에 기록한 GUID로 찾는다.** PNG 경로에서 clip 경로를 유도하지 않는다 (S1-e: 이동 후 clip이 중복 생성되고 Animator의 clip이 갱신되지 않음).
+- 샌드박스와 테스트 프로젝트는 짧은 경로에 둔다 (260자 제한으로 패키지 Import 오류가 난다). 드라이브 여유 공간을 먼저 확인한다 (10GB 이상).
+- 미검증: S1-i5의 원인 불명 실패 1회, 위 수정안 (1)(2)의 실제 동작, 애니메이션 이름 변경, 6000.0 → M2 EditMode 테스트로 확인한다.

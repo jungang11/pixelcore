@@ -1,0 +1,8 @@
+{
+  "name": "com.pxa.spike",
+  "version": "0.0.1",
+  "displayName": "PXA S1 Spike",
+  "description": "S1 spike: sprite-reference stability (throwaway).",
+  "unity": "6000.3",
+  "dependencies": { "com.unity.2d.sprite": "1.0.0" }
+}

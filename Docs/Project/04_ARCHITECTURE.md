@@ -244,3 +244,7 @@
 | `lit` (P2) | albedo + normal(+mask) | `Sprite-Lit-Default` + secondary textures | 사용 |
 - importer가 manifest의 `lighting` 값으로 권장 Material을 지정한다 (P1: 생성 프리팹/Renderer에 적용). 한 오브젝트에서 두 유형을 섞지 않는다.
 - upstream의 동적 조명·장면 생성 능력은 제거하거나 제한하지 않는다 (upstream 스킬은 그대로 사용 가능).
+
+### 10.5 S1 결과 반영 (2026-12-07)
+- AD-3: **U1 확정** (`12_S1_RESULTS.md`). U1+와 U2는 기각했다. 패키지를 제거해도 텍스처·스프라이트·참조가 유지된다 (S1-h).
+- §6 `OnPostprocessAllAssets`: "대비책"이 아니라 **필수** (의존성 + 내용 키 2중 감지, 이동 처리, clip은 GUID로 찾기). 세부 규칙은 `07` §9.

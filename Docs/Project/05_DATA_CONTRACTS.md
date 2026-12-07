@@ -234,3 +234,8 @@ export function paint(ctx, P, spec) { /* bakeScene stage 안에서 레이어 P�
   - `baked`: GPU 경로에서 블룸 번짐을 알파로 남긴다. 이진 알파 게이트는 이 에셋에서 면제한다.
   - manifest `alpha: "binary" | "soft"`로 표시하고, Unity importer는 `soft`이면 alphaIsTransparency를 유지한다.
 - 나머지 S0 반영 사항(`11` §6, 9건)은 S1 결과와 함께 이 문서 본문에 통합한다.
+
+## 11. S1 확정 사항 (2026-12-07, `12_S1_RESULTS.md`)
+- Unity internalID = `spriteID.GetHashCode()` → 씬·프리팹·clip 참조의 localFileID. 에셋 id와 스프라이트 이름을 고정하면 Library 삭제나 .meta 재생성 뒤에도 fileID가 같다 (S1 a–h, k). **스프라이트 이름을 바꾸면 새 fileID가 된다** (기존 참조는 Missing). 이것을 계약으로 둔다 (§5.1 "스파이크로 확인" 문구를 대체).
+- 게임 프로젝트는 PNG의 `.meta`를 반드시 VCS에 커밋한다 (internalID와 nameFileIdTable이 저장되는 곳).
+- 삭제된 프레임 이름은 nameFileIdTable에 남긴다. 같은 이름을 다시 추가하면 같은 fileID로 복구된다 (S1-d).
