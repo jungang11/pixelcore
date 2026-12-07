@@ -104,6 +104,10 @@ import { createTwoBone, solveTwoBone } from './ik.js';
  * @property {'matte' | 'metal' | 'gloss'} [finish]   band table of the form tones (default 'matte'); 'metal' = hard
  *                                      bands with a dark reflection band and a bounce rim, 'gloss' = matte + a narrow highlight
  * @property {((u: number, v: number) => number) | null} [pattern]   extra steps from rest space (u, v)
+ * @property {boolean} [formThrough]   the light march runs on through parts drawn in FRONT of this one (an arm across a
+ *                                      torso), so its light bands follow its own form and do not jump as a limb swings
+ *                                      over it; a front part within 2 cells toward the light still shades it one step
+ *                                      (occlusion). Default false
  */
 
 /**
@@ -227,6 +231,7 @@ export function createFigure(o) {
   const key0 = new Uint8Array(MAXP), nSteps = new Uint8Array(MAXP), base = new Uint8Array(MAXP), dim = new Uint8Array(MAXP);
   const flat = new Uint8Array(MAXP), seam = new Uint8Array(MAXP), group = new Uint8Array(MAXP), fin = new Uint8Array(MAXP);
   /** @type {Array<((u: number, v: number) => number) | null>} */ const pattern = new Array(MAXP).fill(null);
+  const thru = new Uint8Array(MAXP);
   /** @type {Record<string, number>} */ const part = Object.create(null);
   names.forEach((name, i) => {
     const id = i + 1, p = o.parts[name], n = p.ramp.length;
@@ -236,7 +241,7 @@ export function createFigure(o) {
     base[id] = Math.min(n - 1, p.base ?? (n <= 4 ? 1 : 2));
     dim[id] = p.dim ?? 0; flat[id] = p.flat ? 1 : 0; seam[id] = p.seam === false ? 0 : 1;
     fin[id] = p.finish === 'metal' ? 1 : p.finish === 'gloss' ? 2 : 0;
-    pattern[id] = p.pattern ?? null;
+    pattern[id] = p.pattern ?? null; thru[id] = p.formThrough ? 1 : 0;
     group[id] = id;
     if (p.join !== undefined) {
       const j = part[p.join];
@@ -593,16 +598,25 @@ export function createFigure(o) {
           if (seamHere) s = 0;
           else {
             // 3. form: march toward / away from the light inside this part
-            let dL = MARCH, dD = MARCH, hitL = 0;
+            // formThrough: a front part's cells are crossed; the part runs on past them only where its own cells
+            // show again beyond (an arm across the middle), else its edge is taken where the front part began
+            let dL = MARCH, dD = MARCH, hitL = 0, nearFront = 0, kf = 0;
+            const through = thru[p] === 1;
             for (let k = 1; k <= MARCH; k++) {
               const xx = x + MX[k], yy = y + MY[k];
               const q = xx < 0 || yy < 0 || xx >= W || yy >= H ? 0 : partA[yy * W + xx];
-              if (q === 0 || group[q] !== gp) { dL = k; hitL = q; break; }
+              if (q === 0 || group[q] !== gp) {
+                if (through && q > p) { if (k <= 2 && !nearFront) nearFront = q; if (!kf) kf = k; continue; }
+                dL = kf || k; hitL = kf ? nearFront : q; break;
+              }
+              kf = 0;
             }
+            kf = 0;
             for (let k = 1; k <= MARCH; k++) {
               const xx = x - MX[k], yy = y - MY[k];
               const q = xx < 0 || yy < 0 || xx >= W || yy >= H ? 0 : partA[yy * W + xx];
-              if (q === 0 || group[q] !== gp) { dD = k; break; }
+              if (q === 0 || group[q] !== gp) { if (through && q > p) { if (!kf) kf = k; continue; } dD = kf || k; break; }
+              kf = 0;
             }
             const span = dL + dD - 1, t = (dL - 0.5) / span;
             let st = 0;
@@ -623,7 +637,7 @@ export function createFigure(o) {
             }
             if (fin[p] === 2 && span >= 4 && t < 0.12) st = 2;   // gloss: a narrow highlight on the lit edge
             // occlusion: a part in FRONT lies toward the light, close by
-            if (hitL > p && dL <= 2) st = st > 0 ? 0 : st - 1;
+            if ((hitL > p && dL <= 2) || nearFront) st = st > 0 ? 0 : st - 1;
             s += st;
           }
           if (!seamHere) { const pf = pattern[p]; if (pf) { const ps = patternAt(pf, i, x, y); if (ps !== 0) { s += ps; marked[i] = 1; } } }

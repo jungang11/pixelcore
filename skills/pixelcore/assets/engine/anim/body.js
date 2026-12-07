@@ -158,11 +158,22 @@ const TAU = Math.PI * 2;
  *                                        now) this share, at most 1 px each way: the head trails the body by a frame
  * @property {number} [hairLag]           0..1: the fringe, tufts (sideways) and side locks follow pose.trail this share on top of
  *                                        the head, at most 1 px each way (hair settles after the head moves)
- * @property {number} [swingFront]        0..1: seen from the front or the back while walking, the hand swung toward
+ * @property {number} [swingFront]        0..2: seen from the front or the back while walking, the hand swung toward
  *                                        the camera hangs up to 0.05 H lower and the other one higher (arms read
  *                                        against the legs end-on); default 0
  * @property {number} [sway]              px: seen from the front or the back while walking, the shoulder over the
  *                                        leg in the air dips this much (default 0; 1)
+ * @property {boolean} [upright]          an upright walk: the leg bones fit the hip over the ankle (straight standing
+ *                                        legs whatever the shoe), the hips ride the walk bob (a leg reaches straight
+ *                                        at a contact, the knee bends only in passing) and hanging arms are almost
+ *                                        straight (default false)
+ * @property {boolean} [steadyShade]      the torso part gets createFigure's `formThrough`: its light bands follow its own
+ *                                        form, not the arm swinging across it (no shading flicker; default false)
+ * @property {boolean} [poseFolds]        the top garment creases with the pose: a pull fold from the shoulder of the
+ *                                        arm swung forward to the opposite hip (a light ridge beside it), and the hem
+ *                                        over the forward knee catches the light (default false)
+ * @property {number} [tilt]              px: seen from the front or the back while one foot is up, the shoulder over
+ *                                        it rises and the hip over it drops (counter-tilt; default 0; 1)
  */
 
 /**
@@ -199,10 +210,12 @@ export function createBiped(o) {
   const hipV0 = (H - 2 * hr) * (o.legLen ?? 0.47) + 0.5, shV0 = H - 2 * hr - 0.01 * H;
   const hemV = Math.max(0.5, (o.hem ?? 0.36) * H), waistV = Math.max(hipV0 + 0.04 * H, hemV + 0.02 * H);
   const sw = 0.17 * H * bw, hw = 0.14 * H * bw, flare = Math.max(0, hipV0 - hemV) * 0.28;
-  const la = 0.155 * H + 0.4, ll = (hipV0 - 0.4) * 0.505;           // arm bone; leg bone: legs almost straight standing
+  const la = 0.155 * H + 0.4;                                        // arm bone
   const lk = o.limbs ?? 1;
   const rArm = Math.max(1, 0.046 * H * lk), rHand = Math.max(1.1, 0.05 * H * (o.handSize ?? lk)), rLeg = Math.max(1, 0.056 * H * lk);
   const rShoe = Math.max(1, 0.042 * H * (o.shoeSize ?? lk));
+  // leg bone: legs almost straight standing; `upright`: fitted to the hip over the ankle (no knee bend at a big shoe)
+  const ll = o.upright ? (hipV0 - rShoe - 0.3) * 0.5 + 0.1 : (hipV0 - 0.4) * 0.505;
   const thinLegs = rLeg * 0.85 < 3, farDim = thinLegs ? 2 : 1;
   const thinArms = rArm * 0.9 < 3, farArm = thinArms ? 2 : 1;
   const nFolds = Math.max(0, Math.min(4, o.folds ?? 2));
@@ -221,6 +234,7 @@ export function createBiped(o) {
   // array because doubles in closure variables are boxed on every write
   const BS = new Float64Array([1, 0, 0, hipV0]);   // cos(bow), sin(bow), drop, hip height now
   const PU = new Float64Array(2);
+  const FS = new Float64Array(2);   // poseFolds: arm swing (−1 back … +1 forward), the forward leg's side (±1, 0 = none)
   /** rest point of the drawn figure → the standing, unbent body (patterns stay on the cloth through bends) */
   const unbend = (/** @type {number} */ u, /** @type {number} */ v) => {
     const du = u, dv = v - BS[3];
@@ -231,6 +245,16 @@ export function createBiped(o) {
   const hemBand = o.belly ? Math.min(hemV, waistV + 0.02 * H - 0.14 * H * (0.8 + 0.4 * o.belly) + 0.5) : hemV;
   const topPattern =(/** @type {number} */ u, /** @type {number} */ v) => {
     unbend(u, v); const a = PU[0], b = PU[1];
+    if (o.poseFolds) {                                              // poseFolds: cloth pulled by the pose (FS)
+      // the hem over the forward knee catches the light (its dark band lifts there)
+      if (b < hemBand + 1.9 && a * FS[1] > 0.01 * H) return b < hemBand + 0.9 ? 0 : 1;
+      // a pull crease from the shoulder of the arm swung forward down toward the opposite hip, a light ridge above it
+      if (FS[0] * FS[0] > 0.1 && b > hemBand + 1.9 && b < shV0 - 0.08 * H) {
+        const s = FS[0] > 0 ? 1 : -1, k = (b - hemBand) / (shV0 - hemBand), d = (a - s * (k - 0.5) * 0.22 * H) * s;
+        if (d > -0.6 && d < 0.6) return -1;
+        if (d >= 0.6 && d < 1.8 && b < shV0 - 0.16 * H) return 1;   // not up in the shoulder's light (no new top step)
+      }
+    }
     if (b < hemBand + 0.9) return -1;                              // hem band: the garment's lower edge reads
     if (o.belt && Math.abs(b - waistV) < 0.06 * H) return -2;
     for (let k = 0; k < nFolds; k++) {                             // creases: short diagonal lines from the hem up
@@ -243,7 +267,7 @@ export function createBiped(o) {
   // thin limbs (knee or elbow under 6 px thick) cross as one shape unless the far one is two steps down; one step is
   // enough for thick ones. The far limb's material holds while the view has a far side; from the front and the back
   // the two stand side by side and that limb is armMid / handMid, legMid / shoeMid, one step down
-  parts.armFar = { ramp: top, dim: farArm };
+  parts.armFar = { ramp: top, dim: o.steadyShade ? farArm - 1 : farArm };   // steadyShade: the far sleeve one step nearer the torso tone
   parts.handFar = { ramp: skin, dim: farArm };
   if (thinArms) { parts.armMid = { ramp: top, dim: 1 }; parts.handMid = { ramp: skin, dim: 1 }; }
   parts.legFar = { ramp: legsR, dim: farDim };
@@ -251,7 +275,7 @@ export function createBiped(o) {
   if (thinLegs) { parts.legMid = { ramp: legsR, dim: 1 }; parts.shoeMid = { ramp: shoes, dim: o.shoes ? 1 : 2 }; }
   parts.legNear = { ramp: legsR };
   parts.shoeNear = { ramp: shoes, dim: o.shoes ? 0 : 1 };
-  parts.body = { ramp: top, pattern: topPattern };
+  parts.body = o.steadyShade ? { ramp: top, pattern: topPattern, formThrough: true } : { ramp: top, pattern: topPattern };
   if (o.over) parts.over = { ramp: o.over, pattern: (u, v) => { unbend(u, v); return PU[1] < ov[1] * H + 0.9 ? -1 : 0; } };
   layer('body');
   parts.head = { ramp: skin };
@@ -276,7 +300,7 @@ export function createBiped(o) {
   const GW = Math.ceil(H * 1.7) + 12, GH = Math.ceil(H * 1.3) + 10 + below;
   const fig = createFigure({ size: [GW, GH], outline: o.outline, light: o.light ?? [-0.6, -0.8], parts, root: [GW >> 1, GH - 4 - below], selout: o.selout });
   const P = fig.part;
-  const W = createWalk({ stance: 0.62, halfStride: H * 0.18, lift: Math.max(1, H * 0.06), bob: o.walkBob ?? 1 });
+  const W = createWalk({ stance: 0.62, halfStride: H * 0.18, lift: Math.max(1, H * (o.upright ? 0.085 : 0.06)), bob: o.walkBob ?? 1 });
   /** a lag offset in whole px: share k of a trail value, at most 1 px either way */
   const lag1 = (/** @type {number} */ t, /** @type {number} */ k) => { const v = Math.round(t * k); return v > 1 ? 1 : v < -1 ? -1 : v; };
   const zz = o.z ?? Z.HERO;
@@ -341,8 +365,23 @@ export function createBiped(o) {
     mode = p.legs;
     // legs and the hips
     let hipV = hipV0, bob = p.bob;
-    if (mode === 'walk') { W.halfStride = p.halfStride; walkAt(W, p.stride); bob += W.body; }
-    else if (mode === 'sit') hipV = Number.isNaN(p.seat) ? H * 0.26 : p.seat;
+    if (mode === 'walk') {
+      W.halfStride = p.halfStride; walkAt(W, p.stride);
+      // `upright`: the hips ride the bob (whole px), so the legs reach straight at a contact and bend only in passing
+      if (o.upright) {
+        hipV += smooth ? W.body : Math.round(W.body);
+        // a planted foot must reach the ground with the leg straight. The back one, while the front one also carries
+        // weight, rolls onto its toe first (its heel rises, up to 0.05 H); what is left the hips take by sinking
+        for (let i = 0; i < 2; i++) if (W.planted[i]) {
+          const du = W.u[i], L = 2 * ll - 0.05;                      // upright: the leg roots sit over the feet
+          const reach = du * du < L * L ? rShoe + 0.3 + Math.sqrt(L * L - du * du) : rShoe + 0.3;
+          if (hipV <= reach) continue;
+          const j = 1 - i, rise = du < 0 && W.planted[j] && W.v[j] < 0.5 ? Math.min(hipV - reach, 0.05 * H) : 0;
+          W.v[i] += rise;
+          hipV = Math.min(hipV, Math.round(reach + rise));
+        }
+      } else bob += W.body;
+    } else if (mode === 'sit') hipV = Number.isNaN(p.seat) ? H * 0.26 : p.seat;
     else if (mode === 'ride') hipV = Number.isNaN(p.seat) ? 0 : p.seat;
     else if (mode === 'kneel') hipV = H * 0.3;
     if (p.crouch !== 0) hipV = Math.max(rShoe + 1, hipV - p.crouch);
@@ -368,17 +407,27 @@ export function createBiped(o) {
     // end-on walk options (swingFront, sway): only seen from the front or the back
     const walkEnd = mode === 'walk' && (fig.turn < 0 ? -fig.turn : fig.turn) <= 0.34;
     if (o.sway && walkEnd) J.shV[W.v[0] <= W.v[1] ? 1 : 0] -= o.sway;            // the shoulder over the lifted leg dips
+    // `tilt`: counter-tilt while one foot is up: the shoulder over it rises, the hip over it drops
+    const tiltLeg = o.tilt && walkEnd && Math.abs(W.v[0] - W.v[1]) > 0.5 ? (W.v[0] < W.v[1] ? 1 : 0) : -1;
+    if (tiltLeg >= 0) J.shV[tiltLeg] += o.tilt;
     for (let i = 0; i < 2; i++) {
       let tu = p.hands[2 * i], tv = p.hands[2 * i + 1];
       if (Number.isNaN(tu) || Number.isNaN(tv)) {                 // hang (and swing with the stride)
         const sw0 = (mode === 'walk' ? p.swing * Math.cos(TAU * p.stride + (i ? 0 : Math.PI)) : 0) + (i ? -0.08 : 0.12);
         const a = sw0 - p.bow * 0.6;
-        tu = J.shU[i] + Math.sin(a) * la * 1.9; tv = J.shV[i] - Math.cos(a) * la * 1.9;
+        const reach = la * (o.upright ? 1.94 : 1.9);                 // upright: the arm hangs almost straight
+        tu = J.shU[i] + Math.sin(a) * reach; tv = J.shV[i] - Math.cos(a) * reach;
       }
       // `persp`, seen end-on while walking or running: a hand swung toward the camera reads lower, away higher
       if (ps !== 0 && (mode === 'walk' || mode === 'free')) tv -= ps * 0.5 * (tu - J.shU[i]) * front;
       if (o.swingFront && walkEnd) tv -= o.swingFront * 0.05 * H * Math.cos(TAU * p.stride + (i ? 0 : Math.PI));
       J.handU[i] = tu; J.handV[i] = tv;
+    }
+    if (o.poseFolds) {
+      const sw1 = walkEnd ? -Math.cos(TAU * p.stride) : (J.handU[0] - J.shU[0]) / la;
+      FS[0] = sw1 < -1 ? -1 : sw1 > 1 ? 1 : sw1;
+      const f0 = mode === 'walk' ? W.u[0] : p.feet[0], f1 = mode === 'walk' ? W.u[1] : p.feet[2];
+      FS[1] = Number.isNaN(f0) || Number.isNaN(f1) || Math.abs(f0 - f1) < 0.1 * H ? 0 : f0 > f1 ? 1 : -1;
     }
     // `arms`: toward the front and the back both arms hang on the torso's sides and the far one is drawn after it
     const endOn = (fig.turn < 0 ? -fig.turn : fig.turn) <= 0.34, armsOn = !!o.arms && endOn, armZ = armsOn ? sw * (o.arms ?? 0) : szL;
@@ -409,7 +458,7 @@ export function createBiped(o) {
         if (ps !== 0 && i !== sup && (mode === 'walk' || mode === 'free')) { const du = (fu - side * (mode === 'walk' ? 0.02 : 0.065) * H) * front; if (du < 0) fv -= ps * du; }
         J.footU[i] = fu; J.footV[i] = fv;
         fig.z(i ? -hzL : hzL);
-        fig.limb(side * 0.055 * H, hipV, fu, fv, ll, ll, bend, rLeg, rLeg * 0.85, rLeg * 0.75, i ? legB : P.legNear);
+        fig.limb(side * (o.upright && mode === 'walk' ? 0.02 : 0.055) * H, i === tiltLeg ? hipV - o.tilt : hipV, fu, fv, ll, ll, bend, rLeg, rLeg * 0.85, rLeg * 0.75, i ? legB : P.legNear);
         const eu = fig.joint.eu, ev = fig.joint.ev;
         if (mode === 'kneel' && i === 0) fig.capsule(eu, ev, eu - 0.05 * H, ev, rShoe, rShoe, P.shoeNear);
         else {
