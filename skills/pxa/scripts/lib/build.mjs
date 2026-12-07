@@ -10,6 +10,7 @@ import { measureQuality, qualityWarnings, iou, barOf } from './quality.mjs';
 import { packSheet, makeManifest, verifyIntegrity } from './pack.mjs';
 import { contactSheet, writeGif, hasFfmpeg } from './preview.mjs';
 import { isSceneAsset, buildScene } from './scene.mjs';
+import { isPropAsset } from './prop-type.mjs';
 import { writeAtomic, readIf } from './io.mjs';
 import { PxaError, EXIT, sha256, shuffled, md5, posix, canonicalJSON, now, scrub, scrubDeep, isId } from './util.mjs';
 
@@ -168,6 +169,7 @@ async function buildOne(ws, id, all, o, masks) {
     return res;
   };
   if (all.includes(id) && isSceneAsset(ws.dir, id)) return buildScene(ws, id, o);   // M3: scenes (scene.mjs)
+  if (all.includes(id) && isPropAsset(ws.dir, id)) return (await import('./prop.mjs')).buildProp(ws, id, o);   // M3: props (prop.mjs)
   let r;
   try {
     if (!all.includes(id)) throw new PxaError(`asset "${id}" not found (assets/${id}/asset.json)`, EXIT.USAGE);
@@ -235,6 +237,8 @@ export function overallExit(results) {
 export async function preview(wsDir, id, o = {}) {
   const ws = loadWorkspace(wsDir);
   if (!listAssets(ws).includes(id)) throw new PxaError(`asset "${id}" not found (assets/${id}/asset.json)`, EXIT.USAGE);
+  if (isSceneAsset(ws.dir, id)) return scrubDeep(await (await import('./scene-preview.mjs')).previewScene(ws, id, o), scrubRoots(ws.dir));   // M3
+  if (isPropAsset(ws.dir, id)) return scrubDeep(await (await import('./prop.mjs')).previewProp(ws, id, o), scrubRoots(ws.dir));
   const r = await renderAsset(ws, id);
   const scale = o.scale ?? 4;
   const cs = contactSheet(r.sheet, scale);

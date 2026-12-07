@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "id": "backdrop",
+  "type": "scene",
+  "size": [640, 360],
+  "module": "main.js",
+  "notes": "Static background template (no loop, no movers, no fx): a valley at morning in five parallax layers. Copy the folder, keep the layer stack, repaint the stages."
+}

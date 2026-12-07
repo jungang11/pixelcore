@@ -250,3 +250,15 @@ EditMode 테스트 실행: Unity Test Runner(MCP `run_tests`)로 43/43 (최초),
 - EditMode 82/82 (장면 10개 추가). Console 오류 0, 경고는 음성 테스트가 의도한 `[PXA]` 경고뿐.
 - gap: 플레이 중 카메라를 움직인 패럴랙스 화면 비교는 하지 않았다 (오프셋 수식은 EditMode 테스트). Linear 색공간
   프로젝트에서만 확인. 병렬 Import 작업자 프로세스 미확인 (§10.4와 같음).
+
+### 11.4 M3 2부 (2026-12-07): 정적 배경·소품·workshop
+
+| 항목 | 동작 / 확인 |
+|---|---|
+| 정적 배경 | 애니메이션 요소가 없으면 clip·controller를 만들지 않고, root에 Animator를 붙이지 않는다. 애니메이션 장면이 정적으로 바뀌면 PXA controller를 쓰던 Animator를 지우고 옛 clip·controller는 남긴 채 경고 (사용자 controller면 그대로). `PxaSceneParallax`는 붙는다. EditMode `StaticBackground_HasNoClipNorAnimator`, `AnimatedScene_BecomingStatic_LosesItsAnimator`. 테스트 프로젝트 `backdrop.prefab`: Animator 0, clip·controller 없음 |
+| 소품 | `pxa-sheet` manifest라 시트 Import 그대로: `barrel`·`crate`·`bollard` idle 1장, `lamp` flicker 8, `sign` swing 12, `plant` sway 16. 스프라이트 이름 `<id>__<anim>__<k>`, `nameFileIdTable` 기록, 애니메이션마다 `.anim` |
+| workshop | `Assets/Art/PXA/workshop/` (텍스처 19, 프리팹, clip, controller). 새 씬 `Assets/__PxaScene__/Workshop.unity`: Pixel Perfect Camera (PPU 32, 기준 640×360, 1920×1080 = 3배), 직교 크기 5.625, 배경 검정 |
+| 패럴랙스 | 플레이 모드에서 카메라 x = 0, +1, +2, −2 단위 (0, 32, 64, −64 px) 캡처. px마다 카메라 0 캡처와 레이어 계수 이동(−p·d)으로 맞춰 봄: 방 (p 1) 83–91 %, 하늘 0.05·도시 0.25·앞 프레임 1.1이 나머지. 새로 드러난 가장자리 띠와 애니메이션 상자를 빼면 맞지 않는 px 1.2–1.5 % = 모두 가림 해제(창틀 뒤 하늘, 앞 의자·서까래 뒤 방). 레이어 사이 이음매 없음. 근거 `spikes/m3/data/workshop_parallax.txt`, `spikes/m3/previews/workshop_unity_parallax.png` |
+| gap | 장면을 뷰 크기로 굽기 때문에 ±64 px에서 움직인 쪽 가장자리에 하늘 레이어(맨 끝 2–3열은 검정)가 드러난다. 가로 스크롤 배경은 더 넓게 구워야 한다. 플레이 모드에서는 MCP로 카메라를 옮길 수 없어 `useStartAsOrigin` 끄고 원점 0에서 카메라를 옮긴 뒤 플레이 (씬에는 원래 값으로 저장) |
+
+EditMode 84/84 (장면 12개). Console 오류 0, 경고는 음성 테스트가 의도한 `[PXA]` 경고뿐.

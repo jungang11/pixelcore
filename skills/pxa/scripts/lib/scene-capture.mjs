@@ -44,13 +44,14 @@ const inside = (root, segs) => {
  * @param {string} sceneDir @param {string} engineDir
  * @returns {Promise<{ port: number, close: () => Promise<void> }>}
  */
-export function serveScene(sceneDir, engineDir, module = 'main.js') {
+export function serveScene(sceneDir, engineDir, module = 'main.js', extra = {}) {
   const index = indexHtml(module);
   const server = http.createServer((req, res) => {
     let body = null, type = 'text/plain';
     try {
       const u = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname);
       if (u === '/' || u === '/index.html') { body = index; type = TYPES['.html']; }
+      else if (Object.hasOwn(extra, u)) { body = extra[u]; type = TYPES[path.extname(u).toLowerCase()] ?? 'text/plain'; }   // pxa's own page files (props)
       else {
         const segs = safeRel(u);
         if (segs) {
@@ -77,7 +78,7 @@ export function serveScene(sceneDir, engineDir, module = 'main.js') {
 
 /**
  * Open a browser on a scene. Returns a session with load / seek / capture / info / close.
- * @param {{ sceneDir: string, engineDir: string, size: [number, number], decodePNG: (b: Buffer) => any, gpu?: string, module?: string }} o
+ * @param {{ sceneDir: string, engineDir: string, size: [number, number], decodePNG: (b: Buffer) => any, gpu?: string, module?: string, extra?: Record<string, string> }} o
  */
 export async function openScene(o) {
   const chrome = findChrome();
@@ -86,7 +87,7 @@ export async function openScene(o) {
   try { harness = await import(pathToFileURL(path.join(upstream().root, 'scripts/harness.mjs')).href); } catch (e) {
     throw new PxaError(`the pixelcore browser harness failed to load: ${e.message}`, EXIT.ENV);
   }
-  const srv = await serveScene(o.sceneDir, o.engineDir, o.module);
+  const srv = await serveScene(o.sceneDir, o.engineDir, o.module, o.extra);
   const base = `http://127.0.0.1:${srv.port}`;
   const gpu = o.gpu ?? gpuOrder()[0];
   let page;
@@ -106,8 +107,8 @@ export async function openScene(o) {
     get captures() { return captures; },
     get loads() { return loads; },
     /** load the page with the given hidden items; the static env is applied before the first seek */
-    async load(hide = []) {
-      const qs = new URLSearchParams({ paused: '1', nohud: '1', mute: '1', ...(hide.length ? { hide: hide.join(',') } : {}) }).toString();
+    async load(hide = [], params = {}) {
+      const qs = new URLSearchParams({ paused: '1', nohud: '1', mute: '1', ...(hide.length ? { hide: hide.join(',') } : {}), ...params }).toString();
       page.errors.length = 0;
       await page.goto(`${base}/index.html?${qs}`, { timeout: 120000 });
       try { await page.waitFor('window.__px && window.__px.ready === true', { timeout: 120000 }); } catch (e) {

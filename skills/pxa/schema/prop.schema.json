@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pxa/prop.schema.json",
+  "title": "PXA prop spec (assets/<id>/asset.json with type \"prop\")",
+  "type": "object",
+  "required": ["schema", "id", "type", "size"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": 1 },
+    "id": { "$ref": "#/$defs/id" },
+    "type": { "const": "prop" },
+    "style": { "$ref": "#/$defs/id", "description": "styles/<style>.json: its `light` direction is the prop's key (default: the project default style)" },
+    "size": { "type": "array", "items": { "type": "integer", "minimum": 8, "maximum": 512 }, "minItems": 2, "maxItems": 2, "description": "the cell [w, h] in px (the page's view)" },
+    "module": { "type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]*\\.m?js$", "patternText": "a file name next to asset.json, e.g. \"prop.js\"", "default": "prop.js" },
+    "pivot": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 512 }, "minItems": 2, "maxItems": 2, "description": "EDGE pivot [x, y] in the cell (as for characters); default [floor(w/2), h - 2]" },
+    "ppu": { "type": "integer", "minimum": 1, "maximum": 4096 },
+    "padding": { "type": "integer", "minimum": 0, "maximum": 16 },
+    "seed": { "type": "integer", "minimum": 0, "maximum": 2147483647, "default": 1 },
+    "light": {
+      "type": "object", "additionalProperties": false,
+      "description": "the fixed key light; its direction is the style's `light`",
+      "properties": {
+        "intensity": { "type": "number", "minimum": 0, "maximum": 4, "default": 0.75 },
+        "ambient": { "type": "number", "minimum": 0, "maximum": 2, "default": 0.34 },
+        "warm": { "type": "number", "minimum": -1, "maximum": 1, "default": 0.3, "description": "key warm / fill cool split" }
+      }
+    },
+    "animations": {
+      "type": "array", "minItems": 1, "maxItems": 16,
+      "description": "default: one still frame named idle",
+      "items": {
+        "type": "object", "required": ["name"], "additionalProperties": false,
+        "properties": {
+          "name": { "$ref": "#/$defs/id" },
+          "frames": { "type": "integer", "minimum": 1, "maximum": 64, "default": 1 },
+          "fps": { "type": "integer", "minimum": 1, "maximum": 60, "default": 8 },
+          "loop": { "type": "boolean", "default": true },
+          "notes": { "type": "string" }
+        }
+      }
+    },
+    "notes": { "type": "string", "description": "for people and agents; not part of the source hash" }
+  },
+  "$defs": {
+    "id": { "type": "string", "maxLength": 48, "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$", "patternText": "an id: lower case letters, digits, single underscores (no '__')" }
+  }
+}

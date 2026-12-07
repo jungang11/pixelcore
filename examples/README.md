@@ -42,3 +42,21 @@ CHROME=<path to chrome> PX_GPU=vulkan node skills/pxa/scripts/pxa.mjs build harb
 
 Needs Chrome or Edge with a GPU (about 2 to 3 minutes on a desktop GPU; SwiftShader is far slower). The build report
 prints the recompose error (about 0.87 % of px differ from the full render) and the texture memory (about 43 MB).
+
+The same workspace holds the M3 part 2 examples (`Docs/Project/05_DATA_CONTRACTS.md` §13.4 and §14):
+
+| Asset | Type | Content |
+|---|---|---|
+| `workshop` | scene | a clockmaker's attic workshop at dusk, 640×360, 6 s / 30 fps: lamps, window beams, five turning gears (30 steps), a pendulum, dust motes, a candle. 19 elements, recompose about 0.13 %, about 46 MB, build about 70 s. Measured against the gallery's `clocktower-interior-dusk` with `look --ref` (`Docs/Project/16` §13) |
+| `backdrop` | scene, static | a valley at dusk without movers or fx (no `loop`): six parallax layers, one frame, no clip in Unity |
+| `barrel`, `crate`, `bollard` | prop | still harbour props, lit from the `harbour` style's light |
+| `lamp` | prop | a quay lamppost, `flicker` 8 frames at 8 fps |
+| `sign` | prop | a hanging shop sign, `swing` 12 frames |
+| `plant` | prop | a potted fern, `sway` 16 frames |
+
+```sh
+CHROME=<path to chrome> PX_GPU=vulkan node skills/pxa/scripts/pxa.mjs build barrel crate bollard lamp sign plant backdrop -C <work folder>/scenes
+CHROME=<path to chrome> PX_GPU=vulkan node skills/pxa/scripts/pxa.mjs preview workshop -C <work folder>/scenes   # contact sheet + GIF of the recomposed loop
+```
+Props build in about 2 to 3 s each. A prop's output is a sprite sheet + manifest like a character's, so Unity imports it
+with the sheet importer (one clip per animation).

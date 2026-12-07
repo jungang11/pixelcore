@@ -78,7 +78,7 @@ export function makeSceneManifest(model, elements, o) {
     lighting: 'baked',
     size: [...model.size],
     ppu: model.ppu,
-    loop: { seconds: model.loop.seconds, fps: model.loop.fps, frames: model.N },
+    loop: { seconds: model.loop.seconds, fps: model.loop.fps, frames: model.N },   // a static background: 0 s, 1 fps, 1 frame
     textures,
     layers,
     palette: o.palette.map(hex6),

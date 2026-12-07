@@ -92,3 +92,69 @@ test('pxa build of the example scene (5 fps): gates, manifest, unchanged rebuild
   assert.equal(again.code, 0);
   assert.equal(again.json().results[0].status, 'unchanged', 'the GPU bake is deterministic: same bytes, nothing written');
 });
+
+test('pxa build of the example props and the static backdrop: gates, sheet / scene manifests, unchanged rebuild; previews', { skip: chrome ? false : NO_CHROME, timeout: 600000 }, (t) => {
+  const ws = exampleWorkspace('scenes');
+  const PROPS = ['barrel', 'crate', 'bollard', 'lamp', 'sign', 'plant'];
+  const r = cli(['build', ...PROPS, 'backdrop', '-C', ws, '--json']);
+  if (r.code === 3) { t.skip(`GPU unavailable: ${r.json().results?.[0]?.error ?? r.out}`); return; }
+  const res = r.json().results;
+  assert.equal(r.code, 0, res.map((x) => `${x.id}: ${x.error ?? 'ok'}`).join('; '));
+  for (const id of PROPS) {
+    const out = path.join(ws, 'build/out', id), text = fs.readFileSync(path.join(out, `${id}.pxa.json`), 'utf8'), m = JSON.parse(text);
+    assert.equal(m.format, 'pxa-sheet', id);
+    assert.equal(m.generator.renderer, 'gpu', id);
+    assert.ok(m.sprites.every((s) => s.name.startsWith(`${id}__`)), `${id}: sprite names`);
+    assert.ok(fs.existsSync(path.join(out, `${id}.png`)));
+    assert.doesNotMatch(text, /[A-Za-z]:[\\/]|\/(home|Users)\//);
+    assert.equal(typeof m.generator.gpu, 'string', `${id}: the GPU backend is recorded`);
+  }
+  const anims = (id) => readJSON(path.join(ws, 'build/out', id, `${id}.pxa.json`)).animations.map((a) => [a.clip, a.frames.length]);
+  assert.deepEqual(anims('lamp'), [['flicker', 8]]);
+  assert.deepEqual(anims('barrel'), [['idle', 1]]);
+  const b = readJSON(path.join(ws, 'build/out/backdrop/backdrop.pxa.json'));
+  assert.equal(b.format, 'pxa-scene');
+  assert.deepEqual(b.loop, { seconds: 0, fps: 1, frames: 1 });
+  assert.ok(b.layers.every((L) => L.kind === 'static' && !L.cells), 'a static background has no animated element');
+  assert.deepEqual(sceneManifestProblems(b), []);
+  const again = cli(['build', ...PROPS, 'backdrop', '-C', ws, '--json']);
+  assert.equal(again.code, 0);
+  assert.deepEqual(again.json().results.map((x) => x.status), new Array(PROPS.length + 1).fill('unchanged'));
+  // previews: a prop (sheet + gif) and the still scene (sheet, no gif)
+  const pp = cli(['preview', 'lamp', '-C', ws, '--json']);
+  assert.equal(pp.code, 0);
+  assert.ok(pp.json().files.includes('build/lamp.preview.png'));
+  const ps = cli(['preview', 'backdrop', '-C', ws, '--json']);
+  assert.equal(ps.code, 0);
+  assert.equal(ps.json().still, true);
+  assert.equal(ps.json().gif, null);
+  assert.deepEqual(ps.json().failed, [], 'the preview reports the build gates');
+  assert.ok(ps.json().gates.some((g) => g.id === 'recompose'));
+  assert.ok(fs.existsSync(path.join(ws, 'build/backdrop.preview.png')));
+});
+
+test('pxa build of the example workshop (5 fps): gates, gears and pendulum as movers', { skip: chrome ? false : NO_CHROME, timeout: 600000 }, (t) => {
+  const ws = exampleWorkspace('scenes', (d) => {
+    const f = path.join(d, 'assets/workshop/asset.json'), a = readJSON(f);
+    a.loop.fps = 5;
+    writeJSON(f, a);
+  });
+  const r = cli(['build', 'workshop', '-C', ws, '--json']);
+  if (r.code === 3) { t.skip(`GPU unavailable: ${r.json().results?.[0]?.error ?? r.out}`); return; }
+  const res = r.json().results[0];
+  assert.equal(r.code, 0, `${res.error ?? ''} ${JSON.stringify(res.gates.filter((g) => !g.ok))}`);
+  assert.ok(res.scene.recompose.pctDifferMean < 2, `recompose ${res.scene.recompose.pctDifferMean} %`);
+  const m = readJSON(path.join(ws, 'build/out/workshop/workshop.pxa.json'));
+  assert.equal(m.loop.frames, 30);
+  const ids = m.layers.map((L) => L.id);
+  for (const id of ['sky', 'gear1', 'gear5', 'pendulum', 'beams', 'motes', 'flames', 'fore']) assert.ok(ids.includes(id), `element ${id}`);
+  assert.equal(verifySceneIntegrity(m), true);
+  // the animated preview: sampled frames, the loop GIF (with ffmpeg), the build gates
+  const pv = cli(['preview', 'workshop', '-C', ws, '--json']);
+  assert.equal(pv.code, 0);
+  const p = pv.json();
+  assert.deepEqual(p.sampled, [0, 4, 8, 11, 15, 19, 23, 26]);
+  assert.deepEqual(p.failed, []);
+  assert.ok(fs.existsSync(path.join(ws, 'build/workshop.preview.png')));
+  if (p.ffmpeg) assert.ok(fs.existsSync(path.join(ws, 'build/workshop.preview.gif')));
+});

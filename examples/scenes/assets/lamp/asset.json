@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "id": "lamp",
+  "type": "prop",
+  "style": "harbour",
+  "size": [22, 60],
+  "animations": [{ "name": "flicker", "frames": 8, "fps": 8, "notes": "the flame and its light on the frame and the post: a 1 s loop" }],
+  "notes": "A quay lamppost with a four-pane lantern (harbour props)."
+}

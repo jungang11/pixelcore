@@ -337,6 +337,46 @@ namespace PixelcoreUnity.Pxa.Editor.Tests
         }
 
         [Test]
+        public void StaticBackground_HasNoClipNorAnimator()
+        {
+            // the yard without its mover, shadow and fx, as `pxa build` writes a scene without a loop (M3 part 2)
+            AssetDatabase.DeleteAsset(Dir + "/yard.prefab");
+            AssetDatabase.DeleteAsset(Dir + "/yard__loop.anim");
+            AssetDatabase.DeleteAsset(Dir + "/yard.controller");
+            var tree = Tree();
+            ((List<object>)tree["layers"]).RemoveAll(o => ((Dictionary<string, object>)o).ContainsKey("cells"));
+            tree["loop"] = new Dictionary<string, object> { { "fps", 1.0 }, { "frames", 1.0 }, { "seconds", 0.0 } };
+            Write(tree);
+            AssetDatabase.ImportAsset(Manifest, ImportAssetOptions.ForceUpdate);
+            var r = Settle();
+            Assert.AreEqual("built", r.State, string.Join("\n", m_Warnings));
+            Assert.IsNull(r.Clip);
+            Assert.IsNull(r.Controller);
+            var p = Prefab;
+            Assert.IsNotNull(p);
+            Assert.IsNull(p.GetComponent<Animator>(), "a static background needs no Animator");
+            Assert.IsNotNull(p.GetComponent<PxaSceneParallax>(), "it still scrolls by layer");
+            Assert.AreEqual(4, p.transform.childCount);   // back, mid_back, mid_front, front
+            Assert.IsNull(Clip, "no loop clip is written");
+        }
+
+        [Test]
+        public void AnimatedScene_BecomingStatic_LosesItsAnimator()
+        {
+            Assert.IsNotNull(Prefab.GetComponent<Animator>(), "the animated yard has an Animator");
+            var tree = Tree();
+            ((List<object>)tree["layers"]).RemoveAll(o => ((Dictionary<string, object>)o).ContainsKey("cells"));
+            tree["loop"] = new Dictionary<string, object> { { "fps", 1.0 }, { "frames", 1.0 }, { "seconds", 0.0 } };
+            Write(tree);
+            AssetDatabase.ImportAsset(Manifest, ImportAssetOptions.ForceUpdate);
+            Assert.AreEqual("built", Settle().State, string.Join("\n", m_Warnings));
+            Assert.IsNull(Prefab.GetComponent<Animator>(), "the PXA Animator is removed");
+            Assert.IsNotNull(Prefab.GetComponent<PxaSceneParallax>());
+            Assert.IsNotNull(Clip, "the old clip is left in place (not deleted)");
+            Assert.IsTrue(m_Warnings.Exists(w => w.Contains("no animated element")), string.Join("\n", m_Warnings));
+        }
+
+        [Test]
         public void Parallax_OffsetFollowsTheCamera()
         {
             var go = new GameObject("p");

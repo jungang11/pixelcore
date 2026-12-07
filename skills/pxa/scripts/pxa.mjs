@@ -134,7 +134,7 @@ async function main(argv) {
     const r = await preview(await wsDir(), pos[0], { scale, gif: !flags['no-gif'] });
     out({ ok: true, ...r }, [
       ...r.files.map((f) => `wrote ${f}`),
-      ...(r.gif || flags['no-gif'] ? [] : [`gif skipped (${r.ffmpeg ? 'ffmpeg failed' : 'ffmpeg not found'})`]),
+      ...(r.gif || r.still || flags['no-gif'] ? [] : [`gif skipped (${r.ffmpeg ? 'ffmpeg failed' : 'ffmpeg not found'})`]),
       ...(r.failed.length ? [`gates failing: ${r.failed.join(', ')} (preview written anyway)`] : []),
     ]);
     return EXIT.OK;

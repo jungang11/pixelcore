@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "harbour",
+  "ppu": 32,
+  "tier": "hi",
+  "proportion": "stylized",
+  "outline": "#110d14",
+  "light": [-0.8, -0.6],
+  "unit": 1,
+  "paletteBudget": 64,
+  "bloom": "off",
+  "ramps": {
+    "wood": { "base": "#664430", "steps": 5 },
+    "iron": { "base": "#4c4c56", "steps": 4 },
+    "stone": { "base": "#6c6264", "steps": 5 }
+  },
+  "notes": "Harbour props (examples/scenes): the key from the upper left, as on the quay at blue hour. Props read only `light` and `ppu`; the ramps are for characters that share the style."
+}

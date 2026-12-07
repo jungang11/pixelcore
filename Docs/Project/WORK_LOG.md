@@ -2,6 +2,19 @@
 
 새 항목을 위에 추가한다. 날짜는 절대 날짜로 쓴다.
 
+## 2026-12-07 (17) — M3 2부: 소품·정적 배경·장면 미리보기·실내 장면 workshop (`05` §13.4·§14, `07` §11.4, `16` §13)
+
+- 소품 `prop`: pxa 자체 페이지(`scripts/page/prop-page.js`) + 에셋의 그리기 모듈 `prop.js`, depth 키 알파, 스타일 `light`의 고정 key, 루프 애니메이션, 게이트 8개 → `pxa-sheet` (Unity 시트 Import 그대로). 예제 6개 (항구 스타일 `harbour`): barrel·crate·bollard 1장, lamp flicker 8, sign swing 12, plant sway 16, 각 2–3 s. E-70~E-73
+- 정적 배경: `loop` 없는 장면 = 1프레임, movers·fx 거부. Unity는 clip·controller·Animator 없이 패럴랙스만 (`PxaSceneImport.cs`). 예제 `backdrop` 6 레이어, 재조립 0.000 %, 1.8 MB. E-74
+- `pxa preview <scene>`: 재조립 프레임 8장 + 요소 띠 (`build/<id>.preview.png`), 루프 GIF, recompose 이미지 (`scene-preview.mjs`). E-75
+- workshop (640×360, 6 s / 30 fps): brief → plan (plan-check 깨끗함) → look 라운드 r0–r14. 갤러리 clocktower 대역 **FAIL 3/15** (flat 18.9, contrast 0.117, 중간 평면 57.1 %; 항구는 6). 19 요소, 재조립 0.125 %, 46.2 MB, 약 70 s, 게이트 10/10. 교훈: point light는 play 레이어만 비춘다 → 실내 벽은 surface에, 어두운 그늘 램프를 늘리면 중간색으로 스냅
+- Unity(테스트 프로젝트): 8개 빌드·Import (소품 시트·clip, backdrop Animator 0, workshop 프리팹·clip·controller). 새 씬 `Assets/__PxaScene__/Workshop.unity` (Pixel Perfect 640×360, 1920×1080 = 3배). 플레이에서 카메라 x 0·+1·+2·−2 단위 캡처: 레이어가 계수대로 이동, 남은 불일치 1.2–1.5 %는 모두 가림 해제, 이음매 없음. 뷰 크기 굽기라 가장자리에 하늘 레이어가 드러남 (gap)
+- 테스트: Node `prop.test.mjs` 7개 (소품 스펙·예제 로드·depth 키·게이트·정적 장면·미리보기 배치) + GPU 2개 (예제 소품·backdrop 빌드·재빌드 unchanged·미리보기, workshop 5 fps·애니메이션 미리보기). EditMode 2개 (정적 배경, 애니메이션 → 정적 전환)
+- 독립 리뷰 (읽기 전용 서브에이전트, 결론 미제공) 반영: 장면이 정적으로 바뀌면 PXA Animator 제거 + 테스트, 소품 폴더 전체(하위 폴더)를 해시·금지 호출 검사, 스타일을 `loadStyle`로 검사, 모듈 `env`가 key 방향을 못 바꾸게, 램프 없는 소품의 palette 게이트를 경고로, `pxa preview <scene>`이 빌드 게이트 실패를 보고, 소품 manifest에 `generator.gpu`, 테스트 경로 정규식
+- 검증: Node 116/116 (GPU 4 포함), EditMode 84/84, check-public PASS, unity-meta PASS, Console `[PXA]` 오류·경고 0 (음성 테스트 제외). 소품 PNG는 리뷰 수정 전후 바이트 동일 (manifest만 갱신)
+- gap: workshop FAIL 3 남음 (flat·contrast·중간 평면, 구조 판정 "washed"), 뷰 크기 굽기라 스크롤 시 가장자리 노출, 톱니 판 px 56915개가 톱니 depth와 같아 뒤로 보냄(경고), 사람 눈 판정 미실시, 소품을 실제 항구 장면 위에 올린 Unity 화면 확인 없음
+- 근거 `spikes/m3/` (previews: workshop_vs_gallery, workshop_loop.gif, props, backdrop_static, workshop_unity_parallax; data: workshop_look.txt, workshop_parallax.txt)
+
 ## 2026-12-07 (16) — S3 애니메이션 4차: 달리기 다리 뻗음·걷기 몸통 수직·merchant Q6 (`14` §14, `17` §4.6)
 
 - 달리기: upstream P21 createStates `runReach` (tier): 차는 다리 곧게 뒤로, 앞발이 착지 전 앞·아래로. 측면 보폭 0.61 → 0.71 H

@@ -1,0 +1,24 @@
+
+workshop frame 0  (analysed at 640x360, 1 reference(s); near frame from depth)
+  metric                                             value  band             refs              status
+  isolated single px (no equal 4-neighbour)           1.50  <= 2.5           2.94              PASS (generic)
+  flat share (9x9 L range < 0.04, non-dark)           18.9  <= 17.8          13.8              FAIL
+  local contrast (median 9x9 L range)                0.117  >= 0.137         0.173             FAIL
+  largest single-colour region (non-dark)             0.49  <= 2.5           2.99              PASS (generic)
+    where: box 521,114 9x142 #5f3329 (native px; --maps draws it)
+    note: a net of thin lines (0.1 % of the frame, box 298,180 113x36 #3b261d: mortar, grout, lattice) is not counted as a flat region
+  value plane dark (L < 0.135)                        31.1  29.9..45.2       37.5              PASS
+  value plane mid (0.135..0.36)                       57.1  37.8..55.9       46.8              FAIL
+  value plane light (L >= 0.36)                       11.8  11.3..20         15.6              PASS
+  true black (L < 0.045)                              0.00  0..0.5           0.00              PASS
+  hue entropy (10 deg bins, bits)                     2.50  2.1..3.07        2.59              PASS
+  dead 8x8 blocks (L range < 0.02, mean < 0.135)      11.2  <= 12.9          9.4               PASS
+  near frame minus scene lightness (median L)       -0.142  <= -0.085        -0.123            PASS
+  saturated-hot px (L > 0.75 and S > 0.5)             0.00  <= 0.11          0.01              PASS
+  palette size (distinct colours, native px)            96  <= 256           77                PASS (generic)
+  calm-area value steps (colours >= 2 % of flat px)        13  info             10                info
+  luma p50                                           0.189  0.156..0.281     0.219             PASS
+  saturation p50 (HSV)                               0.534  0.326..0.536     0.431             PASS
+  value structure vs clocktower-interior-dusk.png: OFF (washed): dark share 7.0 % vs 20.9 % (most in the middle-left: 6 % vs 35 %); edge density 15.6 vs 20.3 (thinnest in the centre: 21.6 vs 40.8)
+
+look: FAIL — 3 of 15 banded metrics outside their band (flat, contrast, planeMid); 12 pass over 1 image(s) (bands from 1 reference(s) +/-15 %)

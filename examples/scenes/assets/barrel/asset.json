@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "id": "barrel",
+  "type": "prop",
+  "style": "harbour",
+  "size": [26, 32],
+  "notes": "An oak barrel with iron hoops (harbour props). Still."
+}

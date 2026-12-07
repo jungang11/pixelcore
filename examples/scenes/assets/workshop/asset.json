@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "workshop",
+  "type": "scene",
+  "size": [640, 360],
+  "module": "main.js",
+  "loop": { "seconds": 6, "fps": 30 },
+  "movers": [
+    { "id": "gear1", "steps": 30, "notes": "32 teeth, 8 spokes: 4 teeth per loop in 30 held steps (one step = 1/10 tooth)" },
+    { "id": "gear2", "steps": 30 },
+    { "id": "gear3", "steps": 30 },
+    { "id": "gear4", "steps": 30 },
+    { "id": "gear5", "steps": 30 },
+    { "id": "pendulum", "notes": "three swings per loop, every frame" }
+  ],
+  "fx": [
+    { "id": "beams", "z": 0.3, "notes": "the low sun through the window: three veil plumes (added light)" },
+    { "id": "motes", "z": 0.3, "notes": "dust in the beams" },
+    { "id": "flames", "z": 0.25, "notes": "the candle flame, stepped" }
+  ],
+  "notes": "Clockmaker's attic workshop at dusk (M3 part 2): lamps, window beams, turning gears, a pendulum, dust. Gallery bar: clocktower-interior-dusk (look --ref)."
+}

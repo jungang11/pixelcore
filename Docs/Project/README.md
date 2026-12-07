@@ -10,6 +10,7 @@ upstream 원본 문서는 `skills/pixelcore/`(SKILL.md, references/)에 있다. 
 - **다음**: 사용자 검토 (M1 미리보기 시각 판정, M2 Smoke 씬) → M3 GPU 경로 또는 M4 (`06`)
 - **S3 캐릭터 품질 목표 (D-24, `15`)**: 스타일 `tier` hi/lo × `proportion` chibi/stylized/normal, 빌드 리포트 Q1–Q13 (Q11–Q13 움직임), 예제 로스터 9개(인간형 5 + lo 1 + 몬스터 2 + 회귀용). 측정 `15` §7, 결과 `14` §9–§10, 애니메이션 2–4차 `14` §12–§14·`17` §4.4–§4.6, 미리보기 `spikes/s3/previews/roster-*.png`·`pass2-*`–`pass4-*`
 - **M3 장면 에셋 1부 (2026-12-07)**: `pxa build <scene>` (GPU 렌더 → 정적 레이어·이동체·빛 변화·fx 시트, `pxa-scene` manifest `05` §13), Unity 장면 프리팹 (`07` §11), 예제 `examples/scenes` 항구. 상태 `06` M3
+- **M3 2부 (2026-12-07)**: 소품 `prop` (`05` §14, 예제 6개), 정적 배경 (`loop` 없는 장면, `05` §13.4), `pxa preview <scene>`, 실내 장면 workshop (갤러리 clocktower 대역 FAIL 3, `16` §13), Unity `Workshop.unity` 패럴랙스 확인 (`07` §11.4). 근거 `spikes/m3/`
 - upstream 패치 (`body.js`·`figure.js` P1–P6, P7–P15, P16, P17, P20; 렌더러 P18 layer id 뷰, P19 렌더 마스크; `UPSTREAM.md` "Local patches", 고정 엔진 버전 `0.2.0+pxa.<패치 수>`). push 없음.
 
 ## 읽는 순서

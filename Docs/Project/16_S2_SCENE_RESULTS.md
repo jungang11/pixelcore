@@ -392,7 +392,7 @@ over 방식(`S2_MODE=over`, `tools/decompose.mjs`):
 ## 11. 검증하지 못한 것 (gap)
 
 - 비sRGB 타깃 + 셰이더 sRGB 출력 경로에서 mixed 레이어가 깨진 원인은 조사하지 않았다 (§9.2).
-- Unity에서 패럴랙스는 코드만 넣었다. 카메라를 움직여 가려진 px가 드러나는지는 확인하지 않았다.
+- Unity에서 패럴랙스는 코드만 넣었다. 카메라를 움직여 가려진 px가 드러나는지는 확인하지 않았다. → M3 2부에서 workshop으로 확인 (`07` §11.4).
 - Unity GPU 프레임 시간, 텍스처 메모리 실측(Profiler)은 하지 않았다. 메모리는 RGBA8 계산값이다.
 - Unity 비교 프레임은 7개다 (0, 37, 60, 90, 121, 150, 179). Node 재조립과 비교한 것은 그중 6의 배수인 4개다.
 - 갤러리 장면은 원본이 없어 분해하지 못했다 (§10.1). 640×360 수치는 항구 장면 기준이다.
@@ -417,3 +417,53 @@ over 방식(`S2_MODE=over`, `tools/decompose.mjs`):
    4. `node tools/unitycmp.mjs <Captures~> <cap> <out>/frames`로 비교한다.
 - 도구는 upstream `scripts/lib/image.mjs`, `harness.mjs`, `serve.mjs`를 읽기 전용으로 import한다 (`PIXELCORE` 환경변수, 기본값은 이 repo의 `skills/pixelcore`).
 - 출력 폴더 이름으로 `out/`은 쓰지 않는다 (upstream `.gitignore`).
+
+## 13. 실내 갤러리 장면 workshop (M3 2부, 2026-12-07)
+
+목표: README 갤러리 `clocktower-interior-dusk` 수준의 실내 장면을 새로 만든다 (참고만, 복사 없음). 시계공의 다락
+작업실, 해질녘, 640×360, 6 s / 30 fps. 소스 `examples/scenes/assets/workshop/` (`brief.json` → `refkit plan` →
+`plan.json`, plan-check 깨끗함, `main.js`). 방법은 upstream 그대로: plan check, look 라운드, `references/checks.md`.
+
+### 13.1 look 라운드 (`look --ref clocktower-interior-dusk.png`, 15개 대역 지표)
+
+| 라운드 | 바꾼 것 | FAIL |
+|---|---|---|
+| r0 | 첫 구성: 벽·창·작업대·톱니·괘종시계를 parallax 레이어에 | 6 |
+| r2 | 등불이 아무것도 비추지 않음 → 방 전체를 play 레이어(surface, z 0.56)로 (point light는 play 레이어만 비춘다) | 8 |
+| r3 | 등불 색 0xffbb78·세기 낮춤 (주황·채도 과다), 창 soft light가 바닥에 만든 회색 원 제거 → 작업대 위 착지 빛 | 5 |
+| r4–r6 | 벽에 masonry 레시피 (`createMasonry` + `blockNormal` + `textureStep`, `lights.normal` 0.5), 바닥을 원근 판자 줄로 직접 (formPlane이 가파른 각도에서 한 톤), 빛줄기를 veil plume으로 | 5 → 4 |
+| r8 | 어두운 그늘 램프를 여러 개 추가 → 어두운 톤이 중간색으로 스냅 (6 FAIL), 되돌림 | 5 |
+| r9–r10 | 벽 촛대 2개·바닥 등 추가, 채움빛·GI를 낮춤, 빛줄기를 넓고 옅게 | 4 |
+| r11 | 판자 기본 단계 3, 앞 프레임(잉크)에 결, 등불 1.4 | 3 |
+| r12 | 작업대 다리·서랍은 빛을 가리지 않게 (상판만 가림), 괘종 문자판 다시 그림, 수리 중 무브먼트 | 3 |
+| **r14** | 들보에 걸린 공구 (줄·망치·코일·톱), 촛대 세기 0.7 | **3** |
+
+최종 (프레임 0, 2 s, 4 s 모두 같음; `spikes/m3/data/workshop_look.txt`):
+
+| 지표 | workshop | clocktower 대역 | |
+|---|---|---|---|
+| flat | 18.9 | ≤ 17.8 | FAIL |
+| local contrast | 0.117 | ≥ 0.137 | FAIL |
+| 중간 평면 | 57.1 % | 37.8–55.9 % | FAIL |
+| 어두운 평면 | 31.1 % | 29.9–45.2 % | PASS |
+| 밝은 평면 | 11.8 % | 11.3–20 % | PASS |
+| 진검정 | 0.00 | ≤ 0.5 | PASS |
+| 색상 엔트로피 | 2.50 | 2.1–3.07 | PASS |
+| dead 8×8 | 11.2 | ≤ 12.9 | PASS |
+| 앞 프레임 − 장면 | −0.142 | ≤ −0.085 | PASS |
+| luma p50 / sat p50 | 0.189 / 0.534 | 0.156–0.281 / 0.326–0.536 | PASS |
+| isolated / largest / palette (일반 대역) | 1.50 / 0.49 / 96색 | ≤ 2.5 / ≤ 2.5 / ≤ 256 | PASS |
+
+- **15개 중 FAIL 3** (목표 ≤ 3 충족). 항구(실외)는 같은 비교에서 6이었다. 기준 이미지 자신도 일반 지표 2개에서 FAIL이다.
+- 남은 차이: look의 "value structure" 판정은 OFF (washed): 왼쪽 가운데 어두운 비율 6 % 대 35 %, 가운데 가장자리 밀도
+  21.6 대 40.8. clocktower는 어두운 덩어리와 촘촘한 기계 디테일이 더 크다.
+- 팔레트(그늘·안개 톤, S2 교훈): 재질 × 빛 수준 램프 (`mixRamps`로 등불 반·심지, 해질녘 빛, 어둑한 채움빛), `shaded()`
+  그늘 램프, 그 z의 `airRamps(ROOFS)`, 빛줄기는 `veilTones`(재질 톤에 더함). 어두운 그늘 램프를 더 늘리면 오히려 어두운
+  톤이 중간색으로 스냅된다 (r8): 질감은 램프 수가 아니라 구조(벽돌 줄눈, 결, 공구)와 빛 웅덩이에서 나와야 한다.
+- 빌드: 19 요소 (하늘, 도시, 방 앞뒤, 톱니 5 × 30 단계 + 빛 변화 시트, 진자, 빛줄기·먼지·촛불 fx, 앞 프레임), 재조립
+  0.125 % px 다름 (최대 0.135 %), 46.2 MB (통짜 158.2 MB), 약 70 s. 게이트 10/10. 경고: 톱니 판과 같은 depth의 정적 px
+  56915개를 톱니 뒤로 보냄 (재조립 오차에는 영향 없음).
+- 빛줄기는 처음에 drift로 흘렀으나 루프 seam(1.9 %)을 깨서 고정 (먼지가 움직임을 맡음).
+- 미리보기: `spikes/m3/previews/workshop_vs_gallery.png` (왼쪽 workshop, 오른쪽 clocktower, 둘 다 1×),
+  `workshop_loop.gif` (재조립 루프), `props.png`, `backdrop_static.png`, `workshop_unity_parallax.png` (Unity, 카메라 −2·0·+2).
+

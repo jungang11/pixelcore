@@ -100,7 +100,7 @@ M0 기반 정리 ─► M1 CPU 캐릭터 파이프라인 ─► M2 Unity Import 
 | 게이트 | GPU 결정론(2회 캡처 sha 일치), 배경 번짐 검사(하늘/회색 배경 차이 0) — 선택 게이트, 비용 2배 |
 | **완료 기준** | barrel 소품 투명 PNG + manifest, Unity Import 성공. 배경 한 장 Import. Windows에서 백엔드 자동 선택 동작 |
 
-**M3 상태 (2026-12-07): 장면 에셋 1부 완료.** 소품·배경 한 장 템플릿은 아직 없다 (2부).
+**M3 상태 (2026-12-07): 장면 에셋 1부·2부 완료.** 2부: 소품(`prop`), 정적 배경(`loop` 없는 장면), `pxa preview <scene>`, 실내 장면 workshop.
 
 | 항목 | 상태 |
 |---|---|
@@ -108,8 +108,12 @@ M0 기반 정리 ─► M1 CPU 캐릭터 파이프라인 ─► M2 Unity Import 
 | upstream 패치 | P18 layer id 뷰, P19 렌더 마스크 (opt-in, 기본 렌더 바이트 동일: `scene-gpu.test.mjs`) |
 | 예제 | `examples/scenes` 항구 (640×360, 6 s / 30 fps, 19 요소): 재조립 0.866 % px 다름 (>8: 0.005 %), 42.7 MB (통짜 158.2 MB), 빌드 약 140 s (데스크톱 GPU, Vulkan) |
 | Unity | 프리팹·loop clip·controller 자동 생성, 재생성 시 GUID·fileID·씬 참조 유지, `PxaSceneParallax` (07 §11) |
-| 테스트 | Node: CPU 7개 + GPU 2개 (Chrome 없으면 이유와 함께 skip). EditMode: 장면 10개 (fixture `Tests/Editor/Fixtures~/scene`) |
-| 남은 일 | 소품·배경 한 장 템플릿, 카메라 이동 중 패럴랙스의 엔진 대비 수치 비교, 렌더 시간 단축 (캡처 3151회 중 검증 렌더 포함) |
+| 소품 (2부) | `pxa build <prop>`: pxa 페이지 + 그리기 모듈, depth 키 알파, 스타일 key light, 루프 애니메이션 → `pxa-sheet` (05 §14). 예제 소품 6개 (항구 스타일): 각 2–3 s |
+| 정적 배경 (2부) | `loop` 없는 장면 = 1프레임, movers·fx 거부, Unity는 Animator 없이 패럴랙스만 (05 §13.4). 예제 `backdrop` 6 레이어 |
+| 미리보기 (2부) | `pxa preview <scene>`: 재조립 프레임 8장 + 요소 띠 + 루프 GIF, `pxa preview <prop>`: 시트 + GIF |
+| 실내 장면 (2부) | `workshop` 640×360, 19 요소, 재조립 0.125 %, 46.2 MB, 빌드 약 70 s. 갤러리 clocktower 대역 15개 중 FAIL 3 (16 §13). Unity `Workshop.unity`, 카메라 이동 패럴랙스 확인 (07 §11.4) |
+| 테스트 | Node: CPU 7개 + GPU 2개 (Chrome 없으면 이유와 함께 skip), 2부 CPU 7개 (`prop.test.mjs`) + GPU 2개. EditMode: 장면 12개 (fixture `Tests/Editor/Fixtures~/scene`) |
+| 남은 일 | 렌더 시간 단축 (캡처 3151회 중 검증 렌더 포함), 스크롤용 넓은 배경 굽기 (지금은 뷰 크기라 카메라가 움직이면 가장자리에 하늘 레이어가 드러남), 선언형 소품 `surfaces`(필요하면), workshop 남은 FAIL 3 (flat·contrast·중간 평면) |
 
 ### M4. 반복 제작 편의 (M)
 - 입력 해시 증분 빌드 (`--all`), 덮어쓰기 안전 규칙 (exit 4), `pxa engine status/update` + 골든 비교.

@@ -1,0 +1,12 @@
+Unity parallax check, Workshop.unity (Pixel Perfect 640x360, 1920x1080 capture sampled at every 3rd px).
+Camera x = +1, +2, -2 units (32, 64, -64 scene px) against x = 0. Each px matched to the camera-0 capture at the shift of one layer factor (screen shift = -p*d).
+x+1 d 32 px | match by factor {"1":"91.3%","0.05":"0.5%","0.25":"1.3%","1.1":"0.7%"} | unmatched 5.82% | black 0.31% cols 638..639
+x+2 d 64 px | match by factor {"1":"86.1%","0.05":"0.5%","0.25":"0.8%","1.1":"1.3%"} | unmatched 10.82% | black 0.47% cols 637..639
+x-2 d -64 px | match by factor {"1":"83.3%","0.05":"1.0%","0.25":"1.7%","1.1":"2.5%"} | unmatched 11.03% | black 0.47% cols 0..2
+
+Excluding the band newly revealed at the moving edge and the boxes of animated elements (gears, pendulum, fx):
+x+1 d 32 overlap cols 0 .. 603 | unmatched outside animated boxes 1888 px 1.490% box 6,20,599,308
+x+2 d 64 overlap cols 0 .. 568 | unmatched outside animated boxes 1245 px 1.178% box 0,20,567,308
+x-2 d -64 overlap cols 72 .. 640 | unmatched outside animated boxes 1449 px 1.361% box 142,20,636,320
+The remaining px are disocclusions: sky behind the window frame (sky 0.05 vs room 1) and room behind the near stool / rafters (fore 1.1). No seams between layers.
+Edge: the room is baked at view size; at +/-64 px the uncovered band shows the full-view sky layer (and 2-3 black columns at the very edge). Expected; a scrolling backdrop needs a wider bake.

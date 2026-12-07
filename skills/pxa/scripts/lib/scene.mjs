@@ -28,7 +28,7 @@ const stripNotes = (v) => {
 };
 
 /** text files of the scene folder (sorted, POSIX relative), LF-normalised; binary files by sha256 */
-function sceneFiles(dir) {
+export function sceneFiles(dir) {
   const out = {};
   const walk = (d, rel) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
@@ -61,9 +61,12 @@ export function loadScene(ws, id) {
   if (a.id !== id) E('id', `"${a.id}" must equal the folder name "${id}"`);
   const module = a.module ?? 'main.js';
   if (!fs.existsSync(path.join(dir, module))) E('module', `${module} not found next to asset.json`);
-  const N = Math.round(a.loop.seconds * a.loop.fps);
-  if (Math.abs(N - a.loop.seconds * a.loop.fps) > 1e-9) E('loop', `seconds × fps must be a whole number of frames (${a.loop.seconds} × ${a.loop.fps})`);
+  // no loop = a static background: one frame (t = 0), nothing may move
+  const still = !a.loop, loop = a.loop ?? { seconds: 0, fps: 1 };
+  const N = still ? 1 : Math.round(loop.seconds * loop.fps);
+  if (!still && Math.abs(N - loop.seconds * loop.fps) > 1e-9) E('loop', `seconds × fps must be a whole number of frames (${loop.seconds} × ${loop.fps})`);
   const movers = a.movers ?? [], fx = a.fx ?? [], seen = new Set();
+  if (still && (movers.length || fx.length)) E('loop', 'a scene without a loop is a static background: movers and fx need a loop');
   for (const [k, list] of [['movers', movers], ['fx', fx]]) {
     list.forEach((x, i) => {
       if (seen.has(x.id)) E(`${k}[${i}].id`, `"${x.id}" is used twice (movers and fx share the hide= ids)`);
@@ -84,7 +87,7 @@ export function loadScene(ws, id) {
   if (errs.length) throw new PxaError(`${rel}: ${errs.length} error(s)`, EXIT.USAGE, { details: errs });
   const ppu = a.ppu ?? ws.defaults.ppu, padding = a.padding ?? ws.defaults.padding;
   return {
-    id, type: 'scene', rel, dir, spec: a, module, size: a.size, loop: a.loop, N, movers, fx, ppu, padding,
+    id, type: 'scene', rel, dir, spec: a, module, size: a.size, loop, still, N, movers, fx, ppu, padding,
     maxTextureSize: ws.defaults.maxTextureSize,
     gates: { maxRecomposeError: 2, maxMemoryMB: 64, ...a.gates },
     sourceHash: jsonHash({ asset: stripNotes(a), files, defaults: { padding, ppu } }),
@@ -153,7 +156,7 @@ export async function captureScene(ws, model, png, log = () => {}) {
     await at(0);
     const base = { final: (await s.capture('final')).data, depth: (await s.capture('depth')).data, id: (await s.capture('layer')).data };
     D.setBase(base);
-    await at(N / 2);
+    await s.seek(model.still ? 0.5 : N / 2 / fps);   // a static background is checked half a second in
     const half = (await s.capture('final')).data;
     meas.staticStable = compareFrames(base.final, half);
     // each engine layer alone, lit by the whole scene (P19): the px other layers hide
@@ -195,7 +198,7 @@ export async function captureScene(ws, model, png, log = () => {}) {
       await at(f);
       const full = (await s.capture('final')).data;
       if (f === 0) first = full;
-      if (f === N) { meas.seam = compareFrames(first, full); break; }
+      if (f === N) { meas.seam = model.still ? { pctDiffer: 0 } : compareFrames(first, full); break; }
       recompose(dec.elements, f, W, H, rc);
       const c = compareFrames(rc, full);
       per.push(c);

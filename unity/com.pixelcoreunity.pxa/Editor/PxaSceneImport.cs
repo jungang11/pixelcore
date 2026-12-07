@@ -169,7 +169,9 @@ namespace PixelcoreUnity.Pxa.Editor
                 if (!sprites.ContainsKey(need)) { r.State = "waiting"; return r; }
             }
 
-            r.Clip = BuildClip(m, dir, sprites, r);
+            // a static background (nothing animated): no clip, no controller, no Animator
+            bool animated = Array.Exists(m.Layers, L => L.Animated);
+            r.Clip = animated ? BuildClip(m, dir, sprites, r) : null;
             var clip = r.Clip != null ? AssetDatabase.LoadAssetAtPath<AnimationClip>(r.Clip) : null;
             r.Controller = clip != null ? BuildController(m, dir, clip) : null;
             r.Prefab = BuildPrefab(m, dir, sprites, r.Controller != null ? AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(r.Controller) : null, r);
@@ -375,9 +377,18 @@ namespace PixelcoreUnity.Pxa.Editor
         static void Reconcile(GameObject root, PxaSceneManifest m, Dictionary<string, Sprite> sprites, RuntimeAnimatorController ctrl, bool create, Report r)
         {
             var anim = root.GetComponent<Animator>();   // no ?? on UnityEngine.Object (fake null)
-            if (anim == null) anim = root.AddComponent<Animator>();
-            if (create) anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-            if (ctrl != null && (anim.runtimeAnimatorController == null || create)) anim.runtimeAnimatorController = ctrl;
+            if (anim == null && ctrl != null) anim = root.AddComponent<Animator>();   // a static background gets none
+            if (anim != null && create) anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            if (anim != null && ctrl != null && (anim.runtimeAnimatorController == null || create)) anim.runtimeAnimatorController = ctrl;
+            if (anim != null && ctrl == null && anim.runtimeAnimatorController != null &&
+                Array.IndexOf(AssetDatabase.GetLabels(anim.runtimeAnimatorController), ScenePrefix + m.AssetId) >= 0)
+            {
+                // the scene became static: drop the Animator PXA added (a user's own controller stays); keep the old assets
+                var old = AssetDatabase.GetAssetPath(anim.runtimeAnimatorController);
+                Object.DestroyImmediate(anim, true);
+                PxaLog.WarnOnce("scene-static|" + m.AssetId + "|" + old, $"scene {m.AssetId} has no animated element now: its Animator was removed; " +
+                    $"{old} and its loop clip are no longer used (delete them when nothing needs them).", old);
+            }
             var par = root.GetComponent<PxaSceneParallax>();
             if (par == null) par = root.AddComponent<PxaSceneParallax>();
             var unlit = AssetDatabase.LoadAssetAtPath<Material>(PxaMenu.UnlitMaterialPath);   // URP; null = keep the default material

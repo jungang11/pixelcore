@@ -168,6 +168,7 @@
 ```
 - `surfaces`는 `paintSurface(shape, form, material)`를 선언형으로 표현한 것이다. 지원 범위는 M3에서 확정한다 (blob, poly, rect × flat, plane, round, relief × materialOf). 범위를 벗어나면 `module`로 작성한다.
 - 정적 소품은 `animations`를 생략하면 프레임 1장(`<id>_0`)이다.
+- → M3 2부 (2026-12-07)의 실제 계약은 §14다. 선언형 `surfaces`는 만들지 않았고 그리기 모듈(`prop.js`)만 받는다 (E-70).
 
 ### 4.4 background (P0 한 장, P1 레이어 분리)
 ```json
@@ -175,6 +176,7 @@
   "layers": ["far", "mid", "near"], "split": false }
 ```
 - P0: `split:false` → 불투명 한 장 (`<id>.png`). P1: `split:true` → 레이어별 투명 PNG (`<id>_far.png` …). 분리 방법(레이어 단독 렌더)은 M5에서 검증한다.
+- → M3 2부 (2026-12-07): 별도 `background` 타입 대신 `loop` 없는 장면 = 정적 배경 (§13.4, E-74).
 
 ### 4.5 커스텀 모듈 `asset.js` 계약
 ```js
@@ -426,7 +428,7 @@ export function paint(ctx, P, spec) { /* bakeScene stage 안에서 레이어 P�
 | 필드 | 뜻 |
 |---|---|
 | `size` [w, h], `module` | 장면 크기(px)와 페이지 모듈(`main.js`, 같은 폴더). 페이지는 pixelcore 페이지 계약 `window.__px`를 따른다 |
-| `loop` {seconds, fps} | 루프 길이. N = seconds × fps 프레임, t = T가 t = 0과 같아야 한다 (seam 게이트) |
+| `loop` {seconds, fps} | 루프 길이. N = seconds × fps 프레임, t = T가 t = 0과 같아야 한다 (seam 게이트). 생략 = 정적 배경 (§13.4) |
 | `ppu`, `padding` | Unity PPU, 시트 셀 사이 px |
 | `movers[]` {id, steps?, parallax?, influence?, notes?} | 움직이는 물체(장면의 batch / 그린 레이어 이름). `steps` = 루프당 다른 그림 수, `influence` {min} = 정적 레이어에 주는 빛·그림자 변화 시트(|Δ| ≥ min), false = 없음 |
 | `fx[]` {id, z, mode over\|add, notes?} | 빛줄기·안개 같은 효과. 켜고 끈 차분으로 뽑는다. 기본 `over` (D-27) |
@@ -467,3 +469,37 @@ E-57~E-59는 다른 작업용으로 비워 둔다.
 | E-67 | Unity: 텍스처마다 합성 시트 manifest로 `PxaTextureImport` 재사용, 프리팹은 root → 요소 → `sprite`, clip 하나 + controller 하나, 이름으로 찾아 제자리 갱신, 사라진 요소는 비활성 | 시트와 같은 ID 규칙, 사용자가 붙인 것 보존 | 요소마다 clip |
 | E-68 | 패럴랙스는 런타임 컴포넌트 `PxaSceneParallax` (오프셋 = 카메라 이동 × (1 − p), 1/ppu 스냅) | 데이터만으로는 움직일 수 없다. 패키지의 유일한 런타임 코드 | 사용자 스크립트에 맡김 |
 | E-69 | createStates `runReach` (tier 달리기 다리 뻗음), `upright` 측면 걷기 어깨를 척추 쪽으로, `poseFolds` 무릎 빛. upstream P21, opt-in | 3차 리뷰: 달리기 다리 덜 펴짐, 걷기 중간 프레임 몸통 굽어 보임, merchant Q6 | 웅크림만 줄이기(효과 작음), Q6 기준 완화(거부) |
+| E-70 | 소품은 pxa가 띄우는 자체 페이지(`/__pxa/prop-page.js` + `/__pxa/prop.json`)에 에셋의 그리기 모듈만 얹는다. 선언형 `surfaces`(§4.3 초안)는 만들지 않음 | paintSurface API가 선언형 부분집합보다 넓고, 페이지·환경·키 알파를 pxa가 쥐어야 결정론과 게이트가 보장된다 | 선언형 surfaces, 에셋마다 전체 페이지 |
+| E-71 | 소품 알파 = depth 뷰 키 (depth 바이트 0 = 하늘 = 투명), 이진 알파, bloom 끔 | 엔진 하늘을 빼는 가장 단순하고 정확한 방법 (S0 V-05·V-08) | 두 배경색 차분 (렌더 2배) |
+| E-72 | 소품 조명 = 스타일 `light` 방향의 고정 key (`sheetEnv`: intensity·ambient·warm), 시간 변화는 모듈 `frame()`의 빛만 | 같은 스타일의 캐릭터와 같은 방향에서 빛이 온다 | 소품마다 자유 조명 |
+| E-73 | 소품 출력 = `pxa-sheet` (§5, `generator.renderer` "gpu"), 스프라이트 `<id>__<anim>__<k>`, 애니메이션마다 clip | Unity 시트 Import를 그대로 재사용 (안정 id, clip, 재생성 규칙) | 소품 전용 manifest |
+| E-74 | 정적 배경 = `loop` 없는 장면: N = 1, movers·fx 거부, manifest loop {0, 1, 1}. Unity는 clip·controller·Animator를 만들지 않고 `PxaSceneParallax`만 | 장면 분해·패럴랙스·Import를 그대로 쓴다 | 별도 `background` 타입 (§4.4) |
+| E-75 | `pxa preview <scene>`은 엔진 렌더가 아닌 **재조립** 프레임(Unity가 재생할 것)을 보인다: 8프레임 + 요소 띠, GIF는 루프 전체 | 미리보기와 게임 화면이 같아야 한다. 재조립 오차는 `build/<id>.recompose.png` | 엔진 렌더 캡처 |
+
+### 13.4 정적 배경 (M3 2부, 2026-12-07)
+
+`loop`를 빼면 정적 배경이다. 프레임 1장(t = 0), `movers`·`fx`가 있으면 스펙 오류. static-stable은 0.5 s 뒤와 비교하고
+seam은 검사하지 않는다. manifest `loop` = {seconds 0, fps 1, frames 1}, 모든 요소가 `static`. 예제 `examples/scenes/assets/backdrop`
+(6 레이어, 재조립 0.000 %, 1.8 MB, 빌드 약 4 s).
+
+## 14. 소품 계약 `prop` (M3 2부, 2026-12-07)
+
+구현: `skills/pxa/scripts/lib/prop.mjs`, 페이지 `skills/pxa/scripts/page/prop-page.js`, 스키마 `skills/pxa/schema/prop.schema.json`.
+
+| 필드 | 뜻 |
+|---|---|
+| `size` [w, h] | 셀(px) = 페이지 뷰 크기 |
+| `module` | 그리기 모듈 (기본 `prop.js`, 같은 폴더) |
+| `style` | `styles/<style>.json` (캐릭터와 같은 검사): `light` 방향 = key light, 기본 ppu. 모듈 `env`가 해 방향을 바꿔도 페이지가 스타일 방향으로 되돌린다 |
+| `pivot` | EDGE pivot [x, y] (기본 [floor(w/2), h − 2]) |
+| `light` {intensity 0.75, ambient 0.34, warm 0.3} | 고정 key의 세기 |
+| `animations[]` {name, frames 1, fps 8, loop true} | 생략 = `idle` 1장 |
+| `ppu`, `padding`, `seed`, `notes` | 시트와 같음 (`notes`는 source hash에 안 들어감) |
+
+모듈: `export const ramps` (팔레트), `export function paint(L, api)` (굽는 그림, z·occ·emis), 선택 `frame(r, t, api)`
+(프레임마다 `r.batch` / `r.fx` / `r.addLight`), 선택 `env` (LightEnv 덮어쓰기). `api` = {PX, W, H, anim, frames, T, key,
+z (Z.ACTOR), cycle(t, n, ph), step(t)}. 금지 호출(Math.random, Date 등)은 시트 모듈과 같고, 폴더의 모든 파일(하위 폴더 포함)을 검사·해시한다.
+
+출력: 시트와 같은 `<id>.png` + `<id>.pxa.json` (§5, format `pxa-sheet`, view `side`, facing right·flip runtime, `generator.gpu` = 백엔드).
+게이트: render-ok, deterministic, seam(루프 t = T와 0), not-empty, fits-cell(셀 테두리 1 px 비움), palette(모듈 램프 밖 색,
+256색; 램프가 없으면 경고), frames-differ(경고), manifest-clean. `pxa preview <prop>` = 시트(1× + n×) + GIF.
