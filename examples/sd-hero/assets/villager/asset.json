@@ -1,0 +1,210 @@
+{
+  "schema": 1,
+  "id": "villager",
+  "type": "character",
+  "style": "seaside",
+  "cell": [
+    80,
+    80
+  ],
+  "pivot": [
+    36,
+    78
+  ],
+  "views": [
+    "front",
+    "side",
+    "back"
+  ],
+  "facing": {
+    "draw": "right",
+    "flip": "runtime"
+  },
+  "body": {
+    "plan": "biped",
+    "options": {
+      "build": 0.88,
+      "hem": 0.15,
+      "skirt": 0.55,
+      "ponytail": 0.26,
+      "taper": 0.16,
+      "chestW": 0.9,
+      "folds": 0,
+      "tufts": false
+    },
+    "ramps": {
+      "skin": "skin",
+      "hair": "hair_red",
+      "top": "dress",
+      "legs": "skin",
+      "shoes": "leather"
+    }
+  },
+  "animations": [
+    {
+      "name": "idle",
+      "frames": 4,
+      "fps": 6,
+      "motion": {
+        "kind": "stand",
+        "breath": true,
+        "blink": true
+      }
+    },
+    {
+      "name": "walk",
+      "frames": 8,
+      "fps": 12,
+      "motion": {
+        "kind": "walk",
+        "strides": 1
+      }
+    },
+    {
+      "name": "run",
+      "frames": 8,
+      "fps": 14,
+      "views": [
+        "front",
+        "side",
+        "back"
+      ],
+      "motion": {
+        "kind": "run"
+      }
+    },
+    {
+      "name": "attack",
+      "fps": 12,
+      "views": [
+        "front",
+        "side",
+        "back"
+      ],
+      "motion": {
+        "kind": "keys",
+        "grounded": true,
+        "keys": [
+          {
+            "hands": [
+              0.2,
+              0.52,
+              0.12,
+              0.5
+            ],
+            "notes": "guard"
+          },
+          {
+            "hands": [
+              -0.08,
+              0.56,
+              0.2,
+              0.62
+            ],
+            "bow": -0.1,
+            "lean": -0.06,
+            "crouch": 1,
+            "dur": 2,
+            "notes": "wind-up"
+          },
+          {
+            "hands": [
+              0.52,
+              0.62,
+              0.02,
+              0.52
+            ],
+            "handsZ": [
+              0.04,
+              null
+            ],
+            "bow": 0.16,
+            "lean": 0.12,
+            "notes": "punch"
+          },
+          {
+            "hands": [
+              0.5,
+              0.6,
+              0.02,
+              0.52
+            ],
+            "handsZ": [
+              0.04,
+              null
+            ],
+            "bow": 0.18,
+            "lean": 0.12,
+            "notes": "hold"
+          },
+          {
+            "hands": [
+              0.26,
+              0.52,
+              0.12,
+              0.5
+            ],
+            "bow": 0.04
+          }
+        ]
+      }
+    },
+    {
+      "name": "hurt",
+      "fps": 12,
+      "views": [
+        "front",
+        "side",
+        "back"
+      ],
+      "motion": {
+        "kind": "keys",
+        "keys": [
+          {
+            "hands": [
+              0.12,
+              0.72,
+              0.08,
+              0.7
+            ],
+            "bow": -0.22,
+            "lean": -0.14,
+            "nod": -0.3,
+            "blink": true,
+            "crouch": 1,
+            "dx": -1,
+            "flash": 0.7
+          },
+          {
+            "hands": [
+              0.12,
+              0.72,
+              0.08,
+              0.7
+            ],
+            "bow": -0.22,
+            "lean": -0.14,
+            "nod": -0.3,
+            "blink": true,
+            "crouch": 1,
+            "dx": -2,
+            "dur": 2
+          },
+          {
+            "hands": [
+              0.18,
+              0.5,
+              null,
+              null
+            ],
+            "bow": -0.08,
+            "lean": -0.06,
+            "nod": -0.1,
+            "dx": -1
+          }
+        ]
+      }
+    }
+  ],
+  "notes": "Villager woman (tier hi): slim build, a dress with a flared hem, tied hair (ponytail) that trails one frame late."
+}

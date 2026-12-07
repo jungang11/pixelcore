@@ -151,3 +151,18 @@ P1–P6 합계 약 60–70줄, 한 파일(`body.js`) 안. 프로토타입은 모
 - 큰 H에서 upstream `belt` 띠가 0.12 H로 두꺼움 (패치하지 않음, 프리셋에서 끔).
 - quadruped dave 프리셋 `L 36`은 시각 검증 안 함. hero 6프레임 idle(Unity 프로젝트)은 `frame-unique` 경고 1건.
 - 1×/2× 인게임 배율 판정과 Dave 실측 기반 수치 조정은 사용자 판정 필요. GPU 경로 미확인.
+
+## 10. 결과 2 — 품질 목표 다듬기 (2026-12-07, D-24, `15_QUALITY_BAR.md`)
+
+| 항목 | 결과 |
+|---|---|
+| 사용자 피드백 | ① 다리가 너무 짧음 ② "데이브급"은 도트 품질이지 데이브 체형이 아님, 배는 기본 끔 ③ 예제 캐릭터 여러 명 + 모든 애니메이션을 Unity 씬에서 한 번에 ④ 품질 목표를 먼저 정하고 그 기준으로 다듬기 |
+| upstream 패치 2 (P7–P15) | `body.js`: `legLen`(엉덩이 높이), `ponytail`, `skirt`, `hat` 역할 + `hatShape`(cap·helmet·pointy), `topFinish`(금속), `handTone`(손 밝게), `persp`(정면 걷기·달리기에서 먼 발이 들림), 포즈 `handZ`(정면 손 깊이) · `trail`(머리·치맛단 1프레임 지연), 눈 px가 피부 밖으로 안 나감, `arms`일 때 `J.sz`. 전부 opt-in: `defaults.test.mjs`가 옵션 11종 × view 6 × 포즈 7 + createStates 8 = 74 렌더 묶음을 `d6ed15e` 원본 엔진과 비교 (차이 0, 음성 대조: 기본 `legLen` 0.47 → 0.471이면 실패). 별도 스크립트 478 렌더도 차이 0 |
+| 등급·비율 분리 | 스타일 `tier` hi/lo + `proportion` chibi/stylized/normal, 기본 hi + stylized. `sd`·`normal`(tier 없음)·`stardew`·`dave`는 경고와 함께 읽음. 어떤 프리셋도 배를 켜지 않음. hi stylized: H 48, head 0.28, legLen 0.56 → 다리/키 0.41 (이전 dave 0.33) |
+| 품질 리포트 | `build` 리포트·콘솔에 Q1–Q10 (경고). 옵션 조합 경고(효과 없는 조합). 수치는 `15` §7 |
+| 리뷰 수정 | 기본값 골든(legacy 에셋) + upstream 비교 테스트, check-public 악성 병합(어느 부모에도 없는 내용) 검출과 임시 git 저장소 테스트, `--update-engine` 원자적 교체(`.pxa-old`, 실패 시 복구, 템플릿 `.gitignore`에 `.pxa/*.pxa-*`), 눈 클리핑·경고, 극단 색 hueRamp 밝기 단조, 작은 ramp의 selective 밝은 쪽 단계, rampOf 정렬 순서, 엔진 버전 `0.2.0+pxa.2`와 고정 엔진 README의 패치 목록 |
+| 로스터 | hero(검사), knight(기사), mage(마법사), villager(마을 여성), merchant(상인, 배 옵션), farmer(lo), wolf, toad(createPlan), legacy(회귀용). 미리보기 `spikes/s3/previews/roster-*.png` (6장, 약 150 KB) |
+| Unity | 테스트 프로젝트에 로스터 8개 추가·재빌드. hero·wolf 기존 스프라이트 fileID 79개·.meta GUID 17개 변화 0 (hero idle 6·hurt 4 유지). 쇼케이스 메뉴: 8시트 106 clip. EditMode 72/72, Console 오류 0 (경고는 테스트 fixture의 의도된 메시지) |
+
+남은 약점: villager Q5 1.3 %(붉은 머리 외곽선 계단), merchant·wolf Q6(작은 재질은 3단계), Q9 세 쌍이 0.849로 경계, wolf는 측면만, mage 정면 걷기는 로브가 다리를 가려 약함, 손가락 없음, 사람의 1×/2× 판정 미실시.
+

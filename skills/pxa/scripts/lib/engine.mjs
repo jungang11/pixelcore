@@ -22,11 +22,34 @@ export function upstream() {
     if (fs.existsSync(path.join(engine, 'pixelcore.js'))) {
       let version = '0.0.0';
       try { version = /version:\s*"?([0-9][^"\s]*)"?/.exec(fs.readFileSync(path.join(root, 'SKILL.md'), 'utf8'))?.[1] ?? version; } catch { /* no SKILL.md */ }
-      return { root, engine, version };
+      const patches = localPatches(engine);
+      return { root, engine, version: patches.length ? `${version}+pxa.${patches.length}` : version, base: version, patches };
     }
   }
   throw new PxaError('pixelcore skill not found (expected next to skills/pxa as skills/pixelcore, or set PXA_PIXELCORE)', EXIT.ENV,
     { hint: 'install the pixelcore skill beside pxa, or point PXA_PIXELCORE at its folder' });
+}
+
+/**
+ * The fork's local patches to upstream files (UPSTREAM.md "Local patches"), in order, each recognised by a marker in
+ * the patched file: the pinned version becomes `<upstream version>+pxa.<n>` (n = patches present), so a manifest
+ * says which patched engine drew it. A plain upstream install has none and keeps its own version.
+ */
+export const LOCAL_PATCHES = Object.freeze([
+  { id: 'P1-P6', file: 'anim/body.js', marker: 'o.arms', what: 'body.js opt-in character quality options (D-22): arms, taper, chest, belly, limbs, hands, shoes, fringe, tufts, hair cap, hair sides, eyes, glint, selout' },
+  { id: 'P7-P15', file: 'anim/body.js', marker: 'o.legLen', what: 'body.js opt-in quality-bar options (D-24, 15): legLen, ponytail, skirt, hat / hatShape, topFinish, handTone, persp, pose.handZ, pose.trail; eye px kept on the skin, J.sz with arms' },
+]);
+
+/** @param {string} engineDir @returns {Array<typeof LOCAL_PATCHES[number]>} the patches the engine folder carries */
+export function localPatches(engineDir) {
+  const out = [];
+  for (const p of LOCAL_PATCHES) {
+    let text = '';
+    try { text = fs.readFileSync(path.join(engineDir, p.file), 'utf8'); } catch { /* no such file */ }
+    if (!text.includes(p.marker)) break;              // patches stack: a later one needs the earlier ones
+    out.push(p);
+  }
+  return out;
 }
 
 /** files below dir (POSIX relative, sorted), skipping dot-entries (tool state such as .omc/ must never be pinned) */
@@ -81,12 +104,34 @@ export function pinEngine(wsDir) {
   const lic = [path.join(up.root, 'LICENSE'), path.resolve(up.root, '../../LICENSE')].find((p) => fs.existsSync(p));
   if (!lic) throw new PxaError('pixelcore LICENSE not found next to the skill or at the repository root', EXIT.ENV);
   fs.copyFileSync(lic, path.join(tmp, 'LICENSE.pixelcore'));
+  const patched = up.patches.length
+    ? `\nLocal patches of the pxa fork (opt-in options; without them the engine draws as upstream ${up.base}; UPSTREAM.md "Local patches"):\n\n` +
+      up.patches.map((p) => `- ${p.id} \`${p.file}\`: ${p.what}\n`).join('')
+    : '';
   fs.writeFileSync(path.join(tmp, 'README.md'),
     `# Pinned pixelcore engine\n\nCopied by \`pxa init\` from pixelcore ${up.version} (MIT, see LICENSE.pixelcore).\n` +
-    'Do not edit: `pxa build` checks this folder against `engine.hash` in pxa.project.json.\n');
-  fs.rmSync(dst, { recursive: true, force: true });
-  fs.renameSync(tmp, dst);
+    'Do not edit: `pxa build` checks this folder against `engine.hash` in pxa.project.json.\n' + patched);
+  swapIn(tmp, dst);
   return { version: up.version, hash: engineHash(dst), files: files.length + PINNED_TOOLS.length + 2 };
+}
+
+/**
+ * Replace folder `dst` by `tmp` with no moment where neither exists: dst → dst.pxa-old, tmp → dst, then delete the
+ * old copy. When the second rename fails the old copy goes back (tmp stays for the next try to clear).
+ * @param {string} tmp @param {string} dst @param {{ rename?: (a: string, b: string) => void }} [io] test seam
+ */
+export function swapIn(tmp, dst, io = {}) {
+  const rename = io.rename ?? fs.renameSync;
+  const old = dst + '.pxa-old';
+  fs.rmSync(old, { recursive: true, force: true });
+  const had = fs.existsSync(dst);
+  if (had) rename(dst, old);
+  try { rename(tmp, dst); } catch (e) {
+    if (had) { try { fs.rmSync(dst, { recursive: true, force: true }); fs.renameSync(old, dst); } catch { /* old copy kept for a manual fix */ } }
+    throw new PxaError(`re-pinning the engine failed (${e.code ?? e.message}); the previous .pxa/engine is kept`, EXIT.ENV,
+      { hint: 'close programs that hold files in .pxa (an editor, a virus scanner), then run pxa init --update-engine again' });
+  }
+  if (had) fs.rmSync(old, { recursive: true, force: true });
 }
 
 /**

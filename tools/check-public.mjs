@@ -123,6 +123,58 @@ export function localPatches(text) {
   return rows;
 }
 
+/**
+ * The upstream rule (D-19): upstream paths equal the synced commit, except files listed under "Local patches" whose
+ * every change since then is a committed, listed `upstream-patch:` commit touching upstream paths (and UPSTREAM.md)
+ * only. A merge commit whose version of an upstream file differs from EVERY parent (an "evil merge": content no
+ * parent had, e.g. a conflict resolved by hand) is reported too: `git log --no-merges` would not see that change.
+ * Returns { synced, findings: [{ rule, file, text }] } or { error } (exit 2).
+ * @param {(...a: string[]) => string} git runs git in the repository @param {string} upstreamText UPSTREAM.md
+ */
+export function checkUpstream(git, upstreamText) {
+  const m = upstreamText.match(/Synced commit:\s*`([0-9a-f]{7,40})`/);
+  if (!m) return { error: 'UPSTREAM.md has no "Synced commit: `<hash>`" line' };
+  const synced = m[1], findings = [];
+  const add = (rule, file, text) => findings.push({ rule, file, text });
+  const patches = localPatches(upstreamText);
+  const listedFiles = new Set(patches.flatMap((p) => p.files)), listedCommits = patches.flatMap((p) => p.commits);
+  const listed = (h) => listedCommits.some((c) => h.startsWith(c));
+  const lines = (s) => s.split('\n').map((x) => x.trim()).filter(Boolean);
+  try {
+    const changed = lines(git('diff', '--name-only', synced, '--', ...UPSTREAM_PATHS));
+    for (const f of changed) {
+      if (!listedFiles.has(f)) { add('upstream-changed', f, `differs from ${synced} and is not listed under UPSTREAM.md "Local patches"`); continue; }
+      if (git('diff', '--name-only', 'HEAD', '--', f).trim()) add('upstream-uncommitted', f, 'a patched upstream file has uncommitted changes (commit them as an upstream-patch: commit)');
+      for (const h of lines(git('log', '--no-merges', '--format=%H', `${synced}..HEAD`, '--', f))) {
+        if (!listed(h)) add('upstream-unlisted', f, `changed by commit ${h.slice(0, 10)}, which is not listed under UPSTREAM.md "Local patches"`);
+      }
+    }
+    for (const f of lines(git('ls-files', '-o', '--exclude-standard', '--', ...UPSTREAM_PATHS))) add('upstream-changed', f, 'untracked file inside an upstream path');
+    // evil merges: per merge since the synced commit, the upstream files whose merged version no parent had
+    for (const line of lines(git('rev-list', '--merges', '--parents', `${synced}..HEAD`))) {
+      const [mc, ...parents] = line.split(/\s+/);
+      let evil = null;
+      for (const p of parents) {
+        const diff = new Set(lines(git('diff', '--name-only', p, mc, '--', ...UPSTREAM_PATHS)));
+        evil = evil === null ? diff : new Set([...evil].filter((f) => diff.has(f)));
+      }
+      for (const f of evil ?? []) add('upstream-merge', f, `merge ${mc.slice(0, 10)} gives it content no parent had (an evil merge): take one side in the merge, then re-apply the local patch as an upstream-patch: commit`);
+    }
+  } catch (e) { return { error: `git diff against ${synced} failed: ${e.message.split('\n')[0]}` }; }
+  // each listed commit: an `upstream-patch:` commit that touches upstream paths (and UPSTREAM.md) only
+  for (const h of listedCommits) {
+    let subject, files;
+    try {
+      subject = git('log', '-1', '--format=%s', h).trim();
+      files = lines(git('show', '--name-only', '--format=', h));
+    } catch { add('upstream-patch', 'UPSTREAM.md', `listed commit ${h} not found`); continue; }
+    if (!subject.startsWith('upstream-patch:')) add('upstream-patch', 'UPSTREAM.md', `listed commit ${h} is not an "upstream-patch:" commit`);
+    const mixed = files.filter((f) => !isUpstream(f) && f !== 'UPSTREAM.md');
+    if (mixed.length) add('upstream-patch', 'UPSTREAM.md', `listed commit ${h} also changes ${mixed.slice(0, 3).join(', ')}${mixed.length > 3 ? ', …' : ''}`);
+  }
+  return { synced, findings };
+}
+
 // --- run ------------------------------------------------------------------------------------------------------------
 function run() {
   const args = process.argv.slice(2);
@@ -171,39 +223,12 @@ function run() {
   }
 
   // --- upstream paths unchanged vs the synced commit ----------------------------------------------------------------
-  let synced = null;
-  try {
-    const m = fs.readFileSync(path.join(ROOT, 'UPSTREAM.md'), 'utf8').match(/Synced commit:\s*`([0-9a-f]{7,40})`/);
-    synced = m ? m[1] : null;
-  } catch { /* missing */ }
-  if (!synced) fail('UPSTREAM.md has no "Synced commit: `<hash>`" line');
-  // an upstream file may differ only through committed `upstream-patch:` commits listed under "Local patches" (D-19)
-  const patches = localPatches(fs.readFileSync(path.join(ROOT, 'UPSTREAM.md'), 'utf8'));
-  const listedFiles = new Set(patches.flatMap((p) => p.files)), listedCommits = patches.flatMap((p) => p.commits);
-  const listed = (h) => listedCommits.some((c) => h.startsWith(c));
-  try {
-    const changed = git('diff', '--name-only', synced, '--', ...UPSTREAM_PATHS).split('\n').filter(Boolean);
-    for (const f of changed) {
-      if (!listedFiles.has(f)) { add('upstream-changed', f, 0, `differs from ${synced} and is not listed under UPSTREAM.md "Local patches"`); continue; }
-      if (git('diff', '--name-only', 'HEAD', '--', f).trim()) add('upstream-uncommitted', f, 0, 'a patched upstream file has uncommitted changes (commit them as an upstream-patch: commit)');
-      for (const h of git('log', '--no-merges', '--format=%H', `${synced}..HEAD`, '--', f).split('\n').filter(Boolean)) {
-        if (!listed(h)) add('upstream-unlisted', f, 0, `changed by commit ${h.slice(0, 10)}, which is not listed under UPSTREAM.md "Local patches"`);
-      }
-    }
-    const extra = git('ls-files', '-o', '--exclude-standard', '--', ...UPSTREAM_PATHS).split('\n').filter(Boolean);
-    for (const f of extra) add('upstream-changed', f, 0, 'untracked file inside an upstream path');
-  } catch (e) { fail(`git diff against ${synced} failed: ${e.message.split('\n')[0]}`); }
-  // each listed commit: an `upstream-patch:` commit that touches upstream paths (and UPSTREAM.md) only
-  for (const h of listedCommits) {
-    let subject, files;
-    try {
-      subject = git('log', '-1', '--format=%s', h).trim();
-      files = git('show', '--name-only', '--format=', h).split('\n').filter(Boolean);
-    } catch { add('upstream-patch', 'UPSTREAM.md', 0, `listed commit ${h} not found`); continue; }
-    if (!subject.startsWith('upstream-patch:')) add('upstream-patch', 'UPSTREAM.md', 0, `listed commit ${h} is not an "upstream-patch:" commit`);
-    const mixed = files.filter((f) => !isUpstream(f) && f !== 'UPSTREAM.md');
-    if (mixed.length) add('upstream-patch', 'UPSTREAM.md', 0, `listed commit ${h} also changes ${mixed.slice(0, 3).join(', ')}${mixed.length > 3 ? ', …' : ''}`);
-  }
+  let upstreamText = '';
+  try { upstreamText = fs.readFileSync(path.join(ROOT, 'UPSTREAM.md'), 'utf8'); } catch { /* missing */ }
+  const up = checkUpstream(git, upstreamText);
+  if (up.error) fail(up.error);
+  const synced = up.synced;
+  for (const x of up.findings) add(x.rule, x.file, 0, x.text);
 
   const result = { ok: findings.length === 0, synced, files: files.length, scanned, pngs, findings, allowed: info };
   if (JSON_OUT) process.stdout.write(JSON.stringify(result, null, 2) + '\n');

@@ -9,38 +9,63 @@ import { hueRamp } from './color.mjs';
 export const PROJECT_FILE = 'pxa.project.json';
 
 // ---------------------------------------------------------------------------------------------------------------
-// proportion presets (style.proportion, D-17). Explicit body.options always win.
-// SD: a big head on a short, broad body. Tuned on the example hero (WORK_LOG 2026-12-07 M1): head 0.5 at H 28 with
-// build 1.3 / hem 0.3 reads as chibi at 1× without a custom drawHead; head 0.55 at H 24 leaves legs too short to keep
-// the feet on the ground row, and hairLen > 0 covers the face from the front.
+// presets (style.tier × style.proportion). Explicit body.options always win.
+// Legacy SD (D-17, WORK_LOG 2026-12-07 M1): head 0.5 at H 28 with build 1.3 / hem 0.3; legs ~0.24 of the height.
 // ---------------------------------------------------------------------------------------------------------------
-// stardew / dave (D-22, 14 §4.1, 13 §4): the two character-quality tiers. Both turn on the opt-in body.js options
-// (UPSTREAM.md "Local patches"): arms on the torso's sides from the front and the back, thicker limbs, a fringe and
-// tufts, a flat face patch, long hair beside the head from the front; dave adds a belly, 2 × 3 eyes with a glint.
+// tier × proportion (D-24, 15 §1): `tier` is the pixel-art quality level (hi: about 48 px, 6-step hue-shifted ramps,
+// selective outline, 2 × 3 eyes with a glint; lo: about 28 px, 5 steps, coloured outline, 1 × 2 eyes), `proportion`
+// the body (chibi / stylized / normal: head share and leg length). Neither is a character: a belly, a hair style, a
+// hat or a skirt is a per-asset option. Both tiers turn on the opt-in body.js options (UPSTREAM.md "Local patches").
+// The legacy values keep their old meaning: `sd` / `normal` without `tier` = the presets below, byte for byte (old
+// workspaces render as before); `stardew` → lo + chibi, `dave` → hi + stylized. All four warn (deprecated).
 // ---------------------------------------------------------------------------------------------------------------
 const SD_QUAD = { L: 24, headSize: 0.25, legs: 0.32, girth: 0.46, snout: 0.7, earLen: 1.1, tailLen: 0.35 };
-export const PRESETS = Object.freeze({
-  biped: {
-    sd: { H: 28, head: 0.5, build: 1.3, hem: 0.3, sleeve: 'short', hairLen: 0, folds: 1, face: true },
-    normal: { H: 36, head: 0.25, build: 1.0, hem: 0.36, sleeve: 'long', hairLen: 0, folds: 2, face: true },
-    stardew: {
-      H: 28, head: 0.44, build: 1.15, hem: 0.3, sleeve: 'short', hairLen: 0, folds: 0, face: { flat: true, white: false, mouth: false },
-      arms: 0.8, taper: 0.12, chestH: 1.3, limbs: 1.5, fringe: 0.34, capScale: 1.08, tufts: true, hairSides: true, eyeW: 1, eyeH: 2,
-    },
-    dave: {
-      H: 48, head: 0.31, build: 1.05, hem: 0.3, sleeve: 'short', hairLen: 0, folds: 2, face: { flat: true },
-      arms: 0.85, chestW: 0.92, chestH: 1.3, belly: 1, limbs: 1.25, handSize: 1.3, fringe: 0.34, capScale: 1.1, tufts: true,
-      hairSides: true, eyeW: 2, eyeH: 3, glint: true,
-    },
+const TIER_BIPED = {
+  hi: {
+    H: 48, sleeve: 'short', hairLen: 0, folds: 2, face: { flat: true }, arms: 0.85, taper: 0.1, chestW: 0.95, chestH: 1.2,
+    limbs: 1.2, handSize: 1.35, handTone: 1, persp: 0.4, shoeSize: 1.25, fringe: 0.34, capScale: 1.08, tufts: true, hairSides: true, eyeW: 2, eyeH: 3, glint: true,
   },
-  quadruped: { sd: SD_QUAD, normal: { L: 30 }, stardew: SD_QUAD, dave: { L: 36 } },
-  plan: { sd: {}, normal: {}, stardew: {}, dave: {} },
-  tiny: { sd: { H: 9 }, normal: { H: 12 }, stardew: { H: 9 }, dave: { H: 12 } },
-});
-/** style defaults that follow the proportion tier: steps of a generated (`base`) ramp, the outline pass */
+  lo: {
+    H: 28, sleeve: 'short', hairLen: 0, folds: 0, face: { flat: true, white: false, mouth: false }, arms: 0.8, taper: 0.12, chestH: 1.3,
+    limbs: 1.45, handSize: 1.5, handTone: 2, persp: 0.4, fringe: 0.34, capScale: 1.08, tufts: true, hairSides: true, eyeW: 1, eyeH: 2,
+  },
+};
+/** head share, hip height share of the body below the head, width, hem (just under the hips) per tier × proportion */
+const PROPORTION_BIPED = {
+  hi: {
+    chibi: { head: 0.4, legLen: 0.54, build: 1.1, hem: 0.3 },
+    stylized: { head: 0.28, legLen: 0.56, build: 1.0, hem: 0.38 },
+    normal: { H: 52, head: 0.22, legLen: 0.58, build: 0.95, hem: 0.43, chestH: 1.1, eyeH: 2 },
+  },
+  lo: {
+    chibi: { head: 0.42, legLen: 0.56, build: 1.15, hem: 0.3 },
+    stylized: { head: 0.36, legLen: 0.57, build: 1.05, hem: 0.35 },
+    normal: { H: 32, head: 0.28, legLen: 0.58, build: 1.0, hem: 0.4 },
+  },
+};
+/** legacy `proportion` values without `tier` (D-24) */
+const LEGACY_BIPED = {
+  sd: { H: 28, head: 0.5, build: 1.3, hem: 0.3, sleeve: 'short', hairLen: 0, folds: 1, face: true },
+  normal: { H: 36, head: 0.25, build: 1.0, hem: 0.36, sleeve: 'long', hairLen: 0, folds: 2, face: true },
+};
+export const LEGACY_MAP = Object.freeze({ stardew: { tier: 'lo', proportion: 'chibi' }, dave: { tier: 'hi', proportion: 'stylized' } });
+/**
+ * The option preset of a plan for a resolved style (style.tier, style.proportion, style.legacy).
+ * @param {string} plan @param {{ tier: string, proportion: string, legacy?: string | null }} st
+ */
+export function presetFor(plan, st) {
+  if (st.legacy) {
+    if (plan === 'biped') return LEGACY_BIPED[st.legacy];
+    if (plan === 'quadruped') return st.legacy === 'sd' ? SD_QUAD : { L: 30 };
+    return plan === 'tiny' ? { H: st.legacy === 'sd' ? 9 : 12 } : {};
+  }
+  if (plan === 'biped') return { ...TIER_BIPED[st.tier], ...PROPORTION_BIPED[st.tier][st.proportion] };
+  if (plan === 'quadruped') return st.tier === 'hi' ? { L: 34 } : SD_QUAD;
+  return plan === 'tiny' ? { H: st.tier === 'hi' ? 12 : 9 } : {};
+}
+/** style defaults per tier: steps of a generated (`base`) ramp, the outline pass (legacy: 6 steps, ink) */
 export const TIER_STYLE = Object.freeze({
-  sd: { steps: 6, outlineMode: 'ink' }, normal: { steps: 6, outlineMode: 'ink' },
-  stardew: { steps: 5, outlineMode: 'colour' }, dave: { steps: 6, outlineMode: 'selective' },
+  hi: { steps: 6, outlineMode: 'selective' }, lo: { steps: 4, outlineMode: 'colour' }, legacy: { steps: 6, outlineMode: 'ink' },
 });
 
 /** option whitelist per plan: name → type check (05 §4.2: numbers, strings, booleans of the upstream options) */
@@ -71,6 +96,9 @@ const OPTIONS = {
     arms: num(0, 1.2), taper: num(0, 0.4), chestW: num(0.5, 1.6), chestH: num(0.5, 2), belly: num(0, 1.5),
     limbs: num(0.5, 2.5), handSize: num(0.5, 3), shoeSize: num(0.5, 3), fringe: num(0, 1), tufts: bool, capScale: num(0.8, 1.4),
     hairSides: bool, eyeW: int(1, 4), eyeH: int(1, 5), glint: bool, selout: bool,
+    // quality bar (15; second body.js patch): leg length, tied hair, a flared hem, a hat, armour
+    legLen: num(0.35, 0.7), ponytail: num(0, 1), skirt: num(0, 1.5), hatShape: oneOf('cap', 'helmet', 'pointy'),
+    topFinish: oneOf('matte', 'metal', 'gloss'), handTone: int(0, 2), persp: num(0, 1),
   },
   quadruped: {
     L: num(8, 160), legs: num(0.1, 1), girth: num(0.2, 1), headSize: num(0.08, 0.4), neck: num(0, 0.6), snout: num(0, 2),
@@ -80,7 +108,7 @@ const OPTIONS = {
 };
 /** ramp roles per plan: [required, optional] */
 const ROLES = {
-  biped: [['skin', 'top'], ['legs', 'shoes', 'hair', 'over']],
+  biped: [['skin', 'top'], ['legs', 'shoes', 'hair', 'over', 'hat']],
   quadruped: [['coat'], ['belly', 'dark']],
   tiny: [['skin', 'top', 'legs'], ['hair', 'carry']],
   plan: [[], []],
@@ -89,13 +117,14 @@ const ROLES = {
 const KINDS = {
   biped: ['stand', 'walk', 'run', 'climb', 'states', 'keys', 'custom'],
   quadruped: ['stand', 'walk', 'keys', 'custom'],
-  plan: ['stand', 'walk', 'custom'],
+  plan: ['stand', 'walk', 'keys', 'custom'],
   tiny: ['stand', 'walk'],
 };
 /** key fields per plan (05 §4.2 keys; every key resets the others) */
 const KEY_FIELDS = {
-  biped: ['dur', 'hands', 'bow', 'lean', 'crouch', 'nod', 'look', 'blink', 'dx', 'flash', 'parts', 'notes'],
+  biped: ['dur', 'hands', 'handsZ', 'bow', 'lean', 'crouch', 'nod', 'look', 'blink', 'dx', 'flash', 'parts', 'notes'],
   quadruped: ['dur', 'head', 'tail', 'ear', 'pitch', 'lift', 'look', 'blink', 'dx', 'flash', 'notes'],
+  plan: ['dur', 'crouch', 'lean', 'nod', 'look', 'bob', 'blink', 'dx', 'flash', 'notes'],
 };
 const DEFAULT_FRAMES = { stand: 4, walk: 8, run: 8, climb: 8 };
 const LOOPED = new Set(['stand', 'walk', 'run', 'climb']);
@@ -166,8 +195,20 @@ export function loadStyle(ws, id) {
   const s = readJSON(path.join(ws.dir, rel), `style "${id}"`, rel);
   check('style', s, path.join(ws.dir, rel), rel);
   if (s.id !== id) throw new PxaError(`${rel}: id "${s.id}" must equal the file name "${id}"`, EXIT.USAGE);
-  const tier = TIER_STYLE[s.proportion ?? 'sd'];
-  const errs = [];
+  // tier × proportion (D-24); legacy proportion values without a tier keep working with a warning
+  const errs = [], warnings = [];
+  let tierId = s.tier, prop = s.proportion, legacy = null;
+  if (!tierId) {
+    if (prop === 'sd' || prop === 'normal') {
+      legacy = prop;
+      warnings.push(`${rel}: proportion "${prop}" without tier is deprecated (the old ${prop} preset, ink outline); use tier "hi" | "lo" + proportion "chibi" | "stylized" | "normal" (D-24)`);
+    } else if (LEGACY_MAP[prop]) {
+      warnings.push(`${rel}: proportion "${prop}" is deprecated: read as tier "${LEGACY_MAP[prop].tier}" + proportion "${LEGACY_MAP[prop].proportion}" (D-24)`);
+      ({ tier: tierId, proportion: prop } = LEGACY_MAP[prop]);
+    } else tierId = 'hi';
+  } else if (prop === 'sd' || LEGACY_MAP[prop]) errs.push(`${rel}: proportion "${prop}" is a legacy value: with tier give "chibi", "stylized" or "normal"`);
+  prop = legacy ?? prop ?? 'stylized';
+  const tier = TIER_STYLE[legacy ? 'legacy' : tierId];
   const ramps = Object.fromEntries(Object.entries(s.ramps).map(([k, r]) => {
     if ((r.keys === undefined) === (r.base === undefined)) errs.push(`${rel}: ramps.${k}: give either keys (interpolated) or base (hue-shifted ramp), not ${r.keys ? 'both' : 'neither'}`);
     if (r.hueShift !== undefined && r.base === undefined) errs.push(`${rel}: ramps.${k}.hueShift: only with base`);
@@ -178,8 +219,8 @@ export function loadStyle(ws, id) {
   }));
   if (errs.length) throw new PxaError(`${rel}: ${errs.length} error(s)`, EXIT.USAGE, { details: errs });
   return {
-    light: [-0.55, -0.83], unit: 1, paletteBudget: 48, proportion: 'sd', bloom: 'off', ppu: ws.defaults.ppu, outlineMode: tier.outlineMode,
-    ...s, ramps, rel,
+    light: [-0.55, -0.83], unit: 1, paletteBudget: 48, bloom: 'off', ppu: ws.defaults.ppu, outlineMode: tier.outlineMode,
+    ...s, tier: legacy ? null : tierId, proportion: prop, legacy, ramps, rel, warnings,
   };
 }
 
@@ -246,6 +287,31 @@ export function moduleGraph(wsDir, entry, rel) {
   return files;
 }
 
+/**
+ * Option combinations that draw nothing (or not what they say): warnings, not errors (presets set some of these for
+ * every character, e.g. hairSides or fringe, so those warn only when the asset gives them itself).
+ * @param {Record<string, any>} o resolved options @param {Record<string, string>} ramps @param {(m: string) => void} W
+ * @param {Record<string, any>} [given] the asset's own body.options
+ */
+export function optionWarnings(o, ramps, W, given = o) {
+  const face = o.face && typeof o.face === 'object' ? o.face : o.face ? {} : null;
+  const H = o.H ?? 30;
+  if (o.glint && !face) W('body.options.glint: needs face (the glint is a face mark)');
+  else if (o.glint && face.white === false) W('body.options.glint: face.white is false, so there is no glint colour');
+  if (!ramps.hair) {
+    for (const k of ['fringe', 'tufts', 'capScale', 'hairSides', 'ponytail', 'hairLen']) if (given[k]) W(`body.options.${k}: no hair ramp (body.ramps.hair), nothing is drawn`);
+  } else {
+    if (given.hairSides && !o.hairLen) W('body.options.hairSides: only changes long hair (hairLen > 0)');
+    if (o.tufts && !o.fringe) W('body.options.tufts: only drawn with fringe');
+    if (o.ponytail && o.hairLen) W('body.options.ponytail with hairLen: the long hair hides most of the tail');
+  }
+  if (o.hatShape && !ramps.hat) W('body.options.hatShape: no hat ramp (body.ramps.hat), no hat is drawn');
+  if (o.belly && o.belt) W('body.options.belly with belt: the belt band (0.12 H) crosses the belly');
+  if ((o.eyeW ?? 1) > Math.max(1, Math.floor(H / 16))) W(`body.options.eyeW ${o.eyeW} at H ${H}: wider than H / 16; eye px off the skin are clipped`);
+  if ((o.eyeH ?? 2) > Math.max(1, Math.floor(H / 12))) W(`body.options.eyeH ${o.eyeH} at H ${H}: taller than H / 12`);
+  if (o.skirt && (o.hem ?? 0.36) > 0.32) W('body.options.skirt with a high hem: the flare shows as a wide tunic, not a skirt');
+}
+
 /** rows of the sheet: animation order × view (asset order) × facing (r, l) */
 function expandRows(model) {
   const rows = [];
@@ -276,6 +342,7 @@ export function loadAsset(ws, id) {
   check('asset', a, file, rel);
   const errs = [], warnings = [];
   const E = (p, m) => errs.push(`${rel}: ${p}: ${m}`);
+  const W = (m) => warnings.push(m);
   if (a.id !== id) E('id', `"${a.id}" must equal the folder name "${id}"`);
   if (a.type !== 'character') {
     throw new PxaError(`${rel}: type "${a.type}" is not built yet (v1 builds character; prop/background: M3, ui: M5)`, EXIT.USAGE);
@@ -295,7 +362,7 @@ export function loadAsset(ws, id) {
 
   // body
   const plan = a.body.plan;
-  const preset = PRESETS[plan][style.proportion] ?? {};
+  const preset = presetFor(plan, style);
   const given = a.body.options ?? {};
   if (OPTIONS[plan]) {
     for (const [k, v] of Object.entries(given)) {
@@ -337,6 +404,8 @@ export function loadAsset(ws, id) {
   const views = a.views ?? ['side'];
   const facing = { draw: 'right', flip: 'runtime', ...a.facing };
   if (plan === 'tiny' && views.some((v) => v !== 'side')) E('views', 'a tiny figure has the side view only');
+  warnings.push(...style.warnings);
+  if (plan === 'biped') optionWarnings(options, ramps, W, given);
   if (plan === 'biped' && (options.hairLen ?? 0) > 0 && !options.hairSides && views.some((v) => v === 'front' || v === 'threeQuarter')) {
     warnings.push('body.options.hairLen > 0 with a front view: hair below the jaw is drawn over the face from the front (S0)');
   }
@@ -354,7 +423,9 @@ export function loadAsset(ws, id) {
     if (!KINDS[plan].includes(kind)) E(`${p}.motion.kind`, `"${kind}" is not available for a ${plan} (have: ${KINDS[plan].join(', ')})`);
     const aviews = an.views ?? views;
     for (const v of aviews) if (!views.includes(v)) E(`${p}.views`, `"${v}" is not one of the asset views (${views.join(', ')})`);
-    if (['run', 'climb', 'states'].includes(kind) && aviews.some((v) => v !== 'side')) E(`${p}.views`, `motion "${kind}" is drawn by createStates in the side view only`);
+    // run: createStates' run cycle, seen from any view (front / back: the same pose turned end-on)
+    if (['climb', 'states'].includes(kind) && aviews.some((v) => v !== 'side')) E(`${p}.views`, `motion "${kind}" is drawn by createStates in the side view only`);
+    if (kind === 'run' && aviews.some((v) => v !== 'side' && v !== 'front' && v !== 'back')) E(`${p}.views`, 'motion "run" is drawn in the side, front and back views');
     let frames = an.frames, durs;
     if (kind === 'keys') {
       if (!m.keys) E(`${p}.motion.keys`, 'is required for kind "keys"');

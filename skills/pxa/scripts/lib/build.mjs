@@ -6,6 +6,7 @@ import { loadWorkspace, listAssets, loadAsset } from './spec.mjs';
 import { loadEngine, engineHash, scrubRoots } from './engine.mjs';
 import { renderRows, stylePalette } from './render.mjs';
 import { runGates, manifestClean } from './gates.mjs';
+import { measureQuality, qualityWarnings, iou, barOf } from './quality.mjs';
 import { packSheet, makeManifest, verifyIntegrity } from './pack.mjs';
 import { contactSheet, writeGif, hasFfmpeg } from './preview.mjs';
 import { writeAtomic, readIf } from './io.mjs';
@@ -78,10 +79,12 @@ export async function renderAsset(ws, id) {
   const { manifest, text } = makeManifest(model, sheet, { pngSha: sha256(pngBytes), palette, engine });
   gates.push(manifestClean(text));
   t.encode = now();
+  const quality = measureQuality(E, model, rows, gates);
   const warnings = [...model.warnings];
   if (engine.hash !== engine.recorded) warnings.push('.pxa/engine differs from engine.hash in pxa.project.json (pinned engine edited?)');
   for (const g of gates) if (g.level === 'warn') warnings.push(`${g.id}: ${g.first ?? ''}`);
-  return { model, rows, sheet, gates, pngBytes, manifest, text, warnings, t, png, E };
+  warnings.push(...qualityWarnings(quality));
+  return { model, rows, sheet, gates, pngBytes, manifest, text, warnings, quality, t, png, E };
 }
 
 const ms = (a, b) => Math.round((b - a) * 10) / 10;
@@ -96,15 +99,19 @@ export async function build(wsDir, ids, o = {}) {
   const all = listAssets(ws);
   if (o.all) ids = all;
   if (!ids.length) throw new PxaError(o.all ? 'no assets in assets/' : 'name the assets to build, or --all', EXIT.USAGE);
-  const results = [];
+  const results = [], masks = new Map();
   for (const id of ids) {
     let res;
-    try { res = await buildOne(ws, id, all, o); } catch (e) {
+    try { res = await buildOne(ws, id, all, o, masks); } catch (e) {
       // last resort: one asset never aborts the others; the result keeps the usual shape
       res = { id, ok: false, exit: EXIT.GATE, renderer: 'cpu', backend: null, gates: [], warnings: [], outputs: [], status: 'failed', ms: {}, error: `internal error: ${e.message}` };
     }
-    res = scrubDeep(res, roots);   // messages may quote engine or module paths: never absolute (05 §7)
     results.push(res);
+  }
+  roster(results, masks);
+  for (let i = 0; i < results.length; i++) {
+    const res = (results[i] = scrubDeep(results[i], roots));   // messages may quote engine or module paths: never absolute (05 §7)
+    const id = res.id;
     // the report is written for every asset with a valid id, also on render / usage failures and for `pxa check`
     if (o.report !== false && isId(id)) {
       try { writeAtomic(path.join(ws.dir, 'build', `${id}.report.json`), canonicalJSON(res)); } catch (e) {
@@ -115,8 +122,29 @@ export async function build(wsDir, ids, o = {}) {
   return { ws, results, exit: overallExit(results) };
 }
 
+/**
+ * Q9 (15 §2): silhouette IoU of every pair built together in the same tier (front idle frame 0, aligned at the
+ * pivot); each asset reports its closest neighbour. Warning only.
+ */
+function roster(results, masks) {
+  const ids = [...masks.keys()];
+  for (const id of ids) {
+    const a = masks.get(id), res = results.find((r) => r.id === id);
+    let best = null;
+    for (const other of ids) {
+      if (other === id || masks.get(other).tier !== a.tier) continue;
+      const v = Math.round(iou(a.mask, masks.get(other).mask) * 1000) / 1000;
+      if (!best || v > best.value) best = { value: v, with: other };
+    }
+    if (!best || !res.quality) continue;
+    const want = barOf({ tier: a.tier }).iou;
+    res.quality.q.Q9 = { value: `${best.value} (${best.with})`, want: `<= ${want} vs every asset of the same tier built with it`, ok: best.value <= want };
+    if (best.value > want) res.warnings.push(`quality Q9: ${best.value} with ${best.with} (want <= ${want})`);
+  }
+}
+
 /** one asset of build(): never throws; every failure becomes res.exit / res.error / res.status */
-async function buildOne(ws, id, all, o) {
+async function buildOne(ws, id, all, o, masks) {
   const res = { id, ok: false, exit: EXIT.OK, renderer: 'cpu', backend: null, gates: [], warnings: [], outputs: [], status: null, ms: {} };
   const fail = (e, status) => {
     if (e instanceof PxaError) { res.exit = e.code; res.error = e.message; if (e.details) res.details = e.details; if (e.hint) res.hint = e.hint; }
@@ -135,6 +163,8 @@ async function buildOne(ws, id, all, o) {
     const { model, gates, t } = r;
     res.gates = [{ id: 'render-ok', tier: 'T0', ok: true }, ...gates];
     res.warnings = r.warnings;
+    res.quality = { tier: r.quality.tier, proportion: r.quality.proportion, q: r.quality.q };
+    if (masks && model.style.tier) masks.set(id, { tier: model.style.tier, mask: r.quality.mask });
     res.size = [r.sheet.width, r.sheet.height];
     res.rows = model.rows.length;
     res.frames = model.rows.reduce((s, x) => s + x.anim.frames, 0);

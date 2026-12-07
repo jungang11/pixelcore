@@ -3,18 +3,168 @@
   "id": "farmer",
   "type": "character",
   "style": "farm",
-  "cell": [40, 40],
-  "pivot": [20, 38],
-  "views": ["front", "side", "back"],
-  "facing": { "draw": "right", "flip": "runtime" },
+  "cell": [
+    40,
+    40
+  ],
+  "pivot": [
+    20,
+    38
+  ],
+  "views": [
+    "front",
+    "side",
+    "back"
+  ],
+  "facing": {
+    "draw": "right",
+    "flip": "runtime"
+  },
   "body": {
     "plan": "biped",
     "options": {},
-    "ramps": { "skin": "skin", "hair": "hair", "top": "top", "legs": "legs", "shoes": "shoes" }
+    "ramps": {
+      "skin": "skin",
+      "hair": "hair",
+      "top": "top",
+      "legs": "legs",
+      "shoes": "hair"
+    }
   },
   "animations": [
-    { "name": "idle", "frames": 4, "fps": 6, "motion": { "kind": "stand", "breath": true, "blink": true } },
-    { "name": "walk", "frames": 8, "fps": 12, "motion": { "kind": "walk", "strides": 1 } }
+    {
+      "name": "idle",
+      "frames": 4,
+      "fps": 6,
+      "motion": {
+        "kind": "stand",
+        "breath": true,
+        "blink": true
+      }
+    },
+    {
+      "name": "walk",
+      "frames": 6,
+      "fps": 10,
+      "motion": {
+        "kind": "walk",
+        "strides": 1
+      }
+    },
+    {
+      "name": "run",
+      "frames": 6,
+      "fps": 12,
+      "views": [
+        "front",
+        "side",
+        "back"
+      ],
+      "motion": {
+        "kind": "run"
+      }
+    },
+    {
+      "name": "attack",
+      "fps": 12,
+      "views": [
+        "front",
+        "side",
+        "back"
+      ],
+      "motion": {
+        "kind": "keys",
+        "grounded": true,
+        "keys": [
+          {
+            "hands": [
+              0.2,
+              0.52,
+              0.12,
+              0.5
+            ],
+            "notes": "guard"
+          },
+          {
+            "hands": [
+              -0.08,
+              0.56,
+              0.2,
+              0.62
+            ],
+            "bow": -0.1,
+            "lean": -0.06,
+            "crouch": 1,
+            "notes": "wind-up"
+          },
+          {
+            "hands": [
+              0.52,
+              0.62,
+              0.02,
+              0.52
+            ],
+            "handsZ": [
+              0.04,
+              null
+            ],
+            "bow": 0.16,
+            "lean": 0.12,
+            "notes": "punch"
+          },
+          {
+            "hands": [
+              0.26,
+              0.52,
+              0.12,
+              0.5
+            ],
+            "bow": 0.04
+          }
+        ]
+      }
+    },
+    {
+      "name": "hurt",
+      "fps": 10,
+      "views": [
+        "front",
+        "side",
+        "back"
+      ],
+      "motion": {
+        "kind": "keys",
+        "keys": [
+          {
+            "hands": [
+              0.12,
+              0.72,
+              0.08,
+              0.7
+            ],
+            "bow": -0.22,
+            "lean": -0.14,
+            "nod": -0.3,
+            "blink": true,
+            "crouch": 1,
+            "dx": -1,
+            "flash": 0.7
+          },
+          {
+            "hands": [
+              0.18,
+              0.5,
+              null,
+              null
+            ],
+            "bow": -0.08,
+            "lean": -0.06,
+            "nod": -0.1,
+            "dx": -1
+          }
+        ]
+      }
+    }
   ],
-  "notes": "Example Stardew-tier villager (style farm, proportion stardew): idle and walk in three views."
+  "notes": "Villager, tier lo (style farm, chibi): proves the tier switch: 28 px, 4-step ramps, coloured outline, 1 x 2 eyes; walk 6, run 6, attack 4, hurt 2 frames."
 }

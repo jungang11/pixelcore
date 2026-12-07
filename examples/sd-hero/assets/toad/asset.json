@@ -1,0 +1,206 @@
+{
+  "schema": 1,
+  "id": "toad",
+  "type": "character",
+  "style": "seaside",
+  "cell": [
+    72,
+    56
+  ],
+  "pivot": [
+    36,
+    54
+  ],
+  "views": [
+    "front",
+    "side",
+    "back"
+  ],
+  "facing": {
+    "draw": "right",
+    "flip": "runtime"
+  },
+  "body": {
+    "plan": "plan",
+    "options": {
+      "scale": 0.62,
+      "body": {
+        "ramp": "hide",
+        "v": 30,
+        "ru": 28,
+        "rv": 21,
+        "across": 1.3,
+        "tilt": 0.12
+      },
+      "head": {
+        "ramp": "hide",
+        "u": 22,
+        "v": 12,
+        "ru": 17,
+        "rv": 14,
+        "across": 1.45,
+        "snout": {
+          "len": 6,
+          "r": 9,
+          "drop": 5,
+          "ramp": "cream"
+        }
+      },
+      "eyes": {
+        "u": 6,
+        "v": 12,
+        "spread": 11,
+        "w": 5,
+        "h": 5,
+        "glint": "#f4f0d8"
+      },
+      "limbs": [
+        {
+          "kind": "leg",
+          "ramp": "hide",
+          "at": [
+            -18,
+            -10,
+            22
+          ],
+          "len": [
+            16,
+            16
+          ],
+          "bend": 1,
+          "r": [
+            10,
+            6,
+            4
+          ],
+          "foot": [
+            14,
+            4
+          ],
+          "footRamp": "pad",
+          "home": 6
+        },
+        {
+          "kind": "leg",
+          "ramp": "hide",
+          "at": [
+            18,
+            -12,
+            18
+          ],
+          "len": [
+            11,
+            11
+          ],
+          "bend": -1,
+          "r": [
+            6,
+            4.4,
+            3.6
+          ],
+          "foot": [
+            8,
+            3.2
+          ],
+          "footRamp": "pad",
+          "home": 4
+        }
+      ],
+      "gait": {
+        "table": "walk",
+        "stance": 0.7,
+        "halfStride": 10,
+        "lift": 5,
+        "bob": 1
+      }
+    }
+  },
+  "animations": [
+    {
+      "name": "idle",
+      "frames": 4,
+      "fps": 6,
+      "motion": {
+        "kind": "stand",
+        "breath": true,
+        "blink": true
+      }
+    },
+    {
+      "name": "walk",
+      "frames": 8,
+      "fps": 10,
+      "motion": {
+        "kind": "walk"
+      }
+    },
+    {
+      "name": "attack",
+      "fps": 12,
+      "motion": {
+        "kind": "keys",
+        "keys": [
+          {
+            "crouch": 0.4,
+            "nod": 0.15,
+            "notes": "squat"
+          },
+          {
+            "crouch": 0.6,
+            "nod": 0.2,
+            "dur": 2,
+            "notes": "anticipation"
+          },
+          {
+            "crouch": 0,
+            "bob": 5,
+            "lean": 0.12,
+            "nod": -0.15,
+            "dx": 3,
+            "notes": "leap"
+          },
+          {
+            "crouch": 0,
+            "bob": 2,
+            "lean": 0.08,
+            "dx": 4,
+            "dur": 2
+          },
+          {
+            "crouch": 0.3,
+            "dx": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "hurt",
+      "fps": 12,
+      "motion": {
+        "kind": "keys",
+        "keys": [
+          {
+            "crouch": 0.3,
+            "nod": -0.25,
+            "lean": -0.12,
+            "blink": true,
+            "dx": -1,
+            "flash": 0.7
+          },
+          {
+            "crouch": 0.3,
+            "nod": -0.25,
+            "lean": -0.12,
+            "blink": true,
+            "dx": -2,
+            "dur": 2
+          },
+          {
+            "dx": -1
+          }
+        ]
+      }
+    }
+  ],
+  "notes": "Bog toad, a createPlan monster (squat body on folded hind legs, short forelegs; tier hi style seaside): idle and walk in three views, a leap attack and hurt."
+}

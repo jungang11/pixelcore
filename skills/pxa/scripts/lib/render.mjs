@@ -32,13 +32,21 @@ export const flashColor = (c, amt, outline) => {
   return (m((c >> 16) & 255) << 16) | (m((c >> 8) & 255) << 8) | m(c & 255);
 };
 
-/** a short blade along the near forearm, past the hand (characters.md §0.1 pattern); drawn while st.on */
+/**
+ * A short blade along the near forearm, past the hand (characters.md §0.1 pattern); drawn while st.on. It sits at the
+ * hand's lateral place (J.sz, or pose.handZ[0]), so from the front and the back it is in the hand, not over the face.
+ */
 function blade(len, st) {
   return (fig, J, layer) => {
     if (layer !== 'front' || !st.on) return;
+    // from the front the blade also points the way the hand moved out from the shoulder (handZ): a raised sword stands
+    // beside the head, a strike lies across the body; in the side view z has no effect
+    const hz0 = st.handZ[0], hz = hz0 === hz0 ? hz0 : J.sz, dz = (hz - J.sz) * 0.6;
     const du = J.handU[0] - J.elU[0], dv = J.handV[0] - J.elV[0], k = len / (Math.hypot(du, dv) || 1);
-    fig.capsule(J.handU[0] - du * 0.15, J.handV[0] - dv * 0.15, J.handU[0] + du * k, J.handV[0] + dv * k, 1.3, 0.9, fig.part.blade);
-    fig.capsule(J.handU[0] - du * 0.05, J.handV[0] - dv * 0.05, J.handU[0] - du * 0.05, J.handV[0] - dv * 0.05, 1.2, 1.2, fig.part.hilt);
+    fig.z(hz);
+    fig.capsuleZ(J.handU[0] - du * 0.15, J.handV[0] - dv * 0.15, hz - dz * 0.15, J.handU[0] + du * k, J.handV[0] + dv * k, hz + dz * k, 1.3, 0.9, fig.part.blade);
+    fig.capsuleZ(J.handU[0] - du * 0.05, J.handV[0] - dv * 0.05, hz - dz * 0.05, J.handU[0] - du * 0.05, J.handV[0] - dv * 0.05, hz - dz * 0.05, 1.2, 1.2, fig.part.hilt);
+    fig.z(0);
   };
 }
 
@@ -102,8 +110,9 @@ function makeRig(E, model, mod) {
     if (o.face && typeof o.face === 'object') {      // FaceOptions: "#rrggbb" → 0xRRGGBB (false stays: no white / mouth)
       opts.face = Object.fromEntries(Object.entries(o.face).map(([k, v]) => [k, typeof v === 'string' ? parseHex(v) : v]));
     }
-    for (const role of ['skin', 'top', 'legs', 'shoes', 'hair', 'over']) { const r = ramp(role); if (r) opts[role] = r; }
+    for (const role of ['skin', 'top', 'legs', 'shoes', 'hair', 'over', 'hat']) { const r = ramp(role); if (r) opts[role] = r; }
     const R = E.createBiped(opts);
+    st.handZ = R.pose.handZ;
     R.weapon = st;
     return { R, draw: (t, x, y) => { R.build(); R.draw(t, x, y - 1); } };
   }
@@ -160,6 +169,7 @@ function applyPose(E, model, rig, row, i, mod, S) {
   if (plan === 'biped') {
     if (R.weapon) R.weapon.on = false;
     p.blink = 0; p.breath = 0;
+    if (p.handZ) { p.handZ[0] = p.handZ[1] = NaN; p.trail.fill(0); }
     if (a.kind === 'stand' || a.kind === 'walk' || a.kind === 'keys') {
       resetHands(p); p.bow = 0; p.lean = 0; p.crouch = 0; p.nod = 0; p.look = 0;
     }
@@ -171,6 +181,7 @@ function applyPose(E, model, rig, row, i, mod, S) {
       if (R.weapon) R.weapon.on = !!m.parts?.weapon;
     } else if (a.kind === 'run' || a.kind === 'climb') {
       S.pose(a.kind, loopK, row.turn);
+      if (a.kind === 'run' && row.view !== 'side') p.yaw = yawOf(E, row.view, row.facing);   // the run cycle seen end-on
     } else if (a.kind === 'states') {
       const it = m.seq[i], st = typeof it === 'string' ? { state: it } : it;
       S.pose(st.state, st.k ?? 0, row.turn);
@@ -178,6 +189,7 @@ function applyPose(E, model, rig, row, i, mod, S) {
       const k = m.keys[i], H = R.H;
       p.legs = 'stand';
       if (k.hands) { p.hands[0] = H2(k.hands[0], H); p.hands[1] = H2(k.hands[1], H); p.hands[2] = H2(k.hands[2], H); p.hands[3] = H2(k.hands[3], H); }
+      if (k.handsZ && p.handZ) { p.handZ[0] = H2(k.handsZ[0], H); p.handZ[1] = H2(k.handsZ[1], H); }
       p.bow = k.bow ?? 0; p.lean = k.lean ?? 0; p.crouch = k.crouch ?? 0; p.nod = k.nod ?? 0; p.look = k.look ?? 0;
       p.blink = k.blink ? 1 : 0;
       if (R.weapon) R.weapon.on = !!(k.parts?.weapon ?? m.parts?.weapon);
@@ -199,8 +211,47 @@ function applyPose(E, model, rig, row, i, mod, S) {
     p.blink = 0; p.breath = 0;
     if (a.kind === 'stand') { p.mode = 'stand'; p.breath = bs * a.breath[i % n]; p.blink = a.blink.has(i % n) ? 1 : 0; }
     else if (a.kind === 'walk') { p.mode = 'walk'; p.stride = ((m.strides ?? 1) * i / n) % 1; }
+    else if (a.kind === 'keys') {
+      const k = m.keys[i];
+      p.mode = 'stand'; p.crouch = k.crouch ?? 0; p.lean = k.lean ?? 0; p.nod = k.nod ?? 0; p.look = k.look ?? 0; p.bob = k.bob ?? 0;
+      p.blink = k.blink ? 1 : 0;
+      out.dx = (k.dx ?? 0) * row.turn; out.flash = k.flash ?? 0;
+    }
+    if (a.kind !== 'keys') { p.crouch = 0; p.lean = 0; p.nod = 0; p.look = 0; p.bob = 0; }
   }
   return out;
+}
+
+/**
+ * 1-frame-lag secondary motion: before frame i the previous frame (i − 1; the last one before frame 0 of a loop) is
+ * posed and built once to read where the head and the chest were; the trail is that place minus this frame's (rest px,
+ * the root's dx included), so long hair, a ponytail, a hat tip and a skirt's hem follow one frame late.
+ */
+function trailer(E, model, rig, row, mod, S) {
+  const a = row.anim, n = a.frames, R = rig.R, J = R.J, H = R.H, lim = 0.08 * H, prev = new Float64Array(4);
+  const clamp = (v) => (v < -lim ? -lim : v > lim ? lim : v);
+  const place = (i, out) => {
+    const { dx } = applyPose(E, model, rig, row, i, mod, S);
+    R.build();
+    const d = dx * row.turn;
+    out[0] = J.headU + d; out[1] = J.headV; out[2] = J.chestU + d; out[3] = J.chestV;
+  };
+  const cur = new Float64Array(4);
+  let on = false;
+  const f = (i) => {
+    const pi = i > 0 ? i - 1 : a.loop ? n - 1 : -1;
+    on = pi >= 0;
+    if (on) place(pi % n, prev);
+  };
+  f.apply = (dx) => {
+    if (!on) return;
+    const d = dx * row.turn;
+    R.build(); cur[0] = J.headU + d; cur[1] = J.headV; cur[2] = J.chestU + d; cur[3] = J.chestV;
+    const p = R.pose;
+    p.trail[0] = clamp(prev[0] - cur[0]); p.trail[1] = clamp(prev[1] - cur[1]);
+    p.trail[2] = clamp((prev[2] - cur[2]) * 0.6); p.trail[3] = clamp((prev[3] - cur[3]) * 0.6);
+  };
+  return f;
 }
 
 /**
@@ -256,8 +307,12 @@ export async function renderRows(E, model, order) {
     const rig = makeRig(E, model, mod);
     const S = model.body.plan === 'biped' && ['run', 'climb', 'states'].includes(a.kind) ? E.createStates(rig.R) : null;
     let dropped = 0;
+    // secondary motion (hi tier bipeds, 15 §3): hair ends and a hem trail the head / chest of the previous frame
+    const lag = model.body.plan === 'biped' && !mod && model.style.tier === 'hi' ? trailer(E, model, rig, row, mod, S) : null;
     const one = (i) => {
+      if (lag) lag(i);
       const { dx, flash } = applyPose(E, model, rig, row, i, mod, S);
+      if (lag) lag.apply(dx);
       const tint = flash > 0 ? (c) => flashColor(c, flash, outline) : null;
       const cell = renderCell(E, model.cell, model.pivot, (t, px, py) => rig.draw(t, px + dx, py), tint, post);
       const st = rig.R.fig?.stats?.();
@@ -271,4 +326,21 @@ export async function renderRows(E, model, order) {
     out[ri] = { frames, seam, dropped };
   }
   return out;
+}
+
+/**
+ * A fresh rig of the model standing still in `view` (facing right), built once: the quality report reads its joints,
+ * eyes and figure grid (15 §2 Q1–Q4). Null for a custom module.
+ * @param {any} E @param {any} model @param {string} view
+ */
+export function standingRig(E, model, view) {
+  if (model.module) return null;
+  E.setFrame(model.cell[0], model.cell[1], model.style.unit);
+  const rig = makeRig(E, model, null), R = rig.R, p = R.pose;
+  if (rig.tiny || !R.build) return null;
+  p.yaw = yawOf(E, view, 'r'); p.turn = 1; p.blink = 0; p.breath = 0;
+  if (model.body.plan === 'biped') { p.legs = 'stand'; resetHands(p); p.bow = 0; p.lean = 0; p.crouch = 0; p.nod = 0; p.look = 0; }
+  else p.mode = 'stand';
+  R.build();
+  return R;
 }

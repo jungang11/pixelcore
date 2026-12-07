@@ -2,18 +2,18 @@
   "schema": 1,
   "id": "farm",
   "ppu": 32,
-  "proportion": "stardew",
+  "tier": "lo",
+  "proportion": "chibi",
   "outline": "#24141a",
   "light": [-0.55, -0.83],
   "unit": 1,
-  "paletteBudget": 40,
+  "paletteBudget": 32,
   "bloom": "off",
   "ramps": {
     "skin": { "base": "#eaa680" },
     "hair": { "base": "#b4642e" },
     "top": { "base": "#4a9050" },
-    "legs": { "base": "#46609a" },
-    "shoes": { "base": "#7a4a34" }
+    "legs": { "base": "#46609a" }
   },
-  "notes": "Example style, Stardew tier (proportion stardew: H 28, about 2.3 heads, 5-step hue-shifted ramps: an outline step and 4 tones, coloured outline)."
+  "notes": "Example style, tier lo (about 28 px, 4-step hue-shifted ramps; shoes share the hair ramp, 4 materials, coloured outline), proportion chibi."
 }

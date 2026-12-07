@@ -21,23 +21,30 @@ Outputs go to `<assetsRoot>/<outDir>/<id>/<id>.png` and `<id>.pxa.json`, or `bui
 |---|---|---|
 | `ramps` | required | dark → light, each either `{ keys: ["#rrggbb", …], steps: 6 }` (interpolated) or `{ base: "#rrggbb", steps?, hueShift: 20 }` (hue-shifted, see below) |
 | `outline` | required | 1 px silhouette colour (also the eyes) |
-| `outlineMode` | by `proportion` | `ink` (sd, normal): the outline colour · `colour` (stardew): each silhouette px takes the darkest step of the material next to it · `selective` (dave): as colour, the lit side one step lighter. Only ramp colours are written (palette gate) |
+| `outlineMode` | by `tier` | `ink` (legacy styles): the outline colour · `colour` (lo): each silhouette px takes the darkest step of the material next to it · `selective` (hi): as colour, the lit side one step lighter (ramps of up to 4 colours keep the darkest step there). Only ramp colours are written (palette gate) |
 | `light` | `[-0.55, -0.83]` | screen direction toward the key light |
 | `unit` | 1 | fixed engine frame unit (`setFrame(w, h, unit)` per row) |
 | `paletteBudget` | 48 | most colours one asset may use |
-| `proportion` | `"sd"` | default body option set: `sd` (big head), `normal`, or the quality tiers `stardew` and `dave` |
+| `tier` | `"hi"` | pixel-art quality level (D-24, `Docs/Project/15`): `hi` (48–56 px figures, 6-step ramps, selective outline) or `lo` (28–32 px, 4-step ramps, coloured outline) |
+| `proportion` | `"stylized"` | body proportions, separate from the tier: `chibi` (2–2.5 heads), `stylized` (3–3.5), `normal` (3.5–4.5). Deprecated, with a warning: `sd` / `normal` without `tier` (the old presets, ink outline), `stardew` (= lo + chibi), `dave` (= hi + stylized). A legacy value next to `tier` is an error |
 | `ppu`, `bloom` | project / `"off"` | pixels per unit; bloom has no effect on the CPU path |
 
-Proportion presets (explicit `body.options` win, key by key; `face` as a whole):
+Presets = tier options + proportion options (explicit `body.options` win, key by key; `face` as a whole). No preset
+sets `belly`: a belly is a character choice.
 
-| plan | sd | normal | stardew | dave |
-|---|---|---|---|---|
-| biped | H 28, head 0.5, build 1.3, hem 0.3, short sleeves, face | H 36, head 0.25, build 1.0, face | H 28, head 0.44 (≈ 2.3 heads), build 1.15, folds 0, face `{ flat, no white, no mouth }`, arms 0.8, taper 0.12, chestH 1.3, limbs 1.5, fringe 0.34, capScale 1.08, tufts, hairSides, eyes 1 × 2 | H 48, head 0.31 (≈ 3.2 heads), build 1.05, folds 2, face `{ flat }`, arms 0.85, chestW 0.92, chestH 1.3, belly 1, limbs 1.25, handSize 1.3, fringe 0.34, capScale 1.1, tufts, hairSides, eyes 2 × 3 + glint |
-| quadruped | L 24, headSize 0.25, legs 0.32, girth 0.46, snout 0.7, earLen 1.1, tailLen 0.35 | L 30 | as sd | L 36 (provisional) |
-| tiny | H 9 | H 12 | H 9 | H 12 |
+| biped | options |
+|---|---|
+| tier `hi` | H 48, short sleeves, hairLen 0, folds 2, face `{ flat }`, arms 0.85, taper 0.1, chestW 0.95, chestH 1.2, limbs 1.2, handSize 1.35, handTone 1, persp 0.4, shoeSize 1.25, fringe 0.34, capScale 1.08, tufts, hairSides, eyes 2 × 3 + glint |
+| tier `lo` | H 28, short sleeves, hairLen 0, folds 0, face `{ flat, no white, no mouth }`, arms 0.8, taper 0.12, chestH 1.3, limbs 1.45, handSize 1.5, handTone 2, persp 0.4, fringe 0.34, capScale 1.08, tufts, hairSides, eyes 1 × 2 |
+| hi × chibi / stylized / normal | head 0.4 / 0.28 / 0.22, legLen 0.54 / 0.56 / 0.58, build 1.1 / 1.0 / 0.95, hem 0.3 / 0.38 / 0.43; normal also H 52, chestH 1.1, eyeH 2 |
+| lo × chibi / stylized / normal | head 0.42 / 0.36 / 0.28, legLen 0.56 / 0.57 / 0.58, build 1.15 / 1.05 / 1.0, hem 0.3 / 0.35 / 0.4; normal also H 32 |
+| legacy `sd` / `normal` | H 28, head 0.5, build 1.3, hem 0.3, short sleeves, folds 1, face / H 36, head 0.25, hem 0.36, long sleeves, folds 2, face (none of the quality options) |
 
-Tier style defaults: `base` ramps get 5 steps under `stardew` (an outline-dark step + 4 tones), 6 otherwise;
-`outlineMode` `colour` (stardew), `selective` (dave), `ink` (sd, normal).
+Quadruped: hi L 34; lo and legacy sd: L 24, headSize 0.25, legs 0.32, girth 0.46, snout 0.7, earLen 1.1, tailLen 0.35;
+legacy normal L 30. Tiny: H 12 (hi, legacy normal), 9 (lo, legacy sd).
+
+Tier style defaults: `base` ramps get 6 steps (hi, legacy) or 4 (lo); `outlineMode` `selective` (hi), `colour` (lo),
+`ink` (legacy).
 
 Hue-shifted ramps (`base`): the base colour is the figure kit's mid step (index 1 for up to 4 steps, else 2). Darker
 steps turn toward blue-violet by up to `hueShift` degrees and keep their chroma; lighter steps turn toward warm yellow
@@ -54,7 +61,7 @@ outline); with up to 4 it is a plain shadow (0.62 ×). A ramp has `keys` or `bas
 | `facing` | `{ draw: "right" \| "left", flip: "runtime" \| "drawn" }`; `drawn` adds `l` / `r` rows for side views |
 | `body.plan` | `biped` \| `quadruped` \| `plan` \| `tiny` |
 | `body.options` | whitelisted numeric / string / boolean options (biped: H head build hem sleeve hairLen belt folds face eyes brow smooth + the quality options below; quadruped: L legs girth headSize neck snout ears earLen tailLen tailW smooth; tiny: H; plan: the createPlan object with ramp names and `gait.table` names) |
-| `body.ramps` | role → style ramp. biped: skin*, top*, legs, shoes, hair, over · quadruped: coat*, belly, dark · tiny: skin*, top*, legs*, hair, carry |
+| `body.ramps` | role → style ramp. biped: skin*, top*, legs, shoes, hair, over, hat · quadruped: coat*, belly, dark · tiny: skin*, top*, legs*, hair, carry |
 | `body.weapon` | biped: `{ ramp, hilt?, len: 0.3 }` a blade on the near hand, shown where `parts.weapon` is true |
 | `animations[]` | `{ name, fps, frames?, loop?, views?, motion }`; rows of the sheet in this order × views × facings |
 
@@ -72,6 +79,18 @@ sets them):
 | `hairSides` | bool | `hairLen` seen from the front falls beside the head, not over the face (no S0 warning then) |
 | `eyeW`, `eyeH`, `glint` | 1..4, 1..5, bool | eye size in px; a 1 px light dot in each eye (with `face`, eyeW ≥ 2) |
 | `selout` | bool | the figure kit's own lit-side outline (default: on from 32 px drawn height) |
+| `legLen` | 0.35..0.7 | hip height as a share of the body below the head (upstream 0.47) |
+| `ponytail` | 0..1 | a tied tail behind the head (length × H); not with `hairLen` |
+| `skirt` | 0..1.5 | the hem flares (dress, robe); use a low `hem` (≤ 0.32) |
+| `hatShape` | `cap` `helmet` `pointy` | drawn with the `hat` ramp role (cap with visor, helmet with cheek and nose guards, pointed hat with brim) |
+| `topFinish` | `metal` | the torso and arms shade as metal (armour) |
+| `handTone` | 0..2 (int) | hands this many ramp steps lighter, so they read against the sleeves |
+| `persp` | 0..1 | front / back walk and run: the far foot rises and hands move with depth, so the legs read as crossing |
+
+`pxa build` warns about option combinations that draw nothing (glint without eye whites, hair options without a hair
+ramp, `tufts` without `fringe`, `hatShape` without a hat ramp, `belly` with `belt`, eyes larger than the head allows,
+`skirt` with a high `hem`, …). Eye pixels never leave the skin: an eye too wide for the head is narrowed.
+With `tier: "hi"` long hair and the hem trail one frame behind the body (secondary motion).
 
 ### Motions
 
@@ -79,16 +98,29 @@ sets them):
 |---|---|---|---|
 | `stand` | all | default 4, loop | `breath: true` = whole-px steps −1→1→−1, or a px list per frame; `blink: true` = last frame, or a list |
 | `walk` | all | default 8, loop | `strides` whole cycles per loop (seam-safe) |
-| `run`, `climb` | biped | default 8, loop | `createStates` pose cycle; side view only |
+| `run` | biped | default 8, loop | `createStates` pose cycle; side, front and back |
+| `climb` | biped | default 8, loop | `createStates` pose cycle; side view only |
 | `states` | biped | = `seq` length | `seq: ["rise", "apex", {"state": "fall", "dur": 2}]` (idle run anticipate rise apex fall land climb) |
-| `keys` | biped, quadruped | = `keys` length | held key poses, each with `dur`; fields reset per key; `grounded: true` applies the pivot gate; `parts.weapon` |
+| `keys` | biped, quadruped, plan | = `keys` length | held key poses, each with `dur`; fields reset per key; `grounded: true` applies the pivot gate; `parts.weapon` |
 | `custom` | biped, quadruped, plan | required | `module: "asset.js"` exporting `pose(rig, anim, i, n)` (and optionally `build(ctx)`, `draw(rig, target, x, y)`); relative imports only (all scanned and hashed); no `Math.random`, `Date`, `performance.now`, `crypto` randomness; each render pass gets a fresh module instance |
 
 `motion.parts` is for stand / walk / keys, `motion.tail` for quadruped stand / walk; elsewhere they are errors.
 
-Key fields — biped: `hands [near u, near v, far u, far v]` (share of H, `null` = hang), `bow`, `lean`, `crouch`, `nod`,
-`look`, `blink`, `dx` (px along the facing; negative = knock-back), `flash` (0..1 toward white, outline kept),
-`parts.weapon`. Quadruped: `head`, `tail`, `ear`, `pitch`, `lift`, `look`, `blink`, `dx`, `flash`.
+Key fields — biped: `hands [near u, near v, far u, far v]` (share of H, `null` = hang), `handsZ [near, far]` (−1..1 ×
+H, sideways depth of a hand seen from the front / back, `null` = shoulder; the blade follows the near hand, so a front
+attack can pass beside the face instead of over it), `bow`, `lean`, `crouch`, `nod`, `look`, `blink`, `dx` (px along
+the facing; negative = knock-back), `flash` (0..1 toward white, outline kept), `parts.weapon`. Quadruped: `head`,
+`tail`, `ear`, `pitch`, `lift`, `look`, `blink`, `dx`, `flash`. Plan: `crouch`, `lean`, `nod`, `look`, `bob` (px up,
+a leap: not grounded), `blink`, `dx`, `flash`.
+
+## Quality report (`Docs/Project/15`)
+
+Each build reports Q1–Q10 per asset in `build/<id>.report.json` (`quality`) and as one line on the console; a miss is
+a warning (`quality Qn: …`), not a failure (yet). Q1 leg length / height, Q2 head / height (biped rig), Q3 eyes
+(size, white or glint), Q4 hands (a skin block ≥ 2 × 2 hi, 1 × 2 lo, lighter than the outline), Q5 lone px, Q6 tones
+inside each material (≥ 2 % of its px) and hue shift, Q7 colours without flash frames, Q8 outline mode and pure-black
+share of the silhouette, Q9 silhouette IoU against the most similar asset of the same tier in the build (front idle,
+aligned on the pivot), Q10 the gates. Legacy styles are measured against the hi bar and left out of Q9.
 
 ## Output names
 

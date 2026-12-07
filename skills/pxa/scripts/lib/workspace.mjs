@@ -85,7 +85,7 @@ export function initWorkspace(dir, o = {}) {
   writeAtomic(pf, canonicalJSON(project));
   const gi = path.join(ws, '.gitignore');
   if (!exists(gi)) {
-    writeAtomic(gi, '# pxa workspace: caches and previews are local; the pinned engine (.pxa/engine) is meant to be committed\n.pxa/cache/\nbuild/\n.*.tmp\n');
+    writeAtomic(gi, '# pxa workspace: caches and previews are local; the pinned engine (.pxa/engine) is meant to be committed\n.pxa/cache/\n.pxa/*.pxa-*\nbuild/\n.*.tmp\n');
     done.push('created .gitignore');
   }
   return { dir: ws, done, notes, project };

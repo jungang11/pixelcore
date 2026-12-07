@@ -6,9 +6,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
-import { scanText, pngTexts, localRule, RULES, localPatches } from '../../../tools/check-public.mjs';
+import { execFileSync } from 'node:child_process';
+import { scanText, pngTexts, localRule, RULES, localPatches, checkUpstream } from '../../../tools/check-public.mjs';
+import { LOCAL_PATCHES } from '../scripts/lib/engine.mjs';
 import { expected, guidOf } from '../../../tools/unity-meta.mjs';
-import { REPO } from './helpers.mjs';
+import { REPO, tmpDir } from './helpers.mjs';
 
 // test inputs are assembled from parts so this file itself holds no path the checker would report
 const D = 'C' + ':', BS = '\\', MNT = '/m' + 'nt', USERS = '/Us' + 'ers', HOME = '/ho' + 'me', AT = '@';
@@ -71,6 +73,71 @@ test('check-public: UPSTREAM.md "Local patches" rows (hashes and files in backti
   // the repository's own table names the body.js patch
   const own = localPatches(fs.readFileSync(path.join(REPO, 'UPSTREAM.md'), 'utf8'));
   assert.ok(own.some((p) => p.files.includes('skills/pixelcore/assets/engine/anim/body.js')));
+  // pxa's patch level (pinned version `<upstream>+pxa.<n>`) counts the same patches as the table
+  assert.equal(own.length, LOCAL_PATCHES.length, 'skills/pxa/scripts/lib/engine.mjs LOCAL_PATCHES and UPSTREAM.md "Local patches" disagree');
+});
+
+// ---- the upstream rule on a throw-away repository: history, listed patches, evil merges ---------------------------
+function repo() {
+  const d = tmpDir('git');
+  const env = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't' + AT + 'example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't' + AT + 'example.com' };
+  const git = (...a) => execFileSync('git', a, { cwd: d, encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'] });
+  git('init', '-q', '-b', 'main'); git('config', 'core.autocrlf', 'false');
+  const put = (f, text) => { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), text); };
+  const commit = (msg) => { git('add', '-A'); git('commit', '-q', '-m', msg); return git('rev-parse', 'HEAD').trim(); };
+  put('skills/pixelcore/body.js', 'a\nb\nc\n'); put('LICENSE', 'mit\n'); put('mine.txt', 'x\n');
+  const synced = commit('upstream');
+  const table = (rows) => `Synced commit: \`${synced}\`\n\n## Local patches\n\n| Commit | Files |\n|---|---|\n${rows.map(([h, f]) => `| \`${h}\` | \`${f}\` |`).join('\n')}\n`;
+  const check = (rows) => checkUpstream(git, table(rows)).findings.map((x) => `${x.rule} ${x.file}`);
+  return { d, git, put, commit, synced, check };
+}
+
+test('check-public (git): a listed upstream-patch commit passes; unlisted, mixed or uncommitted changes do not', () => {
+  const R = repo();
+  assert.deepEqual(R.check([]), []);
+  R.put('skills/pixelcore/body.js', 'a\nB\nc\n');
+  const p1 = R.commit('upstream-patch: body.js option');
+  assert.deepEqual(R.check([[p1.slice(0, 7), 'skills/pixelcore/body.js']]), []);
+  assert.deepEqual(R.check([]), ['upstream-changed skills/pixelcore/body.js']);
+  // a second change not listed
+  R.put('skills/pixelcore/body.js', 'a\nB\nC\n');
+  const p2 = R.commit('upstream-patch: more');
+  assert.deepEqual(R.check([[p1, 'skills/pixelcore/body.js']]), ['upstream-unlisted skills/pixelcore/body.js']);
+  assert.deepEqual(R.check([[p1, 'skills/pixelcore/body.js'], [p2, 'skills/pixelcore/body.js']]), []);
+  // a listed commit with the wrong subject, or that also changes a file of the fork
+  R.put('skills/pixelcore/body.js', 'a\nB\nC\nd\n'); R.put('mine.txt', 'y\n');
+  const p3 = R.commit('feat: mixed');
+  assert.deepEqual(R.check([[p1, 'skills/pixelcore/body.js'], [p2, 'skills/pixelcore/body.js'], [p3, 'skills/pixelcore/body.js']]),
+    ['upstream-patch UPSTREAM.md', 'upstream-patch UPSTREAM.md']);
+  // uncommitted edits of a patched file; an untracked file in an upstream path; a listed hash that does not exist
+  R.put('skills/pixelcore/body.js', 'dirty\n'); R.put('skills/pixelcore/new.js', 'n\n');
+  const rows = [[p1, 'skills/pixelcore/body.js'], [p2, 'skills/pixelcore/body.js'], [p3, 'skills/pixelcore/body.js'], ['deadbee', 'skills/pixelcore/body.js']];
+  const got = R.check(rows);
+  for (const want of ['upstream-uncommitted skills/pixelcore/body.js', 'upstream-changed skills/pixelcore/new.js']) assert.ok(got.includes(want), `${want} in ${got}`);
+  assert.equal(got.filter((x) => x === 'upstream-patch UPSTREAM.md').length, 3, 'the missing hash is reported');
+  assert.match(checkUpstream(R.git, 'no line').error, /Synced commit/);
+});
+
+test('check-public (git): an evil merge (upstream file content no parent had) is reported; a clean merge is not', () => {
+  const R = repo();
+  R.put('skills/pixelcore/body.js', 'a\nB\nc\n');
+  const p1 = R.commit('upstream-patch: body.js option');
+  const rows = [[p1, 'skills/pixelcore/body.js']];
+  // a side branch that changes only the fork's own file, merged cleanly: nothing to report
+  R.git('checkout', '-q', '-b', 'side', R.synced);
+  R.put('mine.txt', 'side\n'); R.commit('side work');
+  R.git('checkout', '-q', 'main');
+  R.git('merge', '-q', '--no-ff', '-m', 'merge side', 'side');
+  assert.deepEqual(R.check(rows), []);
+  // the same kind of merge, but the merge commit itself edits the patched upstream file (amended into the merge)
+  R.git('checkout', '-q', '-b', 'side2', R.synced);
+  R.put('other.txt', 'side2\n'); R.commit('side work 2');
+  R.git('checkout', '-q', 'main');
+  R.git('merge', '-q', '--no-ff', '--no-commit', 'side2');
+  R.put('skills/pixelcore/body.js', 'a\nB\nc\nEVIL\n');
+  R.git('add', '-A'); R.git('commit', '-q', '-m', 'merge side2');
+  const got = R.check(rows);
+  assert.deepEqual(got, ['upstream-merge skills/pixelcore/body.js'], 'git log --no-merges alone would miss this change');
 });
 
 test('unity package: every file and folder has a committed .meta with GUID md5(repo path)', () => {

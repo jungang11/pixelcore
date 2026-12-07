@@ -1,0 +1,224 @@
+{
+  "schema": 1,
+  "id": "mage",
+  "type": "character",
+  "style": "seaside",
+  "cell": [
+    80,
+    80
+  ],
+  "pivot": [
+    36,
+    78
+  ],
+  "views": [
+    "front",
+    "side",
+    "back"
+  ],
+  "facing": {
+    "draw": "right",
+    "flip": "runtime"
+  },
+  "body": {
+    "plan": "biped",
+    "options": {
+      "build": 0.86,
+      "sleeve": "long",
+      "hem": 0.09,
+      "skirt": 0.6,
+      "hairLen": 0.14,
+      "fringe": 0,
+      "tufts": false,
+      "hatShape": "pointy",
+      "folds": 2
+    },
+    "ramps": {
+      "skin": "skin",
+      "hair": "hair_white",
+      "top": "robe",
+      "legs": "robe",
+      "shoes": "robe_dark",
+      "hat": "robe_dark"
+    },
+    "weapon": {
+      "ramp": "wood",
+      "hilt": "gold",
+      "len": 0.36
+    }
+  },
+  "animations": [
+    {
+      "name": "idle",
+      "frames": 4,
+      "fps": 6,
+      "motion": {
+        "kind": "stand",
+        "breath": true,
+        "blink": true
+      }
+    },
+    {
+      "name": "walk",
+      "frames": 8,
+      "fps": 12,
+      "motion": {
+        "kind": "walk",
+        "strides": 1
+      }
+    },
+    {
+      "name": "run",
+      "frames": 8,
+      "fps": 14,
+      "views": [
+        "front",
+        "side",
+        "back"
+      ],
+      "motion": {
+        "kind": "run"
+      }
+    },
+    {
+      "name": "attack",
+      "fps": 12,
+      "views": [
+        "front",
+        "side",
+        "back"
+      ],
+      "motion": {
+        "kind": "keys",
+        "grounded": true,
+        "parts": {
+          "weapon": true
+        },
+        "keys": [
+          {
+            "hands": [
+              0.22,
+              0.42,
+              null,
+              null
+            ],
+            "notes": "ready"
+          },
+          {
+            "hands": [
+              0.04,
+              0.9,
+              null,
+              null
+            ],
+            "handsZ": [
+              0.3,
+              null
+            ],
+            "bow": -0.12,
+            "lean": -0.06,
+            "dur": 2,
+            "notes": "staff raised"
+          },
+          {
+            "hands": [
+              0.4,
+              0.68,
+              null,
+              null
+            ],
+            "handsZ": [
+              0.3,
+              null
+            ],
+            "bow": 0.14,
+            "lean": 0.08,
+            "notes": "thrust"
+          },
+          {
+            "hands": [
+              0.42,
+              0.64,
+              null,
+              null
+            ],
+            "handsZ": [
+              0.3,
+              null
+            ],
+            "bow": 0.16,
+            "lean": 0.08,
+            "dur": 2,
+            "notes": "hold"
+          },
+          {
+            "hands": [
+              0.3,
+              0.48,
+              null,
+              null
+            ],
+            "bow": 0.06
+          }
+        ]
+      }
+    },
+    {
+      "name": "hurt",
+      "fps": 12,
+      "views": [
+        "front",
+        "side",
+        "back"
+      ],
+      "motion": {
+        "kind": "keys",
+        "keys": [
+          {
+            "hands": [
+              0.12,
+              0.72,
+              0.08,
+              0.7
+            ],
+            "bow": -0.22,
+            "lean": -0.14,
+            "nod": -0.3,
+            "blink": true,
+            "crouch": 1,
+            "dx": -1,
+            "flash": 0.7
+          },
+          {
+            "hands": [
+              0.12,
+              0.72,
+              0.08,
+              0.7
+            ],
+            "bow": -0.22,
+            "lean": -0.14,
+            "nod": -0.3,
+            "blink": true,
+            "crouch": 1,
+            "dx": -2,
+            "dur": 2
+          },
+          {
+            "hands": [
+              0.18,
+              0.5,
+              null,
+              null
+            ],
+            "bow": -0.08,
+            "lean": -0.06,
+            "nod": -0.1,
+            "dx": -1
+          }
+        ]
+      }
+    }
+  ],
+  "notes": "Robed mage (tier hi): a floor-length robe that trails, long white hair beside the head, a pointed hat, a staff."
+}

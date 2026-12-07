@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "id": "legacy",
+  "type": "character",
+  "style": "meadow",
+  "cell": [
+    36,
+    40
+  ],
+  "pivot": [
+    18,
+    38
+  ],
+  "views": [
+    "front",
+    "side",
+    "back"
+  ],
+  "facing": {
+    "draw": "right",
+    "flip": "runtime"
+  },
+  "body": {
+    "plan": "biped",
+    "options": {},
+    "ramps": {
+      "skin": "skin",
+      "hair": "hair",
+      "top": "top",
+      "legs": "legs"
+    }
+  },
+  "animations": [
+    {
+      "name": "idle",
+      "frames": 4,
+      "fps": 6,
+      "motion": {
+        "kind": "stand",
+        "breath": true,
+        "blink": true
+      }
+    },
+    {
+      "name": "walk",
+      "frames": 8,
+      "fps": 12,
+      "motion": {
+        "kind": "walk",
+        "strides": 1
+      }
+    }
+  ],
+  "notes": "Regression asset: the legacy meadow style (proportion sd without tier) with default body options. Its golden pins the upstream biped's default drawing (none of the opt-in body.js options)."
+}

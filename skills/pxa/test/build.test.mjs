@@ -10,7 +10,7 @@ import { EXIT } from '../scripts/lib/util.mjs';
 import { HERE, exampleWorkspace, readJSON, writeJSON } from './helpers.mjs';
 
 const GOLDEN = path.join(HERE, 'fixtures/golden.json');
-const IDS = ['farmer', 'hero', 'wolf'];   // the example's assets (build --all order)
+const IDS = ['farmer', 'hero', 'knight', 'legacy', 'mage', 'merchant', 'toad', 'villager', 'wolf'];   // the example's assets (build --all order)
 const out = (ws, id, ext) => path.join(ws, 'build/out', id, `${id}.${ext}`);
 
 /** sprite name → sha256 of its cell's RGBA, from the written PNG + manifest */
@@ -32,7 +32,7 @@ test.before(async () => {
   assert.equal(r.exit, EXIT.OK, JSON.stringify(r.results.map((x) => [x.id, x.error, x.details])));
 });
 
-test('golden: RGBA hashes of the example farmer, hero and wolf', () => {
+test('golden: RGBA hashes of the example roster (hi, lo, legacy default-option biped, quadruped, createPlan)', () => {
   const got = Object.fromEntries(IDS.map((id) => {
     const m = readJSON(out(A, id, 'pxa.json'));
     // integrity pins the manifest content and the hash algorithm (compact canonical JSON, 05 §1)
@@ -61,7 +61,7 @@ test('determinism: a second build changes nothing (unchanged, identical bytes)',
 
 test('determinism: a fresh workspace in another folder gives byte-identical outputs', async () => {
   const B = exampleWorkspace();
-  const r = await build(B, ['wolf', 'hero', 'farmer'], {});   // other asset order, same process (engine globals shared)
+  const r = await build(B, [...IDS].reverse(), {});   // other asset order, same process (engine globals shared)
   assert.equal(r.exit, EXIT.OK);
   for (const id of IDS) {
     assert.ok(fs.readFileSync(out(A, id, 'png')).equals(fs.readFileSync(out(B, id, 'png'))), id);
@@ -86,7 +86,10 @@ test('order isolation: shuffled animations and views give the same pixels per sp
 test('pivot: grounded sprites have their lowest opaque row on pivot.y - 1', () => {
   for (const id of IDS) {
     const { m, img } = cells(A, id);
-    const grounded = new Set(m.animations.filter((x) => x.name === 'idle' || x.name === 'walk' || x.name === 'attack').flatMap((x) => x.frames.map((f) => f.sprite)));
+    // idle, walk and attack stand on the ground, except an attack that leaps (keys with a bob: the toad)
+    const spec = readJSON(path.join(A, 'assets', id, 'asset.json'));
+    const leaps = (name) => (spec.animations.find((x) => x.name === name)?.motion.keys ?? []).some((k) => k.bob > 0);
+    const grounded = new Set(m.animations.filter((x) => ['idle', 'walk', 'attack'].includes(x.name) && !leaps(x.name)).flatMap((x) => x.frames.map((f) => f.sprite)));
     for (const s of m.sprites.filter((x) => grounded.has(x.name))) {
       const [x, y, w, h] = s.rect;
       let lowest = -1;
@@ -104,7 +107,7 @@ test('manifest: engine-neutral contract fields, relative file, LF, no absolute p
   assert.equal(m.texture.alpha, 'binary');
   assert.equal(m.lighting, 'baked');
   assert.deepEqual(m.facing, { draw: 'right', flip: 'runtime' });
-  assert.equal(m.sprites.length, 56);
+  assert.equal(m.sprites.length, 96);
   assert.equal(m.animations.find((x) => x.clip === 'attack__side').frames.map((f) => f.dur).join(','), '1,2,1,2,1,1');
   assert.ok(!/unity|Unity/.test(Object.keys(m).join()));
   assert.ok(!/[A-Za-z]:[\\/]|\/Users\/|\/home\//.test(text));

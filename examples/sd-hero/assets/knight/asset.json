@@ -1,0 +1,241 @@
+{
+  "schema": 1,
+  "id": "knight",
+  "type": "character",
+  "style": "seaside",
+  "cell": [
+    80,
+    80
+  ],
+  "pivot": [
+    36,
+    78
+  ],
+  "views": [
+    "front",
+    "side",
+    "back"
+  ],
+  "facing": {
+    "draw": "right",
+    "flip": "runtime"
+  },
+  "body": {
+    "plan": "biped",
+    "options": {
+      "build": 1.18,
+      "sleeve": "long",
+      "topFinish": "metal",
+      "hatShape": "helmet",
+      "fringe": 0,
+      "tufts": false,
+      "belt": true,
+      "limbs": 1.3,
+      "folds": 0
+    },
+    "ramps": {
+      "skin": "skin",
+      "hair": "hair_black",
+      "top": "steel",
+      "legs": "trousers",
+      "shoes": "steel",
+      "hat": "steel"
+    },
+    "weapon": {
+      "ramp": "steel",
+      "hilt": "gold",
+      "len": 0.34
+    }
+  },
+  "animations": [
+    {
+      "name": "idle",
+      "frames": 4,
+      "fps": 6,
+      "motion": {
+        "kind": "stand",
+        "breath": true,
+        "blink": true
+      }
+    },
+    {
+      "name": "walk",
+      "frames": 8,
+      "fps": 12,
+      "motion": {
+        "kind": "walk",
+        "strides": 1
+      }
+    },
+    {
+      "name": "run",
+      "frames": 8,
+      "fps": 14,
+      "views": [
+        "front",
+        "side",
+        "back"
+      ],
+      "motion": {
+        "kind": "run"
+      }
+    },
+    {
+      "name": "attack",
+      "fps": 12,
+      "views": [
+        "front",
+        "side",
+        "back"
+      ],
+      "motion": {
+        "kind": "keys",
+        "grounded": true,
+        "parts": {
+          "weapon": true
+        },
+        "keys": [
+          {
+            "hands": [
+              0.22,
+              0.42,
+              null,
+              null
+            ],
+            "notes": "ready"
+          },
+          {
+            "hands": [
+              -0.16,
+              0.92,
+              null,
+              null
+            ],
+            "handsZ": [
+              0.34,
+              null
+            ],
+            "bow": -0.15,
+            "lean": -0.08,
+            "crouch": 1,
+            "dur": 2,
+            "notes": "anticipation: raised beside the head"
+          },
+          {
+            "hands": [
+              0.46,
+              0.6,
+              null,
+              null
+            ],
+            "handsZ": [
+              -0.08,
+              null
+            ],
+            "bow": 0.22,
+            "lean": 0.12,
+            "notes": "strike, across the body"
+          },
+          {
+            "hands": [
+              0.44,
+              0.42,
+              null,
+              null
+            ],
+            "handsZ": [
+              -0.2,
+              null
+            ],
+            "bow": 0.28,
+            "lean": 0.12,
+            "dur": 2,
+            "notes": "follow-through, low across the body"
+          },
+          {
+            "hands": [
+              0.34,
+              0.3,
+              null,
+              null
+            ],
+            "handsZ": [
+              -0.1,
+              null
+            ],
+            "bow": 0.24,
+            "lean": 0.08,
+            "crouch": 1,
+            "notes": "recover"
+          },
+          {
+            "hands": [
+              0.24,
+              0.4,
+              null,
+              null
+            ],
+            "bow": 0.08
+          }
+        ]
+      }
+    },
+    {
+      "name": "hurt",
+      "fps": 12,
+      "views": [
+        "front",
+        "side",
+        "back"
+      ],
+      "motion": {
+        "kind": "keys",
+        "keys": [
+          {
+            "hands": [
+              0.12,
+              0.72,
+              0.08,
+              0.7
+            ],
+            "bow": -0.22,
+            "lean": -0.14,
+            "nod": -0.3,
+            "blink": true,
+            "crouch": 1,
+            "dx": -1,
+            "flash": 0.7
+          },
+          {
+            "hands": [
+              0.12,
+              0.72,
+              0.08,
+              0.7
+            ],
+            "bow": -0.22,
+            "lean": -0.14,
+            "nod": -0.3,
+            "blink": true,
+            "crouch": 1,
+            "dx": -2,
+            "dur": 2
+          },
+          {
+            "hands": [
+              0.18,
+              0.5,
+              null,
+              null
+            ],
+            "bow": -0.08,
+            "lean": -0.06,
+            "nod": -0.1,
+            "dx": -1
+          }
+        ]
+      }
+    }
+  ],
+  "notes": "Armoured knight (tier hi): metal-finish plate top and sleeves, helmet with a nose guard, broad build."
+}

@@ -46,16 +46,21 @@ export const midStep = (n) => (n <= 4 ? 1 : 2);
 const COOL = 285, WARM = 75;   // OKLCH hues the shadows (blue-violet) and the lights (warm yellow-orange) turn toward
 /** rotate hue h toward `to` by at most `deg` along the shorter arc, never past it */
 function toward(h, to, deg) {
-  let d = ((to - h + 540) % 360) - 180;
+  let d = arc(h, to);
   if (Math.abs(d) > deg) d = Math.sign(d) * deg;
   return (h + d + 360) % 360;
 }
+/** signed shorter-arc hue difference from h to `to` (−180..180) */
+const arc = (h, to) => ((to - h + 540) % 360) - 180;
 
 /**
  * A hue-shifted ramp, dark → light, from one base colour. The base sits on the figure kit's mid step (index 1 for
  * up to 4 steps, else 2). Darker steps turn toward blue-violet and keep their chroma, lighter steps turn toward warm
  * yellow and lose chroma; lightness spreads from about 0.38 × L (5+ steps: the darkest step is a deep shadow dark
- * enough for an outline) or 0.62 × L (up to 4 steps: a plain shadow) to near white.
+ * enough for an outline) or 0.62 × L (up to 4 steps: a plain shadow) to near white. Where both targets lie the same
+ * way round the hue circle (blues, blue-greys: the shorter arc to warm passes through violet) the lights turn the
+ * other way, so a ramp always shifts hue from dark to light. Lightness never decreases along the ramp, also for
+ * bases at the ends (black, white, a base lighter than the usual top).
  * @param {number} base 0xRRGGBB @param {number} steps 2..16 @param {{ hueShift?: number }} [o] degrees at the ends (default 20)
  * @returns {number[]}
  */
@@ -65,8 +70,12 @@ export function hueRamp(base, steps, o = {}) {
   const neutral = Cb < 0.02;
   // with a mid step at index 2 the darkest step is a deep shadow that also serves as the outline (L about 0.16–0.3);
   // with index 1 (up to 4 steps) it is the only shadow step and stays lighter
-  const L0 = m >= 2 ? Math.min(Lb * 0.85, Math.max(0.16, Math.min(0.3, Lb * 0.38))) : Math.max(0.14, Lb * 0.62);
-  const Ltop = Lb + (0.96 - Lb) * (up >= 3 ? 0.8 : up === 2 ? 0.72 : 0.6);
+  const L0 = m >= 2 ? Math.min(Lb * 0.85, Math.max(0.16, Math.min(0.3, Lb * 0.38))) : Math.min(Lb, Math.max(0.14, Lb * 0.62));
+  const cap = Lb < 0.96 ? 0.96 : Lb + (1 - Lb) * 0.9;     // a base lighter than the usual top still gets lighter steps
+  const Ltop = Lb + (cap - Lb) * (up >= 3 ? 0.8 : up === 2 ? 0.72 : 0.6);
+  // the direction the lights turn: toward warm, unless that is the shadows' way round too
+  const dS = Math.sign(arc(hb, COOL)), dW = Math.sign(arc(hb, WARM)), away = dS !== 0 && dW === dS;
+  const lightHue = (deg) => (away ? (hb - dS * deg + 360) % 360 : toward(hb, WARM, deg));
   const out = [];
   for (let i = 0; i < m; i++) {
     const t = (m - i) / m;                           // 1 at the darkest step
@@ -78,7 +87,7 @@ export function hueRamp(base, steps, o = {}) {
   for (let k = 1; k <= up; k++) {
     const t = k / up;                                // 1 at the lightest step
     const L = Lb + (Ltop - Lb) * t ** 1.1, C = Cb * (1 - 0.55 * t);
-    out.push(fromOklch(L, neutral ? Math.max(C, 0.02 * t) : C, neutral ? WARM : toward(hb, WARM, shift * 0.75 * t)));
+    out.push(fromOklch(L, neutral ? Math.max(C, 0.02 * t) : C, neutral ? WARM : lightHue(shift * 0.75 * t)));
   }
   return out;
 }
@@ -92,12 +101,13 @@ export function hueRamp(base, steps, o = {}) {
 const NX = [-1, 1, 0, 0, -1, 1, -1, 1], NY = [0, 0, -1, 1, -1, -1, 1, 1];
 
 /**
- * Index for recolourOutline: colour → ramp (first ramp in style order wins), the set of darkest steps.
+ * Index for recolourOutline: colour → ramp (first ramp in sorted name order wins), the set of darkest steps.
  * @param {Record<string, number[]>} ramps engine ramps by name (style order) @param {number} outline
  */
 export function outlineIndex(ramps, outline) {
   const rampOf = new Map(), darkest = new Set();
-  for (const r of Object.values(ramps)) {
+  // sorted by ramp name: a colour two ramps share maps to the same ramp whatever order the style lists them in
+  for (const r of Object.keys(ramps).sort().map((k) => ramps[k])) {
     darkest.add(r[0] & 0xffffff);
     for (const c of r) if (!rampOf.has(c & 0xffffff)) rampOf.set(c & 0xffffff, r);
   }
@@ -128,7 +138,9 @@ export function recolourOutline(data, w, h, mode, light, ix) {
     for (let d = 0; d < 8 && !ramp; d++) ramp = matOf(at(x + NX[d], y + NY[d]));
     if (!ramp) continue;
     const fl = Math.hypot(fx, fy), lit = mode === 'selective' && fl > 0 && (fx * lx + fy * ly) / fl > 0.45;
-    const nc = (lit ? ramp[Math.min(1, ramp.length - 1)] : ramp[0]) & 0xffffff;
+    // the lit side one step up, but never onto the mid step the fill uses (index 1 of a ramp of up to 4 colours):
+    // there a small ramp keeps its darkest step all round, or the outline would vanish on the lit side
+    const nc = (lit ? ramp[Math.max(0, midStep(ramp.length) - 1)] : ramp[0]) & 0xffffff;
     if (nc === c) continue;
     const i = (y * w + x) * 4;
     data[i] = (nc >> 16) & 255; data[i + 1] = (nc >> 8) & 255; data[i + 2] = nc & 255;

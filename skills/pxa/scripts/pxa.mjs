@@ -106,11 +106,16 @@ async function main(argv) {
         const passed = x.gates.filter((g) => g.ok).length;
         lines.push(`${x.ok ? 'ok  ' : 'FAIL'} ${x.id}  ${x.size[0]}x${x.size[1]}  ${x.rows} rows ${x.frames} frames  gates ${passed}/${x.gates.length}  ${x.status ?? ''}`);
         lines.push(`     ${fmtMs(x.ms)} · total ${x.ms.total}ms`);
+        if (x.quality) {
+          const q = Object.entries(x.quality.q).sort(([a], [b]) => a.slice(1) - b.slice(1));
+          lines.push(`     quality (${x.quality.tier}/${x.quality.proportion}): ${q.map(([k, v]) => `${k} ${v.ok ? 'ok' : 'MISS'}`).join(' · ')}`);
+        }
       } else lines.push(`FAIL ${x.id}`);
       if (x.error) lines.push(`     ${x.error}`);
       for (const d of (x.details ?? []).slice(0, 6)) lines.push(`     ${d}`);
       if (x.hint) lines.push(`     → ${x.hint}`);
-      for (const w of x.warnings.slice(0, 3)) lines.push(`     warn: ${w}`);
+      const ws = x.warnings.filter((w) => !w.startsWith('quality '));
+      for (const w of ws.slice(0, 3)) lines.push(`     warn: ${w}`);
     }
     if (r.results.length > 1) lines.push(`${cmd}: ${r.results.filter((x) => x.ok).length}/${r.results.length} ok`);
     out({ ok: r.exit === EXIT.OK, exit: r.exit, results: r.results }, lines);

@@ -1,0 +1,146 @@
+// Quality report (15 §2 Q1–Q10): measured numbers per asset in the build report. Every miss is a WARNING for now
+// (15 §6: promoted to gates once the bar is confirmed). Q9 (silhouette IoU) needs the whole roster: build() adds it.
+import { standingRig, rampsOf } from './render.mjs';
+import { toOklch } from './color.mjs';
+
+/** thresholds per tier (proportion where it matters); legacy styles are measured against lo / their proportion */
+const BAR = {
+  hi: { legs: { chibi: 0.3, stylized: 0.36, normal: 0.4 }, head: { chibi: 0.42, stylized: 0.3, normal: 0.25 }, eye: [2, 2, true], hand: [2, 2], lone: 0.01, steps: [4, 6], colours: 32, black: 0.1, iou: 0.85 },
+  lo: { legs: { chibi: 0.3, stylized: 0.3, normal: 0.3 }, head: { chibi: 0.42, stylized: 0.42, normal: 0.42 }, eye: [1, 2, false], hand: [1, 2], lone: 0.015, steps: [3, 4], colours: 20, black: 0, iou: 0.9 },
+};
+export const barOf = (style) => BAR[style.tier ?? 'lo'];
+const propOf = (style) => (style.proportion === 'sd' ? 'chibi' : style.proportion ?? 'stylized');
+const r3 = (x) => Math.round(x * 1000) / 1000;
+/** pure black: every channel ≤ 0x20 (an ink outline such as #0b0a0e) */
+const isBlack = (c) => ((c >> 16) & 255) <= 32 && ((c >> 8) & 255) <= 32 && (c & 255) <= 32;
+
+/** does the set of (x, y) cells hold a w × h block? */
+function hasBlock(cells, W, w, h) {
+  for (const i of cells) {
+    const x = i % W, y = (i / W) | 0;
+    let ok = true;
+    for (let dy = 0; dy < h && ok; dy++) for (let dx = 0; dx < w && ok; dx++) if (!cells.has((y + dy) * W + x + dx)) ok = false;
+    if (ok) return true;
+  }
+  return false;
+}
+
+/** hands of a built biped: inside cells (not outline) per hand part, a w × h block, mean ramp step above the darkest */
+function handsOf(R, want) {
+  const fig = R.fig, G = fig.G, P = R.part, out = [];
+  // the far hand of a profile is one or two steps down on purpose (depth); the near hand and both hands seen end-on
+  // must read as skin
+  for (const nm of R.fig.front > 0.5 ? ['handNear', 'handMid', 'handFar'] : ['handNear']) {
+    const id = P[nm];
+    if (id === undefined) continue;
+    const cells = new Set();
+    let steps = 0;
+    for (let i = 0; i < G.w * G.h; i++) if (G.part[i] === id && G.tone[i] !== 1) { cells.add(i); steps += G.tone[i] - fig.info.key0[id]; }
+    if (!cells.size) continue;
+    out.push({ part: nm, px: cells.size, block: hasBlock(cells, G.w, want[0], want[1]), step: r3(steps / cells.size) });
+  }
+  return out;
+}
+
+/** eyes of a built biped: size and whether a white / glint mark sits on or beside the eye */
+function eyesOf(R) {
+  const FM = R.faceMarks, res = [];
+  for (const e of [R.eye, R.eyeFar]) {
+    if (!e.on) continue;
+    let light = false;
+    for (let k = 0; k < FM.n; k++) if (FM.w[k] === 1 && FM.h[k] === 1 && FM.y[k] >= e.y && FM.y[k] < e.y + e.h && Math.abs(FM.x[k] - e.x) <= (e.w ?? 1)) light = true;
+    res.push({ w: e.w ?? 1, h: e.h, light });
+  }
+  return res;
+}
+
+/**
+ * Measure one rendered asset. Returns { tier, proportion, q: { Q1…Q10 }, mask } (mask: the front or first view's first
+ * idle frame, for Q9 in build()).
+ * @param {any} E @param {any} model @param {any[]} rows renderRows output @param {any[]} gates
+ */
+export function measureQuality(E, model, rows, gates) {
+  const style = model.style, bar = barOf(style), prop = propOf(style), plan = model.body.plan, q = {};
+  const put = (id, value, ok, want, extra = {}) => { q[id] = { value, want, ok, ...extra }; };
+  if (plan === 'biped' && !model.module) {
+    const views = model.views;
+    const front = views.includes('front') ? standingRig(E, model, 'front') : null;
+    const side = views.includes('side') ? standingRig(E, model, 'side') : null;
+    const any = front ?? side ?? standingRig(E, model, views[0]);
+    const J = any.J, top = J.headV + J.headR;
+    const legs = r3(J.hipV / top), head = r3((2 * J.headR) / top);
+    put('Q1', legs, legs >= bar.legs[prop], `>= ${bar.legs[prop]} (hip joint height / head top)`);
+    put('Q2', head, head <= bar.head[prop], `<= ${bar.head[prop]} (head height / head top)`);
+    const eyes = [front, side].filter(Boolean).flatMap(eyesOf);
+    const [ew, eh, light] = bar.eye;
+    const eyeOk = eyes.length > 0 && eyes.every((e) => e.w >= ew && e.h >= eh && (!light || e.light));
+    put('Q3', eyes.map((e) => `${e.w}x${e.h}${e.light ? '+light' : ''}`).join(' '), eyeOk, `>= ${ew}x${eh}${light ? ' with a white or glint' : ''} (front, side)`);
+    const hands = [front, side].filter(Boolean).flatMap((R) => handsOf(R, bar.hand));
+    const handOk = hands.length > 0 && hands.every((h) => h.block && h.step >= 1);
+    put('Q4', hands.map((h) => `${h.part} ${h.px}px step ${h.step}`).join(', '), handOk, `a ${bar.hand[0]}x${bar.hand[1]} skin block, mean step >= 1 above the darkest (not a dark lump)`);
+  }
+  // Q5: the lone-px gate's ratio over the sheet
+  const lone = gates.find((g) => g.id === 'lone-px')?.ratio ?? 0;
+  put('Q5', r3(lone), lone <= bar.lone, `<= ${bar.lone * 100} %`);
+  // Q6–Q8 from the frames (hit-flash frames left out): colours, steps per material, outline blacks
+  const flashFree = [];
+  rows.forEach((r, ri) => {
+    const a = model.rows[ri].anim;
+    r.frames.forEach((f, i) => { if (!(a.kind === 'keys' && (a.motion.keys[i]?.flash ?? 0) > 0)) flashFree.push(f.data); });
+  });
+  const [w, h] = model.cell, colours = new Set(), interior = new Map();
+  let edge = 0, black = 0;
+  for (const d of flashFree) {
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      if (!d[i + 3]) continue;
+      const c = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
+      colours.add(c);
+      const empty = (xx, yy) => xx < 0 || yy < 0 || xx >= w || yy >= h || !d[(yy * w + xx) * 4 + 3];
+      if (empty(x - 1, y) || empty(x + 1, y) || empty(x, y - 1) || empty(x, y + 1)) { edge++; if (isBlack(c)) black++; }
+      else interior.set(c, (interior.get(c) ?? 0) + 1);
+    }
+  }
+  // the body's materials (a weapon is a prop: not counted), each with the tones it shows inside the silhouette
+  const RA = rampsOf(E, style), used = new Set(Object.values(model.body.ramps ?? {}));
+  if (plan === 'plan') JSON.stringify(model.body.options, (k, v) => { if (/ramp$/i.test(k) && typeof v === 'string') used.add(v); return v; });
+  const mats = [...used].filter((n) => RA[n]).sort().map((n) => {
+    const r = RA[n], counts = r.map((c) => interior.get(c & 0xffffff) ?? 0), area = counts.reduce((a, b) => a + b, 0);
+    // a tone counts when it covers at least 2 % of the material's inside px (a stray px is not a step of the ramp)
+    const inside = counts.filter((k) => k > 0 && k >= area * 0.02).length;
+    const a = toOklch(r[0] & 0xffffff), b = toOklch(r[r.length - 1] & 0xffffff);
+    let dh = Math.abs(a[2] - b[2]); if (dh > 180) dh = 360 - dh;
+    return { n, steps: r.length, inside, area, shift: Math.round(dh) };
+  });
+  const [s0, s1] = bar.steps;
+  // a material counts when it covers 3 % of the inside px over all frames (hair under a hat, bare legs under a dress are
+  // too small to need a full ramp)
+  const total = mats.reduce((a, m) => a + m.area, 0);
+  const big = mats.filter((m) => m.area >= total * 0.03);
+  const stepsOk = big.every((m) => m.inside >= s0 && m.inside <= s1 && (style.tier !== 'hi' || m.shift >= 8));
+  put('Q6', big.map((m) => `${m.n} ${m.inside}/${m.steps}${style.tier === 'hi' ? ` ${m.shift}deg` : ''}`).join(', '), stepsOk,
+    `${s0}-${s1} tones inside per material${style.tier === 'hi' ? ', hue shift >= 8 deg dark to light' : ''}`);
+  put('Q7', colours.size, colours.size <= bar.colours, `<= ${bar.colours} colours (hit flash left out)`);
+  const br = edge ? r3(black / edge) : 0, modeOk = style.outlineMode !== 'ink';
+  put('Q8', `${style.outlineMode}, black ${br}`, modeOk && (bar.black === 0 ? black === 0 : br <= bar.black), `selective / colour outline, pure black <= ${bar.black * 100} % of the silhouette`);
+  const failedGates = gates.filter((g) => !g.ok).map((g) => g.id);
+  put('Q10', failedGates.length ? failedGates.join(', ') : 'all pass', failedGates.length === 0, 'every T0 / T1 gate passes');
+  // the silhouette for Q9: first idle-like row in the front view (else the first row), frame 0
+  const ri = Math.max(0, model.rows.findIndex((r) => r.view === (model.views.includes('front') ? 'front' : model.views[0])));
+  const f0 = rows[ri].frames[0].data, mask = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) mask[i] = f0[i * 4 + 3] ? 1 : 0;
+  return { tier: style.tier ?? `legacy ${style.legacy}`, proportion: prop, q, mask: { w, h, px: model.pivot, data: mask } };
+}
+
+/** IoU of two silhouettes aligned at their pivots */
+export function iou(a, b) {
+  let inter = 0, uni = 0;
+  const x0 = Math.min(-a.px[0], -b.px[0]), x1 = Math.max(a.w - a.px[0], b.w - b.px[0]);
+  const y0 = Math.min(-a.px[1], -b.px[1]), y1 = Math.max(a.h - a.px[1], b.h - b.px[1]);
+  const at = (m, x, y) => { const u = x + m.px[0], v = y + m.px[1]; return u >= 0 && v >= 0 && u < m.w && v < m.h ? m.data[v * m.w + u] : 0; };
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const p = at(a, x, y), q = at(b, x, y); if (p || q) uni++; if (p && q) inter++; }
+  return uni ? inter / uni : 0;
+}
+
+/** warnings for the misses of one report */
+export const qualityWarnings = (rep) => Object.entries(rep.q).filter(([, v]) => !v.ok).map(([k, v]) => `quality ${k}: ${v.value} (want ${v.want})`);

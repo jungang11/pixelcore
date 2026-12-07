@@ -2,6 +2,16 @@
 
 새 항목을 위에 추가한다. 날짜는 절대 날짜로 쓴다.
 
+## 2026-12-07 (11) — S3 품질 목표 다듬기: 등급·비율 분리, 로스터 (D-24, `15`)
+
+- upstream 패치 2 (`body.js` P7–P15, 별도 `upstream-patch:` 커밋, `UPSTREAM.md` "Local patches"): legLen, ponytail, skirt, hat/hatShape, topFinish, handTone, persp, 포즈 handZ·trail, 눈 클리핑, J.sz. 기본값 불변: `defaults.test.mjs`(d6ed15e 원본 엔진 렌더 해시 fixture, 74묶음 차이 0) + 478 렌더 스크립트 차이 0
+- pxa: `tier` hi/lo × `proportion` chibi/stylized/normal (기본 hi+stylized, 이전 값 경고, 배는 옵션만), Q1–Q10 리포트(경고), 옵션 조합 경고, 정면 공격 `handsZ`, run 3방향, plan 키, hi 2차 모션. 계약 `05` §12.3 E-39~E-44, `spec.md`
+- 리뷰 수정: legacy 기본값 골든, check-public 악성 병합 검출 + 임시 git 저장소 테스트, `--update-engine` 원자적 교체·복구, hueRamp 극단 색 단조, 작은 ramp selective, rampOf 정렬, 엔진 버전 `0.2.0+pxa.2` + 고정 엔진 README 패치 목록, 템플릿 hi/stylized
+- 예제 로스터 9개 (hero·knight·mage·villager·merchant hi, farmer lo, wolf, toad(createPlan), legacy). 측정 `15` §7, 결과 `14` §10, 미리보기 `spikes/s3/previews/roster-*.png` (6장 약 150 KB)
+- Unity(테스트 프로젝트): 로스터 8개 추가, hero·wolf 기존 fileID 79개·GUID 17개 변화 0, 쇼케이스 메뉴 8시트 106 clip, EditMode 72/72, Console 오류 0
+- 검증: Node 테스트 전체, check-public, unity-meta --check (커밋 후 결과는 아래 줄)
+- gap: villager Q5 1.3 %, merchant·wolf Q6, Q9 세 쌍 0.849, wolf 측면만, 사람의 1×/2× 판정, GPU 경로
+
 ## 2026-12-07 (10) — Unity Showcase 씬 도구
 
 - `Editor/PxaShowcase.cs`: PXA > Create Showcase Scene / Showcase Fit to View / Showcase Zoom 1x·2x·4x. 모든 PXA 시트의 clip을 셀 격자(회색 + 어두운 배경)로 배치, clip별 controller 재사용(경로·GUID 고정), 재빌드는 루트만 교체·씬 GUID 유지. 배치는 Game view에 맞춰 줄바꿈·열 수·어두운 블록 위치를 골라 정수 배율 최대, 1x도 안 되면 축소. 런타임 스크립트 없음. 상세 `07` §10

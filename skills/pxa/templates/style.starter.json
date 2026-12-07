@@ -2,19 +2,20 @@
   "schema": 1,
   "id": "starter",
   "ppu": 32,
-  "proportion": "sd",
-  "outline": "#0b0a0e",
+  "tier": "hi",
+  "proportion": "stylized",
+  "outline": "#1c1222",
   "light": [-0.55, -0.83],
   "unit": 1,
-  "paletteBudget": 48,
+  "paletteBudget": 64,
   "bloom": "off",
   "ramps": {
-    "skin": { "keys": ["#2c1810", "#6e4030", "#b07858", "#dcaa84", "#f6dcc0"], "steps": 6 },
-    "hair": { "keys": ["#1a0c08", "#4a2414", "#86482a", "#c07a48"], "steps": 4 },
-    "top": { "keys": ["#2a0c14", "#6a1c2c", "#b03a48", "#e0707a", "#f8b8b0"], "steps": 6 },
-    "legs": { "keys": ["#0c1020", "#1c2848", "#34487a", "#5a74a8", "#9ab0d4"], "steps": 6 },
-    "steel": { "keys": ["#14161a", "#3a3e46", "#646a74", "#9aa0a8", "#d0d4d8"], "steps": 6 },
-    "gold": { "keys": ["#2a1a04", "#6a4810", "#a87a20", "#e0b440", "#fce890"], "steps": 5 }
+    "skin": { "base": "#e6a882" },
+    "hair": { "base": "#6e4630", "steps": 5 },
+    "top": { "base": "#c4443e" },
+    "legs": { "base": "#46587e", "steps": 5 },
+    "steel": { "base": "#98a0ae", "steps": 5 },
+    "leather": { "base": "#7a5038", "steps": 5 }
   },
-  "notes": "Starter style written by pxa init. Ramps are dark to light; every colour a character uses comes from here."
+  "notes": "Starter style written by pxa init: tier hi (6 steps, selective outline), proportion stylized (about 3.5 heads). Each ramp is one base colour; pxa makes the hue-shifted steps (dark to light). Every colour a character uses comes from here."
 }

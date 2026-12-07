@@ -90,9 +90,11 @@
       "properties": {
         "dur": { "type": "integer", "minimum": 1, "maximum": 64, "default": 1, "description": "length in 1/fps units" },
         "hands": { "type": "array", "items": { "$ref": "#/$defs/hand" }, "minItems": 4, "maxItems": 4, "description": "biped: [near u, near v, far u, far v], share of H; null = the arm hangs" },
+        "handsZ": { "type": "array", "items": { "anyOf": [{ "type": "number", "minimum": -1, "maximum": 1 }, { "type": "null" }] }, "minItems": 2, "maxItems": 2, "description": "biped: lateral place of [near, far] hand, share of H (+ toward the camera in the side view); seen in the front and back views only; null = the arm's own place" },
         "bow": { "type": "number", "minimum": -1.5, "maximum": 1.5 },
         "lean": { "type": "number", "minimum": -1, "maximum": 1 },
-        "crouch": { "type": "number", "minimum": -8, "maximum": 16 },
+        "crouch": { "type": "number", "minimum": -8, "maximum": 16, "description": "biped: px the hips drop; plan: 0..1 of the body's 30 % drop" },
+        "bob": { "type": "number", "minimum": -16, "maximum": 16, "description": "plan: px the body rides up (+)" },
         "nod": { "type": "number", "minimum": -1, "maximum": 1 },
         "look": { "type": "number", "minimum": -1, "maximum": 1 },
         "blink": { "anyOf": [{ "type": "boolean" }, { "enum": [0, 1] }] },

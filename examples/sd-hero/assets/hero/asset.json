@@ -5,11 +5,11 @@
   "style": "seaside",
   "cell": [
     80,
-    72
+    80
   ],
   "pivot": [
     36,
-    70
+    78
   ],
   "views": [
     "front",
@@ -22,24 +22,26 @@
   },
   "body": {
     "plan": "biped",
-    "options": {},
+    "options": {
+      "belt": true
+    },
     "ramps": {
       "skin": "skin",
-      "hair": "hair",
-      "top": "top",
-      "legs": "legs",
-      "shoes": "shoes"
+      "hair": "hair_brown",
+      "top": "tunic",
+      "legs": "trousers",
+      "shoes": "leather"
     },
     "weapon": {
       "ramp": "steel",
-      "hilt": "gold",
+      "hilt": "leather",
       "len": 0.3
     }
   },
   "animations": [
     {
       "name": "idle",
-      "frames": 4,
+      "frames": 6,
       "fps": 6,
       "motion": {
         "kind": "stand",
@@ -57,8 +59,26 @@
       }
     },
     {
+      "name": "run",
+      "frames": 8,
+      "fps": 14,
+      "views": [
+        "front",
+        "side",
+        "back"
+      ],
+      "motion": {
+        "kind": "run"
+      }
+    },
+    {
       "name": "attack",
       "fps": 12,
+      "views": [
+        "front",
+        "side",
+        "back"
+      ],
       "motion": {
         "kind": "keys",
         "grounded": true,
@@ -72,7 +92,8 @@
               0.42,
               null,
               null
-            ]
+            ],
+            "notes": "ready"
           },
           {
             "hands": [
@@ -81,31 +102,46 @@
               null,
               null
             ],
+            "handsZ": [
+              0.34,
+              null
+            ],
             "bow": -0.15,
             "lean": -0.08,
             "crouch": 1,
-            "dur": 2
+            "dur": 2,
+            "notes": "anticipation: raised beside the head"
           },
           {
             "hands": [
               0.46,
-              0.62,
+              0.6,
               null,
               null
             ],
+            "handsZ": [
+              -0.08,
+              null
+            ],
             "bow": 0.22,
-            "lean": 0.12
+            "lean": 0.12,
+            "notes": "strike, across the body"
           },
           {
             "hands": [
               0.44,
-              0.5,
+              0.42,
               null,
+              null
+            ],
+            "handsZ": [
+              -0.2,
               null
             ],
             "bow": 0.28,
             "lean": 0.12,
-            "dur": 2
+            "dur": 2,
+            "notes": "follow-through, low across the body"
           },
           {
             "hands": [
@@ -114,9 +150,14 @@
               null,
               null
             ],
-            "bow": 0.3,
+            "handsZ": [
+              -0.1,
+              null
+            ],
+            "bow": 0.24,
             "lean": 0.08,
-            "crouch": 1
+            "crouch": 1,
+            "notes": "recover"
           },
           {
             "hands": [
@@ -128,15 +169,16 @@
             "bow": 0.08
           }
         ]
-      },
-      "views": [
-        "side",
-        "front"
-      ]
+      }
     },
     {
       "name": "hurt",
       "fps": 12,
+      "views": [
+        "front",
+        "side",
+        "back"
+      ],
       "motion": {
         "kind": "keys",
         "keys": [
@@ -191,12 +233,8 @@
             ]
           }
         ]
-      },
-      "views": [
-        "side",
-        "front"
-      ]
+      }
     }
   ],
-  "notes": "Example hero, Dave tier (style seaside, proportion dave): idle / walk in three views, attack and hurt from the side and the front. Edge pivot (feet on row 69). The cell is wide enough for the sword in the strike."
+  "notes": "Adventurer with a sword (tier hi, stylized): fringe and tufts, short-sleeved tunic with a belt. Idle 6 frames and hurt 4 frames (5 ticks) keep the sprite names of the first example, so Unity sprite fileIDs and clip GUIDs stay."
 }

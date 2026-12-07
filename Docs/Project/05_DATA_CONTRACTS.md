@@ -383,3 +383,15 @@ export function paint(ctx, P, spec) { /* bakeScene stage 안에서 레이어 P�
 | E-36 | 품질 옵션은 `body.options`에 노출하고 범위 검사, `face` 객체 허용 (`#rrggbb`는 팔레트 허용색, E-15) | 프리셋 일부만 바꾸는 에셋 | 프리셋 전용 |
 | E-37 | `lone-px` 경고는 8-이웃 기준 | 4-이웃은 대각선 1 px 선의 계단을 고아로 셈 (14 결론 6) | 외곽선 제외 4-이웃 |
 | E-38 | `pxa init --update-engine`: 고정 엔진을 현재 upstream으로 다시 복사하고 `engine.hash` 갱신 | 패치된 엔진을 기존 게임 워크스페이스에 의도적으로 반영 | `.pxa/engine` 삭제 후 init |
+
+### 12.3 품질 목표 다듬기 (2026-12-07, D-24, `15_QUALITY_BAR.md`)
+
+| ID | 결정 | 이유 | 대안 |
+|---|---|---|---|
+| E-39 | 스타일 `tier`(hi/lo) + `proportion`(chibi/stylized/normal), 기본 hi + stylized. 프리셋 = 등급 옵션 + 비율 옵션. `sd`·`normal`(tier 없음)은 이전 프리셋 그대로(ink), `stardew` → lo+chibi, `dave` → hi+stylized, 모두 경고. tier와 이전 값을 같이 쓰면 오류 | 등급(도트 품질)과 체형을 분리 (D-24). 기존 워크스페이스는 그대로 렌더 | 이전 값 즉시 제거 |
+| E-40 | 어떤 프리셋도 `belly`를 켜지 않음. 체형·머리·의상은 에셋 `body.options` | "데이브급" = 품질 등급 | 체형 프리셋 |
+| E-41 | 빌드 리포트 `quality` (Q1–Q10, `15` §2), 미달은 경고. Q9는 한 번에 빌드한 같은 등급끼리만 | 기준 확정 전 측정부터 (15 §6) | 즉시 게이트 |
+| E-42 | 키 필드 `handsZ`(정면 손 깊이), plan 키 필드, run의 front/back, hi에서 머리·치맛단 1프레임 지연 | 정면 공격이 얼굴을 가리지 않게, 2차 모션 (15 §3) | 정면 공격 금지 |
+| E-43 | 고정 엔진 버전 `<upstream>+pxa.<n>` (n = 들어 있는 로컬 패치 수, `engine.mjs` `LOCAL_PATCHES` = UPSTREAM.md 표), 고정 엔진 README에 패치 목록. `--update-engine`은 `.pxa-old`로 원자적 교체 | manifest의 `generator.engine`만 보고 패치 여부를 알 수 있게. 교체 중 실패해도 엔진이 사라지지 않게 | 해시만 기록 |
+| E-44 | 옵션 조합 경고(효과 없는 조합)와 눈 클리핑(피부 밖 눈 px 없음) | 조용히 무시되는 옵션 방지 | 스키마 오류 |
+
