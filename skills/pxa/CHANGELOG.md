@@ -2,6 +2,11 @@
 
 ## 0.1.0 — unreleased (M0 + M1, S3 character quality)
 
+- S3 animation pass 4 (`Docs/Project/17` §4.6): tier runs extend the legs (createStates `runReach`, upstream patch
+  P21: push-off leg straight, the front foot reaching); the upright profile walk keeps its shoulders near the spine (no
+  hump from a swung arm, the torso stays vertical through the passing frames); `poseFolds` lights the near knee (the
+  merchant's trousers pass Q6 again). Sprite names, fileIDs and GUIDs unchanged.
+
 - S3 animation pass 3 (`Docs/Project/17` §4.5): new biped options `upright` (straight legs standing and at a contact,
   the hips ride the bob in whole px), `tilt` (end-on counter-tilt), `steadyShade` (the torso's light bands do not
   jump under a swinging arm; new figure part option `formThrough`), `poseFolds` (creases and a hem highlight that

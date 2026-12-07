@@ -223,3 +223,15 @@ P1–P6 합계 약 60–70줄, 한 파일(`body.js`) 안. 프로토타입은 모
 | 미리보기 | `spikes/s3/previews/pass3-walk-before-after.{png,gif}`, `pass3-run-before-after.{png,gif}`, `pass3-attack-front.{png,gif}` |
 
 남은 약점: merchant Q6 미달 (곧은 다리에서 leather 4단계가 2 % 미만), 달리기 다리 뻗음은 createStates 발 목표가 정해 변화가 작음(upstream states.js 수정 필요), 달리기 음영 변화 0.36 (팔이 덮는 가장자리), 정면 스미어가 짧은 초승달로 읽힘, 사람 눈 판정 미실시.
+
+## 14. 결과 6 — 애니메이션 4차 (2026-12-07, `17` §4.6)
+
+| 항목 | 결과 |
+|---|---|
+| 달리기 다리 | upstream P21 createStates `runReach` (tier 사용): 차는 다리 곧게 뒤로, 앞발이 착지 전 앞·아래로. 측면 보폭 0.61 → 0.71 H (knight 0.70, farmer 0.68) |
+| 측면 걷기 4–8프레임 | 엉덩이는 이미 2 px(= bob). 굽어 보인 원인은 뒤로 흔든 팔 소매가 등에 만든 혹 → `upright` 측면 걷기에서 어깨를 척추 쪽으로. 몸통 상하 1.25 → 0.98 px |
+| merchant Q6 | `poseFolds` 무릎 빛 추가로 leather 3/5 → 4/5 (기준 그대로). 다리 굵기·키·ramp 단계 변경은 효과 없음 |
+| 달리기 음영 잔여 0.36 | 싼 방법 없음, 그대로 (gap) |
+| upstream 패치 P21 | `states.js` `runReach`, `body.js` 측면 걷기 어깨·무릎 빛. opt-in, 기본 출력 동일 (`defaults.test`, createStates 포즈 포함) |
+| 테스트 | `motion.test.mjs` +3: `runReach` (0이면 upstream과 같음, 차고 나간 발이 뒤·아래, 착지 전 발이 앞·아래), 측면 걷기 어깨 간격, merchant Q6 |
+| 미리보기 | `spikes/s3/previews/pass4-walk-side-before-after`, `pass4-run-before-after`, `pass4-merchant-walk` |

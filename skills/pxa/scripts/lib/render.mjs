@@ -391,7 +391,7 @@ export async function renderRows(E, model, order) {
     const row = model.rows[ri], a = row.anim;
     E.setFrame(model.cell[0], model.cell[1], model.style.unit);
     const rig = makeRig(E, model, mod);
-    const S = model.body.plan === 'biped' && ['run', 'climb', 'states'].includes(a.kind) ? E.createStates(rig.R) : null;
+    const S = model.body.plan === 'biped' && ['run', 'climb', 'states'].includes(a.kind) ? E.createStates(rig.R, model.style.tier ? { runReach: 1 } : undefined) : null;   // tiers: the run legs extend (17 §4.6)
     let dropped = 0;
     // secondary motion (hi tier bipeds, 15 §3): hair ends and a hem trail the head / chest of the previous frame
     const lag = model.body.plan === 'biped' && !mod && model.style.tier === 'hi' ? trailer(E, model, rig, row, mod, S) : null;

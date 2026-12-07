@@ -43,6 +43,7 @@ export const LOCAL_PATCHES = Object.freeze([
   { id: 'P18', file: 'gfx/shaders/gbuffer.glsl.js', marker: 'LAYER_ID_FS', what: "renderer debug view 'layer': the baked layer that owns each px (M3 scene decomposition)" },
   { id: 'P19', file: 'gfx/renderer.js', marker: 'setRenderMask', what: 'renderer.setRenderMask: draw only some layers, lit by the whole scene (M3 scene decomposition)' },
   { id: 'P20', file: 'anim/body.js', marker: 'o.upright', what: 'body.js / figure.js opt-in motion options (S3 pass 3): upright, tilt, steadyShade (part formThrough), poseFolds' },
+  { id: 'P21', file: 'anim/states.js', marker: 'o.runReach', what: 'states.js runReach (extended run legs), body.js profile walk shoulders and knee light (S3 pass 4)' },
 ]);
 
 /** @param {string} engineDir @returns {Array<typeof LOCAL_PATCHES[number]>} the patches the engine folder carries */

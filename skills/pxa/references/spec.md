@@ -107,7 +107,7 @@ With `tier: "hi"` long hair and the hem trail one frame behind the body (seconda
 |---|---|---|---|
 | `stand` | all | default 4, loop | `breath: true` = whole-px steps −1→1→−1, or a px list per frame; `blink: true` = last frame, or a list |
 | `walk` | all | default 8, loop | `strides` whole cycles per loop (seam-safe); `stride` half stride / body height (0.1–0.3, default 0.19 with a tier, 0.18 legacy); hi bipeds nod with each step |
-| `run` | biped | default 8, loop | `createStates` pose cycle; side, front and back; `air` (0..12 px) lifts the whole figure between the footfalls (flight) |
+| `run` | biped | default 8, loop | `createStates` pose cycle; side, front and back; `air` (0..12 px) lifts the whole figure between the footfalls (flight); with a tier the legs extend (push-off leg straight, the front foot reaching, createStates `runReach`) |
 | `climb` | biped | default 8, loop | `createStates` pose cycle; side view only |
 | `states` | biped | = `seq` length | `seq: ["rise", "apex", {"state": "fall", "dur": 2}]` (idle run anticipate rise apex fall land climb) |
 | `keys` | biped, quadruped, plan | = `keys` length | held key poses, each with `dur`; fields reset per key; `grounded: true` applies the pivot gate; `parts.weapon` |

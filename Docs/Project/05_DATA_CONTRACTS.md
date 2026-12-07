@@ -466,3 +466,4 @@ E-57~E-59는 다른 작업용으로 비워 둔다.
 | E-66 | fx·influence의 parallax = 그 px 아래 가장 가까운 정적 요소. batch 이동체는 [1,1], 그린 레이어 이동체는 레이어 값 | 엔진이 fx에 parallax를 주지 않는다 | 스펙 필수 |
 | E-67 | Unity: 텍스처마다 합성 시트 manifest로 `PxaTextureImport` 재사용, 프리팹은 root → 요소 → `sprite`, clip 하나 + controller 하나, 이름으로 찾아 제자리 갱신, 사라진 요소는 비활성 | 시트와 같은 ID 규칙, 사용자가 붙인 것 보존 | 요소마다 clip |
 | E-68 | 패럴랙스는 런타임 컴포넌트 `PxaSceneParallax` (오프셋 = 카메라 이동 × (1 − p), 1/ppu 스냅) | 데이터만으로는 움직일 수 없다. 패키지의 유일한 런타임 코드 | 사용자 스크립트에 맡김 |
+| E-69 | createStates `runReach` (tier 달리기 다리 뻗음), `upright` 측면 걷기 어깨를 척추 쪽으로, `poseFolds` 무릎 빛. upstream P21, opt-in | 3차 리뷰: 달리기 다리 덜 펴짐, 걷기 중간 프레임 몸통 굽어 보임, merchant Q6 | 웅크림만 줄이기(효과 작음), Q6 기준 완화(거부) |

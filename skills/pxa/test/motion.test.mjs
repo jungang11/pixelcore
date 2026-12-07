@@ -176,3 +176,39 @@ test('formThrough (figure.js): an arm over the torso moves far fewer of its tone
   const on = count(true), off = count(false);
   assert.ok(off > 0.05 && on < off * 0.7, `changed tones: ${on.toFixed(3)} with, ${off.toFixed(3)} without`);
 });
+
+// ---- pass 4 (17 §4.6): run reach, profile walk shoulders, knee light -------------------------------------------------
+test('runReach (states.js): the foot just off the ground trails behind and low, the swing foot reaches ahead before the contact', async () => {
+  const E = await engine();
+  const feet = (o) => {
+    E.setFrame(128, 128, 1);
+    const R = E.createBiped({ outline: 0x0b0a0e, ...RAMP(E), H: 48 }), S = E.createStates(R, o), out = [];
+    for (let k = 0; k < 40; k++) { S.pose('run', k / 40, 1); out.push([R.pose.feet[0], R.pose.feet[1]]); }
+    return out;
+  };
+  const off = feet({}), on = feet({ runReach: 1 });
+  // runReach 0 is the upstream cycle
+  assert.deepEqual(feet({ runReach: 0 }), off);
+  // the near foot leaves the ground at k = 0.4 (stance 0.4): just after, with reach it is farther back and lower
+  const i = 18;   // k = 0.45
+  assert.ok(on[i][0] < off[i][0] - 1 && on[i][1] < off[i][1], `toe-off: ${on[i]} vs ${off[i]}`);
+  // late in the swing (k = 0.95) the reaching foot is ahead of the upstream one and lower
+  const j = 38;
+  assert.ok(on[j][0] > off[j][0] && on[j][1] < off[j][1], `reach: ${on[j]} vs ${off[j]}`);
+});
+
+test('upright profile walk: the shoulders sit nearer the spine than without (no hump from a swung arm)', async () => {
+  const E = await engine();
+  const sh = (o) => {
+    E.setFrame(128, 128, 1);
+    const R = E.createBiped({ outline: 0x0b0a0e, ...RAMP(E), H: 48, ...o }), p = R.pose;
+    p.legs = 'walk'; p.stride = 0.3; R.build();
+    return Math.abs(R.J.shU[0] - R.J.shU[1]);
+  };
+  assert.ok(sh({ upright: true }) < sh({}) * 0.7, `${sh({ upright: true })} vs ${sh({})}`);
+});
+
+test('merchant: the leather trousers keep 4 tones inside with straight legs (Q6, the knee light of poseFolds)', async () => {
+  const { quality } = await renderAsset(loadWorkspace(exampleWorkspace()), 'merchant');
+  assert.equal(quality.q.Q6.ok, true, quality.q.Q6.value);
+});

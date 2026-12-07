@@ -2,6 +2,17 @@
 
 새 항목을 위에 추가한다. 날짜는 절대 날짜로 쓴다.
 
+## 2026-12-07 (16) — S3 애니메이션 4차: 달리기 다리 뻗음·걷기 몸통 수직·merchant Q6 (`14` §14, `17` §4.6)
+
+- 달리기: upstream P21 createStates `runReach` (tier): 차는 다리 곧게 뒤로, 앞발이 착지 전 앞·아래로. 측면 보폭 0.61 → 0.71 H
+- 측면 걷기 4–8프레임: 엉덩이는 이미 2 px. 원인은 뒤로 흔든 소매가 등에 만든 혹 → `upright` 측면 걷기 어깨를 척추 쪽으로. 몸통 상하 1.25 → 0.98 px
+- merchant Q6: `poseFolds` 무릎 빛으로 leather 3/5 → 4/5, 기준 그대로. hi 5명·lo farmer Q1–Q13 전부 통과
+- 달리기 음영 잔여 0.36: 싼 방법 없음 (gap)
+- 커밋: `298c255` upstream-patch P21 (states.js·body.js), 이어 feat pass 4. golden은 `298c255` 위 깨끗한 worktree에서 재생성
+- Unity: 워크스페이스 엔진 `+pxa.8`로 재고정, 캐릭터 8개 재빌드, harbour 재빌드 확인, fileID·GUID 변화 0, 최종 재빌드 후 EditMode 82/82 통과, Showcase 재생성 (8 시트, 106 클립)
+- 검증: 깨끗한 worktree (HEAD `298c255` + pass 4 파일)에서 golden 재생성 (캐릭터 픽셀 변경), Node 107/107, check-public PASS, unity-meta PASS, defaults.test 바이트 동일. gap: 달리기 음영 잔여 0.36
+- 미리보기 `spikes/s3/previews/pass4-{walk-side-before-after,run-before-after,merchant-walk}.{png,gif}`
+
 ## 2026-12-07 (15) — S3 애니메이션 3차: 곧은 걷기 자세·정면 걷기·달리기 음영·옷 주름 (`14` §13, `17` §4.5)
 
 - 측면 걷기: upstream P20 `upright` (곧은 다리, 접지 순간 곧게, 무릎은 지나가는 다리만, 엉덩이가 bob을 정수 px로, 뒤꿈치 들림), 보폭 `motion.stride` 기본 0.19 H, 고개 끄덕임을 접지 직후 아래로. hero·knight bob 3 → 2 px, 접지 보폭 0.50–0.57 H, 발 들림 4 px, 몸통 기울기 0–1 px
