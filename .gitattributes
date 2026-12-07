@@ -1,0 +1,6 @@
+# Line endings: the pipeline hashes LF-normalised text; keep the repo LF on every OS.
+* text=auto eol=lf
+*.png binary
+*.gif binary
+*.mp4 binary
+*.pxa.json text eol=lf
