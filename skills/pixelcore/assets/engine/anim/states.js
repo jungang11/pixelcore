@@ -87,6 +87,9 @@ const FNU = 0, FNV = 1, FFU = 2, FFV = 3, HNU = 4, HNV = 5, HFU = 6, HFV = 7, CR
  * @property {number} [breath]       idle breath period, seconds (default 3.2)
  * @property {number} [blinkEvery]   ticks between blinks (default 211; 0 = never)
  * @property {number} [squash]       depth of the landing squash 0..1.5 (default 1)
+ * @property {number} [runReach]     0..1: the run legs extend (default 0 = off): the foot leaving the ground trails
+ *                                   on behind, low, so the push-off leg is straight; the swing foot tucks under the hip
+ *                                   and reaches out ahead and down before the contact (the front leg reaching)
  */
 
 /**
@@ -116,6 +119,17 @@ export function createStates(R, o = {}) {
 
   /** phase k and strength amt of the pose poseInto fills (a typed slot: a float handed to a call that is not inlined is a heap number) */
   const PK = new Float64Array([0, 1]);
+  const reach = Math.max(0, Math.min(1, o.runReach ?? 0));
+  /** runReach: the swing of one run foot (FS from footCycle) reshaped: toe-off trails behind, a tuck, a reach ahead */
+  function reachFoot(/** @type {any} */ F, /** @type {number} */ half, /** @type {number} */ lift) {
+    if (F.planted) return;
+    const s = F.swing, q = s < 0.2 ? 0 : s > 0.85 ? 1 : (s - 0.2) / 0.65, e = q * q * (3 - 2 * q);
+    let x = half * (2 * e - 1), y = -lift * Math.sin(Math.PI * q) * (1 + 0.35 * Math.sin(Math.PI * q));
+    if (s < 0.2) x -= 0.1 * H * Math.sin((Math.PI * s) / 0.4);          // the foot leaving trails on behind, low
+    else if (s > 0.85) x += 0.06 * H * Math.sin((Math.PI * (s - 0.85)) / 0.3);   // reaching out ahead, coming down
+    if (s > 0.6) y *= 1 - 0.5 * Math.min(1, (s - 0.6) / 0.25);          // the reaching foot comes down early
+    F.x += (x - F.x) * reach; F.y += (y - F.y) * reach;
+  }
   /** fill `out` with the pose of a state at phase PK[0] (0..1: run / climb cycle, land progress; unused for the others), strength PK[1] */
   function poseInto(/** @type {Float64Array} */ out, /** @type {number} */ st) {
     const shV = D.shV, sn = D.shNear, sf = D.shFar, k = PK[0], amt = PK[1];
@@ -126,8 +140,8 @@ export function createStates(R, o = {}) {
     out[HFU] = sf + Math.sin(-0.08) * la * 1.9; out[HFV] = shV - Math.cos(-0.08) * la * 1.9;
     if (st === RUN) {
       const half = halfK * H * amt, lift = liftK * H * (0.5 + 0.5 * amt);
-      footCycle(FS, k, stance, half, lift, kick); out[FNU] = FS.x + 0.02 * H; out[FNV] = -FS.y;
-      footCycle(FS, k + 0.5, stance, half, lift, kick); out[FFU] = FS.x - 0.02 * H; out[FFV] = -FS.y;
+      footCycle(FS, k, stance, half, lift, kick); if (reach) reachFoot(FS, half, lift); out[FNU] = FS.x + 0.02 * H; out[FNV] = -FS.y;
+      footCycle(FS, k + 0.5, stance, half, lift, kick); if (reach) reachFoot(FS, half, lift); out[FFU] = FS.x - 0.02 * H; out[FFV] = -FS.y;
       // bent arms pump against the legs: the fist comes up in front of the chest, the elbow goes back
       const a0 = 0.3 + 0.95 * amt * Math.cos(TAU * k + Math.PI), a1 = 0.3 + 0.95 * amt * Math.cos(TAU * k), r = la * 1.45;
       out[HNU] = sn + Math.sin(a0) * r; out[HNV] = shV - Math.cos(a0) * r;

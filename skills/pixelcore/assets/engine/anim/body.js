@@ -166,12 +166,14 @@ const TAU = Math.PI * 2;
  * @property {boolean} [upright]          an upright walk: the leg bones fit the hip over the ankle (straight standing
  *                                        legs whatever the shoe), the hips ride the walk bob (a leg reaches straight
  *                                        at a contact, the knee bends only in passing) and hanging arms are almost
- *                                        straight (default false)
+ *                                        straight; walking in profile the shoulders sit nearer the spine, so a swung
+ *                                        arm does not hump the back (default false)
  * @property {boolean} [steadyShade]      the torso part gets createFigure's `formThrough`: its light bands follow its own
  *                                        form, not the arm swinging across it (no shading flicker; default false)
  * @property {boolean} [poseFolds]        the top garment creases with the pose: a pull fold from the shoulder of the
  *                                        arm swung forward to the opposite hip (a light ridge beside it), and the hem
- *                                        over the forward knee catches the light (default false)
+ *                                        over the forward knee catches the light; the near knee shows a cap of light
+ *                                        (default false)
  * @property {number} [tilt]              px: seen from the front or the back while one foot is up, the shoulder over
  *                                        it rises and the hip over it drops (counter-tilt; default 0; 1)
  */
@@ -273,7 +275,12 @@ export function createBiped(o) {
   parts.legFar = { ramp: legsR, dim: farDim };
   parts.shoeFar = { ramp: shoes, dim: o.shoes ? farDim : farDim + 1 };
   if (thinLegs) { parts.legMid = { ramp: legsR, dim: 1 }; parts.shoeMid = { ramp: shoes, dim: o.shoes ? 1 : 2 }; }
-  parts.legNear = { ramp: legsR };
+  // poseFolds: the near knee catches the light (a cap of light on its front and lit side, KN = the knee in rest space)
+  const KN = new Float64Array(3);
+  parts.legNear = o.poseFolds ? { ramp: legsR, pattern: (u, v) => {
+    const du = u - KN[0], dv = v - KN[1];
+    return du * du + dv * dv < KN[2] * KN[2] && du > -0.5 && dv > -0.8 ? 1 : 0;
+  } } : { ramp: legsR };
   parts.shoeNear = { ramp: shoes, dim: o.shoes ? 0 : 1 };
   parts.body = o.steadyShade ? { ramp: top, pattern: topPattern, formThrough: true } : { ramp: top, pattern: topPattern };
   if (o.over) parts.over = { ramp: o.over, pattern: (u, v) => { unbend(u, v); return PU[1] < ov[1] * H + 0.9 ? -1 : 0; } };
@@ -402,8 +409,10 @@ export function createBiped(o) {
     // shoulders, hands (targets), elbows: arms first, the far one behind everything
     const br = smooth ? p.breath * 0.5 : Math.round(p.breath * 0.5 + 0.25);   // held: 1 px up while the breath is 0.5 or more
     const af = front < 0 ? -front : front;
-    up(sw * 0.5, shV0 - 0.05 * H + br); J.shU[0] = Q[0]; J.shV[0] = Q[1];          // 3/4 view: the near arm on the front edge
-    up(-sw * 0.6, shV0 - 0.05 * H + br); J.shU[1] = Q[0]; J.shV[1] = Q[1];         // the far arm on the back edge
+    // upright walk in profile: the shoulders sit over the spine (a swung arm does not hump the back or the chest)
+    const shK = o.upright && mode === 'walk' ? 1 - 0.45 * fig.turn * fig.turn : 1;
+    up(sw * 0.5 * shK, shV0 - 0.05 * H + br); J.shU[0] = Q[0]; J.shV[0] = Q[1];    // 3/4 view: the near arm on the front edge
+    up(-sw * 0.6 * shK, shV0 - 0.05 * H + br); J.shU[1] = Q[0]; J.shV[1] = Q[1];   // the far arm on the back edge
     // end-on walk options (swingFront, sway): only seen from the front or the back
     const walkEnd = mode === 'walk' && (fig.turn < 0 ? -fig.turn : fig.turn) <= 0.34;
     if (o.sway && walkEnd) J.shV[W.v[0] <= W.v[1] ? 1 : 0] -= o.sway;            // the shoulder over the lifted leg dips
@@ -460,6 +469,7 @@ export function createBiped(o) {
         fig.z(i ? -hzL : hzL);
         fig.limb(side * (o.upright && mode === 'walk' ? 0.02 : 0.055) * H, i === tiltLeg ? hipV - o.tilt : hipV, fu, fv, ll, ll, bend, rLeg, rLeg * 0.85, rLeg * 0.75, i ? legB : P.legNear);
         const eu = fig.joint.eu, ev = fig.joint.ev;
+        if (o.poseFolds && i === 0) { KN[0] = fig.joint.ju; KN[1] = fig.joint.jv; KN[2] = rLeg * 1.3; }
         if (mode === 'kneel' && i === 0) fig.capsule(eu, ev, eu - 0.05 * H, ev, rShoe, rShoe, P.shoeNear);
         else {
           fig.capsule(eu - 0.01 * H, ev - 0.3, eu + 0.075 * H * (1 - 0.4 * p.toe), ev - 0.4 - p.toe * 0.075 * H, rShoe, rShoe * 0.9, i ? shoeB : P.shoeNear);
