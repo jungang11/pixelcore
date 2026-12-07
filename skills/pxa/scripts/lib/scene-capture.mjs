@@ -139,6 +139,30 @@ export async function openScene(o) {
         };
       })()`);
     },
+    /**
+     * The light a prop placed in this scene inherits (05 §14.4): the whole LightEnv in use (typed arrays as arrays)
+     * and the lights of the frame on screen (world px), as the page passed them to addLight (soft, aspect, gi and
+     * important included; frameLights() drops those). Renders one frame at the current time. Call after a seek.
+     * @returns {Promise<{ env: Record<string, any>, lights: { name: string, x: number, y: number, radius: number, kind: string, intensity: number, color: number[] }[] }>}
+     */
+    async light() {
+      const plain = '(k, v) => (ArrayBuffer.isView(v) ? Array.from(v) : v)';
+      await page.eval(`(() => {
+        const r = window.__px.renderer, add = r.addLight;
+        window.__pxaLights = [];
+        r.__pxaAdd = add;
+        r.addLight = function (l) { window.__pxaLights.push(JSON.parse(JSON.stringify(l, ${plain}))); return add.call(this, l); };
+      })()`);
+      try { await page.capture('final'); } finally {
+        await page.eval(`(() => { const r = window.__px.renderer; if (r.__pxaAdd) { r.addLight = r.__pxaAdd; delete r.__pxaAdd; } })()`);
+      }
+      return page.eval(`(() => {
+        const r = window.__px.renderer;
+        const env = JSON.parse(JSON.stringify(r.environment, ${plain}));
+        const seen = window.__pxaLights || [];
+        return { env, lights: seen.length ? seen : (typeof r.frameLights === 'function' ? r.frameLights() : []) };
+      })()`);
+    },
     /** null = off; otherwise { layers, sky, batch } (renderer patch P19) */
     async mask(m) { await page.eval(`window.__px.renderer.setRenderMask(${JSON.stringify(m)})`); },
     async seek(t) { await page.eval(`window.__px.time(${JSON.stringify(t)})`); },

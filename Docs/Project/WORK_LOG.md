@@ -2,6 +2,19 @@
 
 새 항목을 위에 추가한다. 날짜는 절대 날짜로 쓴다.
 
+## 2026-12-07 (19) — M3 4부: 장면의 빛으로 굽는 소품·접지 그림자·크기 힌트 (`05` §14.4·E-78~E-80, `07` §11.7)
+
+- 조정자 지시(권장안 채택, 사용자 결정 불필요)로 3부의 소품 차이 3가지와 크기 문제를 고침
+- (a) `light.from: "<scene>"`: pxa가 장면 페이지를 한 번 열어 LightEnv·팔레트·등불을 읽고(같은 장면·엔진은 프로세스당 1회), 소품 페이지가 장면 크기 프레임에 셀을 `light.at − pivot`에 두고 렌더한 뒤 잘라 낸다. ppu = 장면, 장면 sourceHash가 소품 hash에 들어감. 단독 기본값 그대로: lamp·sign·plant PNG 바이트 동일
+- 밝기: 셀 크기 페이지에서는 같은 자갈이 장면 바닥보다 약 1.7배 밝았다. 원인은 occ (장면의 단단한 면은 등불이 가까운 쪽만 받음) → 모듈은 `occ: api.occ`로 칠한다
+- (b) 외곽선: `outline` `style`|`none`, 장면 빛 기본 none. 모듈은 `api.outline(L, color)`를 부른다 (6개 예제 전환)
+- (c) 접지 그림자 `shadow` {sprite|baked}: 발 밑 타원, 가장 어두운 팔레트 색, 알파 0.6/0.3, over (D-27). sprite = 시트의 `<id>__shadow` (clip 없음, `texture.alpha` soft). Unity는 C# 변경 없이 SortingGroup 안에서 그림자 order 0, 소품 1
+- (d) 크기: 장면 `scale.figure`(항구 64 px) + 소품 `height`(m) → 게이트 `scale` ±12 %. 통 0.95 m (36 px), 상자 0.8 m (30 px), 계류주 0.8 m (29 px)로 다시 그림. 계류주는 검은 주철·타르 밧줄로 어둡게 (등불에 바램)
+- Unity: 7개 재빌드·Import, `HarbourProps.unity` 재구성(SortingGroup, shadow 자식, 새 위치), 전후 비교 `spikes/m3/previews/harbour_props_before_after.png`
+- 독립 리뷰 (읽기 전용 서브에이전트) 반영: 등불의 soft·gi·important를 잃던 것 → `addLight`를 한 프레임 가로채 읽음(upstream 패치 없이), 그림자 + pivot 생략 시 기본 pivot을 올림, 셀이 장면보다 크면 스펙 오류, 장면 페이지 오류에 장면 id, 미리보기 GIF에서 그림자 행 제외, 빈 그림자일 때 행 맞춤, 기본 해 방향을 엔진 값으로, alpha 최대 0.95, 문서(§5 manifest 필드, §13.1 `scale`, E 행 순서, 주의 사항)
+- 검증: Node 119/119 (GPU 포함), check-public PASS, unity-meta OK, EditMode 84/84 (리뷰 수정 전; C# 변경 없음, 수정 후 PNG 바이트 동일), Console `[PXA]` 오류 0 (의도된 음성 테스트 경고만)
+- gap: 굽힌 빛이라 `at`에서만 맞음 (옮기면 재빌드), 바닥 GI·장면 물체 그림자 없음, Unity fixture에 "clip 없는 스프라이트 + soft + light/shadow 키" 없음 (실제 Import로만 확인), 사람 눈 판정 미실시, Unity 테스트 프로젝트의 예전 `workshop__surface_back/front`는 삭제하지 않음 (조정자가 사용자에게 문의 중)
+
 ## 2026-12-07 (18) — M3 3부: 스크롤용 넓은 굽기·workshop 밀도·항구 + 소품 씬 (`05` §13.5, `07` §11.5–11.6, `16` §13.2)
 
 - 넓은 굽기: 장면 `scroll: { x }` (카메라 이동 px). 굽기 폭 = 뷰 + margin(최대 parallax, x), 레이어마다 뷰 + margin(p, x)로 잘라 냄, margin = 2·ceil((ceil(|p|·x) + 2)/2). 페이지는 `?width=`로 폭을 받는다. manifest `size` = 굽기 폭, `view`, `scroll`. Unity 코드 변경 없음. 게이트 `scroll-cover` (T0): 이동 끝까지 9곳에서 빈 px 0, 정지 때 뷰 옆에 닿는 요소의 띠가 끝까지 남아야 함. 굽기 폭 > maxTextureSize면 스펙 오류. 미리보기 `build/<id>.scroll.png`. E-76·E-77

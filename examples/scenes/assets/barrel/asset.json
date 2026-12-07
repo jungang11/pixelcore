@@ -3,6 +3,10 @@
   "id": "barrel",
   "type": "prop",
   "style": "harbour",
-  "size": [26, 32],
-  "notes": "An oak barrel with iron hoops (harbour props). Still."
+  "size": [38, 46],
+  "pivot": [19, 40],
+  "light": { "from": "harbour", "at": [116, 302] },
+  "height": 0.95,
+  "shadow": { "mode": "sprite" },
+  "notes": "An oak barrel with iron hoops, built in the harbour scene's light where it stands in HarbourProps (by the lamp post): no outline, the scene's palette, a contact shadow sprite (barrel__shadow). Still."
 }

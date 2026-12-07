@@ -244,6 +244,7 @@ export function paint(ctx, P, spec) { /* bakeScene stage 안에서 레이어 P�
   "flip": "unity"
 }
 ```
+- M3 4부 (2026-12-07, §14.4): 소품 manifest에 선택 최상위 필드 `light` {from, at}, `shadow` {mode, sprite, blend, below}가 붙고, 그림자 스프라이트는 `sprites`에만 있고 `animations`에는 없을 수 있다 (clip 없는 스프라이트). 그림자가 있으면 `texture.alpha` = `soft`.
 - 원문 대비 [M1] 변경: ~~`flip: "unity"`~~ → `facing: { draw, flip: "runtime" | "drawn" }` · `texture.alpha`(`binary` | `soft`, D-18) 추가 · 최상위 `lighting: "baked"`(명암이 픽셀에 구워짐, M3의 GPU 노멀맵 경로와 구분) · 애니메이션에 `clip`(`<anim>[__<view>][__<facing>]`, 시트의 행 = Unity clip 하나)과 `view`/`facing` 추가 · `integrity` 추가 (§8) · `secondary`, `border`, `events`, `points`, `box`는 **출력하지 않음** (P1/P2 예약, 빈 값도 쓰지 않는다). Unity 전용 필드는 넣지 않는다 (core/adapter 분리, 04 §10).
 
 ### 5.1 규칙
@@ -434,6 +435,7 @@ export function paint(ctx, P, spec) { /* bakeScene stage 안에서 레이어 P�
 | `fx[]` {id, z, mode over\|add, notes?} | 빛줄기·안개 같은 효과. 켜고 끈 차분으로 뽑는다. 기본 `over` (D-27) |
 | `gates` {maxRecomposeError, maxMemoryMB} | 기본 2 % / 64 MB |
 | `scroll` {x} | 스크롤 장면: 카메라가 시작점에서 좌우로 x/2씩, 모두 x px(플레이 레이어 px) 움직인다 (§13.5) |
+| `scale` {figure} | 놀이면에 선 1.75 m 사람의 px 높이. 이 장면의 빛으로 굽는 소품(`light.from`)의 `height`를 검사한다 (§14.4, E-80) |
 
 ### 13.2 출력
 
@@ -475,9 +477,12 @@ E-57~E-59는 다른 작업용으로 비워 둔다.
 | E-72 | 소품 조명 = 스타일 `light` 방향의 고정 key (`sheetEnv`: intensity·ambient·warm), 시간 변화는 모듈 `frame()`의 빛만 | 같은 스타일의 캐릭터와 같은 방향에서 빛이 온다 | 소품마다 자유 조명 |
 | E-73 | 소품 출력 = `pxa-sheet` (§5, `generator.renderer` "gpu"), 스프라이트 `<id>__<anim>__<k>`, 애니메이션마다 clip | Unity 시트 Import를 그대로 재사용 (안정 id, clip, 재생성 규칙) | 소품 전용 manifest |
 | E-74 | 정적 배경 = `loop` 없는 장면: N = 1, movers·fx 거부, manifest loop {0, 1, 1}. Unity는 clip·controller·Animator를 만들지 않고 `PxaSceneParallax`만 | 장면 분해·패럴랙스·Import를 그대로 쓴다 | 별도 `background` 타입 (§4.4) |
+| E-75 | `pxa preview <scene>`은 엔진 렌더가 아닌 **재조립** 프레임(Unity가 재생할 것)을 보인다: 8프레임 + 요소 띠, GIF는 루프 전체 | 미리보기와 게임 화면이 같아야 한다. 재조립 오차는 `build/<id>.recompose.png` | 엔진 렌더 캡처 |
 | E-76 | 스크롤 장면(`scroll.x`)은 페이지를 넓게 굽는다: 굽기 폭 = 뷰 + margin(pmax, x), 페이지는 `?width=`로 폭을 받는다. 측정 뒤 정적 요소마다 카메라가 닿는 열만 남긴다(폭 = 뷰 + margin(p, x), 가운데 정렬). margin(p, x) = p·x 올림 + 스냅 2 px, 짝수로 올림 | 레이어마다 필요한 폭이 parallax에 비례한다. 가운데 정렬이라 Unity 중심 배치(`size` 기준)가 그대로 맞는다 | 모든 레이어를 같은 폭으로(메모리 낭비), 엔진 `bakeScene` size(upstream 패치) |
 | E-77 | 스크롤 게이트 `scroll-cover` (T0): Unity 오프셋 공식(Mathf.Round(d·(1 − p)), 짝수 쪽 반올림)으로 d = −h … +h (h = floor(x/2)) 9곳에서 (1) 뷰를 덮지 않는 px 0, (2) 정지 상태에서 뷰 옆 가장자리에 닿는 정적 요소는 그 쪽으로 그린 띠가 이동 끝까지 남아야 한다 (하늘이 뒤를 덮어도 언덕·땅 띠가 끊기면 실패; 실루엣이 가장자리 아래로 내려가는 것은 괜찮다). 미리보기 `build/<id>.scroll.png` = −x/2, 0, +x/2 세 장면 | "선언한 이동 안에서는 하늘 끝이 안 보인다"를 숫자로 보장 | Unity 스크린샷으로만 확인 |
-| E-75 | `pxa preview <scene>`은 엔진 렌더가 아닌 **재조립** 프레임(Unity가 재생할 것)을 보인다: 8프레임 + 요소 띠, GIF는 루프 전체 | 미리보기와 게임 화면이 같아야 한다. 재조립 오차는 `build/<id>.recompose.png` | 엔진 렌더 캡처 |
+| E-78 | 장면에 놓을 소품은 그 장면의 빛으로 굽는다 (`light.from`): 장면 페이지에서 LightEnv(설정한 값, 엔진 기본값 제외)·팔레트·프레임 조명을 읽고, 소품 페이지가 장면 전체 프레임을 렌더해 셀을 `light.at` 자리에서 잘라 낸다. 외곽선 없음, ppu = 장면 | 같은 빛·팔레트·톤 곡선·단위 k라야 장면 안에서 떠 보이지 않는다. 셀 크기 프레임에서는 같은 빛도 1.7배 밝았다 (점광 감쇠·solid 차이) | 스타일 key에 장면 값을 손으로 맞추기, 장면 페이지에 소품 주입 |
+| E-79 | 접지 그림자 = 발 밑 타원(바닥 너비 × spread, 높이 0.3배), 팔레트에서 가장 어두운 색, 알파 2단(안 alpha, 테두리 alpha/2), over (D-27). `sprite`(시트에 `<id>__shadow` 스프라이트 하나, clip 없음, Unity에서 소품 아래로 정렬) 또는 `baked`(모든 프레임의 빈 px에) | over는 Unity Linear에서 Node와 같은 값. 같은 셀·pivot이라 자식 오브젝트를 겹치기만 하면 된다 | multiply 스프라이트, 그림자 없는 소품 |
+| E-80 | 크기 힌트: 장면 `scale.figure` = 놀이면에 선 1.75 m 사람의 px 높이, 소품 `height`(m) → 기대 px = figure × height / 1.75. 게이트 `scale`(T1) ±12 % | "작아 보인다"를 숫자로 고정. 사람 높이는 캐릭터 셀(80 px, 그림 약 64 px)과 맞춘다 | ppu만 맞추기 (px 크기는 같아도 비율은 못 잡는다) |
 
 ### 13.4 정적 배경 (M3 2부, 2026-12-07)
 
@@ -523,3 +528,36 @@ z (Z.ACTOR), cycle(t, n, ph), step(t)}. 금지 호출(Math.random, Date 등)은 
 출력: 시트와 같은 `<id>.png` + `<id>.pxa.json` (§5, format `pxa-sheet`, view `side`, facing right·flip runtime, `generator.gpu` = 백엔드).
 게이트: render-ok, deterministic, seam(루프 t = T와 0), not-empty, fits-cell(셀 테두리 1 px 비움), palette(모듈 램프 밖 색,
 256색; 램프가 없으면 경고), frames-differ(경고), manifest-clean. `pxa preview <prop>` = 시트(1× + n×) + GIF.
+4부부터 `api`에 `outline(L, color?)`(외곽선이 꺼져 있으면 아무것도 안 함), `occ`(장면 빛에서 255), `scene`이 더해졌다.
+
+### 14.4 장면의 빛으로 굽는 소품 (M3 4부, 2026-12-07)
+
+장면에 놓을 소품이 그 장면 소속으로 보이게 한다. 기본(필드 없음)은 지금까지와 같은 단독 소품이다 (6개 예제 중 lamp·sign·plant는
+바이트 단위로 같은 PNG).
+
+| 필드 | 뜻 |
+|---|---|
+| `light.from` | 같은 작업 폴더의 장면 id. 그 장면의 LightEnv(해·ambient·fog·toe·grade)와 팔레트로 렌더한다. 모듈 `env`는 쓰지 않고, `light.intensity/ambient/warm`은 스펙 오류. ppu = 장면 ppu (다른 값을 쓰면 스펙 오류). `api.key` = 장면 해 방향 |
+| `light.at` [x, y] | 소품 pivot이 장면 뷰(카메라 0)의 어디에 서는지. 그 자리에 닿는 장면 조명(등불)을 매 프레임 같은 위치에 둔다. 셀이 장면 밖으로 나가면 스펙 오류. 생략하면 등불 없이 env만 |
+| `light.palette` | `scene`(기본, 장면 팔레트만) \| `both`(+ 모듈 램프, 256색 이하) |
+| `outline` | `style` \| `none`. 기본: 단독 `style`, 장면 빛 `none` (장면 요소에는 1 px 외곽선이 없다) |
+| `height` | 소품 높이(m). 장면 `scale.figure`가 있어야 한다. 게이트 `scale` (E-80) |
+| `shadow` {mode `sprite`\|`baked`, alpha 0.6, spread 1.15, offset [0, 0]} | 접지 그림자 (E-79). 게이트 `shadow`: 타원이 셀 테두리에 잘리면 실패 |
+
+동작:
+- pxa가 장면 페이지를 한 번 열어(t = 0, 모든 요소 표시) `renderer.environment`, 팔레트, `frameLights()`를 읽는다 (같은 장면·엔진은 한 프로세스에 한 번). 장면 `sourceHash`가 소품 `sourceHash`에 들어간다.
+- 소품 페이지는 장면 크기 프레임(단위 k, fog, 점광 감쇠가 장면과 같음)에 셀을 `at − pivot`에 두고 그린 뒤, pxa가 셀을 잘라 depth 키로 알파를 만든다.
+- 모듈은 장면 빛에서 `occ: api.occ`(255)로 칠해야 한다: 장면의 단단한 면처럼 등불이 가까운 쪽만 밝힌다. occ 없이 칠한 면은 같은 자리 바닥보다 1.7배 밝았다 (`07` §11.7).
+- manifest: `texture.alpha` = `soft`(그림자가 있을 때), `light` {from, at}, `shadow` {mode, sprite, blend "over", below true}. 그림자 스프라이트는 `sprites`에만 있고 `animations`에는 없다. Unity 파서는 모르는 키를 무시한다.
+- 장면 `scale` {figure}: 스키마 `scene.schema.json`. 예제 harbour = 64 px (ppu 32에서 2 유닛, 캐릭터 셀 80 px와 같은 크기).
+
+한계: 소품은 굽힌 빛이라 `at`에서만 맞는다 (옮기면 다시 굽는다). 바닥에서 튀는 빛(GI)과 장면 물체가 드리우는 그림자는 받지 않는다.
+장면의 등불 흔들림(wobble)은 소품에서 멈춘다. 장면 env의 rim·빛줄기는 끄지 않는다 (harbour는 rim gain 0).
+
+주의:
+- 등불은 장면 페이지의 `addLight` 호출을 한 프레임 가로채 읽는다 (soft·aspect·gi·important 유지; `frameLights()`는 이 필드를 빼서 대체로만 쓴다).
+- `api.outline(L, color)`: 스타일 `outline` 색이 있으면 그것이 우선한다. 모듈이 `PX.propOutline`을 직접 부르면 `outline: "none"`이 듣지 않는다. 장면 빛 + `outline: "style"` + `palette: "scene"`이면 외곽선 색이 장면 팔레트 밖일 수 있다 (palette 게이트 실패: `palette: "both"`로).
+- `palette: "both"`가 256색을 넘으면 페이지가 멈추고 render failed로 보고된다.
+- `shadow` + `pivot` 생략: 기본 pivot을 h − 2 − ceil(0.15 · w · spread)로 올려 타원 자리를 둔다. `alpha` 최대 0.95 (굽힌 그림자 px가 소품 px와 구별되게).
+- Unity에서 소품을 `flipX`로 뒤집을 때 그림자 자식도 같이 뒤집어야 한다 (`offset`이 있으면 좌우가 바뀐다).
+- 셀이 장면 뷰 밖으로 나가면(`at` 유무와 관계없이) 스펙 오류.

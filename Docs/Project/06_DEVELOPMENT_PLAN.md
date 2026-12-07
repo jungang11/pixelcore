@@ -102,6 +102,7 @@ M0 기반 정리 ─► M1 CPU 캐릭터 파이프라인 ─► M2 Unity Import 
 
 **M3 상태 (2026-12-07): 장면 에셋 1부·2부·3부 완료.** 2부: 소품(`prop`), 정적 배경(`loop` 없는 장면), `pxa preview <scene>`, 실내 장면 workshop.
 3부: 스크롤 장면 넓은 굽기(`scroll`), workshop 밀도 보강, 항구 + 소품 데모 씬.
+4부: 소품을 장면의 빛으로 굽기(`light.from`), 접지 그림자, 장면 크기 힌트.
 
 | 항목 | 상태 |
 |---|---|
@@ -116,6 +117,7 @@ M0 기반 정리 ─► M1 CPU 캐릭터 파이프라인 ─► M2 Unity Import 
 | 스크롤 (3부) | `scroll: { x }`: 레이어마다 뷰 + parallax × x 폭으로 굽고 자른다, 게이트 `scroll-cover`, `build/<id>.scroll.png` (05 §13.5). backdrop x 320: Unity ±160 px에서 빈 곳 없음 (07 §11.5) |
 | 밀도 보강 (3부) | workshop: 빛나는 탑시계 판, 세 깊이의 톱니(이동체 6), 파이프·사슬·다락·사다리, 어두운 앞 틀과 바닥 띠, 램프 후광. 갤러리 대역 FAIL 1 (luma p50 0.155 대 0.156), 값 구조 ok, depth 동률 경고 0, 재조립 0.597 %, 62.4 MB (16 §13.2) |
 | 항구 + 소품 (3부) | `Assets/__PxaScene__/HarbourProps.unity`: 통·상자·계류주, 정렬 정상, 조명 방향 일치, 차이 3가지 (07 §11.6) |
+| 장면 소속 소품 (4부) | `light.from`/`at`: 장면 env·팔레트·등불로 굽고 외곽선 끔, `shadow` 스프라이트(over, Unity SortingGroup 안에서 소품 아래), 장면 `scale.figure` + 소품 `height` → 게이트 `scale`. 예제 통·상자·계류주를 항구 크기로 키움 (05 §14.4, 07 §11.7) |
 | 테스트 | Node: CPU 7개 + GPU 2개 (Chrome 없으면 이유와 함께 skip), 2부 CPU 7개 (`prop.test.mjs`) + GPU 2개. EditMode: 장면 12개 (fixture `Tests/Editor/Fixtures~/scene`) |
 | 남은 일 | 렌더 시간 단축 (캡처 3151회 중 검증 렌더 포함), 스크롤용 넓은 배경 굽기 (지금은 뷰 크기라 카메라가 움직이면 가장자리에 하늘 레이어가 드러남), 선언형 소품 `surfaces`(필요하면), workshop 남은 FAIL 3 (flat·contrast·중간 평면) |
 

@@ -5,6 +5,7 @@
   "size": [640, 360],
   "module": "main.js",
   "loop": { "seconds": 6, "fps": 30 },
+  "scale": { "figure": 64, "notes": "a standing adult on the quay is 64 px (2 units at ppu 32), the size of the project's characters (80 px cells); the mill door is smaller (stylised architecture). Props built in this light (light.from) are checked against it" },
   "movers": [
     { "id": "wheel", "steps": 30, "influence": { "min": 6 }, "notes": "the tidal wheel: 30 held steps per loop (1/8 turn, 8-fold symmetric); it blocks the lamp light on the mill wall and the quay" },
     { "id": "smoke1", "parallax": [0.6875, 0.6875] },

@@ -1,7 +1,7 @@
 // @ts-check
 // A quay lamppost: an iron post with a foot and a collar, a four-pane lantern with a pointed cap. The flame flickers
 // (frame()): its size and the light it throws on the lantern frame and the post step through 8 frames.
-import { rampFrom, hexToLinear, makeStyle, shapeRect, shapePoly, formRound, formFlat, paintSurface, propOutline } from './engine/pixelcore.js';
+import { rampFrom, hexToLinear, makeStyle, shapeRect, shapePoly, formRound, formFlat, paintSurface } from './engine/pixelcore.js';
 
 const IRON = rampFrom([0x121218, 0x2c2c34, 0x4c4c56, 0x7a7a84, 0xa0a0a8], 7);
 const GLASS = rampFrom([0x8a4a20, 0xe09050, 0xffd090, 0xfff4d8], 5);
@@ -29,7 +29,7 @@ export function paint(L, api) {
   L.rect(CX - 5, LB, 11, 1, IRON[2]); L.rect(CX - 5, LT + 1, 11, 1, IRON[3]);
   paintSurface(L, shapePoly([CX - 6, LT + 1, CX, LT - 5, CX + 6, LT + 1]), formRound({ of: 'cone', box: [CX - 6, LT - 5, 13, 7], light: key }), { ramp: IRON, body: 3, seed: 4 }, { z: z - 0.007 });
   L.rect(CX, LT - 7, 1, 2, IRON[3]);
-  propOutline(L, INK[1], { sides: 'shadow', lightX: Math.sign(key[0]), lightY: Math.sign(key[1]) });
+  api.outline(L, INK[1]);   // the style's outline on the shadow side (none in a scene's light)
 }
 
 /** @param {any} r @param {number} t @param {any} api */

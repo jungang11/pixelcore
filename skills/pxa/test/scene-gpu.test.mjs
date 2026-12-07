@@ -112,6 +112,17 @@ test('pxa build of the example props and the static backdrop: gates, sheet / sce
   const anims = (id) => readJSON(path.join(ws, 'build/out', id, `${id}.pxa.json`)).animations.map((a) => [a.clip, a.frames.length]);
   assert.deepEqual(anims('lamp'), [['flicker', 8]]);
   assert.deepEqual(anims('barrel'), [['idle', 1]]);
+  // the quay props in the harbour's light (05 §14.4): a shadow sprite without a clip, soft alpha, scale gate passed
+  for (const id of ['barrel', 'crate', 'bollard']) {
+    const m = readJSON(path.join(ws, 'build/out', id, `${id}.pxa.json`)), rr = res.find((x) => x.id === id);
+    assert.equal(m.light.from, 'harbour', id);
+    assert.equal(m.texture.alpha, 'soft', id);
+    assert.equal(m.shadow.sprite, `${id}__shadow`, id);
+    assert.ok(m.sprites.some((x) => x.name === `${id}__shadow`), `${id}: the shadow sprite`);
+    assert.equal(rr.gates.find((g) => g.id === 'scale')?.ok, true, `${id}: scale gate`);
+    assert.equal(rr.gates.find((g) => g.id === 'shadow')?.ok, true, `${id}: shadow gate`);
+  }
+  assert.equal(readJSON(path.join(ws, 'build/out/lamp/lamp.pxa.json')).texture.alpha, 'binary', 'a standalone prop keeps binary alpha');
   const b = readJSON(path.join(ws, 'build/out/backdrop/backdrop.pxa.json'));
   assert.equal(b.format, 'pxa-scene');
   assert.deepEqual(b.loop, { seconds: 0, fps: 1, frames: 1 });

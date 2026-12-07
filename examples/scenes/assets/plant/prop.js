@@ -1,7 +1,7 @@
 // @ts-check
 // A potted fan palm: a terracotta pot with a lip (baked), seven fronds drawn per frame as 2 px strokes whose tips sway
 // with the breeze (each frond its own phase, more at the tip than at the root).
-import { rampFrom, makeStyle, shapePoly, shapeRect, formRound, paintSurface, propOutline } from './engine/pixelcore.js';
+import { rampFrom, makeStyle, shapePoly, shapeRect, formRound, paintSurface } from './engine/pixelcore.js';
 
 const TERRA = rampFrom([0x2a1410, 0x5a2a1c, 0x8a4a30, 0xb47050, 0xd89a74], 7);
 const LEAF = rampFrom([0x0e1a16, 0x1c3a2a, 0x2e5a36, 0x4a7e44, 0x7aa65a], 7);
@@ -21,7 +21,7 @@ export function paint(L, api) {
   L.brush({ z: z - 0.002, occ: 255 });
   L.rect(10, 23, 13, 1, TERRA[1]);                         // the soil seen over the lip
   L.rect(15, 21, 2, 3, LEAF[1]);                           // the trunk stub
-  propOutline(L, INK[1], { sides: 'shadow', lightX: Math.sign(api.key[0]), lightY: Math.sign(api.key[1]) });
+  api.outline(L, INK[1]);   // the style's outline on the shadow side (none in a scene's light)
 }
 
 /** @param {any} r @param {number} t @param {any} api */

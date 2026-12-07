@@ -3,12 +3,15 @@
 // style. The alpha is keyed on the depth view (sky = transparent). Optional idle loops (a flickering lamp, a swaying
 // plant) are animations. Output: the same sprite sheet + manifest as a character (format "pxa-sheet", pack.mjs), so
 // Unity imports it with the sheet path (stable sprite ids, one clip per animation).
+// A prop meant for one scene (`light.from`, M3 part 4, 05 §14.4) renders in that scene's light instead: its LightEnv
+// and palette read from the scene page, its lamps from where the prop stands (`light.at`), no outline, the scene's
+// ppu, a scale gate against the scene's `scale.figure`, and an optional contact shadow (`shadow`).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadSchema, validate, formatErrors } from './schema.mjs';
 import { BANNED, loadStyle } from './spec.mjs';
-import { sceneFiles } from './scene.mjs';
+import { sceneFiles, loadScene } from './scene.mjs';
 import { loadEngine, engineHash } from './engine.mjs';
 import { openScene } from './scene-capture.mjs';
 import { compareFrames } from './scene-decompose.mjs';
@@ -50,9 +53,27 @@ export function loadProp(ws, id) {
   let style = null;
   try { style = loadStyle(ws, styleId); } catch (e) { E('style', [e.message, ...(e.details ?? [])].join('; ')); }
   const key = style?.light ?? [-0.55, -0.83];
-  const [w, h] = a.size, pivot = a.pivot ?? [Math.floor(w / 2), h - 2];
+  // a prop in a scene's light (05 §14.4): the scene must load (its spec, not its build)
+  const L0 = a.light ?? {}, from = L0.from ?? null;
+  let scene = null;
+  if (from) {
+    try { scene = loadScene(ws, from); } catch (e) { E('light.from', `scene "${from}": ${[e.message, ...(e.details ?? [])].join('; ')}`); }
+    for (const k of ['intensity', 'ambient', 'warm']) if (L0[k] !== undefined) E(`light.${k}`, 'sets the standalone key light; with light.from the scene\'s light is used');
+    if (scene && a.ppu !== undefined && a.ppu !== scene.ppu) E('ppu', `${a.ppu} differs from the scene's ${scene.ppu}: one prop px must be one scene px (leave ppu out)`);
+  } else {
+    for (const k of ['at', 'palette']) if (L0[k] !== undefined) E(`light.${k}`, 'needs light.from (a scene id)');
+    if (a.height !== undefined) E('height', 'needs light.from: the scale comes from the scene\'s scale.figure');
+  }
+  const figure = scene?.spec.scale?.figure ?? null;
+  if (scene && a.height !== undefined && !figure) E('height', `scene "${from}" has no scale.figure (the px height of a 1.75 m figure on its play plane)`);
+  // default pivot: centre, 2 px above the bottom; with a shadow, high enough for the widest ellipse the cell allows
+  const [w, h] = a.size, pivot = a.pivot ?? [Math.floor(w / 2), h - 2 - (a.shadow ? Math.ceil(0.15 * w * (a.shadow.spread ?? 1.15)) : 0)];
   if (pivot[0] < 1 || pivot[0] > w - 1) E('pivot[0]', `must be inside the cell (1..${w - 1})`);
   if (pivot[1] < 2 || pivot[1] > h - 1) E('pivot[1]', `must be 2..${h - 1}: the base row is pivot.y - 1 and the cell keeps a 1 px empty border`);
+  // where the cell sits in the scene's frame: its pivot on `at`, else the middle
+  const origin = scene ? (L0.at ? [L0.at[0] - pivot[0], L0.at[1] - pivot[1]] : [Math.floor((scene.view[0] - w) / 2), Math.floor((scene.view[1] - h) / 2)]) : null;
+  if (scene && (origin[0] < 0 || origin[1] < 0 || origin[0] + w > scene.view[0] || origin[1] + h > scene.view[1]))
+    E(L0.at ? 'light.at' : 'size', L0.at ? `[${L0.at}] puts the cell (${w}×${h}, pivot [${pivot}]) outside the scene's ${scene.view.join('×')} view` : `the cell ${w}×${h} is larger than the scene's ${scene.view.join('×')} view`);
   const anims = (a.animations ?? [{ name: 'idle' }]).map((x) => ({ name: x.name, frames: x.frames ?? 1, fps: x.fps ?? 8, loop: x.loop ?? true }));
   const seen = new Set();
   anims.forEach((x, i) => { if (seen.has(x.name)) E(`animations[${i}].name`, `"${x.name}" twice`); seen.add(x.name); });
@@ -66,19 +87,36 @@ export function loadProp(ws, id) {
     }
   }
   if (errs.length) throw new PxaError(`${rel}: ${errs.length} error(s)`, EXIT.USAGE, { details: errs });
-  const ppu = a.ppu ?? style?.ppu ?? ws.defaults.ppu, padding = a.padding ?? ws.defaults.padding;
+  const ppu = scene?.ppu ?? a.ppu ?? style?.ppu ?? ws.defaults.ppu, padding = a.padding ?? ws.defaults.padding;
   const light = { intensity: 0.75, ambient: 0.34, warm: 0.3, ...a.light };
+  const outline = (a.outline ?? (from ? 'none' : 'style')) === 'none' ? null : { color: style?.outline ? parseInt(String(style.outline).replace('#', ''), 16) : null };
+  const shadow = a.shadow ? { mode: a.shadow.mode, alpha: a.shadow.alpha ?? 0.6, spread: a.shadow.spread ?? 1.15, offset: a.shadow.offset ?? [0, 0] } : null;
   const rows = anims.map((x) => ({ anim: { ...x, durs: new Array(x.frames).fill(1) }, view: 'side', facing: 'r', clip: x.name, prefix: `${id}__${x.name}` }));
+  // the shadow sprite: one more sheet row, a sprite without a clip
+  if (shadow?.mode === 'sprite') rows.push({ anim: { name: 'shadow', frames: 1, fps: 1, loop: true, durs: [1] }, sprite: true, view: 'side', facing: 'r', clip: null, prefix: `${id}__shadow` });
+  const sceneRef = scene ? { id: from, dir: scene.dir, module: scene.module, size: scene.view, at: L0.at ?? null, origin, palette: L0.palette ?? 'scene', sourceHash: scene.sourceHash } : null;
+  const expectH = figure && a.height !== undefined ? (figure * a.height) / 1.75 : null;
   return {
     id, type: 'prop', rel, dir, spec: a, module, size: [w, h], cell: [w, h], pivot, ppu, padding, seed: a.seed ?? 1, key, light, anims, rows,
-    facing: { draw: 'right', flip: 'runtime' }, viewsDeclared: false, style: styleId,
-    sourceHash: jsonHash({ asset: stripNotes(a), files, page: sha256(lf(fs.readFileSync(PAGE, 'utf8'))), light: { key }, defaults: { padding, ppu, pivot } }),
+    facing: { draw: 'right', flip: 'runtime' }, viewsDeclared: false, style: styleId, scene: sceneRef, outline, shadow, height: a.height ?? null, expectH, figure,
+    sourceHash: jsonHash({ asset: stripNotes(a), files, page: sha256(lf(fs.readFileSync(PAGE, 'utf8'))), light: { key }, defaults: { padding, ppu, pivot }, outline,
+      ...(sceneRef ? { scene: sceneRef.sourceHash } : {}) }),
   };
 }
 
-/** the page files pxa serves for a prop: its page script and config */
-export function propPageFiles(model) {
-  const cfg = { module: model.module, size: model.size, seed: model.seed, key: model.key, light: model.light, anims: model.anims.map(({ name, frames, fps }) => ({ name, frames, fps })) };
+/**
+ * the page files pxa serves for a prop: its page script and config. `sl` = the scene's light (sceneLight) for a prop
+ * with light.from: its env and palette, and its lights moved so the scene point `at` falls on the prop's pivot.
+ */
+export function propPageFiles(model, sl = null) {
+  const cfg = { module: model.module, size: model.size, seed: model.seed, key: model.key, light: model.light, outline: model.outline, anims: model.anims.map(({ name, frames, fps }) => ({ name, frames, fps })) };
+  if (sl) {
+    const [w, h] = model.size, [ox, oy] = model.scene.origin;
+    // world px of the page = cell px: a scene light at view (x, y) is at (x − ox, y − oy); only `at` brings the lamps
+    const lights = !model.scene.at ? [] : sl.lights.map((l) => ({ ...l, x: l.x - ox, y: l.y - oy }))
+      .filter((l) => l.x + l.radius >= 0 && l.x - l.radius < w && l.y + l.radius >= 0 && l.y - l.radius < h);   // the ones that reach the cell
+    cfg.scene = { id: model.scene.id, env: sl.env, colors: sl.palette, palette: model.scene.palette, lights, frame: { size: model.scene.size, origin: [ox, oy] } };
+  }
   return { '/__pxa/prop-page.js': fs.readFileSync(PAGE, 'utf8'), '/__pxa/prop.json': JSON.stringify(cfg) };
 }
 
@@ -99,7 +137,17 @@ export function depthKey(final, depth) {
 export async function captureProp(ws, model, png) {
   const t = { start: now() };
   const [w, h] = model.size;
-  const s = await openScene({ sceneDir: model.dir, engineDir: path.join(ws.dir, '.pxa/engine'), size: model.size, decodePNG: png.decodePNG, module: '__pxa/prop-page.js', extra: propPageFiles(model) });
+  const sl = model.scene ? await sceneLight(ws, model.scene, png) : null;
+  const s = await openScene({ sceneDir: model.dir, engineDir: path.join(ws.dir, '.pxa/engine'), size: model.scene ? model.scene.size : model.size, decodePNG: png.decodePNG, module: '__pxa/prop-page.js', extra: propPageFiles(model, sl) });
+  // a view of the cell (in a scene's light the page renders the scene's frame: crop the cell at its origin)
+  const grab = async (view) => {
+    const c = await s.capture(view);
+    if (!model.scene) return c.data;
+    const [ox, oy] = model.scene.origin, out = new Uint8Array(w * h * 4);
+    for (let y = 0; y < h; y++) out.set(c.data.subarray(((oy + y) * c.width + ox) * 4, ((oy + y) * c.width + ox + w) * 4), y * w * 4);
+    return out;
+  };
+  const keyed = async () => depthKey(await grab('final'), await grab('depth'));
   try {
     const rows = [], meas = { seams: [] };
     let palette = null;
@@ -110,11 +158,11 @@ export async function captureProp(ws, model, png) {
       const frames = [];
       for (let k = 0; k < a.frames; k++) {
         await s.seek(k / a.fps);
-        frames.push({ width: w, height: h, data: depthKey((await s.capture('final')).data, (await s.capture('depth')).data) });
+        frames.push({ width: w, height: h, data: await keyed() });
       }
       if (a.frames > 1 && a.loop) {
         await s.seek(a.frames / a.fps);
-        const end = depthKey((await s.capture('final')).data, (await s.capture('depth')).data);
+        const end = await keyed();
         meas.seams.push({ anim: a.name, ...compareFrames(frames[0].data, end) });
       }
       rows.push({ frames });
@@ -122,12 +170,91 @@ export async function captureProp(ws, model, png) {
     t.render = now();
     await s.load([], { anim: model.anims[0].name });
     await s.seek(0);
-    meas.deterministic = compareFrames(rows[0].frames[0].data, depthKey((await s.capture('final')).data, (await s.capture('depth')).data));
+    meas.deterministic = compareFrames(rows[0].frames[0].data, await keyed());
     t.verify = now();
-    return { rows, meas, palette, gpu: s.gpu, captures: s.captures, t };
+    return { rows, meas, palette, gpu: s.gpu, captures: s.captures, t, sceneLight: sl };
   } finally {
     await s.close();
   }
+}
+
+const sceneLights = new Map();
+/**
+ * The light of a scene, read from its page at t = 0 with everything shown (05 §14.4): its LightEnv as set (not the
+ * engine defaults), its palette, and the frame's lights in world px. One page load per scene and engine per process.
+ * @returns {Promise<{ env: Record<string, any>, palette: number[], lights: any[] }>}
+ */
+export async function sceneLight(ws, ref, png) {
+  const engineDir = path.join(ws.dir, '.pxa/engine'), k = `${ref.sourceHash}|${engineHash(engineDir)}`;
+  if (sceneLights.has(k)) return sceneLights.get(k);
+  let s;
+  try {
+    s = await openScene({ sceneDir: ref.dir, engineDir, size: ref.size, decodePNG: png.decodePNG, module: ref.module });
+    await s.load([]);
+    await s.seek(0);
+    const info = await s.info(), l = await s.light();
+    if (!info.palette?.length) throw new PxaError(`registers no palette (its env has no palette name): a prop cannot take its colours`, EXIT.USAGE);
+    const out = { env: l.env, palette: info.palette, lights: l.lights };
+    sceneLights.set(k, out);
+    return out;
+  } catch (e) {
+    // say which page failed: the scene's (light.from), not the prop's
+    if (e instanceof PxaError) throw new PxaError(`light.from scene "${ref.id}": ${e.message}`, e.code, { details: e.details, hint: e.hint });
+    throw new Error(`light.from scene "${ref.id}": ${e.message}`);
+  } finally {
+    await s?.close();
+  }
+}
+
+const luma = (c) => 0.2126 * ((c >> 16) & 255) + 0.7152 * ((c >> 8) & 255) + 0.0722 * (c & 255);
+
+/**
+ * A contact shadow for a prop frame: an ellipse centred on the base row under the prop's base (the widest opaque run
+ * of its 3 lowest rows) × spread, height 0.3 × width; inner 55 % at alpha, the rim at alpha / 2, in `color`.
+ * @returns {{ data: Uint8Array, clipped: boolean, base: number, rx: number, ry: number } | null} null = an empty frame
+ */
+export function contactShadow(f, w, h, sh, color) {
+  let yb = -1;
+  for (let y = h - 1; y >= 0 && yb < 0; y--) for (let x = 0; x < w; x++) if (f[(y * w + x) * 4 + 3] === 255) { yb = y; break; }
+  if (yb < 0) return null;
+  let x0 = w, x1 = -1;
+  for (let y = Math.max(0, yb - 2); y <= yb; y++) for (let x = 0; x < w; x++) if (f[(y * w + x) * 4 + 3] === 255) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
+  const cx = (x0 + x1 + 1) / 2 + sh.offset[0], cy = yb + 0.5 + sh.offset[1];
+  const rx = Math.max(1.5, ((x1 - x0 + 1) / 2) * sh.spread), ry = Math.max(1.5, rx * 0.3);
+  const data = new Uint8Array(w * h * 4), a1 = Math.round(sh.alpha * 255), a2 = Math.round(sh.alpha * 127.5);
+  let clipped = false;
+  for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+    const d = ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2;
+    if (d > 1) continue;
+    if (x < 1 || y < 1 || x > w - 2 || y > h - 2) { clipped = true; continue; }   // the cell keeps its 1 px empty border
+    const i = (y * w + x) * 4;
+    data[i] = (color >> 16) & 255; data[i + 1] = (color >> 8) & 255; data[i + 2] = color & 255; data[i + 3] = d <= 0.55 ? a1 : a2;
+  }
+  return { data, clipped, base: yb, rx, ry };
+}
+
+/** add the shadow to the captured rows: baked under every frame, or one more row (the shadow sprite) */
+export function applyShadow(model, cap) {
+  if (!model.shadow) return null;
+  const [w, h] = model.size, pal = cap.palette?.length ? cap.palette : [0];
+  const color = pal.reduce((m, c) => (luma(c) < luma(m) ? c : m), pal[0]);   // the darkest palette colour
+  const sh = contactShadow(cap.rows[0].frames[0].data, w, h, model.shadow, color);
+  if (!sh) {
+    if (model.shadow.mode === 'sprite') cap.rows.push({ frames: [{ width: w, height: h, data: new Uint8Array(w * h * 4) }] });   // keep rows = model.rows (the shadow gate fails)
+    return null;
+  }
+  if (model.shadow.mode === 'sprite') cap.rows.push({ frames: [{ width: w, height: h, data: sh.data }] });
+  else for (const r of cap.rows) for (const f of r.frames) {
+    for (let i = 0; i < f.data.length; i += 4) if (!f.data[i + 3] && sh.data[i + 3]) f.data.set(sh.data.subarray(i, i + 4), i);
+  }
+  return { color, clipped: sh.clipped, rx: sh.rx, ry: sh.ry };
+}
+
+/** drawn height of a frame: from its top opaque row to its base row (opaque = alpha 255: a baked shadow is not the prop) */
+export function drawnHeight(f, w, h) {
+  let top = -1, bot = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (f[(y * w + x) * 4 + 3] === 255) { if (top < 0) top = y; bot = y; break; }
+  return top < 0 ? 0 : bot - top + 1;
 }
 
 /** the prop gates (06 §5 style) */
@@ -145,15 +272,20 @@ export function propGates(model, cap, manifestText) {
       const i = (y * w + x) * 4;
       if (!f.data[i + 3]) continue;
       n++; used.add((f.data[i] << 16) | (f.data[i + 1] << 8) | f.data[i + 2]);
-      if ((x === 0 || y === 0 || x === w - 1 || y === h - 1) && !edge) edge = `${model.anims[ri].name} frame ${fi} at (${x}, ${y})`;
+      if ((x === 0 || y === 0 || x === w - 1 || y === h - 1) && !edge) edge = `${model.rows[ri].anim.name} frame ${fi} at (${x}, ${y})`;
     }
-    if (!n && !empty) empty = `${model.anims[ri].name} frame ${fi}`;
+    if (!n && !empty) empty = `${model.rows[ri].anim.name} frame ${fi}`;
   }));
   g('not-empty', 'T0', !empty, empty ? { first: `${empty} has no opaque px`, fix: 'paint() draws nothing in the cell (z must be nearer than the sky)' } : {});
   g('fits-cell', 'T0', !edge, edge ? { first: `opaque px on the cell border: ${edge}`, fix: 'the prop is cut off: make size larger or draw it smaller' } : {});
   const allowed = cap.palette?.length ? new Set(cap.palette) : null, foreign = allowed ? [...used].filter((c) => !allowed.has(c)) : [];
   g('palette', 'T0', used.size <= 256 && !foreign.length, { colors: used.size, budget: 256, ...(allowed ? {} : { level: 'warn', note: 'the module registered no ramps: not checked' }),
     ...(used.size > 256 ? { first: `${used.size} colours > 256` } : foreign.length ? { first: `${foreign.length} colour(s) outside the module's ramps`, fix: 'an unsnapped colour' } : {}) });
+  if (model.expectH) {
+    const d = cap.drawnH, e = model.expectH, off = Math.abs(d - e) / e;
+    g('scale', 'T1', off <= 0.12, { drawn: d, expected: Math.round(e * 10) / 10, ...(off > 0.12 ? { first: `drawn ${d} px tall, expected ${Math.round(e)} px (height ${model.height} m × figure ${model.figure} px / 1.75 m) ± 12 %`, fix: 'draw the prop at the expected size (and fit size / pivot), or correct height' } : {}) });
+  }
+  if (model.shadow) g('shadow', 'T0', !!cap.shadow && !cap.shadow.clipped, !cap.shadow ? { first: 'no opaque px to put a shadow under' } : cap.shadow.clipped ? { first: `the shadow ellipse (${Math.round(2 * cap.shadow.rx)}×${Math.round(2 * cap.shadow.ry)} px) is cut by the cell border`, fix: 'more room under and beside the base: larger size, pivot higher, or a smaller shadow.spread' } : {});
   const still = model.anims.filter((a, i) => a.frames > 1 && cap.rows[i].frames.every((f) => Buffer.compare(f.data, cap.rows[i].frames[0].data) === 0)).map((a) => a.name);
   g('frames-differ', 'T2', !still.length, still.length ? { level: 'warn', first: `${still.join(', ')}: every frame is the same`, fix: 'frame() draws nothing that changes with t, or set frames: 1' } : {});
   gates.push(manifestClean(manifestText));
@@ -171,11 +303,17 @@ export async function renderProp(ws, id) {
   const hash = engineHash(path.join(ws.dir, '.pxa/engine'));
   const ts = now();
   const cap = await captureProp(ws, model, png);
+  cap.drawnH = drawnHeight(cap.rows[0].frames[0].data, model.size[0], model.size[1]);
+  cap.shadow = applyShadow(model, cap);
   const sheet = packSheet(model, cap.rows);
   const pngBytes = png.encodePNG({ width: sheet.width, height: sheet.height, data: sheet.data }, { alpha: true });
   const used = new Set();
   for (let i = 0; i < sheet.data.length; i += 4) if (sheet.data[i + 3]) used.add((sheet.data[i] << 16) | (sheet.data[i + 1] << 8) | sheet.data[i + 2]);
-  const { manifest, text } = makeManifest(model, sheet, { pngSha: sha256(pngBytes), palette: [...used].sort((a, b) => a - b), engine: { version: ws.project.engine.version, hash }, renderer: 'gpu', gpu: cap.gpu });
+  const extra = {};
+  if (model.scene) extra.light = { from: model.scene.id, ...(model.scene.at ? { at: [...model.scene.at] } : {}) };
+  if (cap.shadow) extra.shadow = model.shadow.mode === 'sprite' ? { mode: 'sprite', sprite: `${id}__shadow`, blend: 'over', below: true } : { mode: 'baked', blend: 'over' };
+  const { manifest, text } = makeManifest(model, sheet, { pngSha: sha256(pngBytes), palette: [...used].sort((a, b) => a - b), engine: { version: ws.project.engine.version, hash }, renderer: 'gpu', gpu: cap.gpu,
+    ...(cap.shadow ? { alpha: 'soft' } : {}), extra });
   const tg = now();
   const gates = [{ id: 'render-ok', tier: 'T0', ok: true }, ...propGates(model, cap, text)];
   const warnings = [];
@@ -240,7 +378,9 @@ export async function previewProp(ws, id, o = {}) {
   if (o.gif !== false && hasFfmpeg()) {
     const gf = path.join(ws.dir, 'build', `${id}.preview.gif`);
     fs.mkdirSync(path.dirname(gf), { recursive: true });
-    if (writeGif(gf, r.model, r.rows, r.png.encodePNG)) { gif = rel(gf); files.push(gif); }
+    // the animations only: a shadow sprite row is no clip
+    const keep = r.model.rows.map((x, i) => (x.sprite ? -1 : i)).filter((i) => i >= 0);
+    if (writeGif(gf, { ...r.model, rows: keep.map((i) => r.model.rows[i]) }, keep.map((i) => r.rows[i]), r.png.encodePNG)) { gif = rel(gf); files.push(gif); }
   }
   const failed = r.gates.filter((g) => !g.ok && g.level !== 'warn');
   return { id, type: 'prop', files, gif, ffmpeg: hasFfmpeg(), gates: r.gates, failed: failed.map((g) => g.id), warnings: r.warnings, size: [r.sheet.width, r.sheet.height] };

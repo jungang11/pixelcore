@@ -2,7 +2,7 @@
 // A hanging inn sign: an iron bracket out from a wall (left), two chains, a painted board with a fish. The chains and
 // the board swing together about the bracket hook (frame(): every px is sampled back into the upright board, so the
 // rotated board keeps clean 1 px edges).
-import { rampFrom, makeStyle, shapeRect, formRound, paintSurface, propOutline } from './engine/pixelcore.js';
+import { rampFrom, makeStyle, shapeRect, formRound, paintSurface } from './engine/pixelcore.js';
 
 const IRON = rampFrom([0x121218, 0x2c2c34, 0x4c4c56, 0x7a7a84, 0xa0a0a8], 7);
 const WOOD = rampFrom([0x1e140e, 0x3e2a1c, 0x664430, 0x946646, 0xc49464], 8);
@@ -38,7 +38,7 @@ export function paint(L, api) {
   L.brush({ z: z - 0.002, occ: 255 });
   for (let i = 0; i < 9; i++) L.rect(3 + i, 7 + Math.round(5 * Math.sin((i / 8) * Math.PI * 0.5)), 1, 1, IRON[2]);   // the brace
   L.rect(32, 4, 2, 4, IRON[3]);
-  propOutline(L, INK[1], { sides: 'shadow', lightX: Math.sign(api.key[0]), lightY: Math.sign(api.key[1]) });
+  api.outline(L, INK[1]);   // the style's outline on the shadow side (none in a scene's light)
 }
 
 /** @param {any} r @param {number} t @param {any} api */

@@ -26,11 +26,14 @@ export function packSheet(model, rows) {
 /**
  * Build the manifest object (without `integrity`) and its canonical text (with it).
  * @param {any} model @param {{ width: number, height: number, data: Uint8Array, layout: any }} sheet
- * @param {{ pngSha: string, palette: number[], engine: { version: string, hash: string }, renderer?: 'cpu' | 'gpu', gpu?: string }} o
+ * @param {{ pngSha: string, palette: number[], engine: { version: string, hash: string }, renderer?: 'cpu' | 'gpu', gpu?: string, alpha?: 'binary' | 'soft', extra?: Record<string, any> }} o
+ *   alpha: texture.alpha (default binary); extra: more top-level fields (a prop's light / shadow)
  */
 export function makeManifest(model, sheet, o) {
   const sprites = [], animations = [];
   model.rows.forEach((row, ri) => {
+    // a sprite row (a prop's contact shadow): one sprite named by the prefix, no clip
+    if (row.sprite) { sprites.push({ name: row.prefix, id: spriteId(model.id, row.prefix), rect: sheet.layout.rect(ri, 0), pivot: [...model.pivot] }); return; }
     const a = row.anim, frames = [];
     for (let fi = 0; fi < a.frames; fi++) {
       const name = `${row.prefix}__${fi}`;
@@ -48,7 +51,7 @@ export function makeManifest(model, sheet, o) {
     generator: { name: 'pxa', version: PXA_VERSION, engine: `pixelcore ${o.engine.version}`, engineHash: o.engine.hash, renderer: o.renderer ?? 'cpu', ...(o.gpu ? { gpu: o.gpu } : {}) },
     asset: { id: model.id, type: model.type, sourceHash: model.sourceHash },
     texture: {
-      file: `${model.id}.png`, width: sheet.width, height: sheet.height, ppu: model.ppu, filter: 'point', alpha: 'binary',
+      file: `${model.id}.png`, width: sheet.width, height: sheet.height, ppu: model.ppu, filter: 'point', alpha: o.alpha ?? 'binary',
       sha256: o.pngSha, pixels: pixelHash(sheet.width, sheet.height, sheet.data),
     },
     lighting: 'baked',
@@ -57,6 +60,7 @@ export function makeManifest(model, sheet, o) {
     sprites,
     animations,
     palette: o.palette.map(hex6),
+    ...(o.extra ?? {}),
   };
   checkManifestNumbers(m);
   m.integrity = jsonHash(m);

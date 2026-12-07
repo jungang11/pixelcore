@@ -3,6 +3,10 @@
   "id": "bollard",
   "type": "prop",
   "style": "harbour",
-  "size": [26, 30],
-  "notes": "A cast-iron mooring bollard with a coil of rope round its foot. Still."
+  "size": [34, 40],
+  "pivot": [17, 34],
+  "light": { "from": "harbour", "at": [470, 296] },
+  "height": 0.8,
+  "shadow": { "mode": "sprite" },
+  "notes": "A cast-iron mooring bollard with a coil of rope round its foot. Built in the harbour scene's light by the mill door (HarbourProps). Still."
 }

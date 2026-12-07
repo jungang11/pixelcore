@@ -25,6 +25,14 @@
       }
     },
     "ppu": { "type": "integer", "minimum": 1, "maximum": 4096 },
+    "scale": {
+      "type": "object", "additionalProperties": false, "required": ["figure"],
+      "description": "how big things are on the play plane, for props built in this scene's light (prop `height`)",
+      "properties": {
+        "figure": { "type": "integer", "minimum": 8, "maximum": 2048, "description": "the height in px of a standing adult (1.75 m) on the play plane" },
+        "notes": { "type": "string" }
+      }
+    },
     "padding": { "type": "integer", "minimum": 0, "maximum": 16 },
     "movers": { "type": "array", "items": { "$ref": "#/$defs/mover" }, "maxItems": 64 },
     "fx": { "type": "array", "items": { "$ref": "#/$defs/fx" }, "maxItems": 64 },

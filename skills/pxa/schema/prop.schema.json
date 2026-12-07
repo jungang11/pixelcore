@@ -18,11 +18,26 @@
     "seed": { "type": "integer", "minimum": 0, "maximum": 2147483647, "default": 1 },
     "light": {
       "type": "object", "additionalProperties": false,
-      "description": "the fixed key light; its direction is the style's `light`",
+      "description": "standalone (default): a fixed key light whose direction is the style's `light`. With `from`: the light of a scene in the same workspace (05 §14.4)",
       "properties": {
         "intensity": { "type": "number", "minimum": 0, "maximum": 4, "default": 0.75 },
         "ambient": { "type": "number", "minimum": 0, "maximum": 2, "default": 0.34 },
-        "warm": { "type": "number", "minimum": -1, "maximum": 1, "default": 0.3, "description": "key warm / fill cool split" }
+        "warm": { "type": "number", "minimum": -1, "maximum": 1, "default": 0.3, "description": "key warm / fill cool split" },
+        "from": { "$ref": "#/$defs/id", "description": "a scene id (assets/<id>, type scene): render with its LightEnv (sun, ambient, fog, tone curve) and palette instead of the key light; outline off, ppu = the scene's" },
+        "at": { "type": "array", "items": { "type": "integer", "minimum": -4096, "maximum": 8192 }, "minItems": 2, "maxItems": 2, "description": "with from: where the prop's pivot stands in the scene (view px at camera 0): the scene's lights (lamps) light it from there" },
+        "palette": { "enum": ["scene", "both"], "default": "scene", "description": "with from: snap to the scene's palette only, or to it plus the module's ramps (at most 256 colours)" }
+      }
+    },
+    "outline": { "enum": ["style", "none"], "description": "the module's 1 px outline (api.outline): \"style\" = the style's outline colour (standalone default), \"none\" (default with light.from: scenes have no outline)" },
+    "height": { "type": "number", "minimum": 0.05, "maximum": 50, "description": "with light.from: how tall the prop is in metres; the scale gate checks the drawn height against the scene's scale.figure (a 1.75 m figure)" },
+    "shadow": {
+      "type": "object", "additionalProperties": false, "required": ["mode"],
+      "description": "a contact shadow: an ellipse under the foot in the darkest palette colour with alpha (over blending, D-27)",
+      "properties": {
+        "mode": { "enum": ["sprite", "baked"], "description": "sprite: one more sprite <id>__shadow in the sheet (same cell and pivot; draw it under the prop); baked: in every frame, under the prop" },
+        "alpha": { "type": "number", "minimum": 0.1, "maximum": 0.95, "default": 0.6, "description": "below 1: a baked shadow px stays apart from the prop's opaque px" },
+        "spread": { "type": "number", "minimum": 0.5, "maximum": 2, "default": 1.15, "description": "the ellipse width / the width of the prop's base" },
+        "offset": { "type": "array", "items": { "type": "integer", "minimum": -64, "maximum": 64 }, "minItems": 2, "maxItems": 2, "default": [0, 0] }
       }
     },
     "animations": {
