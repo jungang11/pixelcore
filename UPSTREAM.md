@@ -5,7 +5,7 @@
 | Upstream project | pixelcore — https://github.com/xikhar/pixelcore (MIT, © 2026 Shikhar) |
 | Upstream paths in this repository | `skills/pixelcore/**`, `LICENSE`, `README.md`, `CHANGELOG.md`, `.gitignore` |
 | Synced commit: `d6ed15e` | pixelcore 0.2.0 (`metadata.version` in `skills/pixelcore/SKILL.md`) |
-| Local patches to upstream files | 1 file (`skills/pixelcore/assets/engine/anim/body.js`), 2 patches (P1–P6, P7–P15), see "Local patches" below; a pinned engine with them reports version `0.2.0+pxa.2` |
+| Local patches to upstream files | 1 file (`skills/pixelcore/assets/engine/anim/body.js`), 3 patches (P1–P6, P7–P15, P16), see "Local patches" below; a pinned engine with them reports version `0.2.0+pxa.3` |
 
 Remotes (names only; URLs are local configuration):
 
@@ -43,7 +43,13 @@ Remotes (names only; URLs are local configuration):
 
 ## Local patches
 
+Default output (no new option given) is byte-identical to the synced commit for every patch below. Output does change
+between patch levels for assets that use the eye options: with `eyeW` ≥ 2 or `eyeH` a P1–P6 engine draws eye px off
+the skin where P7–P15 narrows the eye, and P16 clips every eye px (rows too, and an eye with no skin px left is not
+drawn). Re-pinning such a workspace (`pxa init --update-engine`) changes those sprites' eye px; nothing else moves.
+
 | Commit | Files | Reason | Re-apply after sync |
 |---|---|---|---|
 | `1ec5dac` upstream-patch: body.js opt-in character quality options (P1–P6) | `skills/pixelcore/assets/engine/anim/body.js` | D-22 character quality (`Docs/Project/14_S3_CHARACTER_QUALITY.md` §6.1 P1–P6): createBiped options `arms` `taper` `chestW` `chestH` `belly` `limbs` `handSize` `shoeSize` `fringe` `tufts` `capScale` `hairSides` `eyeW` `eyeH` `glint` `selout`, FaceOptions `flat`. All off by default: without them the biped draws exactly what it drew before (pxa goldens and 478 option × view × pose renders byte-identical) | `git cherry-pick <hash>`, or `git show <hash> -- skills/pixelcore/assets/engine/anim/body.js` piped to `git apply -3`; in a conflict keep every new option behind its `o.<name>` guard; then `node --test skills/pxa/test` (the golden pixel hashes must not move) |
 | `a2cf099` upstream-patch: body.js quality-bar options (P7–P15) | `skills/pixelcore/assets/engine/anim/body.js` | D-24 quality bar (`Docs/Project/15_QUALITY_BAR.md`, `14` §10): createBiped options `legLen` `ponytail` `skirt` `hat` `hatShape` `topFinish` `handTone` `persp`, pose fields `handZ` (hand depth from the front) and `trail` (hair / hem lag); with `arms` the joint `J.sz` follows the arms; eye px are kept on the skin (an eye too wide for the head is narrowed, which never happens at the upstream sizes). All off by default: `skills/pxa/test/defaults.test.mjs` compares 74 option × view × pose render sets with the engine of the synced commit (0 differ) | as for P1–P6 (apply after it); keep every new option behind its `o.<name>` guard and the new pose fields at their neutral value (`handZ` NaN, `trail` 0); then `node --test skills/pxa/test` (defaults test and goldens must not move) |
+| `PENDING` upstream-patch: body.js eye clip and leg radius (P16) | `skills/pixelcore/assets/engine/anim/body.js` | S3 review (`Docs/Project/14_S3_CHARACTER_QUALITY.md` §11): with `eyeW` / `eyeH` every eye px is clipped to `skinAt` (columns, then rows; an eye with no skin px is off), with `glint` the eye white sits beside the glint (no lone light px), joint `J.legR` (leg radius) for the Q1 crotch measure. Only behind `eyeW` / `eyeH` / `glint`; `J.legR` is a new read-only joint. Defaults byte-identical (`defaults.test.mjs`, 478 renders) | as for P7–P15 (apply after it); keep the clipping behind `sizedEyes` and the white move behind `o.glint`; then `node --test skills/pxa/test` |

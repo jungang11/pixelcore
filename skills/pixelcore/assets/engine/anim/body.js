@@ -303,7 +303,7 @@ export function createBiped(o) {
   // a shoe seen from the front or the back: wider than the leg, never so wide that the two meet
   const shoeAcross = Math.max(2 * rShoe, Math.min(2 * rShoe + 3, 2 * hzL - 1));
   // what the body says about itself for the view checks (readable.js)
-  const eyeW = Math.max(1, Math.round(o.eyeW ?? 1));
+  const eyeW = Math.max(1, Math.round(o.eyeW ?? 1)), sizedEyes = o.eyeW !== undefined || o.eyeH !== undefined;
   const EY = { want: showEyes ? 2 : 0, on: new Uint8Array(2), x: new Int32Array(2), y: new Int32Array(2), w: eyeW, h: 1 };
   const FACT = new Float64Array([2, 0, 1]);
   /** @type {Array<[string, string]>} */ const PAIRS = [];
@@ -341,7 +341,7 @@ export function createBiped(o) {
     if (!smooth) bob = bobR;
     BS[3] = hipV; BS[2] = hipV - hipV0 + bob;
     BS[0] = Math.cos(p.bow); BS[1] = Math.sin(p.bow); J.bow = p.bow;
-    J.hipU = 0; J.hipV = hipV;
+    J.hipU = 0; J.hipV = hipV; J.legR = rLeg;
     FR.turn = p.turn; FR.dx = p.dx; FR.sy = p.sy; FR.shear = p.lean; FR.yaw = p.yaw;
     fig.begin(FR);
     const front = fig.front;
@@ -532,6 +532,7 @@ export function createBiped(o) {
     fig.z(0);
     EY.on[0] = eye.on ? 1 : 0; EY.on[1] = eyeFar.on ? 1 : 0; EY.x[0] = eye.x; EY.y[0] = eye.y; EY.x[1] = eyeFar.x; EY.y[1] = eyeFar.y; EY.h = eh;
     clipEye(eye, -fig.facing); clipEye(eyeFar, fig.facing);
+    if (sizedEyes) { EY.on[0] = eye.on ? 1 : 0; EY.on[1] = eyeFar.on ? 1 : 0; }
     FM.n = 0;
     if (faceO) faceMarks();
     else {                                                          // the plain eyes, listed for checks (figureCheck's `marks`)
@@ -560,8 +561,9 @@ export function createBiped(o) {
       mark(ex, e.y, e.w, e.h, faceEye);
       if (o.glint && faceWhite >= 0) mark(e.x, e.y, 1, 1, faceWhite);
       // the white sits behind the pupil in profile (the eye looks the way the figure faces), outside it from the front
-      const wx = profile ? e.x - f : e.x + (k ? f : -f);
-      if (faceWhite >= 0 && H >= FACE_MIN_H && skinAt(wx, e.y + e.h - 1)) mark(wx, e.y + e.h - 1, 1, 1, faceWhite);
+      // with a glint the white moves up beside it (one light cluster, diagonal to the glint: no lone light px)
+      const wx = profile ? e.x - f : e.x + (k ? f : -f), wy = o.glint && e.h > 1 ? e.y + 1 : e.y + e.h - 1;
+      if (faceWhite >= 0 && H >= FACE_MIN_H && skinAt(wx, wy)) mark(wx, wy, 1, 1, faceWhite);
     }
     if (faceMouth >= 0 && H >= 26 && eye.on) {
       const mx = profile ? eye.x + f : (eye.x + (eyeFar.on ? eyeFar.x : eye.x)) >> 1, my = eye.y + eye.h + 1;
@@ -661,11 +663,21 @@ export function createBiped(o) {
   /** left column of an eye `e.w` wide: it grows away from `side` (the white's side), from the 1 px eye's column */
   function eyeX(/** @type {{ x: number, w: number }} */ e, /** @type {number} */ side) { return side > 0 ? e.x - (e.w - 1) : e.x; }
 
-  /** an eye wider than 1 px keeps only the columns over the head's skin (no eye px on the outline or on the hair) */
-  function clipEye(/** @type {{ x: number, y: number, h: number, w: number }} */ e, /** @type {number} */ side) {
+  /**
+   * An eye sized by eyeW / eyeH keeps only px over the head's skin (none on the outline, the hair or a hat): columns go
+   * from the outer side, then rows from the top and the bottom; an eye with no skin px left is not drawn. Without
+   * eyeW / eyeH the eye is drawn as upstream draws it.
+   */
+  function clipEye(/** @type {{ x: number, y: number, h: number, w: number, on: boolean }} */ e, /** @type {number} */ side) {
     e.w = eyeW;
-    const row = e.y + (e.h >> 1);
-    while (e.w > 1 && !skinAt(side > 0 ? e.x - (e.w - 1) : e.x + e.w - 1, row)) e.w--;
+    if (!sizedEyes || !e.on) return;
+    const left = () => (side > 0 ? e.x - (e.w - 1) : e.x);
+    const colSkin = (/** @type {number} */ c) => { for (let y = e.y; y < e.y + e.h; y++) if (!skinAt(c, y)) return false; return true; };
+    const rowSkin = (/** @type {number} */ y) => { for (let c = left(), n = c + e.w; c < n; c++) if (!skinAt(c, y)) return false; return true; };
+    while (e.w > 1 && !colSkin(side > 0 ? e.x - (e.w - 1) : e.x + e.w - 1)) e.w--;
+    while (e.h > 1 && !rowSkin(e.y)) { e.y++; e.h--; }
+    while (e.h > 1 && !rowSkin(e.y + e.h - 1)) e.h--;
+    if (!rowSkin(e.y)) e.on = false;
   }
 
   /** a gap row over the eye, then the brow (2 px, or the eye's width when it is wider) */
