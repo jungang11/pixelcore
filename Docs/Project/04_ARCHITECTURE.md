@@ -216,3 +216,31 @@
 | 줄바꿈 | 생성 JSON은 LF로 고정. 신규 디렉터리에 `.gitattributes`(신규 파일) 추가 검토 |
 | macOS | upstream 기본(Metal) 사용. M1에서 실측 (미검증) |
 | Linux | CPU 경로 보장. GPU는 swiftshader 기본 |
+
+---
+
+## 10. 보완 정책 (2026-12-07 사용자 지시)
+
+### 10.1 계층
+```text
+[core: 엔진 무관]  spec/style → render(cpu|gpu) → frames → gates → pack → PNG + manifest(JSON)
+[adapter: unity]   manifest → TextureImporter/Sprite/AnimationClip/Animator (Editor 전용 패키지)
+```
+- core는 Unity를 모른다. adapter는 픽셀을 만들지 않는다. 다른 엔진 어댑터는 지금 구현하지 않지만 manifest가 이를 막지 않게 한다.
+
+### 10.2 렌더 경로 적합성은 유형별로 판단한다
+- CPU 동일성은 **biped에서만 검증됐다** (V-07). quadruped, plan, tiny, UI, 소품은 S0에서 유형별로 확인하고 결과를 표로 기록한다. 확인하기 전에는 CPU 적합으로 간주하지 않는다.
+- depth-key 알파는 **불투명 피사체에서만 검증됐다.** 반투명 효과, 그림자, 블룸은 별도로 분류한다. 기본은 끄고, 필요하면 별도 레이어로 낸다 (그림자 스프라이트, FX P2).
+
+### 10.3 upstream 규칙 2("No sprite sheets") 재정의
+- upstream의 뜻은 **입력 측 금지**다: 엔진이 기성 비트맵을 붙여 장면을 구성하지 않는다 (빛이 칠해진 스티커가 되기 때문).
+- 이 제품의 시트는 **출력 측**이다: 절차적으로 생성하고 계산한 결과를 게임 엔진용 컨테이너로 내보낸다. 생성 과정에서 기성 비트맵을 입력으로 쓰지 않는다는 원칙은 그대로 지킨다.
+- `skills/pxa/SKILL.md`에 이 구분을 적는다. upstream SKILL.md는 수정하지 않는다.
+
+### 10.4 Unity 조명·Material 정책 (이중 명암 방지)
+| 출력 유형 (manifest `lighting`) | 픽셀 내용 | Unity Material | 2D Light |
+|---|---|---|---|
+| `baked` (기본) | 명암이 들어간 최종색 | `Sprite-Unlit-Default` | 영향 없음 (이중 명암 원천 차단) |
+| `lit` (P2) | albedo + normal(+mask) | `Sprite-Lit-Default` + secondary textures | 사용 |
+- importer가 manifest의 `lighting` 값으로 권장 Material을 지정한다 (P1: 생성 프리팹/Renderer에 적용). 한 오브젝트에서 두 유형을 섞지 않는다.
+- upstream의 동적 조명·장면 생성 능력은 제거하거나 제한하지 않는다 (upstream 스킬은 그대로 사용 가능).

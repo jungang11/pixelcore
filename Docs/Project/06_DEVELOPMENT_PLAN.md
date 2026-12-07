@@ -185,3 +185,35 @@ M0 기반 정리 ─► M1 CPU 캐릭터 파이프라인 ─► M2 Unity Import 
 - [ ] 골든·EditMode 테스트 통과, CPU 경로 교차 OS 바이트 일치
 - [ ] upstream 파일 diff 0 (`git diff <UPSTREAM.md에 기록된 동기화 커밋> -- skills/pixelcore LICENSE CHANGELOG.md README.md`. upstream/main이 앞서 나가면 거짓 차이가 나므로 기록된 커밋과 비교한다)
 - [ ] 공개 점검 스크립트 통과 (개인정보·절대 경로 없음)
+
+---
+
+## 8. 스파이크 범위 확정 (2026-12-07 사용자 지시)
+
+### S0 (보완): 표현 범위 검증 (화풍 하나를 고르는 것이 아님)
+최소 충분 사례만 만든다. 유형별로 CPU/GPU 적합성을 같이 기록한다.
+
+| 사례 | 확인 |
+|---|---|
+| 귀여운 캐주얼 캐릭터 (큰 머리, 정면 view) | 동일 캐릭터 idle / walk / attack / hurt, front·side·back view, 팔레트 변경 1회, 외형 변경 1회(head·build), 셀·pivot 일관성 |
+| 판타지 RPG 캐릭터·몬스터 (탑다운 4방향 후보 + quadruped/plan 몬스터) | 다른 바디 플랜의 CPU 렌더 가능성 |
+| 분위기 있는 횡스크롤 (조명 소품·배경 한 장) | GPU 경로, 조명 표현 |
+| 아이템·소품·UI | 무기·아이템 아이콘 1개, 버튼(2상태), 9-slice 프레임 1개 |
+- 산출물은 1× 시트, 4× 확대본, GIF, 유형별 적합성 표다. 미적 판단은 사용자에게 보고하지만, 취향이 맞지 않아도 개발을 멈추지 않는다.
+
+### S1 (보완): Unity 참조 유지 검증
+- 프로젝트: Unity 6000.3 LTS, Universal 2D, **fork 밖 독립 샌드박스**.
+- 확인할 API: `ISpriteEditorDataProvider`, `ISpriteNameFileIdDataProvider`, `SpriteRect.spriteID`, `AssetDatabase.TryGetGUIDAndLocalFileIdentifier`.
+- 참조 대상: SpriteRenderer, UI Image, Prefab, Scene, AnimationClip, Animator.
+- 변경 상황:
+  - 픽셀 변경
+  - 프레임 순서·배치 변경
+  - 프레임 추가
+  - 프레임 삭제 (명시적 참조 처리)
+  - 에셋 이름 변경·이동
+  - 에디터 재시작, Library 재구축 후 재Import
+- 판정은 화면이 아니라 **GUID와 local fileID 비교**로 한다. 의도한 삭제와 예기치 않은 파손을 구분해 기록한다.
+- ScriptedImporter는 표준 방식으로 요구를 못 맞춘다는 근거가 있을 때만 검토한다. 채택하더라도 패키지를 제거한 뒤 에셋이 유지되어야 한다 (필요하면 표준 에셋으로 따로 저장).
+
+### 진행 정책
+S0·S1이 기술 기준을 충족하면 기록하고 다음 마일스톤으로 계속 진행한다. 사용자 판단이 필요한 경우(미적 방향, 범위 변경, 참조 파손, 데이터 손실 위험)만 멈춰서 보고하고, 그 동안 영향이 없는 작업은 계속한다.
