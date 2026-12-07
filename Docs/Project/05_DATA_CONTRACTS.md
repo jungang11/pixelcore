@@ -225,3 +225,12 @@ export function paint(ctx, P, spec) { /* bakeScene stage 안에서 레이어 P�
 - Unity 프로젝트에 `*.pxa.json text eol=lf`를 넣은 `.gitattributes`를 권장한다 (`pxa init`이 안내).
 - `.anim`, `.meta`는 CLI가 쓰지 않는다 (Unity 패키지 담당).
 - Windows에서 rename이 EPERM/EBUSY로 실패할 수 있다 (Unity·백신이 파일을 잡고 있는 경우). 짧은 지수 백오프로 재시도한다. 임시 파일은 `process.on('exit')`에서 정리한다. upstream `harness.launch()`는 SIGINT/SIGTERM 핸들러에서 `process.exit`를 호출하므로 (harness.mjs:142-149) try/finally에 기대지 않는다.
+
+---
+
+## 10. S0 이후 추가 필드 (2026-12-07, D-17·D-18)
+- style `proportion`: `"sd"`(기본) | `"normal"`. 캐릭터 옵션(`head`, `H`, `build`)의 기본값 세트를 고른다. 개별 옵션이 우선한다.
+- style/asset `bloom`: `"off"`(기본) | `"baked"` | `"separate"`(P1).
+  - `baked`: GPU 경로에서 블룸 번짐을 알파로 남긴다. 이진 알파 게이트는 이 에셋에서 면제한다.
+  - manifest `alpha: "binary" | "soft"`로 표시하고, Unity importer는 `soft`이면 alphaIsTransparency를 유지한다.
+- 나머지 S0 반영 사항(`11` §6, 9건)은 S1 결과와 함께 이 문서 본문에 통합한다.
