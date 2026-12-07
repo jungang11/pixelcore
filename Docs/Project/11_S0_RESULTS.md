@@ -1,7 +1,7 @@
 # 11. S0 표현 범위 스파이크 결과
 
 - 작성일: 2026-12-07 · 범위: `06` §8 S0 (표현 범위·일관성·편집성의 최소 충분 근거)
-- upstream 무수정, 커밋 없음. 코드: `spikes/s0/`, 대표 산출물: `spikes/s0/out/` (약 400 KB)
+- upstream 무수정, 커밋 없음. 코드: `spikes/s0/`, 대표 산출물: `spikes/s0/previews/` (약 400 KB)
 - 환경: Windows 11, Node 24.17, Chrome 158(vulkan), ffmpeg 8.0
 
 ## 0. 요약
@@ -28,7 +28,7 @@ node Docs/Project/spikes/s0/gpu-analyze.mjs <tmp>/shots <outDir>
 | `spikes/s0/s0.mjs` | 렌더·시트 패킹(행=애니메이션, 열=프레임, padding 1)·1×/4× 체커·GIF·게이트 |
 | `spikes/s0/rigs.mjs` | 리그 팩토리 (CPU 스크립트와 GPU 페이지가 공유, import 없음) |
 | `spikes/s0/gpu-page.js`, `gpu-analyze.mjs` | GPU 캡처 페이지와 비교·depth-key 분석 |
-| `spikes/s0/out/` | 대표 이미지 16개 + `s0-report.json`, `gpu-report.json` |
+| `spikes/s0/previews/` | 대표 이미지 16개 + `s0-report.json`, `gpu-report.json` |
 
 ## 2. 사례별 산출물과 게이트
 

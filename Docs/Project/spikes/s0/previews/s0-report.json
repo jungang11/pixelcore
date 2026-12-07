@@ -1,0 +1,1091 @@
+{
+ "unit": 1,
+ "padding": 1,
+ "sheets": [
+  {
+   "id": "a_cute",
+   "case": "A",
+   "cell": [
+    60,
+    48
+   ],
+   "pivot": [
+    26,
+    46
+   ],
+   "size": [
+    489,
+    491
+   ],
+   "colors": 43,
+   "rows": [
+    "idle_front(4,loop)",
+    "idle_side(4,loop)",
+    "idle_back(4,loop)",
+    "walk_front(8,loop)",
+    "walk_side(8,loop)",
+    "walk_back(8,loop)",
+    "attack_side(6)",
+    "attack_front(5)",
+    "hurt_side(4)",
+    "hurt_front(4)"
+   ],
+   "pixels": "e3531b3a34fc5630",
+   "msFirstPass": 54,
+   "gates": {
+    "alphaBinary": true,
+    "fitsCell": true,
+    "ground": [
+     {
+      "anim": "idle_front",
+      "grounded": true,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     },
+     {
+      "anim": "idle_side",
+      "grounded": true,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     },
+     {
+      "anim": "idle_back",
+      "grounded": true,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     },
+     {
+      "anim": "walk_front",
+      "grounded": true,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     },
+     {
+      "anim": "walk_side",
+      "grounded": true,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     },
+     {
+      "anim": "walk_back",
+      "grounded": true,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     },
+     {
+      "anim": "attack_side",
+      "grounded": true,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     },
+     {
+      "anim": "attack_front",
+      "grounded": true,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     },
+     {
+      "anim": "hurt_side",
+      "grounded": false,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     },
+     {
+      "anim": "hurt_front",
+      "grounded": false,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     }
+    ],
+    "seam": [
+     {
+      "anim": "idle_front",
+      "ok": true
+     },
+     {
+      "anim": "idle_side",
+      "ok": true
+     },
+     {
+      "anim": "idle_back",
+      "ok": true
+     },
+     {
+      "anim": "walk_front",
+      "ok": true
+     },
+     {
+      "anim": "walk_side",
+      "ok": true
+     },
+     {
+      "anim": "walk_back",
+      "ok": true
+     }
+    ],
+    "determinism": true,
+    "orderIsolation": true,
+    "orderDiff": [],
+    "sharedRigOrderDiff": [
+     "idle_front",
+     "idle_side",
+     "idle_back",
+     "walk_front",
+     "walk_side",
+     "walk_back"
+    ],
+    "fitsFail": [],
+    "emptyFrames": [],
+    "dupFrames": [
+     {
+      "anim": "idle_front",
+      "unique": 3,
+      "of": 4
+     },
+     {
+      "anim": "idle_side",
+      "unique": 3,
+      "of": 4
+     },
+     {
+      "anim": "idle_back",
+      "unique": 2,
+      "of": 4
+     },
+     {
+      "anim": "walk_front",
+      "unique": 8,
+      "of": 8
+     },
+     {
+      "anim": "walk_side",
+      "unique": 8,
+      "of": 8
+     },
+     {
+      "anim": "walk_back",
+      "unique": 8,
+      "of": 8
+     },
+     {
+      "anim": "attack_side",
+      "unique": 6,
+      "of": 6
+     },
+     {
+      "anim": "attack_front",
+      "unique": 5,
+      "of": 5
+     },
+     {
+      "anim": "hurt_side",
+      "unique": 4,
+      "of": 4
+     },
+     {
+      "anim": "hurt_front",
+      "unique": 4,
+      "of": 4
+     }
+    ],
+    "groundOk": true,
+    "seamOk": true
+   },
+   "files": [
+    "a_cute.png",
+    "a_cute_4x.png",
+    "a_cute.gif"
+   ]
+  },
+  {
+   "id": "a_cute_pal",
+   "case": "A",
+   "cell": [
+    60,
+    48
+   ],
+   "pivot": [
+    26,
+    46
+   ],
+   "size": [
+    489,
+    491
+   ],
+   "colors": 43,
+   "rows": [
+    "idle_front(4,loop)",
+    "idle_side(4,loop)",
+    "idle_back(4,loop)",
+    "walk_front(8,loop)",
+    "walk_side(8,loop)",
+    "walk_back(8,loop)",
+    "attack_side(6)",
+    "attack_front(5)",
+    "hurt_side(4)",
+    "hurt_front(4)"
+   ],
+   "pixels": "50990e7c61472d25",
+   "msFirstPass": 22,
+   "gates": {
+    "alphaBinary": true,
+    "fitsCell": true,
+    "ground": [
+     {
+      "anim": "idle_front",
+      "grounded": true,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     },
+     {
+      "anim": "idle_side",
+      "grounded": true,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     },
+     {
+      "anim": "idle_back",
+      "grounded": true,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     },
+     {
+      "anim": "walk_front",
+      "grounded": true,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     },
+     {
+      "anim": "walk_side",
+      "grounded": true,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     },
+     {
+      "anim": "walk_back",
+      "grounded": true,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     },
+     {
+      "anim": "attack_side",
+      "grounded": true,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     },
+     {
+      "anim": "attack_front",
+      "grounded": true,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     },
+     {
+      "anim": "hurt_side",
+      "grounded": false,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     },
+     {
+      "anim": "hurt_front",
+      "grounded": false,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     }
+    ],
+    "seam": [
+     {
+      "anim": "idle_front",
+      "ok": true
+     },
+     {
+      "anim": "idle_side",
+      "ok": true
+     },
+     {
+      "anim": "idle_back",
+      "ok": true
+     },
+     {
+      "anim": "walk_front",
+      "ok": true
+     },
+     {
+      "anim": "walk_side",
+      "ok": true
+     },
+     {
+      "anim": "walk_back",
+      "ok": true
+     }
+    ],
+    "determinism": true,
+    "orderIsolation": true,
+    "orderDiff": [],
+    "sharedRigOrderDiff": [
+     "idle_front",
+     "idle_side",
+     "idle_back",
+     "walk_front",
+     "walk_side",
+     "walk_back"
+    ],
+    "fitsFail": [],
+    "emptyFrames": [],
+    "dupFrames": [
+     {
+      "anim": "idle_front",
+      "unique": 3,
+      "of": 4
+     },
+     {
+      "anim": "idle_side",
+      "unique": 3,
+      "of": 4
+     },
+     {
+      "anim": "idle_back",
+      "unique": 2,
+      "of": 4
+     },
+     {
+      "anim": "walk_front",
+      "unique": 8,
+      "of": 8
+     },
+     {
+      "anim": "walk_side",
+      "unique": 8,
+      "of": 8
+     },
+     {
+      "anim": "walk_back",
+      "unique": 8,
+      "of": 8
+     },
+     {
+      "anim": "attack_side",
+      "unique": 6,
+      "of": 6
+     },
+     {
+      "anim": "attack_front",
+      "unique": 5,
+      "of": 5
+     },
+     {
+      "anim": "hurt_side",
+      "unique": 4,
+      "of": 4
+     },
+     {
+      "anim": "hurt_front",
+      "unique": 4,
+      "of": 4
+     }
+    ],
+    "groundOk": true,
+    "seamOk": true
+   },
+   "files": [
+    "a_cute_pal.png",
+    "a_cute_pal_4x.png",
+    "a_cute_pal.gif"
+   ]
+  },
+  {
+   "id": "a_cute_shape",
+   "case": "A",
+   "cell": [
+    60,
+    48
+   ],
+   "pivot": [
+    26,
+    46
+   ],
+   "size": [
+    489,
+    491
+   ],
+   "colors": 45,
+   "rows": [
+    "idle_front(4,loop)",
+    "idle_side(4,loop)",
+    "idle_back(4,loop)",
+    "walk_front(8,loop)",
+    "walk_side(8,loop)",
+    "walk_back(8,loop)",
+    "attack_side(6)",
+    "attack_front(5)",
+    "hurt_side(4)",
+    "hurt_front(4)"
+   ],
+   "pixels": "926e4c4e98e8bab1",
+   "msFirstPass": 30,
+   "gates": {
+    "alphaBinary": true,
+    "fitsCell": true,
+    "ground": [
+     {
+      "anim": "idle_front",
+      "grounded": true,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     },
+     {
+      "anim": "idle_side",
+      "grounded": true,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     },
+     {
+      "anim": "idle_back",
+      "grounded": true,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     },
+     {
+      "anim": "walk_front",
+      "grounded": true,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     },
+     {
+      "anim": "walk_side",
+      "grounded": true,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     },
+     {
+      "anim": "walk_back",
+      "grounded": true,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     },
+     {
+      "anim": "attack_side",
+      "grounded": true,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     },
+     {
+      "anim": "attack_front",
+      "grounded": true,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     },
+     {
+      "anim": "hurt_side",
+      "grounded": false,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     },
+     {
+      "anim": "hurt_front",
+      "grounded": false,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     }
+    ],
+    "seam": [
+     {
+      "anim": "idle_front",
+      "ok": true
+     },
+     {
+      "anim": "idle_side",
+      "ok": true
+     },
+     {
+      "anim": "idle_back",
+      "ok": true
+     },
+     {
+      "anim": "walk_front",
+      "ok": true
+     },
+     {
+      "anim": "walk_side",
+      "ok": true
+     },
+     {
+      "anim": "walk_back",
+      "ok": true
+     }
+    ],
+    "determinism": true,
+    "orderIsolation": true,
+    "orderDiff": [],
+    "sharedRigOrderDiff": [
+     "idle_front",
+     "idle_side",
+     "idle_back",
+     "walk_front",
+     "walk_side",
+     "walk_back"
+    ],
+    "fitsFail": [],
+    "emptyFrames": [],
+    "dupFrames": [
+     {
+      "anim": "idle_front",
+      "unique": 3,
+      "of": 4
+     },
+     {
+      "anim": "idle_side",
+      "unique": 3,
+      "of": 4
+     },
+     {
+      "anim": "idle_back",
+      "unique": 2,
+      "of": 4
+     },
+     {
+      "anim": "walk_front",
+      "unique": 8,
+      "of": 8
+     },
+     {
+      "anim": "walk_side",
+      "unique": 8,
+      "of": 8
+     },
+     {
+      "anim": "walk_back",
+      "unique": 8,
+      "of": 8
+     },
+     {
+      "anim": "attack_side",
+      "unique": 6,
+      "of": 6
+     },
+     {
+      "anim": "attack_front",
+      "unique": 5,
+      "of": 5
+     },
+     {
+      "anim": "hurt_side",
+      "unique": 4,
+      "of": 4
+     },
+     {
+      "anim": "hurt_front",
+      "unique": 4,
+      "of": 4
+     }
+    ],
+    "groundOk": true,
+    "seamOk": true
+   },
+   "files": [
+    "a_cute_shape.png",
+    "a_cute_shape_4x.png",
+    "a_cute_shape.gif"
+   ]
+  },
+  {
+   "id": "b_knight_4dir",
+   "case": "B",
+   "cell": [
+    48,
+    56
+   ],
+   "pivot": [
+    24,
+    54
+   ],
+   "size": [
+    393,
+    286
+   ],
+   "colors": 21,
+   "rows": [
+    "idle_front(4,loop)",
+    "walk_front(8,loop)",
+    "walk_back(8,loop)",
+    "walk_side(8,loop)",
+    "walk_side_l(8,loop)"
+   ],
+   "pixels": "7e60ed3a618f6389",
+   "msFirstPass": 32,
+   "gates": {
+    "alphaBinary": true,
+    "fitsCell": true,
+    "ground": [
+     {
+      "anim": "idle_front",
+      "grounded": true,
+      "lowest": [
+       53
+      ],
+      "ok": true
+     },
+     {
+      "anim": "walk_front",
+      "grounded": true,
+      "lowest": [
+       53
+      ],
+      "ok": true
+     },
+     {
+      "anim": "walk_back",
+      "grounded": true,
+      "lowest": [
+       53
+      ],
+      "ok": true
+     },
+     {
+      "anim": "walk_side",
+      "grounded": true,
+      "lowest": [
+       53
+      ],
+      "ok": true
+     },
+     {
+      "anim": "walk_side_l",
+      "grounded": true,
+      "lowest": [
+       53
+      ],
+      "ok": true
+     }
+    ],
+    "seam": [
+     {
+      "anim": "idle_front",
+      "ok": true
+     },
+     {
+      "anim": "walk_front",
+      "ok": true
+     },
+     {
+      "anim": "walk_back",
+      "ok": true
+     },
+     {
+      "anim": "walk_side",
+      "ok": true
+     },
+     {
+      "anim": "walk_side_l",
+      "ok": true
+     }
+    ],
+    "determinism": true,
+    "orderIsolation": true,
+    "orderDiff": [],
+    "sharedRigOrderDiff": [],
+    "fitsFail": [],
+    "emptyFrames": [],
+    "dupFrames": [
+     {
+      "anim": "idle_front",
+      "unique": 3,
+      "of": 4
+     },
+     {
+      "anim": "walk_front",
+      "unique": 8,
+      "of": 8
+     },
+     {
+      "anim": "walk_back",
+      "unique": 8,
+      "of": 8
+     },
+     {
+      "anim": "walk_side",
+      "unique": 8,
+      "of": 8
+     },
+     {
+      "anim": "walk_side_l",
+      "unique": 8,
+      "of": 8
+     }
+    ],
+    "groundOk": true,
+    "seamOk": true
+   },
+   "files": [
+    "b_knight_4dir.png",
+    "b_knight_4dir_4x.png",
+    "b_knight_4dir.gif"
+   ]
+  },
+  {
+   "id": "b_wolf",
+   "case": "B",
+   "cell": [
+    64,
+    40
+   ],
+   "pivot": [
+    32,
+    38
+   ],
+   "size": [
+    521,
+    165
+   ],
+   "colors": 9,
+   "rows": [
+    "idle_side(4,loop)",
+    "walk_side(8,loop)",
+    "walk_front(8,loop)",
+    "walk_back(8,loop)"
+   ],
+   "pixels": "2660d176cdb0b85c",
+   "msFirstPass": 15,
+   "gates": {
+    "alphaBinary": true,
+    "fitsCell": true,
+    "ground": [
+     {
+      "anim": "idle_side",
+      "grounded": true,
+      "lowest": [
+       37
+      ],
+      "ok": true
+     },
+     {
+      "anim": "walk_side",
+      "grounded": true,
+      "lowest": [
+       37
+      ],
+      "ok": true
+     },
+     {
+      "anim": "walk_front",
+      "grounded": true,
+      "lowest": [
+       37
+      ],
+      "ok": true
+     },
+     {
+      "anim": "walk_back",
+      "grounded": true,
+      "lowest": [
+       37
+      ],
+      "ok": true
+     }
+    ],
+    "seam": [
+     {
+      "anim": "idle_side",
+      "ok": true
+     },
+     {
+      "anim": "walk_side",
+      "ok": true
+     },
+     {
+      "anim": "walk_front",
+      "ok": true
+     },
+     {
+      "anim": "walk_back",
+      "ok": true
+     }
+    ],
+    "determinism": true,
+    "orderIsolation": true,
+    "orderDiff": [],
+    "sharedRigOrderDiff": [
+     "walk_side",
+     "walk_front",
+     "walk_back"
+    ],
+    "fitsFail": [],
+    "emptyFrames": [],
+    "dupFrames": [
+     {
+      "anim": "idle_side",
+      "unique": 4,
+      "of": 4
+     },
+     {
+      "anim": "walk_side",
+      "unique": 8,
+      "of": 8
+     },
+     {
+      "anim": "walk_front",
+      "unique": 8,
+      "of": 8
+     },
+     {
+      "anim": "walk_back",
+      "unique": 8,
+      "of": 8
+     }
+    ],
+    "groundOk": true,
+    "seamOk": true
+   },
+   "files": [
+    "b_wolf.png",
+    "b_wolf_4x.png",
+    "b_wolf.gif"
+   ]
+  },
+  {
+   "id": "b_walker_plan",
+   "case": "B",
+   "cell": [
+    64,
+    48
+   ],
+   "pivot": [
+    32,
+    46
+   ],
+   "size": [
+    521,
+    99
+   ],
+   "colors": 11,
+   "rows": [
+    "idle_side(4,loop)",
+    "walk_side(8,loop)"
+   ],
+   "pixels": "d7e7bf537b1b9876",
+   "msFirstPass": 11,
+   "gates": {
+    "alphaBinary": true,
+    "fitsCell": true,
+    "ground": [
+     {
+      "anim": "idle_side",
+      "grounded": true,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     },
+     {
+      "anim": "walk_side",
+      "grounded": true,
+      "lowest": [
+       45
+      ],
+      "ok": true
+     }
+    ],
+    "seam": [
+     {
+      "anim": "idle_side",
+      "ok": true
+     },
+     {
+      "anim": "walk_side",
+      "ok": true
+     }
+    ],
+    "determinism": true,
+    "orderIsolation": true,
+    "orderDiff": [],
+    "sharedRigOrderDiff": [
+     "walk_side"
+    ],
+    "fitsFail": [],
+    "emptyFrames": [],
+    "dupFrames": [
+     {
+      "anim": "idle_side",
+      "unique": 3,
+      "of": 4
+     },
+     {
+      "anim": "walk_side",
+      "unique": 8,
+      "of": 8
+     }
+    ],
+    "groundOk": true,
+    "seamOk": true
+   },
+   "files": [
+    "b_walker_plan.png",
+    "b_walker_plan_4x.png",
+    "b_walker_plan.gif"
+   ]
+  }
+ ],
+ "extra": {
+  "flipVsDrawnLeft": [
+   {
+    "frame": 0,
+    "maskDiff": 102,
+    "colorDiff": 214,
+    "centroidMirror": 22.35,
+    "centroidDrawnLeft": 23.35,
+    "bestShift": 1,
+    "maskDiffAtBestShift": 0
+   },
+   {
+    "frame": 1,
+    "maskDiff": 102,
+    "colorDiff": 202,
+    "centroidMirror": 22.86,
+    "centroidDrawnLeft": 23.86,
+    "bestShift": 1,
+    "maskDiffAtBestShift": 0
+   },
+   {
+    "frame": 2,
+    "maskDiff": 90,
+    "colorDiff": 217,
+    "centroidMirror": 22.75,
+    "centroidDrawnLeft": 23.75,
+    "bestShift": 1,
+    "maskDiffAtBestShift": 0
+   },
+   {
+    "frame": 3,
+    "maskDiff": 98,
+    "colorDiff": 213,
+    "centroidMirror": 22.86,
+    "centroidDrawnLeft": 23.86,
+    "bestShift": 1,
+    "maskDiffAtBestShift": 0
+   },
+   {
+    "frame": 4,
+    "maskDiff": 112,
+    "colorDiff": 221,
+    "centroidMirror": 22.9,
+    "centroidDrawnLeft": 23.9,
+    "bestShift": 1,
+    "maskDiffAtBestShift": 0
+   },
+   {
+    "frame": 5,
+    "maskDiff": 108,
+    "colorDiff": 211,
+    "centroidMirror": 23.2,
+    "centroidDrawnLeft": 24.2,
+    "bestShift": 1,
+    "maskDiffAtBestShift": 0
+   },
+   {
+    "frame": 6,
+    "maskDiff": 82,
+    "colorDiff": 212,
+    "centroidMirror": 22.89,
+    "centroidDrawnLeft": 23.89,
+    "bestShift": 1,
+    "maskDiffAtBestShift": 0
+   },
+   {
+    "frame": 7,
+    "maskDiff": 102,
+    "colorDiff": 206,
+    "centroidMirror": 22.24,
+    "centroidDrawnLeft": 23.24,
+    "bestShift": 1,
+    "maskDiffAtBestShift": 0
+   }
+  ],
+  "ui": {
+   "alphaNonBinaryPx": 88,
+   "alphaNonBinaryIn": [
+    "button"
+   ],
+   "nineSliceDiffByBorder_ornament": {
+    "2": 185,
+    "3": 226,
+    "6": 0,
+    "7": 0
+   },
+   "nineSliceDiffByBorder_plain": {
+    "1": 256,
+    "2": 0,
+    "3": 0
+   },
+   "swordColors": 12,
+   "potionColors": 6,
+   "swordAlphaOdd": 0,
+   "swordOverflow": 0,
+   "smallPanelColors": 6
+  },
+  "tile": {
+   "size": 32,
+   "panelsJointMaskDiff2x2": 0,
+   "masonryJointMaskDiff2x2": 474,
+   "masonryPeriodY": 32
+  }
+ }
+}

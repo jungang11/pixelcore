@@ -1,0 +1,23 @@
+{
+ "quad": {
+  "cpuOpaque": 653,
+  "maskDiff": 0,
+  "colorDiff": 0
+ },
+ "plan": {
+  "cpuOpaque": 726,
+  "maskDiff": 0,
+  "colorDiff": 0
+ },
+ "quadFinalRepeatIdentical": true,
+ "prop": {
+  "skyTopRow": "#2e2e37",
+  "opaque": 910,
+  "lostOutsideSubject_bloomOn": 281,
+  "lostOutsideSubject_bloomOff": 9,
+  "maskDiffBloomOnOff": 0,
+  "subjectPxChangedByBloom": 17,
+  "bleedSkyVsWall": 0,
+  "bleedCompared": 910
+ }
+}
