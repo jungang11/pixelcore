@@ -48,9 +48,9 @@ test('golden: RGBA hashes of the example roster (hi, lo, legacy default-option b
   assert.deepEqual(got, want.assets);
 });
 
-test('determinism: a second build changes nothing (unchanged, identical bytes)', async () => {
+test('determinism: a second render changes nothing (unchanged, identical bytes)', async () => {
   const before = IDS.map((id) => [fs.readFileSync(out(A, id, 'png')), fs.readFileSync(out(A, id, 'pxa.json'))]);
-  const r = await build(A, [], { all: true });
+  const r = await build(A, [], { all: true, rebuild: true });   // --rebuild: render although the inputs are unchanged
   assert.equal(r.exit, EXIT.OK);
   assert.deepEqual(r.results.map((x) => x.status), IDS.map(() => 'unchanged'));
   IDS.forEach((id, i) => {

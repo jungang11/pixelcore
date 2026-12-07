@@ -305,3 +305,30 @@ Light. 사용자 결정 대기). 미리보기 `spikes/m3/previews/harbour_props_
 
 전후 비교 `spikes/m3/previews/harbour_props_before_after.png` (위: 전체 전·후, 가운데: 통·상자 3배, 아래: 계류주 3배).
 남은 차이: 소품은 바닥 GI와 장면 물체의 그림자를 받지 않는다. 굽힌 빛이라 `at`에서만 맞는다.
+
+## 12. 재생성 회귀 자동화 (M4, 2026-12-07)
+
+`tools/unity-regress.mjs` (Node ≥ 22, 의존성 없음) + `tools/unity-regress/` (Unity 쪽 테스트, 실행 때만 복사본에 주입).
+
+| 단계 | 내용 |
+|---|---|
+| 복사 | 원본 프로젝트는 건드리지 않는다 (Editor가 열려 있으면 `Temp/UnityLockfile`, batchmode로 열 수 없음). `Assets/`·`Packages/`·`ProjectSettings/`와 pxa 워크스페이스(`build/`·`.pxa/cache` 제외)를 `<scratch>/project`로 복사. 복사본에서만 `com.pixelcoreunity.pxa`를 이 저장소 패키지의 절대 `file:` 경로로 바꾸고 git 패키지(MCP 브리지 등)를 뺀다 (`--keep-git-packages`). `Library/`는 다음 실행을 위해 남긴다 (`--clean`) |
+| 가드 (리뷰 반영) | 복사본과 원본이 어느 쪽으로든 겹치면 거부 (realpath, Windows 대소문자 무시), 워크스페이스는 프로젝트 안 폴더 (Assets·Packages·ProjectSettings·Library·Temp 밖), 삭제는 복사본 안에서만, 기존 `<scratch>/project`는 표식 `.pxa-regress-copy`가 있을 때만 재사용, 워크스페이스 출력 폴더가 복사본 `Assets/` 안 |
+| Editor | `--unity`, `PXA_UNITY`, 또는 `ProjectSettings/ProjectVersion.txt`의 버전을 Unity Hub 표준 폴더(Windows Program Files, Hub 보조 설치 경로, macOS, Linux)에서 찾는다 |
+| Baseline (batchmode EditMode) | 생성 스프라이트 `guid:fileID`, png·anim·prefab·controller GUID, importer userData, 파일 sha, 씬·프리팹·controller·clip YAML의 출력 참조 전부를 `state.json`에 기록. 사용자 추가물: 첫 시트 clip에 PPtr 커브 + float 커브, `User.controller`, `Regress.unity` (SpriteRenderer + Animator, 장면 프리팹 인스턴스 + 자식 `UserMarker`) |
+| 스펙 변경 + 빌드 | 캐릭터: `top` 램프를 스타일의 다른 램프로, 첫 애니메이션 fps + 2. 스크롤 장면: `scroll.x` − 32. 소품: 높이 + 2 px. `pxa build`가 `updated`여야 하고, 한 번 더 빌드하면 `up to date` |
+| Verify | fileID·GUID 불변, 바뀐 PNG의 새 userData 적용, 깨진 참조 0 (참조 수 감소 없음), 사용자 커브·PXA 커브 공존, 씬 SpriteRenderer 스프라이트·Animator clip 유지, 프리팹 인스턴스 연결·`UserMarker` 유지, `[PXA]` 오류 0 |
+
+실측 (테스트 프로젝트, hero + backdrop, Unity 6000.3.5f2, Windows):
+
+| 실행 | 복사 | Baseline | 빌드 | Verify | 합계 | 결과 |
+|---|---|---|---|---|---|---|
+| 첫 실행 (Library 임포트) | 5.0 s | 264.0 s | 8.4 s | 36.8 s | 314.5 s | PASS, 미해결 참조 4개가 전후 같음 → 프리팹 인스턴스의 `{fileID: 100100000}` 해석 누락, 테스트 수정 |
+| 수정 후 | 5.6 s | 35.1 s | 7.2 s | 32.5 s | 80.7 s | PASS: 스프라이트 1990 fileID 유지, 생성 에셋 182 GUID 유지, 바뀐 텍스처 7개 적용, 참조 5776개 미해결 0 |
+| `--negative` 대조 (idle → idlex 이름 변경) | 5.1 s | 35.6 s | 7.1 s | 32.7 s | 80.8 s | Verify가 깨진 참조(사라진 스프라이트 18개를 가리키는 idle clip 3개, Showcase·Smoke 씬)를 잡아 실패 → 대조 PASS |
+
+반투명 그림자 fixture: `Tests/Editor/PxaPropShadowTests.cs` + `Fixtures~/barrel.{png,pxa.json}` (애니메이션 없는 `barrel__shadow`
+스프라이트, 부분 알파). 스프라이트 2개·fileID·rect·pivot 일치·clip 1개, 임포트된 텍스처의 그림자 영역 알파가 PNG와
+같고 부분 알파 값이 2종 이상인지 확인. EditMode 86/86 (MCP, 166 s), Console 오류 0.
+
+남은 일: 회귀 실행은 수동 (CI 없음), 첫 실행은 프로젝트 전체 임포트로 수 분.

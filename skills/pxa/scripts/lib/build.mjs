@@ -9,13 +9,15 @@ import { runGates, manifestClean } from './gates.mjs';
 import { measureQuality, qualityWarnings, iou, barOf } from './quality.mjs';
 import { packSheet, makeManifest, verifyIntegrity } from './pack.mjs';
 import { contactSheet, writeGif, hasFfmpeg } from './preview.mjs';
-import { isSceneAsset, buildScene } from './scene.mjs';
+import { isSceneAsset, buildScene, loadScene } from './scene.mjs';
 import { isPropAsset } from './prop-type.mjs';
+import { loadProp } from './prop.mjs';
+import { buildKey, upToDate, upToDateResult, saveRecord, WRITTEN, UP_TO_DATE } from './incremental.mjs';
 import { writeAtomic, readIf } from './io.mjs';
 import { PxaError, EXIT, sha256, shuffled, md5, posix, canonicalJSON, now, scrub, scrubDeep, isId } from './util.mjs';
 
 const hashChecked = new Map();
-/** the pinned engine's hash, checked once per workspace and process against pxa.project.json */
+/** the pinned engine's hash, checked once per workspace and build against pxa.project.json */
 function engineInfo(ws) {
   if (!ws.project.engine) throw new PxaError('pxa.project.json has no engine block', EXIT.ENV, { hint: 'run `pxa init` in the workspace' });
   if (!hashChecked.has(ws.dir)) {
@@ -99,21 +101,45 @@ export async function build(wsDir, ids, o = {}) {
   const ws = loadWorkspace(wsDir);
   const roots = scrubRoots(ws.dir);
   const all = listAssets(ws);
+  hashChecked.delete(ws.dir);   // the pinned engine is hashed once per build (a long-lived process may re-pin it)
   if (o.all) ids = all;
   if (!ids.length) throw new PxaError(o.all ? 'no assets in assets/' : 'name the assets to build, or --all', EXIT.USAGE);
   const results = [], masks = new Map();
+  // incremental (05 §8.1): only a build that writes keeps records; --force and --rebuild render every asset named
+  const incremental = o.write !== false;
+  let engineH = null;
+  if (incremental) { try { engineH = engineHash(path.join(ws.dir, '.pxa/engine')); } catch { /* no engine: the build reports it */ } }
   for (const id of ids) {
+    const t0 = now();
+    const key = incremental && engineH ? inputKey(ws, id, all, engineH) : null;
+    // a failed build since the record (its report says so) renders again: the report must describe the outputs
+    if (key && !o.force && !o.rebuild && !lastReportFailed(ws, id)) {
+      const rec = upToDate(ws, id, key);
+      if (rec) {
+        const r = upToDateResult(id, rec, ms(t0, now()));
+        if (engineH !== ws.project.engine?.hash) r.warnings.push('.pxa/engine differs from engine.hash in pxa.project.json (pinned engine edited?)');
+        results.push(r);
+        continue;
+      }
+    }
     let res;
     try { res = await buildOne(ws, id, all, o, masks); } catch (e) {
       // last resort: one asset never aborts the others; the result keeps the usual shape
       res = { id, ok: false, exit: EXIT.GATE, renderer: 'cpu', backend: null, gates: [], warnings: [], outputs: [], status: 'failed', ms: {}, error: `internal error: ${e.message}` };
     }
+    // the inputs read before the render must still be the inputs (a spec saved during the render: no record)
+    if (key && res.ok && WRITTEN.has(res.status) && inputKey(ws, id, all, engineH) === key) {
+      try { saveRecord(ws, id, key, res); } catch (e) { res.warnings.push(`build record not saved (the next build renders again): ${e.code ?? e.message}`); }
+    }
     results.push(res);
   }
-  roster(results, masks, ids.length === all.length && all.every((x) => ids.includes(x)), ws.dir);
+  // Q9 compares the characters rendered in this build: a skipped one leaves the roster incomplete
+  const skippedCharacter = results.some((r) => r.status === UP_TO_DATE && r.type === 'character');
+  roster(results, masks, ids.length === all.length && all.every((x) => ids.includes(x)) && !skippedCharacter, ws.dir);
   for (let i = 0; i < results.length; i++) {
     const res = (results[i] = scrubDeep(results[i], roots));   // messages may quote engine or module paths: never absolute (05 §7)
     const id = res.id;
+    if (res.status === UP_TO_DATE) continue;   // the report of the build that made the outputs still describes them
     // the report is written for every asset with a valid id, also on render / usage failures and for `pxa check`
     if (o.report !== false && isId(id)) {
       try { writeAtomic(path.join(ws.dir, 'build', `${id}.report.json`), canonicalJSON(res)); } catch (e) {
@@ -141,7 +167,7 @@ export function roster(results, masks, whole = true, wsDir = null) {
       try { prev = JSON.parse(fs.readFileSync(path.join(wsDir, 'build', `${id}.report.json`), 'utf8')).quality?.q?.Q9 ?? null; } catch { /* no report yet */ }
       res.quality.q.Q9 = prev?.value !== undefined && prev.value !== 'not measured'
         ? { ...prev, measured: false, note: 'not measured in this build (not every asset was built); value of the previous report' }
-        : { value: 'not measured', want: `<= ${want} (build --all to measure)`, ok: true, measured: false };
+        : { value: 'not measured', want: `<= ${want} (build --all --rebuild to measure)`, ok: true, measured: false };
       continue;
     }
     let best = null;
@@ -157,6 +183,24 @@ export function roster(results, masks, whole = true, wsDir = null) {
     res.quality.q.Q9 = { value: `${best.value} (${best.with})`, want: `<= ${want} vs every asset of the same tier built with it`, ok: best.value <= want };
     if (best.value > want) res.warnings.push(`quality Q9: ${best.value} with ${best.with} (want <= ${want})`);
   }
+}
+
+/** the last build/<id>.report.json is a failure (a build or check after the record failed) */
+function lastReportFailed(ws, id) {
+  try { return JSON.parse(fs.readFileSync(path.join(ws.dir, 'build', `${id}.report.json`), 'utf8')).ok === false; } catch { return false; }
+}
+
+/**
+ * The input key of an asset (incremental.mjs), or null when its spec does not load (the build then reports why).
+ * Loading a spec is cheap: no engine import, no render.
+ */
+export function inputKey(ws, id, all, engineH) {
+  if (!all.includes(id)) return null;
+  try {
+    const type = isSceneAsset(ws.dir, id) ? 'scene' : isPropAsset(ws.dir, id) ? 'prop' : 'character';
+    const model = type === 'scene' ? loadScene(ws, id) : type === 'prop' ? loadProp(ws, id) : loadAsset(ws, id);
+    return buildKey(ws, { id, type, sourceHash: model.sourceHash, engineHash: engineH });
+  } catch { return null; }
 }
 
 /** one asset of build(): never throws; every failure becomes res.exit / res.error / res.status */

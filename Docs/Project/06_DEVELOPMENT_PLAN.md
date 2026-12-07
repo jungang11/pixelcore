@@ -126,6 +126,19 @@ M0 기반 정리 ─► M1 CPU 캐릭터 파이프라인 ─► M2 Unity Import 
 - **재생성 회귀 테스트 자동화**: 스펙 변경 → 빌드 → Unity batchmode EditMode 테스트 (참조 유지).
 - `skills/pxa/SKILL.md` 초안과 references (spec, gates, unity, troubleshooting).
 
+**M4 상태 (2026-12-07): 완료.**
+
+| 항목 | 상태 |
+|---|---|
+| 증분 빌드 | `pxa build`가 입력 키(sourceHash + 엔진 해시 + pxa 스크립트 해시 + defaults + 출력 폴더)와 출력 sha256이 지난 성공 빌드와 같으면 렌더하지 않는다 (`up to date`). 기록은 `.pxa/cache/build/<id>.json` (커밋 안 함, manifest 계약 변경 없음). 캐릭터·소품·장면 공통, `light.from` 소품은 장면 변경에 따라 다시 빌드. `--rebuild`로 강제 렌더, `--force`·`check`·`--no-write`는 항상 렌더 (05 §8.1) |
+| 덮어쓰기 안전 | 손수정 PNG/manifest → 건너뛰지 않고 렌더 후 exit 4, 출력 삭제 → `updated` (테스트 `incremental.test.mjs`) |
+| no-op `--all` 시간 | sd-hero 9 캐릭터 0.6–0.8 s, scenes 9 에셋 0.63–0.71 s (전체 빌드 289 s 대비). pxa 코드가 바뀐 뒤 첫 빌드는 전부 렌더 |
+| `pxa engine status / update` | status: 고정 엔진 대 pixelcore 스킬 (버전·해시·파일 차이), 다른 엔진으로 빌드된 출력. update: 임시 복사본에서 스킬 엔진으로 빌드 → 스프라이트별(시트) / 텍스처별(장면) 픽셀 비교, `--accept`만 재고정 (`init --update-engine`과 같음) |
+| 재생성 회귀 | `tools/unity-regress.mjs`: 프로젝트를 scratch에 복사(Assets·Packages·ProjectSettings + 워크스페이스, 패키지 경로를 이 저장소 절대경로로, git 패키지 제외) → Unity batchmode Baseline → 스펙 변경(hero 램프+fps, backdrop scroll) → `pxa build` → Verify. 실측: 1990 스프라이트 fileID·182 생성 에셋 GUID 유지, 참조 5776개 깨짐 0, 사용자 커브·씬 오브젝트·프리팹 인스턴스 자식 유지. 실행 시간 81 s (복사 5.6 · Baseline 35.1 · 빌드 7.2 · Verify 32.5), 첫 실행은 Library 임포트 포함 315 s. `--negative`(애니메이션 이름 변경) 대조 실행은 깨진 참조를 잡아 실패 (07 §12) |
+| 문서 | `SKILL.md` 에이전트 흐름 재작성, references `spec`(증분), `gates`(소품·장면·상태), `scenes-props`, `unity`, `troubleshooting`(Windows GPU 포함) |
+| 작은 공백 | 반투명 그림자 스프라이트 EditMode fixture (`PxaPropShadowTests`, barrel). 장면 캡처 시간 단축은 보류: raw readback이 프레임당 약 27 ms 줄지만 PNG 경로와 픽셀이 달라 출력이 바뀐다 |
+| 남은 일 | GPU 백엔드·브라우저 변경은 입력이 아님 (`--rebuild`), 장면 렌더 시간 (harbour 약 140 s), 회귀 실행은 수동 (CI 없음) |
+
 ### M5. P1 기능 (L, 항목별 독립)
 | 기능 | 핵심 위험 |
 |---|---|

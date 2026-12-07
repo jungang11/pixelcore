@@ -2,6 +2,12 @@
 
 ## 0.1.0 — unreleased (M0 + M1, S3 character quality)
 
+- M4 iteration: incremental builds (an asset whose inputs and outputs did not change since its last successful build is
+  skipped, status `up to date`; record in `.pxa/cache/build/<id>.json`, no manifest change), `build --rebuild`,
+  `pxa engine status` and `pxa engine update [<id>…] [--accept]` (per-sprite / per-texture pixel compare with the
+  skill's engine in a temp copy). Regeneration regression runner `tools/unity-regress.mjs` (Unity batchmode on a copy of
+  a project). SKILL.md rewritten for the agent workflow; references `scenes-props`, `unity`, `troubleshooting`.
+
 - S3 animation pass 4 (`Docs/Project/17` §4.6): tier runs extend the legs (createStates `runReach`, upstream patch
   P21: push-off leg straight, the front foot reaching); the upright profile walk keeps its shoulders near the spine (no
   hump from a swung arm, the torso stays vertical through the passing frames); `poseFolds` lights the near knee (the

@@ -11,9 +11,22 @@ Normative contract: `Docs/Project/05_DATA_CONTRACTS.md`. JSON Schemas: `skills/p
   styles/<style>.json
   assets/<id>/asset.json
   .pxa/engine/                         pinned pixelcore copy + tools/png.mjs + LICENSE.pixelcore (commit it)
+  .pxa/cache/build/<id>.json           incremental build records (ignored)
   build/                               reports and previews (ignored)
 ```
 Outputs go to `<assetsRoot>/<outDir>/<id>/<id>.png` and `<id>.pxa.json`, or `build/out/<id>/` without a `unity` block.
+Props and scenes: `scenes-props.md`.
+
+### Incremental builds
+
+`pxa build` skips an asset (status `up to date`, no render, its last report kept) when its **input key** and its
+**outputs** are what they were after its last successful build. Input key = the asset's `sourceHash` (spec without
+`notes`, its style, every module / page file; a prop with `light.from` also the scene's `sourceHash`), the pinned
+engine's hash, the hash of pxa's own scripts, the workspace `defaults` and the output folder. Outputs = the sha256 of
+every file the build wrote (a deleted or hand-edited output is rendered again, and an edit then stops at exit 4). The
+record is local (`.pxa/cache/build/<id>.json`): a fresh clone renders once (`unchanged`). `--rebuild` and `--force`
+render anyway; `check` and `--no-write` always render. Not inputs: the GPU backend, the browser, environment
+variables (use `--rebuild` after changing them).
 
 ## Style `styles/<id>.json`
 
@@ -138,8 +151,9 @@ standing row, aligned on the pivot, compared view by view over the views both ha
 go to the smaller id), Q10 the gates. Motion (bipeds, measured on the rendered frames with the reference study's
 definitions, `Docs/Project/17`): Q11 side walk cycle 0.9–1.2 s, head-top bob 1–3 px, foot spread ≥ 0.45 × height;
 Q12 an attack with smear keys has a frame ≥ 0.9 × the body height wide; Q13 (hi) 0.08–0.31 of the head band changes
-per walk frame. Q9 is measured only by a build of every asset (`build --all`): a partial build
-reports "not measured" or keeps the previous report's value (`measured: false`). Legacy styles are measured against
+per walk frame. Q9 is measured only by a build that renders every asset (`build --all --rebuild`;
+a plain `--all` skips up-to-date characters): otherwise it reports "not measured" or keeps the previous report's value
+(`measured: false`). Legacy styles are measured against
 the lo bar and left out of Q9. A generated ramp too close to black or white for distinct steps is a style warning.
 
 ## Output names

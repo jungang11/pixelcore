@@ -4,9 +4,10 @@
 //   pxa doctor [--cpu] [--json]                    environment (Node, pixelcore, Chrome/Edge, GPU backend, ffmpeg)
 //   pxa init [dir] [--unity <folder in Assets>] [--update-engine]   create a workspace, pin (or re-pin) the engine
 //   pxa new character <id> [--style <id>]          spec template assets/<id>/asset.json
-//   pxa build [<id>…] [--all] [--force] [--adopt] [--no-write] [--json]
+//   pxa build [<id>…] [--all] [--rebuild] [--force] [--adopt] [--no-write] [--json]   (unchanged inputs: "up to date")
 //   pxa check [<id>…] [--all] [--json]             gates only, writes nothing
 //   pxa preview <id> [--scale <n>] [--no-gif] [--json]
+//   pxa engine status | update [<id>…] [--accept] [--json]   pinned engine vs the pixelcore skill, golden compare
 // Global: -C <workspace dir> (default: the folder with pxa.project.json at or above the current one).
 // Exit codes: 0 ok · 1 gate or render failure · 2 usage or schema error · 3 environment · 4 output conflict.
 import fs from 'node:fs';
@@ -25,9 +26,15 @@ const HELP = `pxa ${PXA_VERSION} — procedural 2D game assets on the pixelcore 
                                                   create a workspace and pin the engine (.pxa/engine);
                                                   --update-engine re-pins it from the current pixelcore skill
   pxa new character <id> [--style <id>]           write assets/<id>/asset.json from the template
-  pxa build [<id>…] | --all [--force] [--adopt] [--no-write] [--json]
+  pxa build [<id>…] | --all [--rebuild] [--force] [--adopt] [--no-write] [--json]
+                                                  assets whose inputs and outputs did not change since
+                                                  their last build are skipped ("up to date");
+                                                  --rebuild renders them again
   pxa check [<id>…] | --all [--json]              render and run the gates, write nothing
   pxa preview <id> [--scale <n>] [--no-gif]       build/<id>.preview.png (1x + 4x), .preview.gif with ffmpeg
+  pxa engine status [--json]                      pinned engine vs the current pixelcore skill, stale outputs
+  pxa engine update [<id>…] [--accept] [--json]   build with the current skill in a temp copy and compare the
+                                                  pixels with the outputs; --accept re-pins the engine
 
   -C <dir>   workspace folder (default: nearest pxa.project.json upwards)
   exit: 0 ok, 1 gate/render failure, 2 usage/schema, 3 environment, 4 output conflict (hand-edited files)`;
@@ -35,7 +42,7 @@ const HELP = `pxa ${PXA_VERSION} — procedural 2D game assets on the pixelcore 
 /** minimal flag parser: --flag, --key value, -C value; everything else positional */
 export function parseArgs(argv) {
   const VALUE = new Set(['--unity', '--style', '--scale', '-C']);
-  const BOOL = new Set(['--json', '--all', '--force', '--adopt', '--no-write', '--cpu', '--no-gif', '--update-engine', '--help', '-h', '--version']);
+  const BOOL = new Set(['--json', '--all', '--force', '--adopt', '--no-write', '--cpu', '--no-gif', '--update-engine', '--rebuild', '--accept', '--help', '-h', '--version']);
   const pos = [], flags = {};
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -99,9 +106,10 @@ async function main(argv) {
   if (cmd === 'build' || cmd === 'check') {
     const { build } = await import('./lib/build.mjs');
     const check = cmd === 'check';
-    const r = await build(await wsDir(), pos, { all: !!flags.all, force: !!flags.force, adopt: !!flags.adopt, write: check || flags['no-write'] ? false : true, report: true });
+    const r = await build(await wsDir(), pos, { all: !!flags.all, force: !!flags.force, adopt: !!flags.adopt, rebuild: !!flags.rebuild, write: check || flags['no-write'] ? false : true, report: true });
     const lines = [];
     for (const x of r.results) {
+      if (x.status === 'up to date') { lines.push(`ok   ${x.id}  up to date`); continue; }
       if (x.size) {
         const passed = x.gates.filter((g) => g.ok).length;
         lines.push(`${x.ok ? 'ok  ' : 'FAIL'} ${x.id}  ${x.size[0]}x${x.size[1]}  ${x.rows} rows ${x.frames} frames  gates ${passed}/${x.gates.length}  ${x.status ?? ''}`);
@@ -121,7 +129,8 @@ async function main(argv) {
       const ws = x.warnings.filter((w) => !w.startsWith('quality '));
       for (const w of ws.slice(0, 3)) lines.push(`     warn: ${w}`);
     }
-    if (r.results.length > 1) lines.push(`${cmd}: ${r.results.filter((x) => x.ok).length}/${r.results.length} ok`);
+    const skipped = r.results.filter((x) => x.status === 'up to date').length;
+    if (r.results.length > 1) lines.push(`${cmd}: ${r.results.filter((x) => x.ok).length}/${r.results.length} ok${skipped ? ` (${skipped} up to date)` : ''}`);
     out({ ok: r.exit === EXIT.OK, exit: r.exit, results: r.results }, lines);
     return r.exit;
   }
@@ -138,6 +147,53 @@ async function main(argv) {
       ...(r.failed.length ? [`gates failing: ${r.failed.join(', ')} (preview written anyway)`] : []),
     ]);
     return EXIT.OK;
+  }
+
+  if (cmd === 'engine') {
+    const sub = pos.shift();
+    const short = (h) => (h ? h.replace(/^sha256:/, '').slice(0, 12) : 'none');
+    const fileLine = (f) => {
+      const all = [...f.changed, ...f.added.map((x) => `+${x}`), ...f.removed.map((x) => `-${x}`)];
+      return `${all.length} engine file(s) differ: ${all.slice(0, 6).join(', ')}${all.length > 6 ? ', …' : ''}`;
+    };
+    if (sub === 'status') {
+      if (pos.length) throw new PxaError('usage: pxa engine status [--json]', EXIT.USAGE);
+      const { engineStatus } = await import('./lib/engine-cmd.mjs');
+      const r = engineStatus(await wsDir());
+      const O = r.outputs;
+      out({ ok: true, ...r }, [
+        `pinned  pixelcore ${r.pinned.version}  ${short(r.pinned.hash)}${r.pinned.edited ? `  (EDITED: pxa.project.json records ${short(r.pinned.recorded)})` : ''}`,
+        `skill   pixelcore ${r.skill.version}  ${short(r.skill.hash)}`,
+        r.current ? 'engine: current (the pinned engine is the skill\'s)'
+          : r.pinned.edited && r.skill.hash === r.pinned.recorded
+            ? `engine: the pinned copy was edited (the skill is the recorded engine), ${fileLine(r.files)}  → pxa init --update-engine restores it`
+            : `engine: update available, ${fileLine(r.files)}  → pxa engine update`,
+        `outputs: ${O.built}/${O.assets} built${O.otherEngine.length ? `, ${O.otherEngine.length} with another engine (${O.otherEngine.slice(0, 6).join(', ')})  → pxa build --all` : ', all with the pinned engine'}${O.notBuilt.length ? `, not built: ${O.notBuilt.slice(0, 6).join(', ')}` : ''}`,
+      ]);
+      return EXIT.OK;
+    }
+    if (sub === 'update') {
+      const { engineUpdate } = await import('./lib/engine-cmd.mjs');
+      const r = await engineUpdate(await wsDir(), pos, { accept: !!flags.accept });
+      if (r.current) { out({ ok: true, ...r }, [`engine: current (pixelcore ${r.pinned.version}); nothing to compare`]); return EXIT.OK; }
+      const lines = [`pinned pixelcore ${r.pinned.version} ${short(r.pinned.hash)} → skill pixelcore ${r.skill.version} ${short(r.skill.hash)}; ${fileLine(r.files)}`];
+      for (const a of r.assets) {
+        const list = (xs) => xs.slice(0, 4).join(', ') + (xs.length > 4 ? ', …' : '');
+        const what = a.status === 'same' ? 'same pixels'
+          : a.status === 'differs' ? (a.sprites !== undefined
+            ? `${a.differ.length}/${a.sprites} sprites differ${a.differ.length ? ` (${list(a.differ)})` : ''}${a.added?.length ? `, ${a.added.length} new` : ''}${a.removed?.length ? `, ${a.removed.length} gone` : ''}`
+            : `${a.differ.length}/${a.textures} textures differ${a.differ.length ? ` (${list(a.differ)})` : ''}${a.removed?.length ? `, ${a.removed.length} gone` : ''}`)
+          : `${a.status}: ${a.detail}`;
+        lines.push(`${a.status === 'failed' ? 'FAIL' : a.status === 'same' ? 'same' : a.status === 'differs' ? 'diff' : 'skip'} ${a.id.padEnd(12)} ${what}${a.note ? ` (${a.note})` : ''}`);
+      }
+      const n = r.assets.filter((a) => a.status === 'differs').length;
+      lines.push(r.accepted ? `engine update: re-pinned pixelcore ${r.skill.version}; ${n} asset(s) change on the next pxa build --all`
+        : r.refused ? 'engine update: NOT re-pinned (an asset fails with the new engine; fix it or stay on the pinned engine)'
+          : `engine update: ${n} of ${r.assets.length} asset(s) would change; nothing changed (--accept re-pins .pxa/engine)`);
+      out({ ok: r.exit === EXIT.OK, ...r }, lines);
+      return r.exit;
+    }
+    throw new PxaError('usage: pxa engine status | update [<id>…] [--accept]', EXIT.USAGE);
   }
 
   throw new PxaError(`unknown command "${cmd}"`, EXIT.USAGE, { hint: 'pxa --help' });

@@ -37,7 +37,7 @@
 ```
 - `assetsRoot`: 워크스페이스 기준 Unity `Assets` 폴더 **상대** 경로 (절대 경로는 스키마 오류). **`..`는 `assetsRoot`에만 허용한다.** `unity.outDir`와 `output`에 `.`/`..` 세그먼트가 있거나 결과 폴더가 `assetsRoot`(또는 워크스페이스) 밖이면 exit 2 (E-21). 출력 = `assetsRoot/outDir/<id>/`. `pxa init --unity <outDir>`는 상위 폴더에서 `Assets` + `ProjectSettings`가 있는 Unity 프로젝트를 찾아 `assetsRoot`를 계산하고, 못 찾으면 `../../Assets`를 쓴다 [M1].
 - `unity` 블록이 없으면 출력은 `output`(기본 `build/out`) 아래 `<id>/`다 [M1]. 엔진 중립 core를 Unity 없이 쓰기 위한 기본값 (§12 E-06).
-- `engine.hash`: `.pxa/engine/`의 **LF 정규화** 파일 내용을 경로순으로 해시한 값. OS와 autocrlf 설정에 관계없이 같아야 한다. 고정 대상에는 엔진뿐 아니라 PXA가 import하는 upstream 도구도 포함한다 (`.pxa/engine/tools/`). 형제 스킬을 직접 import하면 upstream 업데이트가 기존 워크스페이스의 출력을 바꾸기 때문이다. `pxa init`이 기록하고 `pxa init --update-engine`(S3, E-38)만 바꾼다. ~~`pxa engine update`(미구현, M3+)~~
+- `engine.hash`: `.pxa/engine/`의 **LF 정규화** 파일 내용을 경로순으로 해시한 값. OS와 autocrlf 설정에 관계없이 같아야 한다. 고정 대상에는 엔진뿐 아니라 PXA가 import하는 upstream 도구도 포함한다 (`.pxa/engine/tools/`). 형제 스킬을 직접 import하면 upstream 업데이트가 기존 워크스페이스의 출력을 바꾸기 때문이다. `pxa init`이 기록하고 `pxa init --update-engine`(S3, E-38)과 같은 재고정인 `pxa engine update --accept`(M4)만 바꾼다.
   - [M1] 고정 도구는 CPU 경로가 쓰는 `scripts/lib/png.mjs` 하나다. GPU 경로 도구(`image.mjs`, `harness.mjs`, `serve.mjs`, `lib/px.mjs`)는 GPU 렌더러를 넣는 M3에서 추가한다 (§12 E-07). upstream 라이선스는 `.pxa/engine/LICENSE.pixelcore`로 함께 복사한다.
   - [M1] 해시 = 경로순으로 각 파일의 `"<상대경로>\0<LF 정규화 내용>\0"`을 이어 sha256. 점(.)으로 시작하는 파일·폴더는 제외한다 (도구가 만드는 `.omc/` 등).
   - [M1] `.pxa/engine`이 없거나 엔진을 불러오지 못하면 exit 3. 게임 저장소에는 `.pxa/engine`을 커밋하고 `.pxa/cache/`, `build/`, `.*.tmp`만 무시한다 (`pxa init`이 `.gitignore` 작성).
@@ -295,10 +295,11 @@ export function paint(ctx, P, spec) { /* bakeScene stage 안에서 레이어 P�
 | `pxa doctor` [M1] | Node ≥ 22, pixelcore 스킬, 쓰기 권한, Chrome, GPU 백엔드(실제 엔진 셰이더 링크 포함), ffmpeg(선택) 점검. GPU 백엔드를 순서대로 재시도 (Windows `vulkan` → `swiftshader`, macOS `metal` → `swiftshader`, Linux 하드웨어 → `swiftshader`; `PX_GPU`가 있으면 먼저) | `--json`, `--cpu`(Chrome·GPU 생략) |
 | `pxa init [dir]` [M1] | 워크스페이스 생성(기존 파일 유지), 엔진 고정 복사, 시작 스타일, `.gitignore` | `--unity <Assets 기준 출력 폴더>`, [S3] `--update-engine` (엔진 다시 고정 + `engine.hash` 갱신) |
 | `pxa new <type> <id>` [M1: character] | 스펙 템플릿 생성. 이미 있으면 exit 4 | `--style` |
-| `pxa build [<id>…] \| --all` [M1] | 렌더→게이트→PNG→manifest. 미리보기는 만들지 않음 | `--force`, `--adopt`, `--no-write`(dry), `--json`. ~~`--renderer`, `--gpu`~~ (M3) |
+| `pxa build [<id>…] \| --all` [M1] | 렌더→게이트→PNG→manifest. 미리보기는 만들지 않음. [M4] 입력·출력이 그대로면 건너뜀 (`up to date`, §8.1) | `--force`, `--adopt`, `--no-write`(dry), `--json`, [M4] `--rebuild`(건너뛰지 않음). ~~`--renderer`, `--gpu`~~ (M3) |
 | `pxa check <id>` [M1] | 게이트만 (출력 없음, `build/<id>.report.json`은 씀) | `--json`, `--strict-visual`(P1) |
 | `pxa preview <id>` [M1] | `build/<id>.preview.png`: 위 1×, 아래 `--scale`×(기본 4), 체커 배경. ffmpeg가 있으면 `build/<id>.preview.gif` (24 fps 타임라인, 행마다 자기 clip의 fps·dur로 재생) | `--scale`, `--no-gif` |
-| `pxa engine status\|update` (미구현) | 고정 엔진과 upstream 비교, 골든 재생성 비교 | `--accept` |
+| `pxa engine status` [M4] | 고정 엔진(버전·해시·`engine.hash` 일치 여부) 대 현재 pixelcore 스킬(임시 폴더에 고정해 해시), 파일 차이(changed/added/removed), manifest `generator.engineHash`가 고정 엔진과 다른 에셋과 빌드 안 된 에셋. 아무것도 쓰지 않음 | `--json` |
+| `pxa engine update [<id>…]` [M4] | 임시 복사본(스펙·스타일·에셋, 출력은 `build/out`)에 스킬 엔진을 고정해 빌드 → 현재 출력과 픽셀 비교: 시트는 스프라이트 이름별 rect 바이트·크기·pivot (`same`/`differs`, changed/added/removed), 장면은 텍스처별. sourceHash가 다르면 `stale`, 출력 없으면 `not built`. 엔진이 같으면 `current`(비교 없음). 실패한 에셋이 있으면 exit 1, `--accept` 거부. id를 주면 그 에셋만 확인하고 재고정한다 (전부 확인하려면 id 없이) | `--accept`(재고정 = `init --update-engine`), `--json` |
 | `pxa clean` (미구현) | 캐시와 build/ 정리 | |
 
 - 공통 옵션 [M1]: `-C <workspace>`(기본: 현재 폴더에서 위로 `pxa.project.json` 탐색), `--help`, `--version`. `--json`과 함께 쓰면 help·version도 JSON 1개(`{ ok, help }`, `{ ok, version }`)를 낸다 (E-29).
@@ -316,10 +317,18 @@ export function paint(ctx, P, spec) { /* bakeScene stage 안에서 레이어 P�
 - [M1 구현] manifest의 `integrity` = `integrity` 필드를 뺀 manifest의 정규 JSON sha256. 기존 manifest를 파싱해 다시 계산한 값이 `integrity`와 같으면 pxa가 쓴 그대로다 (줄바꿈·공백 변경에 무관, 테스트로 확인). 다르면 손으로 고친 것 → exit 4 (`--force`만 통과, `--adopt`로는 안 됨). **manifest가 있는데 JSON으로 읽히지 않으면 손상으로 보고 exit 4, `--force`만 통과**하며 메시지는 그 manifest 경로를 쓴다 (E-20; `--adopt`는 pxa가 쓰지 않은 파일 전용). 출력 상태: `new` `updated` `unchanged`(바이트 동일, 쓰지 않음) `forced` `adopted` `conflict` `write failed` `not written (dry run)` `not written (gate failed)` (실패 시 `spec error` `render failed` `environment error`).
 - [M1] 쓰기 순서: PNG를 먼저, manifest를 나중에 원자적으로 쓴다 (숨김 임시 파일 `.<file>.<pid>.tmp` → rename; ~~`<file>.<pid>.pxa-tmp`~~ 는 Unity가 import할 수 있어 대체, E-24). 임시 파일은 `exit`·SIGINT(→ exit 130)·SIGTERM(→ exit 143)에서 지운다. `.gitignore`는 `.*.tmp`. 중간에 끊기면 manifest가 옛 PNG 해시를 가리키므로 다음 빌드가 PNG 수정으로 보고 멈춘다 → 사람이 확인 후 `--force`.
 - 첫 빌드 때 출력 폴더에 같은 이름의 파일이 이미 있으면 거부한다 (`--adopt`로 현재 파일을 인수한 뒤 덮어씀). `--force`는 모든 보호를 무시한다.
+- [M4] 출력 상태 `up to date`: §8.1에 따라 렌더하지 않은 에셋 (게이트 없음, 리포트를 다시 쓰지 않음).
 - 손 보정 흐름 (P1): 사람이 PNG를 고친 경우 `pxa keep <id>` → 스펙에 `locked: true`와 보정본 해시를 기록 → 이후 빌드에서 건너뛰고 경고만 출력. 스펙을 다시 바꿀 때 보정을 버릴지 묻는다.
 - Unity 프로젝트에 `*.pxa.json text eol=lf`를 넣은 `.gitattributes`를 권장한다 (`pxa init`이 안내).
 - `.anim`, `.meta`는 CLI가 쓰지 않는다 (Unity 패키지 담당).
 - Windows에서 rename이 EPERM/EBUSY로 실패할 수 있다 (Unity·백신이 파일을 잡고 있는 경우). 짧은 지수 백오프로 재시도한다. 임시 파일은 `process.on('exit')`에서 정리한다. upstream `harness.launch()`는 SIGINT/SIGTERM 핸들러에서 `process.exit`를 호출하므로 (harness.mjs:142-149) try/finally에 기대지 않는다.
+
+### 8.1 증분 빌드 (M4, 2026-12-07)
+- 입력 키 = jsonHash `{ v: 1, id, type, source: sourceHash, engine: 고정 엔진 해시, pxa: skills/pxa/scripts 전체 파일의 LF 정규화 해시, defaults: pxa.project.json defaults, out: 워크스페이스 기준 출력 폴더 }`. sourceHash는 manifest의 것과 같다 (notes 뺀 스펙, 스타일, 모듈·페이지 파일; `light.from` 소품은 장면 sourceHash 포함).
+- 기록 `.pxa/cache/build/<id>.json` = `{ key, type, renderer, outputs: [{ file, sha256 }], size, rows, frames }`. 상태 `new` `updated` `unchanged` `forced` `adopted`인 성공 빌드 뒤에만 쓴다. 워크스페이스 로컬(`.pxa/cache/`는 무시 대상)이고 manifest 계약은 바뀌지 않는다. 새 clone은 한 번 렌더한다 (`unchanged`).
+- 건너뜀 조건: 키가 같고 기록된 출력 파일이 모두 있으며 sha256이 같고, 마지막 `build/<id>.report.json`이 실패(`ok: false`)가 아니다 (기록 뒤 실패한 빌드·check가 있었으면 렌더해 리포트를 출력과 맞춘다). 렌더 뒤 입력 키를 다시 계산해 렌더 중에 스펙이 바뀌었으면 기록하지 않는다. 건너뛸 때도 고정 엔진이 `engine.hash`와 다르면 경고한다. 출력이 지워졌거나 손수정됐으면 렌더한다 (손수정은 §8대로 exit 4). 스펙 읽기 오류면 키가 없으므로 렌더해서 오류를 보고한다.
+- `--rebuild`·`--force`는 건너뛰지 않는다. `check`, `--no-write`는 항상 렌더한다. GPU 백엔드·브라우저·환경 변수는 입력이 아니다 (바꾼 뒤 `--rebuild`).
+- 한 에셋이라도 건너뛰면 roster 전체 품질 항목(Q9)은 측정하지 않는다.
 
 ---
 

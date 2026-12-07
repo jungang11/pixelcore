@@ -2,6 +2,24 @@
 
 새 항목을 위에 추가한다. 날짜는 절대 날짜로 쓴다.
 
+## 2026-12-07 (20) — M4 반복 제작 편의: 증분 빌드·engine status/update·재생성 회귀 실행기·스킬 문서 (`05` §7·§8.1, `06` M4, `07` §12)
+
+- 증분 빌드: 입력 키(sourceHash·고정 엔진 해시·pxa 스크립트 해시·defaults·출력 폴더)와 출력 sha256이 지난 성공 빌드와 같으면 `up to date` (렌더 없음). 기록 `.pxa/cache/build/<id>.json`, manifest 계약 변경 없음. 캐릭터·소품·장면 공통, `light.from` 소품은 장면 변경 시 재빌드. `--rebuild` 추가, `--force`·`check`·`--no-write`는 항상 렌더. 엔진 해시를 프로세스에 캐시해 manifest에 옛 engineHash를 쓰던 문제 수정 (build마다 다시 검사)
+- 덮어쓰기 안전: 손수정 출력은 건너뛰지 않고 exit 4, 지운 출력은 `updated` (테스트)
+- no-op `--all`: sd-hero 9 캐릭터 0.6–0.8 s, scenes 9 에셋 0.63–0.71 s (전체 빌드 289 s)
+- `pxa engine status` / `pxa engine update [<id>…] [--accept]`: 스킬 엔진을 임시 복사본에 고정해 빌드, 스프라이트·텍스처별 픽셀 비교, `--accept`만 재고정 (= `init --update-engine`)
+- 재생성 회귀 `tools/unity-regress.mjs` + `tools/unity-regress/` (C# Baseline/Verify): 테스트 프로젝트가 Editor에 열려 있어(`Temp/UnityLockfile`) scratch 복사본에서 실행, 패키지 경로는 복사본에서만 이 저장소로. 결과 PASS 81 s (복사 5.6 · Baseline 35.1 · 빌드 7.2 · Verify 32.5), 첫 실행 315 s (Library 임포트). 스프라이트 1990 fileID·생성 에셋 182 GUID 유지, 참조 5776개 미해결 0, 사용자 커브·씬 오브젝트·프리팹 인스턴스 자식 유지. `--negative`(idle 이름 변경) 대조는 깨진 참조를 잡아 Verify 실패 → 대조 PASS. 첫 실행에서 프리팹 인스턴스 참조(`fileID 100100000`) 해석 누락을 찾아 테스트 수정
+- 문서: `skills/pxa/SKILL.md` 에이전트 흐름 재작성, references `scenes-props`·`unity`·`troubleshooting` 신규, `spec`(증분)·`gates`(소품·장면·상태). 문서의 명령·플래그는 임시 워크스페이스에서 실행해 확인
+- 작은 공백: 반투명 그림자 EditMode fixture `PxaPropShadowTests` (barrel, 테스트 2개). 장면 캡처 단축은 보류 (raw readback 프레임당 약 27 ms 절약, 하지만 PNG 경로와 픽셀이 달라 출력이 바뀜)
+- 검증: Node 126/126 → 리뷰 반영 후 127/127 (GPU 포함, 397 s), check-public PASS, unity-meta PASS, EditMode 86/86 (MCP, 패키지 C#은 그 뒤 변경 없음), Console 오류 0, 회귀 실행 PASS + 대조 PASS, 리뷰 반영 후 회귀 다시 PASS (78.4 s)
+- 독립 리뷰 (읽기 전용 서브에이전트, 결론 미제공) 10건 + 의심 4건 → 반영:
+  - (high) 회귀 실행기 경로 가드: scratch와 원본이 어느 쪽으로든 겹치면 거부 (Windows 대소문자·realpath), `--workspace`는 프로젝트 안 폴더만 (Assets 등 제외), 모든 삭제는 복사본 안에서만, 기존 `<scratch>/project`는 표식 파일 `.pxa-regress-copy`가 있을 때만 재사용, 워크스페이스 출력 폴더가 복사본 Assets 안인지 확인. 가짜 프로젝트로 6가지 경우 거부 확인
+  - 두 번째 빌드가 `up to date`가 아니면 실패 처리, 워크스페이스 루트의 `build/`·`.pxa/cache`만 복사 제외
+  - 증분: 기록 뒤 실패한 빌드·check가 있으면 다시 렌더 (리포트가 출력과 맞게), 렌더 뒤 입력 키를 다시 계산해 렌더 중 스펙이 바뀌면 기록하지 않음, 건너뛸 때도 엔진 해시 불일치 경고 (테스트 추가)
+  - Q9 측정 안내 `build --all --rebuild` (코드 힌트·spec.md), `engine status`가 고정본 손수정을 따로 표시, `engine update <id> --accept`는 그 id만 확인함을 문서화, `-nographics`에서 그림자 테스트가 GPU 읽기를 못 함을 문서화
+  - 이 가드를 시험하다 실수로 만든 폴더 2개: scratch를 원본 프로젝트의 상위 폴더로 준 시험이 (가드 추가 전 경로라) `<work folder>`의 상위 폴더에 `project/`(복사본 32 MB)와 `plan.json`을 만들었고, 잘못된 상대 경로 시험이 드라이브 루트에 `SRC/`(가짜 데이터)를 만들었다. 원본 프로젝트는 변경 없음. 삭제는 사용자 승인 대기
+- gap: GPU 백엔드·브라우저 변경은 입력이 아님 (`--rebuild`), 장면 렌더 시간 그대로, 회귀 실행은 수동 (CI 없음), macOS·Linux Editor 탐색 미확인
+
 ## 2026-12-07 (19) — M3 4부: 장면의 빛으로 굽는 소품·접지 그림자·크기 힌트 (`05` §14.4·E-78~E-80, `07` §11.7)
 
 - 조정자 지시(권장안 채택, 사용자 결정 불필요)로 3부의 소품 차이 3가지와 크기 문제를 고침

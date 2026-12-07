@@ -88,9 +88,11 @@ test('pxa build of the example scene (5 fps): gates, manifest, unchanged rebuild
   assert.ok(ids.indexOf('surface_back') < ids.indexOf('wheel') && ids.indexOf('wheel') < ids.indexOf('surface_front'));
   for (const tx of m.textures) assert.ok(fs.existsSync(path.join(out, tx.file)), tx.file);
   assert.doesNotMatch(fs.readFileSync(path.join(out, 'harbour.pxa.json'), 'utf8'), /[A-Za-z]:[\\/]|\/(home|Users)\//);
-  const again = cli(['build', 'harbour', '-C', ws, '--json']);
+  const again = cli(['build', 'harbour', '--rebuild', '-C', ws, '--json']);
   assert.equal(again.code, 0);
   assert.equal(again.json().results[0].status, 'unchanged', 'the GPU bake is deterministic: same bytes, nothing written');
+  const skip = cli(['build', 'harbour', '-C', ws, '--json']);
+  assert.equal(skip.json().results[0].status, 'up to date', 'unchanged inputs and outputs: not rendered');
 });
 
 test('pxa build of the example props and the static backdrop: gates, sheet / scene manifests, unchanged rebuild; previews', { skip: chrome ? false : NO_CHROME, timeout: 600000 }, (t) => {
@@ -138,9 +140,13 @@ test('pxa build of the example props and the static backdrop: gates, sheet / sce
   }
   const g = r.json().results.find((x) => x.id === 'backdrop').gates.find((x) => x.id === 'scroll-cover');
   assert.equal(g?.ok, true, 'scroll-cover gate');
-  const again = cli(['build', ...PROPS, 'backdrop', '-C', ws, '--json']);
+  const again = cli(['build', ...PROPS, 'backdrop', '--rebuild', '-C', ws, '--json']);
   assert.equal(again.code, 0);
   assert.deepEqual(again.json().results.map((x) => x.status), new Array(PROPS.length + 1).fill('unchanged'));
+  // the harbour's main.js is an input of the props in its light, not of the standalone lamp
+  fs.appendFileSync(path.join(ws, 'assets/harbour/main.js'), '\n// edited\n');
+  const inc = cli(['build', ...PROPS, 'backdrop', '-C', ws, '--json']).json().results;
+  assert.deepEqual(inc.filter((x) => x.status !== 'up to date').map((x) => x.id).sort(), ['barrel', 'bollard', 'crate']);
   // previews: a prop (sheet + gif) and the still scene (sheet, no gif)
   const pp = cli(['preview', 'lamp', '-C', ws, '--json']);
   assert.equal(pp.code, 0);

@@ -3,6 +3,8 @@
 A build writes nothing unless every gate passes (exit 1). Warnings never fail a build. The report
 (`build/<id>.report.json`) lists each gate with `first` (the first failure) and `fix` (one line of advice).
 
+## Characters (CPU)
+
 | Tier | Gate | Fails when | Usual fix |
 |---|---|---|---|
 | T0 | `render-ok` | the renderer threw | read the message; a custom module bug or an option the engine rejects |
@@ -18,6 +20,44 @@ A build writes nothing unless every gate passes (exit 1). Warnings never fail a 
 | T1 | `seam` | a looping stand / walk / run / climb row: the frame at t = T differs from frame 0 | whole strides; breath / blink lists are per frame |
 | T1 | `pivot-stable` | a grounded row (stand, walk, keys with `grounded: true`) has a frame whose lowest opaque row is not `pivot[1] - 1` | a key crouches or lifts the feet: drop `grounded`, or lower the crouch |
 | T1 | `frame-unique` | **warning**: two neighbouring frames are identical | merge them into one key with `dur: 2` |
+
+## Props (GPU)
+
+| Tier | Gate | Fails when | Usual fix |
+|---|---|---|---|
+| T0 | `render-ok` | the page or module threw, or the browser could not start | the message; `pxa doctor` for the browser |
+| T0 | `deterministic` | a second page load renders frame 0 differently | the module uses time or randomness outside `t` |
+| T1 | `seam` | a looping animation: t = T differs from t = 0 | periods must divide the loop: `api.cycle(t, n)`, `api.step(t)` |
+| T0 | `not-empty` | a frame has no opaque px | `paint()` draws nothing nearer than the sky (z) |
+| T0 | `fits-cell` | an opaque px on the cell's 1 px border | larger `size` or a smaller drawing |
+| T0 | `palette` | a colour outside the module's ramps (scene light: the scene's palette), > 256 colours; **warning** without ramps | an unsnapped colour; `light.palette: "both"` |
+| T1 | `scale` | with `height`: the drawn height is more than 12 % off `height × scale.figure / 1.75` | draw at the expected size, or correct `height` |
+| T0 | `shadow` | with `shadow`: nothing to put it under, or the ellipse is cut by the cell border | more room under / beside the base (size, pivot), smaller `spread` |
+| T2 | `frames-differ` | **warning**: every frame of an animation is the same | `frame()` changes nothing with `t`, or set `frames: 1` |
+| T0 | `manifest-clean` | as for characters | report it |
+
+## Scenes (GPU)
+
+| Tier | Gate | Fails when | Usual fix |
+|---|---|---|---|
+| T0 | `render-ok` | the page threw, uploaded no layers, or rendered another size | the message; a scrolling page must read `?width=` |
+| T0 | `deterministic` | the static render differs between two loads | time or randomness outside the loop clock |
+| T0 | `static-stable` | the scene with every mover / fx hidden changes with time | turn off time-driven light (`lights.breath`, shaft sway, `fog.mistSpeed`, cookie speed) or list the item in `movers` / `fx` |
+| T1 | `seam` | frame T differs from frame 0 | periods must divide the loop |
+| T1 | `recompose` | recomposed frames differ from the full render in more than `gates.maxRecomposeError` % px (mean) | list every moving item, give each element its own z, check `influence.min` |
+| T0 | `palette` | a colour outside the page palette (> 256 colours); **warning** without a registered palette | a pass after the grade, unsnapped UI |
+| T0 | `texture-size` | an element texture exceeds `maxTextureSize` | fewer `steps`, a higher `influence.min` |
+| T1 | `memory` | all textures > `gates.maxMemoryMB` (RGBA8) | fewer steps / frames, raise the limit |
+| T0 | `scroll-cover` | with `scroll`: an empty view px, or a layer touching the view's side ends inside the travel | paint every layer across the page width (`?width=`), or a smaller `scroll.x` |
+| T0 | `names-unique` | element / sprite names clash | rename the mover / fx or the engine layer |
+| T0 | `manifest-clean` | as for characters | report it |
+
+## Build statuses
+
+`new` `updated` `unchanged` (rendered, same bytes, nothing written) `forced` `adopted` · `up to date` (inputs and
+outputs unchanged since the last successful build: not rendered, gates not run, report kept; `--rebuild` renders) ·
+`conflict` (exit 4) `write failed` (exit 3) `not written (dry run)` `not written (gate failed)` · `spec error`
+`render failed` `environment error`.
 
 Not automated in v1 (do them by eye on `pxa preview`): the figure reads at 1× on the checker, the face is not hidden in
 the front view, the attack reads as an attack. A person signs off the preview.

@@ -77,7 +77,7 @@ test('custom module: state set while a helper loads is caught by the determinist
   // a clean module passes twice in the same process
   fs.writeFileSync(path.join(d, 'assets/hero/h.mjs'), 'export const OFF = 1;\n');
   assert.equal((await build(d, ['hero'], {})).exit, EXIT.OK);
-  assert.equal((await build(d, ['hero'], {})).results[0].status, 'unchanged');
+  assert.equal((await build(d, ['hero'], { rebuild: true })).results[0].status, 'unchanged');
 });
 
 test('failure messages and --json output hold no absolute paths', async () => {

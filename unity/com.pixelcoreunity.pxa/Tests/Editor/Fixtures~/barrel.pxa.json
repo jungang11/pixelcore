@@ -1,0 +1,90 @@
+{
+  "animations": [
+    {
+      "clip": "idle",
+      "fps": 8,
+      "frames": [
+        { "dur": 1, "sprite": "barrel__idle__0" }
+      ],
+      "loop": true,
+      "name": "idle"
+    }
+  ],
+  "asset": {
+    "id": "barrel",
+    "sourceHash": "sha256:61d15d668954fa0072c123577593fcd5aeef3156146b0c964afa737aac7a38be",
+    "type": "prop"
+  },
+  "cell": { "h": 46, "padding": 1, "w": 38 },
+  "facing": { "draw": "right", "flip": "runtime" },
+  "format": "pxa-sheet",
+  "generator": {
+    "engine": "pixelcore 0.2.0+pxa.8",
+    "engineHash": "sha256:e791883670eb3025298f5b020014551a0497cacd695d5984a487f7c41fd12f8e",
+    "gpu": "vulkan",
+    "name": "pxa",
+    "renderer": "gpu",
+    "version": "0.1.0"
+  },
+  "integrity": "sha256:ae69c57be2c477fc56d754017cab6eb0c4b29df9e4acaf1b46d61ea2e0acfd9a",
+  "light": {
+    "at": [116, 302],
+    "from": "harbour"
+  },
+  "lighting": "baked",
+  "palette": [
+    "#060408",
+    "#31303f",
+    "#3c2e3e",
+    "#3d2a2e",
+    "#413236",
+    "#453430",
+    "#4a332b",
+    "#573836",
+    "#5a3629",
+    "#5a3c2a",
+    "#5a4446",
+    "#5b372a",
+    "#5d3928",
+    "#5f4840",
+    "#6b371b",
+    "#71463e",
+    "#714f3c",
+    "#7e3a17",
+    "#7f3b18",
+    "#8a4a20",
+    "#974f27",
+    "#a04b1d",
+    "#a16344",
+    "#a26445",
+    "#a44d20",
+    "#d1662a",
+    "#d46729"
+  ],
+  "schema": 1,
+  "shadow": { "below": true, "blend": "over", "mode": "sprite", "sprite": "barrel__shadow" },
+  "sprites": [
+    {
+      "id": "15c20d9089c13fa97501da65cdd75f5f",
+      "name": "barrel__idle__0",
+      "pivot": [19, 40],
+      "rect": [1, 1, 38, 46]
+    },
+    {
+      "id": "c18db4b46d62eacf72b5d4510ef03cf3",
+      "name": "barrel__shadow",
+      "pivot": [19, 40],
+      "rect": [1, 48, 38, 46]
+    }
+  ],
+  "texture": {
+    "alpha": "soft",
+    "file": "barrel.png",
+    "filter": "point",
+    "height": 95,
+    "pixels": "sha256:c956e7ca338e1712d00ad5a508124e30f1329d41afabadaea0aebc09101313c5",
+    "ppu": 32,
+    "sha256": "613bec62c7878d7321d53e531e19670399f2ccd6bafd6dc14f74008a11fa7649",
+    "width": 40
+  }
+}
