@@ -6,7 +6,7 @@ import { loadSchema, validate, formatErrors } from './schema.mjs';
 import { BANNED } from './spec.mjs';
 import { loadEngine, engineHash } from './engine.mjs';
 import { openScene } from './scene-capture.mjs';
-import { createDecomposer, recompose, compareFrames } from './scene-decompose.mjs';
+import { createDecomposer, recompose, compareFrames, cropForScroll, scrollCover, scrollMargin } from './scene-decompose.mjs';
 import { makeSceneManifest, verifySceneIntegrity, sceneManifestProblems, SCENE_FORMAT } from './scene-pack.mjs';
 import { manifestClean } from './gates.mjs';
 import { writeAtomic, readIf } from './io.mjs';
@@ -59,6 +59,7 @@ export function loadScene(ws, id) {
   if (errors.length) throw new PxaError(`${rel}: ${errors.length} schema error(s)`, EXIT.USAGE, { details: formatErrors(rel, errors) });
   const errs = [], E = (p, m) => errs.push(`${rel}: ${p}: ${m}`);
   if (a.id !== id) E('id', `"${a.id}" must equal the folder name "${id}"`);
+  if (a.scroll && a.size[0] + scrollMargin(2, a.scroll.x) > ws.defaults.maxTextureSize) E('scroll.x', `the page would be up to ${a.size[0] + scrollMargin(2, a.scroll.x)} px wide (size + the travel × parallax up to 2), over maxTextureSize ${ws.defaults.maxTextureSize}`);
   const module = a.module ?? 'main.js';
   if (!fs.existsSync(path.join(dir, module))) E('module', `${module} not found next to asset.json`);
   // no loop = a static background: one frame (t = 0), nothing may move
@@ -87,7 +88,8 @@ export function loadScene(ws, id) {
   if (errs.length) throw new PxaError(`${rel}: ${errs.length} error(s)`, EXIT.USAGE, { details: errs });
   const ppu = a.ppu ?? ws.defaults.ppu, padding = a.padding ?? ws.defaults.padding;
   return {
-    id, type: 'scene', rel, dir, spec: a, module, size: a.size, loop, still, N, movers, fx, ppu, padding,
+    // size = the bake (a scrolling scene's grows to the bake width in captureScene); view = what the camera shows
+    id, type: 'scene', rel, dir, spec: a, module, size: [...a.size], view: [...a.size], scroll: a.scroll ?? null, loop, still, N, movers, fx, ppu, padding,
     maxTextureSize: ws.defaults.maxTextureSize,
     gates: { maxRecomposeError: 2, maxMemoryMB: 64, ...a.gates },
     sourceHash: jsonHash({ asset: stripNotes(a), files, defaults: { padding, ppu } }),
@@ -136,13 +138,25 @@ const ms = (a, b) => Math.round((b - a) * 10) / 10;
  */
 export async function captureScene(ws, model, png, log = () => {}) {
   const t = { start: now() };
-  const { N } = model, fps = model.loop.fps, T = model.loop.seconds, [W, H] = model.size;
+  const { N } = model, fps = model.loop.fps, T = model.loop.seconds, [VW, H] = model.view, sx = model.scroll?.x ?? 0;
+  let W = VW;
   const items = [...model.movers.map((m) => m.id), ...model.fx.map((x) => x.id)];
-  const s = await openScene({ sceneDir: model.dir, engineDir: path.join(ws.dir, '.pxa/engine'), size: model.size, decodePNG: png.decodePNG, module: model.module });
+  // a scrolling scene renders wider than its view (the page reads ?width=): view + the travel × the largest parallax
+  const MAXP = 2, viewport = sx ? [VW + scrollMargin(MAXP, sx), H] : model.view;
+  const s = await openScene({ sceneDir: model.dir, engineDir: path.join(ws.dir, '.pxa/engine'), size: model.view, viewport, params: sx ? { width: String(VW) } : {}, decodePNG: png.decodePNG, module: model.module });
   const meas = {};
   try {
     await s.load(items);
-    const info = await s.info();
+    let info = await s.info();
+    if (sx) {
+      const pmax = Math.max(1, ...info.classes.filter((c) => c.kind !== 'sky').map((c) => Math.abs(c.px)));
+      if (pmax > MAXP) throw new PxaError(`scroll: a layer has parallax ${pmax} (at most ${MAXP} for a scrolling scene)`, EXIT.USAGE);
+      W = VW + scrollMargin(pmax, sx);
+      s.resize([W, H], { width: String(W) });
+      await s.load(items);
+      info = await s.info();
+    }
+    model.size = [W, H];
     t.engine = now();
     if (!info.mask || !info.ids) {
       throw new PxaError('the pinned engine has no render mask / layer view (renderer patches P18, P19 of the pxa fork)', EXIT.ENV,
@@ -207,6 +221,13 @@ export async function captureScene(ws, model, png, log = () => {}) {
     }
     const mean = (k) => per.reduce((a, c) => a + c[k], 0) / per.length;
     meas.recompose = { frames: per.length, pctDifferMean: mean('pctDiffer'), pctDifferMax: Math.max(...per.map((c) => c.pctDiffer)), pctOver8Mean: mean('pctOver8'), meanAbs: mean('mean'), maxAbs: Math.max(...per.map((c) => c.max)), worstFrame: worst.f };
+    if (sx) {
+      // keep of each static layer only the columns the camera can reach; then nothing within the travel may be empty
+      const c = cropForScroll(dec.elements, W, VW, sx);
+      dec.elements = c.elements;
+      if (c.dropped.length) dec.warnings.push(`scroll: ${c.dropped.join(', ')} lie wholly outside the camera's reach and were dropped`);
+      meas.scrollCover = scrollCover(dec.elements, W, H, VW, sx);
+    }
     t.verify = now();
     return { dec, meas, info, layers, check, t, gpu: s.gpu, captures: s.captures, loads: s.loads };
   } finally {
@@ -234,6 +255,14 @@ export function sceneGates(model, cap, packed) {
   const raw = packed.files.reduce((s, f) => s + f.width * f.height * 4, 0), mb = raw / 1048576, full = model.N * model.size[0] * model.size[1] * 4;
   g('memory', 'T1', mb <= model.gates.maxMemoryMB, { mb: Math.round(mb * 10) / 10, fullSequenceMB: Math.round((full / 1048576) * 10) / 10, ratio: Math.round((full / raw) * 10) / 10, limit: model.gates.maxMemoryMB,
     ...(mb > model.gates.maxMemoryMB ? { first: `${mb.toFixed(1)} MB of RGBA8 textures > ${model.gates.maxMemoryMB} MB`, fix: 'fewer steps or frames, a higher influence.min, or raise gates.maxMemoryMB' } : {}) });
+  if (model.scroll) {
+    const sc = cap.meas.scrollCover;
+    const e0 = sc.edges[0], ok = sc.worst === 0 && !sc.edges.length;
+    g('scroll-cover', 'T0', ok, ok ? { checked: sc.checked } : {
+      first: sc.worst ? `${sc.worst} view px show no static layer with the camera moved ${sc.at} px`
+        : `${e0.id} reaches the side of the view at rest but its painted band ends with the camera moved ${e0.at} px${sc.edges.length > 1 ? ` (${sc.edges.length - 1} more element(s))` : ''}`,
+      fix: 'paint every layer across the whole page width (the page must take its width from ?width=), or reduce scroll.x' });
+  }
   const probs = sceneManifestProblems(packed.manifest);
   g('names-unique', 'T0', !probs.length, probs.length ? { first: probs[0], fix: 'rename the mover / fx, or the engine layer in the page (element ids are the layer names, lower-case letters, digits and _, at most 48; split layers add _back / _front)' } : {});
   gates.push(manifestClean(packed.text));

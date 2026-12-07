@@ -4,5 +4,6 @@
   "type": "scene",
   "size": [640, 360],
   "module": "main.js",
-  "notes": "Static background template (no loop, no movers, no fx): a valley at morning in five parallax layers. Copy the folder, keep the layer stack, repaint the stages."
+  "scroll": { "x": 320 },
+  "notes": "Static background template (no loop, no movers, no fx): a valley at morning in five parallax layers; scroll x 320 = the camera may pan 160 px each way. Copy the folder, keep the layer stack, repaint the stages."
 }

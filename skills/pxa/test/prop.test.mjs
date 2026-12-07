@@ -66,10 +66,15 @@ test('the example props, the static backdrop and the workshop load (spec, style,
     assert.deepEqual(m.key, [-0.8, -0.6], `${id}: the harbour light`);
   }
   assert.deepEqual(loadProp(ws, 'lamp').anims.map((a) => [a.name, a.frames]), [['flicker', 8]]);
-  assert.equal(loadScene(ws, 'backdrop').still, true);
+  const bd = loadScene(ws, 'backdrop');
+  assert.equal(bd.still, true);
+  assert.deepEqual(bd.scroll, { x: 320 }, 'the backdrop pans');
+  assert.deepEqual(bd.view, [640, 360]);
   const w = loadScene(ws, 'workshop');
   assert.equal(w.N, 180);
-  assert.deepEqual(w.movers.map((x) => x.id), ['gear1', 'gear2', 'gear3', 'gear4', 'gear5', 'pendulum']);
+  assert.equal(w.scroll, null);
+  assert.deepEqual(w.movers.map((x) => x.id), ['gear1', 'gear2', 'gear3', 'gear4', 'gear5', 'gear6', 'pendulum']);
+  assert.deepEqual(w.fx.map((x) => x.id), ['beams', 'motes', 'flames']);
 });
 
 test('prop page files: the page script and its config (module, size, key, light, animations)', () => {

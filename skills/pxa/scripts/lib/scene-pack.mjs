@@ -77,6 +77,7 @@ export function makeSceneManifest(model, elements, o) {
     asset: { id, type: 'scene', sourceHash: model.sourceHash },
     lighting: 'baked',
     size: [...model.size],
+    ...(model.scroll ? { view: [...model.view], scroll: { x: model.scroll.x } } : {}),
     ppu: model.ppu,
     loop: { seconds: model.loop.seconds, fps: model.loop.fps, frames: model.N },   // a static background: 0 s, 1 fps, 1 frame
     textures,

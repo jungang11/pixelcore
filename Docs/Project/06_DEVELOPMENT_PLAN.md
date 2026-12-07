@@ -100,7 +100,8 @@ M0 기반 정리 ─► M1 CPU 캐릭터 파이프라인 ─► M2 Unity Import 
 | 게이트 | GPU 결정론(2회 캡처 sha 일치), 배경 번짐 검사(하늘/회색 배경 차이 0) — 선택 게이트, 비용 2배 |
 | **완료 기준** | barrel 소품 투명 PNG + manifest, Unity Import 성공. 배경 한 장 Import. Windows에서 백엔드 자동 선택 동작 |
 
-**M3 상태 (2026-12-07): 장면 에셋 1부·2부 완료.** 2부: 소품(`prop`), 정적 배경(`loop` 없는 장면), `pxa preview <scene>`, 실내 장면 workshop.
+**M3 상태 (2026-12-07): 장면 에셋 1부·2부·3부 완료.** 2부: 소품(`prop`), 정적 배경(`loop` 없는 장면), `pxa preview <scene>`, 실내 장면 workshop.
+3부: 스크롤 장면 넓은 굽기(`scroll`), workshop 밀도 보강, 항구 + 소품 데모 씬.
 
 | 항목 | 상태 |
 |---|---|
@@ -112,6 +113,9 @@ M0 기반 정리 ─► M1 CPU 캐릭터 파이프라인 ─► M2 Unity Import 
 | 정적 배경 (2부) | `loop` 없는 장면 = 1프레임, movers·fx 거부, Unity는 Animator 없이 패럴랙스만 (05 §13.4). 예제 `backdrop` 6 레이어 |
 | 미리보기 (2부) | `pxa preview <scene>`: 재조립 프레임 8장 + 요소 띠 + 루프 GIF, `pxa preview <prop>`: 시트 + GIF |
 | 실내 장면 (2부) | `workshop` 640×360, 19 요소, 재조립 0.125 %, 46.2 MB, 빌드 약 70 s. 갤러리 clocktower 대역 15개 중 FAIL 3 (16 §13). Unity `Workshop.unity`, 카메라 이동 패럴랙스 확인 (07 §11.4) |
+| 스크롤 (3부) | `scroll: { x }`: 레이어마다 뷰 + parallax × x 폭으로 굽고 자른다, 게이트 `scroll-cover`, `build/<id>.scroll.png` (05 §13.5). backdrop x 320: Unity ±160 px에서 빈 곳 없음 (07 §11.5) |
+| 밀도 보강 (3부) | workshop: 빛나는 탑시계 판, 세 깊이의 톱니(이동체 6), 파이프·사슬·다락·사다리, 어두운 앞 틀과 바닥 띠, 램프 후광. 갤러리 대역 FAIL 1 (luma p50 0.155 대 0.156), 값 구조 ok, depth 동률 경고 0, 재조립 0.597 %, 62.4 MB (16 §13.2) |
+| 항구 + 소품 (3부) | `Assets/__PxaScene__/HarbourProps.unity`: 통·상자·계류주, 정렬 정상, 조명 방향 일치, 차이 3가지 (07 §11.6) |
 | 테스트 | Node: CPU 7개 + GPU 2개 (Chrome 없으면 이유와 함께 skip), 2부 CPU 7개 (`prop.test.mjs`) + GPU 2개. EditMode: 장면 12개 (fixture `Tests/Editor/Fixtures~/scene`) |
 | 남은 일 | 렌더 시간 단축 (캡처 3151회 중 검증 렌더 포함), 스크롤용 넓은 배경 굽기 (지금은 뷰 크기라 카메라가 움직이면 가장자리에 하늘 레이어가 드러남), 선언형 소품 `surfaces`(필요하면), workshop 남은 FAIL 3 (flat·contrast·중간 평면) |
 

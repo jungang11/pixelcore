@@ -47,8 +47,8 @@ The same workspace holds the M3 part 2 examples (`Docs/Project/05_DATA_CONTRACTS
 
 | Asset | Type | Content |
 |---|---|---|
-| `workshop` | scene | a clockmaker's attic workshop at dusk, 640×360, 6 s / 30 fps: lamps, window beams, five turning gears (30 steps), a pendulum, dust motes, a candle. 19 elements, recompose about 0.13 %, about 46 MB, build about 70 s. Measured against the gallery's `clocktower-interior-dusk` with `look --ref` (`Docs/Project/16` §13) |
-| `backdrop` | scene, static | a valley at dusk without movers or fx (no `loop`): six parallax layers, one frame, no clip in Unity |
+| `workshop` | scene | a clockmaker's attic workshop at dusk, 640×360, 6 s / 30 fps: a backlit tower dial, six turning gears at three depths (30 steps), pipes, chains, a loft and ladder, lamps with stepped halos, window beams with dust, a pendulum, a dark near frame. 22 elements, recompose about 0.6 %, about 62 MB, build about 100 s. Measured against the gallery's `clocktower-interior-dusk` with `look --ref` (`Docs/Project/16` §13) |
+| `backdrop` | scene, static | a valley at dusk without movers or fx (no `loop`): six parallax layers, one frame, no clip in Unity. `scroll: { x: 320 }`: baked wide enough for a camera that pans 160 px each way (the page takes its width from `?width=`; `pxa preview` writes `build/backdrop.scroll.png`) |
 | `barrel`, `crate`, `bollard` | prop | still harbour props, lit from the `harbour` style's light |
 | `lamp` | prop | a quay lamppost, `flicker` 8 frames at 8 fps |
 | `sign` | prop | a hanging shop sign, `swing` 12 frames |

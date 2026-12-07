@@ -11,12 +11,13 @@
     { "id": "gear3", "steps": 30 },
     { "id": "gear4", "steps": 30 },
     { "id": "gear5", "steps": 30 },
+    { "id": "gear6", "steps": 30, "notes": "over the tower dial: a dark silhouette against the glow" },
     { "id": "pendulum", "notes": "three swings per loop, every frame" }
   ],
   "fx": [
     { "id": "beams", "z": 0.3, "notes": "the low sun through the window: three veil plumes (added light)" },
-    { "id": "motes", "z": 0.3, "notes": "dust in the beams" },
+    { "id": "motes", "z": 0.3, "notes": "dust in the three beams, moved in held steps of 1/5 s" },
     { "id": "flames", "z": 0.25, "notes": "the candle flame, stepped" }
   ],
-  "notes": "Clockmaker's attic workshop at dusk (M3 part 2): lamps, window beams, turning gears, a pendulum, dust. Gallery bar: clocktower-interior-dusk (look --ref)."
+  "notes": "Clockmaker's attic workshop at dusk (M3 part 2, density pass in part 3): a backlit tower dial, gear trains at three depths, lamps with halos, window beams with dust, a pendulum, a dark near frame. Gallery bar: clocktower-interior-dusk (look --ref)."
 }

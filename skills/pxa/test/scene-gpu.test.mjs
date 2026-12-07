@@ -117,6 +117,16 @@ test('pxa build of the example props and the static backdrop: gates, sheet / sce
   assert.deepEqual(b.loop, { seconds: 0, fps: 1, frames: 1 });
   assert.ok(b.layers.every((L) => L.kind === 'static' && !L.cells), 'a static background has no animated element');
   assert.deepEqual(sceneManifestProblems(b), []);
+  // a scrolling backdrop (scroll x 320): the bake is wider than the view, each layer cropped to its reach, no hole
+  assert.deepEqual(b.view, [640, 360]);
+  assert.deepEqual(b.scroll, { x: 320 });
+  assert.ok(b.size[0] > 640 + 320, `bake width ${b.size[0]}`);
+  for (const L of b.layers) {
+    const p = L.parallax[0], need = 640 + Math.ceil(p * 320);
+    assert.ok(L.size[0] >= need && L.size[0] <= need + 4, `${L.id}: ${L.size[0]} px for parallax ${p}`);
+  }
+  const g = r.json().results.find((x) => x.id === 'backdrop').gates.find((x) => x.id === 'scroll-cover');
+  assert.equal(g?.ok, true, 'scroll-cover gate');
   const again = cli(['build', ...PROPS, 'backdrop', '-C', ws, '--json']);
   assert.equal(again.code, 0);
   assert.deepEqual(again.json().results.map((x) => x.status), new Array(PROPS.length + 1).fill('unchanged'));
@@ -131,6 +141,7 @@ test('pxa build of the example props and the static backdrop: gates, sheet / sce
   assert.deepEqual(ps.json().failed, [], 'the preview reports the build gates');
   assert.ok(ps.json().gates.some((g) => g.id === 'recompose'));
   assert.ok(fs.existsSync(path.join(ws, 'build/backdrop.preview.png')));
+  assert.ok(ps.json().files.includes('build/backdrop.scroll.png'), 'a scrolling scene previews both ends of the travel');
 });
 
 test('pxa build of the example workshop (5 fps): gates, gears and pendulum as movers', { skip: chrome ? false : NO_CHROME, timeout: 600000 }, (t) => {
@@ -147,7 +158,7 @@ test('pxa build of the example workshop (5 fps): gates, gears and pendulum as mo
   const m = readJSON(path.join(ws, 'build/out/workshop/workshop.pxa.json'));
   assert.equal(m.loop.frames, 30);
   const ids = m.layers.map((L) => L.id);
-  for (const id of ['sky', 'gear1', 'gear5', 'pendulum', 'beams', 'motes', 'flames', 'fore']) assert.ok(ids.includes(id), `element ${id}`);
+  for (const id of ['sky', 'gear1', 'gear5', 'gear6', 'pendulum', 'beams', 'motes', 'flames', 'fore']) assert.ok(ids.includes(id), `element ${id}`);
   assert.equal(verifySceneIntegrity(m), true);
   // the animated preview: sampled frames, the loop GIF (with ffmpeg), the build gates
   const pv = cli(['preview', 'workshop', '-C', ws, '--json']);

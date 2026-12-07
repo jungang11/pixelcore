@@ -262,3 +262,27 @@ EditMode 테스트 실행: Unity Test Runner(MCP `run_tests`)로 43/43 (최초),
 | gap | 장면을 뷰 크기로 굽기 때문에 ±64 px에서 움직인 쪽 가장자리에 하늘 레이어(맨 끝 2–3열은 검정)가 드러난다. 가로 스크롤 배경은 더 넓게 구워야 한다. 플레이 모드에서는 MCP로 카메라를 옮길 수 없어 `useStartAsOrigin` 끄고 원점 0에서 카메라를 옮긴 뒤 플레이 (씬에는 원래 값으로 저장) |
 
 EditMode 84/84 (장면 12개). Console 오류 0, 경고는 음성 테스트가 의도한 `[PXA]` 경고뿐.
+
+### 11.5 M3 3부 (2026-12-07): 스크롤 장면
+
+| 항목 | 동작 / 확인 |
+|---|---|
+| manifest | `size` = 굽기 폭(backdrop 994×360), `view` [640, 360], `scroll` {x 320}. 파서는 `view`·`scroll`을 무시하고 `size`로 중심 배치한다 (코드 변경 없음) |
+| 확인 | 새 씬 `HarbourProps.unity`에 backdrop 프리팹을 잠시 놓고 (저장 전 삭제) 카메라 배경을 자홍색으로, `useStartAsOrigin` 끄고 원점 0. 카메라 x = −5, +5 유닛(∓160 px, 선언 끝): 빈 곳 없음, 장면 미리보기 `build/backdrop.scroll.png`와 같은 그림. x = 8 유닛(256 px, 선언 밖): 오른쪽에 자홍색 띠와 레이어 끝이 보인다 (음성 대조). `spikes/m3/previews/backdrop_scroll_unity.png` (왼쪽부터 −160, +160, +256). 리뷰 수정(길·풀 구도를 넓은 굽기의 가운데로) 뒤 다시 굽고 다시 찍음. 씬에는 남기지 않음 |
+
+### 11.6 M3 3부: 항구 + 소품 데모 씬
+
+`Assets/__PxaScene__/HarbourProps.unity` (새 씬): Main Camera (직교 5.625, PPU 32, 640×360, 배경 검정), harbour 프리팹,
+`props` 아래 `barrel` (−5.3125, −3.75), `crate` (−4.3125, −3.8125), `bollard` (4.6875, −3.5): 시트의 idle 스프라이트를 쓰는
+SpriteRenderer, 발 pivot이 부두 바닥 y ≈ 300 px에 닿게.
+
+| 확인 | 결과 |
+|---|---|
+| 정렬 | 장면 요소 sortingOrder = 순서 × 10 (surface_front 160, wheel_light 170, fore 180). 소품 165–166: 부두·바퀴 앞, 앞 기둥(fore) 뒤. 맞음 |
+| 조명 방향 | 항구 스타일 `light` [−0.8, −0.6] = 왼쪽 위. 통·상자·계류주의 밝은 면이 왼쪽 위, 장면의 지는 해(왼쪽 언덕 뒤)와 같은 쪽. 맞음 |
+| 차이 1 | 소품은 고정 key 조명(sheetEnv)이라 해질녘 등불 웅덩이·색 grade를 받지 않는다: 상자·계류주 밧줄이 부두보다 조금 밝고 덜 붉다 |
+| 차이 2 | 소품은 1 px 어두운 외곽선이 있고 장면 요소는 없다 |
+| 차이 3 | 접지 그림자가 없어 살짝 떠 보인다 |
+
+차이 1–3은 고치지 않았다 (선택지: 소품에 장면 스타일의 ambient·warm 값 맞추기 / 소품 접지 그림자 스프라이트 / Unity 2D
+Light. 사용자 결정 대기). 미리보기 `spikes/m3/previews/harbour_props_unity.png`.

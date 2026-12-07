@@ -9,7 +9,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { loadScene, captureScene, checkImage, sceneGates } from './scene.mjs';
 import { makeSceneManifest } from './scene-pack.mjs';
-import { recompose } from './scene-decompose.mjs';
+import { recompose, roundEven } from './scene-decompose.mjs';
 import { loadEngine, engineHash } from './engine.mjs';
 import { hasFfmpeg } from './preview.mjs';
 import { writeAtomic } from './io.mjs';
@@ -56,6 +56,28 @@ export function sceneContactSheet(elements, N, W, H) {
   return { width: OW, height: OH, data: out, frames: fr };
 }
 
+/**
+ * What the runtime camera shows of a scrolling scene moved d px from the start (as PxaSceneParallax: each element
+ * moves round(d·(1 − p)) px with the world, the view d): frame f, viewW × H.
+ */
+export function recomposeView(elements, f, bw, H, viewW, d, out = new Uint8Array(viewW * H * 4)) {
+  const vx = Math.round((bw - viewW) / 2 + d);
+  const moved = elements.map((e) => {
+    const sx = roundEven(d * (1 - e.parallax[0])) - vx;
+    if (e.kind === 'static') return { ...e, at: [e.at[0] + sx, e.at[1]] };
+    return { ...e, frames: e.frames.map((r) => (r && r.cell >= 0 ? { ...r, at: [r.at[0] + sx, r.at[1]] } : r)) };
+  });
+  return recompose(moved, f, viewW, H, out);
+}
+
+/** a scrolling scene's sheet: frame 0 seen from the camera at −x/2, 0 and +x/2 (the ends of the declared travel) */
+export function scrollSheet(elements, bw, H, viewW, x) {
+  const G = 8, ds = [-Math.floor(x / 2), 0, Math.floor(x / 2)], OW = G + viewW + G, OH = G + ds.length * (H + G);
+  const out = canvas(OW, OH), rc = new Uint8Array(viewW * H * 4);
+  ds.forEach((d, k) => { recomposeView(elements, 0, bw, H, viewW, d, rc); put(out, OW, rc, viewW, H, G, G + k * (H + G)); });
+  return { width: OW, height: OH, data: out, travel: ds };
+}
+
 /** the recomposed loop as a GIF at the loop's fps; false when ffmpeg is missing or fails */
 export function writeSceneGif(file, elements, N, W, H, fps, encodePNG) {
   if (!hasFfmpeg()) return false;
@@ -93,6 +115,12 @@ export async function previewScene(ws, id, o = {}) {
   const rf = path.join(ws.dir, 'build', `${id}.recompose.png`);
   writeAtomic(rf, png.encodePNG(checkImage(cap.check, W, H), { alpha: false }));
   files.push(rel(rf));
+  if (model.scroll) {
+    // the view at both ends of the camera travel: no sky edge may show (gate scroll-cover)
+    const sf = path.join(ws.dir, 'build', `${id}.scroll.png`);
+    writeAtomic(sf, png.encodePNG(scrollSheet(els, W, H, model.view[0], model.scroll.x), { alpha: false }));
+    files.push(rel(sf));
+  }
   let gif = null;
   if (o.gif !== false && !model.still && hasFfmpeg()) {
     const gf = path.join(ws.dir, 'build', `${id}.preview.gif`);

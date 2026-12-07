@@ -1,5 +1,5 @@
 // @ts-check
-// Static background template (pxa scene without a loop, 05 §13.6): a river valley in the morning, 640x360, in five
+// Static background template (pxa scene without a loop, 05 §13.4; `scroll` for a camera that pans, §13.5): a river valley in the morning, 640x360, in five
 // parallax layers (sky, far range, hills, wood, the play ground) plus a foreground. Nothing moves: pxa captures one
 // frame and splits it into one sprite per layer; Unity gets the layers with their parallax and no clip.
 // To make your own: keep createApp / layerStack / bakeScene, change the palette and the stage painters. Keep every
@@ -10,7 +10,9 @@ import {
   patternOf, paintSurface, skyGradient, cloudField, Plate,
 } from './engine/pixelcore.js';
 
-const [W, H] = [640, 360], S = setFrame(W, H), px = S.px;
+// a scrolling scene (asset.json `scroll`) is rendered wider than its view: pxa passes the page width as ?width=
+const W = Number(new URLSearchParams(location.search).get('width')) || 640, H = 360, S = setFrame(W, H), px = S.px;
+const OX = Math.round((W - 640) / 2);   // where the 640 px view starts in a wider bake: place the composition from here
 const ZB = { range: 0.92, hills: 0.82, wood: 0.72, ground: Z.SURFACE };
 const STACK = layerStack({ planes: [{ name: 'wood', z: ZB.wood }, { name: 'hills', z: ZB.hills }, { name: 'range', z: ZB.range }], sky: true, near: 1,
   haze: { color: 0xa8c0d8, from: 0.1, to: 0.5 }, quiet: true });
@@ -71,8 +73,9 @@ function paintHills(ctx) {
 /** @param {any} ctx  a wood line: round crowns in rows, each its own small z step */
 function paintWood(ctx) {
   const L = ctx.layers.wood;
-  for (let i = 0; i < 46; i++) {
-    const x = Math.round((i / 46) * W + hash2(i, 1) * px(14)), r = px(14) + Math.round(hash2(i, 2) * px(10)), y = px(268) - Math.round(hash2(i, 3) * px(10));
+  const NT = Math.round((46 * W) / 640);
+  for (let i = 0; i < NT; i++) {
+    const x = Math.round((i / NT) * W + hash2(i, 1) * px(14)), r = px(14) + Math.round(hash2(i, 2) * px(10)), y = px(268) - Math.round(hash2(i, 3) * px(10));
     const c = shapeBlob(x, y - r * 0.6, r, r * 0.9, { amp: 0.2, lobes: 6, seed: i, flat: 0.3 });
     paintSurface(L, c, formRound({ of: 'sphere', box: [x - r, y - r * 1.5, 2 * r, 1.8 * r] }), { ramp: LEAF, body: 3, pattern: patternOf('clumps', { cell: px(5), gap: 0.12, seed: i }), seed: i },
       { z: ZB.wood + (i % 3) * 0.003 });
@@ -85,7 +88,7 @@ function paintGround(ctx) {
   const L = ctx.layers.surface, top = px(278), plane = formPlane({ origin: [0, top], pitch: 70, horizon: px(200) });
   const g = shapeEdge(shapeRect(0, top, W, H - top), { kind: 'wobble', sides: 'top', amp: 2, cell: px(16), seed: 11 });
   paintSurface(L, g, plane, { ramp: GRASS, body: 4, pattern: patternOf('clumps', { cell: px(6), gap: 0.08, seed: 11 }), occ: 255, seed: 11 }, { z: ZB.ground });
-  const path = shapePoly([px(300), top, px(340), top, px(470), H, px(330), H]);
+  const path = shapePoly([OX + px(300), top, OX + px(340), top, OX + px(470), H, OX + px(330), H]);
   paintSurface(L, path, plane, { ramp: SOIL, body: 3, pattern: patternOf('marks', { amount: 0.4, seed: 12 }), occ: 255, seed: 12 }, { z: ZB.ground - 0.002, ztest: false });
 }
 
@@ -94,7 +97,7 @@ function paintFore(ctx) {
   const N = ctx.layers.fore;
   N.brush({ mat: { unlit: true } });
   for (let x = 0; x < W; x += 2) {
-    const h = Math.round(px(10) + hash2(x, 21) * px(18) * (x < px(160) || x > px(520) ? 1 : 0.2));
+    const h = Math.round(px(10) + hash2(x, 21) * px(18) * (x - OX < px(160) || x - OX > px(520) ? 1 : 0.2));
     for (let y = H - h; y < H; y++) N.put(x + Math.round(((H - y) / h) * hash2(x, 22) * 3), y, y < H - h + 2 ? LEAF[2] : LEAF[1]);
   }
 }

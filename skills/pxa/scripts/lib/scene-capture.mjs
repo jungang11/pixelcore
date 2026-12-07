@@ -78,7 +78,8 @@ export function serveScene(sceneDir, engineDir, module = 'main.js', extra = {}) 
 
 /**
  * Open a browser on a scene. Returns a session with load / seek / capture / info / close.
- * @param {{ sceneDir: string, engineDir: string, size: [number, number], decodePNG: (b: Buffer) => any, gpu?: string, module?: string, extra?: Record<string, string> }} o
+ * `params` go into every page URL (a scrolling scene's `width`); `resize` changes the size the captures must have.
+ * @param {{ sceneDir: string, engineDir: string, size: [number, number], decodePNG: (b: Buffer) => any, gpu?: string, module?: string, extra?: Record<string, string>, viewport?: [number, number], params?: Record<string, string> }} o
  */
 export async function openScene(o) {
   const chrome = findChrome();
@@ -92,7 +93,8 @@ export async function openScene(o) {
   const gpu = o.gpu ?? gpuOrder()[0];
   let page;
   try {
-    page = await harness.launch({ gpu, chromePath: chrome, width: o.size[0] * 2, height: o.size[1] * 2, base, rafCheck: false, quiet: true, autoServe: false });
+    const vp = o.viewport ?? o.size;
+    page = await harness.launch({ gpu, chromePath: chrome, width: vp[0] * 2, height: vp[1] * 2, base, rafCheck: false, quiet: true, autoServe: false });
     if (!page.gpu?.webgl2) throw new Error(`no WebGL2 context with the ${gpu} backend`);
     await page.addInitScript(harness.HOLD_FRAMES);
   } catch (e) {
@@ -101,14 +103,16 @@ export async function openScene(o) {
     throw new PxaError(`the browser could not start a WebGL2 page (${String(e.message ?? e).split('\n')[0]})`, EXIT.ENV,
       { hint: 'run `pxa doctor`; on Windows set PX_GPU=vulkan (the default D3D11 backend fails the engine shaders)' });
   }
-  let captures = 0, loads = 0;
+  let captures = 0, loads = 0, size = o.size, fixed = { ...(o.params ?? {}) };
   const session = {
     gpu,
     get captures() { return captures; },
     get loads() { return loads; },
+    /** the size every capture must have from now on, and URL parameters for every later load */
+    resize(next, params = {}) { size = next; fixed = { ...fixed, ...params }; },
     /** load the page with the given hidden items; the static env is applied before the first seek */
     async load(hide = [], params = {}) {
-      const qs = new URLSearchParams({ paused: '1', nohud: '1', mute: '1', ...(hide.length ? { hide: hide.join(',') } : {}), ...params }).toString();
+      const qs = new URLSearchParams({ paused: '1', nohud: '1', mute: '1', ...(hide.length ? { hide: hide.join(',') } : {}), ...fixed, ...params }).toString();
       page.errors.length = 0;
       await page.goto(`${base}/index.html?${qs}`, { timeout: 120000 });
       try { await page.waitFor('window.__px && window.__px.ready === true', { timeout: 120000 }); } catch (e) {
@@ -143,7 +147,7 @@ export async function openScene(o) {
       const png = await page.capture(view);
       captures++;
       const img = o.decodePNG(png);
-      if (img.width !== o.size[0] || img.height !== o.size[1]) throw new PxaError(`the page renders ${img.width}x${img.height}, asset.json says ${o.size.join('x')}`, EXIT.USAGE);
+      if (img.width !== size[0] || img.height !== size[1]) throw new PxaError(`the page renders ${img.width}x${img.height}, expected ${size.join('x')}` + (size !== o.size ? ' (a scrolling scene: the page must take its width from the URL parameter `width`)' : ' (asset.json size)'), EXIT.USAGE);
       return { width: img.width, height: img.height, data: img.data };
     },
     async close() {

@@ -6,7 +6,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { tmpDir, writeJSON } from './helpers.mjs';
 import { loadScene, planSceneWrite, sceneGates, isSceneAsset } from '../scripts/lib/scene.mjs';
-import { createDecomposer, recompose, compareFrames, cellsOf } from '../scripts/lib/scene-decompose.mjs';
+import { createDecomposer, recompose, compareFrames, cellsOf, scrollWindow, scrollMargin, cropForScroll, scrollCover, scrollSteps, roundEven } from '../scripts/lib/scene-decompose.mjs';
+import { recomposeView } from '../scripts/lib/scene-preview.mjs';
 import { makeSceneManifest, verifySceneIntegrity, sceneManifestProblems, packCells, runsOf } from '../scripts/lib/scene-pack.mjs';
 import { serveScene, INDEX_HTML, indexHtml } from '../scripts/lib/scene-capture.mjs';
 import { spriteId, EXIT, canonicalJSON } from '../scripts/lib/util.mjs';
@@ -238,4 +239,51 @@ test('scene server: index page, scene files, pinned engine, nothing outside', as
     assert.match(page, /<script type="module" src="scene\.js"><\/script>/);
     assert.equal(page, indexHtml('scene.js'));
   } finally { await m.close(); }
+});
+
+test('scrolling scenes: per-layer windows, crop, coverage over the declared travel, the camera view', () => {
+  const VW = 20, H = 4, x = 10, P = [0.5, 1, 1.5], bw = VW + scrollMargin(1.5, x);
+  assert.equal(scrollMargin(1, 10), 12);
+  assert.equal(scrollMargin(0.05, 10), 4);
+  assert.equal(bw, 38);
+  assert.deepEqual(scrollWindow(1, bw, VW, x), [3, 35]);
+  assert.deepEqual(scrollWindow(1.5, bw, VW, x), [0, 38]);
+  // three full-width layers (one colour each), cropped: each keeps the view + p·x + the snap margin, centred
+  const full = (id, p, v) => ({ id, kind: 'static', layer: id, li: 0, parallax: [p, p], depth: 0, at: [0, 0], cells: [{ width: bw, height: H, data: new Uint8Array(bw * H * 4).map((_, i) => (i % 4 === 3 ? 255 : v)) }] });
+  const els = P.map((p, i) => full(`L${i}`, p, 10 * (i + 1)));
+  const c = cropForScroll(els, bw, VW, x);
+  assert.deepEqual(c.dropped, []);
+  assert.deepEqual(c.elements.map((e) => [e.at[0], e.cells[0].width]), [[5, 28], [3, 32], [0, 38]]);
+  const full3 = scrollCover(c.elements, bw, H, VW, x);
+  assert.equal(full3.worst, 0, 'the cropped layers still cover the view at every tested offset');
+  assert.deepEqual(full3.edges, []);
+  // a middle layer that runs out (a ridge cut short) is caught even with a full sky behind it
+  const cut = { ...c.elements[1], cells: [{ ...c.elements[1].cells[0], data: c.elements[1].cells[0].data.map((v, i) => (((i >> 2) % 32) >= 27 ? 0 : v)) }] };
+  const sc = scrollCover([c.elements[0], cut, c.elements[2]].map((e, k) => (k === 2 ? { ...e, cells: [{ ...e.cells[0], data: new Uint8Array(e.cells[0].data.length) }] } : e)), bw, H, VW, x);
+  assert.equal(sc.worst, 0, 'the sky covers the hole');
+  assert.deepEqual(sc.edges.map((e) => e.id), ['L1']);
+  // a silhouette that dips under the edge as the camera moves is not an end
+  const dip = { ...c.elements[1], cells: [{ ...c.elements[1].cells[0], data: c.elements[1].cells[0].data.map((v, i) => ((i >> 2) >= 32 * 2 && (i >> 2) % 32 >= 26 && (i >> 2) % 32 <= 29 ? 0 : v)) }] };
+  assert.deepEqual(scrollCover([c.elements[0], dip], bw, H, VW, x).edges, []);
+  assert.ok(sc.edges[0].at > 0);
+  // odd travel: symmetric ends; Unity rounding (half to even)
+  assert.deepEqual(scrollSteps(5, 2), [-2, 0, 2]);
+  assert.deepEqual([roundEven(0.5), roundEven(1.5), roundEven(2.5), roundEven(-0.5), roundEven(-1.5), roundEven(1.2)], [0, 2, 2, 0, -2, 1]);
+  // the slowest layer alone (the sky): covered within the travel, a hole past it
+  const sky = [c.elements[0]];
+  assert.equal(scrollCover(sky, bw, H, VW, x).worst, 0);
+  assert.ok(scrollCover(sky, bw, H, VW, 3 * x).worst > 0, 'a camera moving further than declared shows the edge');
+  // a layer painted only over the view width leaves a hole once the camera moves
+  const narrow = { ...els[1], at: [9, 0], cells: [{ width: VW, height: H, data: new Uint8Array(VW * H * 4).fill(255) }] };
+  const nc = scrollCover([narrow], bw, H, VW, x);
+  assert.ok(nc.worst > 0 && Math.abs(nc.at) === x / 2);
+  // an element wholly outside its window is dropped
+  const far = { ...els[0], id: 'far', at: [0, 0], cells: [{ width: 2, height: 1, data: new Uint8Array(8).fill(255) }] };
+  assert.deepEqual(cropForScroll([far], bw, VW, x).dropped, ['far']);
+  // the view at d = 0 is the bake's centre; at d the parallax-0.5 layer has moved half as far as the play layer
+  const ramp = (p) => ({ id: `r${p}`, kind: 'static', layer: 'r', li: 0, parallax: [p, p], depth: 0, at: [0, 0], cells: [{ width: bw, height: 1, data: Uint8Array.from({ length: bw * 4 }, (_, i) => (i % 4 === 3 ? 255 : i >> 2)) }] });
+  const v0 = recomposeView([ramp(1)], 0, bw, 1, VW, 0), v4 = recomposeView([ramp(1)], 0, bw, 1, VW, 4), h4 = recomposeView([ramp(0.5)], 0, bw, 1, VW, 4);
+  assert.equal(v0[0], 9);
+  assert.equal(v4[0], 13);
+  assert.equal(h4[0], 11);
 });

@@ -2,6 +2,17 @@
 
 새 항목을 위에 추가한다. 날짜는 절대 날짜로 쓴다.
 
+## 2026-12-07 (18) — M3 3부: 스크롤용 넓은 굽기·workshop 밀도·항구 + 소품 씬 (`05` §13.5, `07` §11.5–11.6, `16` §13.2)
+
+- 넓은 굽기: 장면 `scroll: { x }` (카메라 이동 px). 굽기 폭 = 뷰 + margin(최대 parallax, x), 레이어마다 뷰 + margin(p, x)로 잘라 냄, margin = 2·ceil((ceil(|p|·x) + 2)/2). 페이지는 `?width=`로 폭을 받는다. manifest `size` = 굽기 폭, `view`, `scroll`. Unity 코드 변경 없음. 게이트 `scroll-cover` (T0): 이동 끝까지 9곳에서 빈 px 0, 정지 때 뷰 옆에 닿는 요소의 띠가 끝까지 남아야 함. 굽기 폭 > maxTextureSize면 스펙 오류. 미리보기 `build/<id>.scroll.png`. E-76·E-77
+- backdrop `scroll.x` 320 → 994×360. Unity (HarbourProps 씬에 잠시 놓고 찍은 뒤 지움): ±160 px 빈 곳 없음, 256 px(선언 밖)는 끝이 보임 (음성 대조). 언덕이 W − 120에서 끝나게 일부러 바꾼 사본은 게이트가 잡음
+- workshop 밀도 (r20–r42): 큰 탑시계 판, 깊이가 다른 톱니 6개 (테·허브·이 음영, 그늘 속 톱니), 쉬는 톱니, 파이프·사슬·다락·사다리·찬장, 앞 틀 (기둥·버팀대·사슬·바닥 띠·모루·모서리 바퀴), 램프 후광, 빛줄기 속 먼지. clocktower 대역 **FAIL 3 → 1** (luma p50 0.155, 대역 아래 0.001), 값 구조 washed → ok. depth 동률 경고 0. 22 요소, 재조립 0.597 %, 62.4 MB, 게이트 10/10
+- 항구 + 소품: 새 씬 `Assets/__PxaScene__/HarbourProps.unity` (harbour + barrel·crate·bollard). 정렬·빛 방향 맞음. 소품의 해질녘 grade 없음, 외곽선, 접지 그림자 없음은 사용자 결정 대기
+- 독립 리뷰 (읽기 전용 서브에이전트) 반영: scroll-cover가 하늘 뒤에 숨은 레이어 끝을 못 잡던 것 → 요소별 검사 + 단위 테스트(짧은 중간 레이어, 가장자리 아래로 내려가는 실루엣), backdrop 길·풀 구도를 넓은 굽기의 가운데로, 홀수 x에서 대칭 이동, Unity와 같은 반올림(짝수 쪽), 굽기 폭 상한, 문서 `bakeScene` 예, GPU 테스트에 gear6·fore 폭 검사
+- 검증: Node 117/117 (GPU 포함), check-public PASS, unity-meta OK, EditMode 84/84 (리뷰 수정 전; Unity C# 변경 없음), Console `[PXA]` 오류·경고 0
+- gap: luma p50 FAIL 1, 후광을 정적 레이어에 굽혀서 고정 카메라에서만 맞음, 이동체가 있는 스크롤 장면 미시험, 소품 차이 3개 결정 대기, Unity 테스트 프로젝트에 예전 `workshop__surface_back/front` 텍스처가 남음 (오브젝트 비활성, 삭제는 승인 필요), 사람 눈 판정 미실시
+- 근거 `spikes/m3/` (previews: backdrop_scroll_sheet, backdrop_scroll_unity, workshop_density_vs_gallery, workshop_density_unity, harbour_props_unity; data: workshop_density_look.txt)
+
 ## 2026-12-07 (17) — M3 2부: 소품·정적 배경·장면 미리보기·실내 장면 workshop (`05` §13.4·§14, `07` §11.4, `16` §13)
 
 - 소품 `prop`: pxa 자체 페이지(`scripts/page/prop-page.js`) + 에셋의 그리기 모듈 `prop.js`, depth 키 알파, 스타일 `light`의 고정 key, 루프 애니메이션, 게이트 8개 → `pxa-sheet` (Unity 시트 Import 그대로). 예제 6개 (항구 스타일 `harbour`): barrel·crate·bollard 1장, lamp flicker 8, sign swing 12, plant sway 16, 각 2–3 s. E-70~E-73

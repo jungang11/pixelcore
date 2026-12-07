@@ -11,6 +11,11 @@
     "type": { "const": "scene" },
     "size": { "type": "array", "items": { "type": "integer", "minimum": 16, "maximum": 2048 }, "minItems": 2, "maxItems": 2, "description": "the page's view [w, h] in px" },
     "module": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+\\.m?js$", "patternText": "a file name next to asset.json, e.g. \"main.js\"", "default": "main.js" },
+    "scroll": {
+      "type": "object", "required": ["x"], "additionalProperties": false,
+      "description": "a scrolling scene: the camera may move x px (play-layer px) in all, x/2 each side of the start. pxa renders the page wider (the page reads its width from the URL parameter `width`) and keeps of each static layer the view + parallax × x",
+      "properties": { "x": { "type": "integer", "minimum": 2, "maximum": 4096 } }
+    },
     "loop": {
       "type": "object", "required": ["seconds", "fps"], "additionalProperties": false,
       "description": "omit for a static background: one frame, no movers or fx, no clip in Unity",

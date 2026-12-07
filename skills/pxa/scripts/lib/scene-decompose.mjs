@@ -258,3 +258,98 @@ export function compareFrames(a, b) {
   }
   return { pctDiffer: (100 * d1) / n, pctOver8: (100 * d8) / n, mean: sum / n, max };
 }
+
+// ---- scrolling scenes (M3 part 3): a bake wider than the view, cropped per layer to what the camera can reach ----
+
+/**
+ * The columns [c0, c1) of a bake `bw` wide that a static element of parallax p can show while the camera travels ±x/2
+ * around the bake's centre (a layer moves p·d on screen for a camera move d): the view plus p·x, and 2 px for the
+ * 1/ppu snap of the runtime offset.
+ */
+/** extra columns of a layer with parallax p for a travel x: p·x and 2 px for the snap, rounded up to even (centred) */
+export const scrollMargin = (p, x) => 2 * Math.ceil((Math.ceil(Math.abs(p) * x) + 2) / 2);
+
+export function scrollWindow(p, bw, viewW, x) {
+  const w = Math.min(bw, viewW + scrollMargin(p, x));
+  const c0 = Math.floor((bw - w) / 2);
+  return [c0, c0 + w];
+}
+
+/** static elements cropped to their scroll window (others unchanged); an element wholly outside it is dropped */
+export function cropForScroll(elements, bw, viewW, x) {
+  const out = [], dropped = [];
+  for (const e of elements) {
+    if (e.kind !== 'static') { out.push(e); continue; }
+    const [c0, c1] = scrollWindow(e.parallax[0], bw, viewW, x), c = e.cells[0], ax = e.at[0];
+    const x0 = Math.max(c0, ax), x1 = Math.min(c1, ax + c.width);
+    if (x0 >= x1) { dropped.push(e.id); continue; }
+    if (x0 === ax && x1 === ax + c.width) { out.push(e); continue; }
+    const w = x1 - x0, data = new Uint8Array(w * c.height * 4);
+    for (let y = 0; y < c.height; y++) data.set(c.data.subarray((y * c.width + (x0 - ax)) * 4, (y * c.width + (x1 - ax)) * 4), y * w * 4);
+    out.push({ ...e, cells: [{ width: w, height: c.height, data }], at: [x0, e.at[1]] });
+  }
+  return { elements: out, dropped };
+}
+
+/** Unity's Mathf.Round (half to even), so the gate and the preview place px where PxaSceneParallax does */
+export const roundEven = (v) => { const f = Math.floor(v), r = v - f; return r > 0.5 || (r === 0.5 && f % 2 !== 0) ? f + 1 : f; };
+
+/** the camera offsets the gate tests: −h … +h in `steps` equal parts, h = floor(x / 2) (the ends of the travel) */
+export const scrollSteps = (x, steps = 8) => { const h = Math.floor(x / 2); return Array.from({ length: steps + 1 }, (_, k) => -h + Math.round((k * 2 * h) / steps)); };
+
+/**
+ * What the runtime shows of the static elements with the camera moved by d px (PxaSceneParallax: an element moves by
+ * round(d·(1 − p)) px in the world, the view by d), at each tested d:
+ *   worst  view px no static element covers (a sky edge or a hole),
+ *   edges  elements that reach a side of the view at rest whose painted band ends before the camera's travel does
+ *          (a ridge or ground band cut short, even with the sky behind it); the first d where it shows.
+ * Both 0 = nothing the camera reaches within the declared travel shows an end.
+ * @returns {{ worst: number, at: number, checked: number[], edges: { id: string, at: number }[] }}
+ */
+export function scrollCover(elements, bw, H, viewW, x, steps = 8) {
+  const statics = elements.filter((e) => e.kind === 'static');
+  const cx0 = (bw - viewW) / 2, checked = scrollSteps(x, steps);
+  // the view columns an element covers in each row with the camera moved by d: [first, last] per side, or null
+  const span = (e, d, y) => {
+    const c = e.cells[0], sx = e.at[0] + roundEven(d * (1 - e.parallax[0])) - roundEven(cx0 + d), r = y - e.at[1];
+    let left = false, right = false;
+    if (r < 0 || r >= c.height) return { left, right };
+    const i0 = 0 - sx, i1 = viewW - 1 - sx;
+    if (i0 >= 0 && i0 < c.width && c.data[(r * c.width + i0) * 4 + 3]) left = true;
+    if (i1 >= 0 && i1 < c.width && c.data[(r * c.width + i1) * 4 + 3]) right = true;
+    return { left, right };
+  };
+  let worst = 0, at = 0;
+  for (const d of checked) {
+    const cov = new Uint8Array(viewW * H);
+    for (const e of statics) {
+      const c = e.cells[0], sx = e.at[0] + roundEven(d * (1 - e.parallax[0])) - roundEven(cx0 + d);
+      for (let y = 0; y < c.height; y++) {
+        const Y = e.at[1] + y; if (Y < 0 || Y >= H) continue;
+        for (let i = 0; i < c.width; i++) {
+          const X = sx + i; if (X < 0 || X >= viewW) continue;
+          if (c.data[(y * c.width + i) * 4 + 3]) cov[Y * viewW + X] = 1;
+        }
+      }
+    }
+    let miss = 0;
+    for (let i = 0; i < cov.length; i++) if (!cov[i]) miss++;
+    if (miss > worst) { worst = miss; at = d; }
+  }
+  const edges = [];
+  for (const e of statics) {
+    // the element's opaque columns overall; it "runs out" when a view side it touches at rest passes its last column
+    // (a silhouette that dips under the edge is fine: only the end of the painted band counts)
+    const c = e.cells[0];
+    let lo = Infinity, hi = -1, restL = false, restR = false;
+    for (let r = 0; r < c.height; r++) for (let i = 0; i < c.width; i++) if (c.data[(r * c.width + i) * 4 + 3]) { if (i < lo) lo = i; if (i > hi) hi = i; }
+    for (let y = Math.max(0, e.at[1]); y < Math.min(H, e.at[1] + c.height); y++) { const s0 = span(e, 0, y); restL ||= s0.left; restR ||= s0.right; }
+    if (hi < 0 || (!restL && !restR)) continue;
+    for (const d of checked) {
+      const sx = e.at[0] + roundEven(d * (1 - e.parallax[0])) - roundEven(cx0 + d);
+      const short = (restL && 0 - sx < lo) || (restR && viewW - 1 - sx > hi);
+      if (short) { edges.push({ id: e.id, at: d }); break; }
+    }
+  }
+  return { worst, at, checked, edges };
+}

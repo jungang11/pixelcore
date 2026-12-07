@@ -433,6 +433,7 @@ export function paint(ctx, P, spec) { /* bakeScene stage 안에서 레이어 P�
 | `movers[]` {id, steps?, parallax?, influence?, notes?} | 움직이는 물체(장면의 batch / 그린 레이어 이름). `steps` = 루프당 다른 그림 수, `influence` {min} = 정적 레이어에 주는 빛·그림자 변화 시트(|Δ| ≥ min), false = 없음 |
 | `fx[]` {id, z, mode over\|add, notes?} | 빛줄기·안개 같은 효과. 켜고 끈 차분으로 뽑는다. 기본 `over` (D-27) |
 | `gates` {maxRecomposeError, maxMemoryMB} | 기본 2 % / 64 MB |
+| `scroll` {x} | 스크롤 장면: 카메라가 시작점에서 좌우로 x/2씩, 모두 x px(플레이 레이어 px) 움직인다 (§13.5) |
 
 ### 13.2 출력
 
@@ -474,13 +475,32 @@ E-57~E-59는 다른 작업용으로 비워 둔다.
 | E-72 | 소품 조명 = 스타일 `light` 방향의 고정 key (`sheetEnv`: intensity·ambient·warm), 시간 변화는 모듈 `frame()`의 빛만 | 같은 스타일의 캐릭터와 같은 방향에서 빛이 온다 | 소품마다 자유 조명 |
 | E-73 | 소품 출력 = `pxa-sheet` (§5, `generator.renderer` "gpu"), 스프라이트 `<id>__<anim>__<k>`, 애니메이션마다 clip | Unity 시트 Import를 그대로 재사용 (안정 id, clip, 재생성 규칙) | 소품 전용 manifest |
 | E-74 | 정적 배경 = `loop` 없는 장면: N = 1, movers·fx 거부, manifest loop {0, 1, 1}. Unity는 clip·controller·Animator를 만들지 않고 `PxaSceneParallax`만 | 장면 분해·패럴랙스·Import를 그대로 쓴다 | 별도 `background` 타입 (§4.4) |
+| E-76 | 스크롤 장면(`scroll.x`)은 페이지를 넓게 굽는다: 굽기 폭 = 뷰 + margin(pmax, x), 페이지는 `?width=`로 폭을 받는다. 측정 뒤 정적 요소마다 카메라가 닿는 열만 남긴다(폭 = 뷰 + margin(p, x), 가운데 정렬). margin(p, x) = p·x 올림 + 스냅 2 px, 짝수로 올림 | 레이어마다 필요한 폭이 parallax에 비례한다. 가운데 정렬이라 Unity 중심 배치(`size` 기준)가 그대로 맞는다 | 모든 레이어를 같은 폭으로(메모리 낭비), 엔진 `bakeScene` size(upstream 패치) |
+| E-77 | 스크롤 게이트 `scroll-cover` (T0): Unity 오프셋 공식(Mathf.Round(d·(1 − p)), 짝수 쪽 반올림)으로 d = −h … +h (h = floor(x/2)) 9곳에서 (1) 뷰를 덮지 않는 px 0, (2) 정지 상태에서 뷰 옆 가장자리에 닿는 정적 요소는 그 쪽으로 그린 띠가 이동 끝까지 남아야 한다 (하늘이 뒤를 덮어도 언덕·땅 띠가 끊기면 실패; 실루엣이 가장자리 아래로 내려가는 것은 괜찮다). 미리보기 `build/<id>.scroll.png` = −x/2, 0, +x/2 세 장면 | "선언한 이동 안에서는 하늘 끝이 안 보인다"를 숫자로 보장 | Unity 스크린샷으로만 확인 |
 | E-75 | `pxa preview <scene>`은 엔진 렌더가 아닌 **재조립** 프레임(Unity가 재생할 것)을 보인다: 8프레임 + 요소 띠, GIF는 루프 전체 | 미리보기와 게임 화면이 같아야 한다. 재조립 오차는 `build/<id>.recompose.png` | 엔진 렌더 캡처 |
 
 ### 13.4 정적 배경 (M3 2부, 2026-12-07)
 
 `loop`를 빼면 정적 배경이다. 프레임 1장(t = 0), `movers`·`fx`가 있으면 스펙 오류. static-stable은 0.5 s 뒤와 비교하고
 seam은 검사하지 않는다. manifest `loop` = {seconds 0, fps 1, frames 1}, 모든 요소가 `static`. 예제 `examples/scenes/assets/backdrop`
-(6 레이어, 재조립 0.000 %, 1.8 MB, 빌드 약 4 s).
+(6 레이어, 재조립 0.000 %, 1.8 MB, 빌드 약 4 s). 3부부터 이 예제는 `scroll: { x: 320 }`이다 (§13.5).
+
+### 13.5 스크롤 장면 `scroll` (M3 3부, 2026-12-07)
+
+`scroll: { x }` = 카메라가 시작 위치에서 왼쪽·오른쪽으로 x/2씩(합 x px, 플레이 레이어 px) 움직일 수 있다.
+
+| 단계 | 내용 |
+|---|---|
+| 굽기 폭 | 첫 로드에서 레이어 parallax를 읽고(pmax = max(1, 하늘 뺀 레이어의 \|p\|), 2 이하만 허용) 폭 W' = 뷰 + margin(pmax, x)로 다시 로드한다. 페이지는 `?width=`로 폭을 받아 `setFrame(W', H)`·`bakeScene({ view: [W', H], size: [W', H] })`에 쓴다. 구도는 `OX = (W' − 뷰)/2`에서 시작하게 둔다 (`examples/scenes/assets/backdrop/main.js`). 굽기 폭 상한(크기 + margin(2, x))이 `maxTextureSize`를 넘으면 스펙 오류. 단위 k = min(w, h)/360이라 폭이 늘어도 px 크기는 같다 |
+| 자르기 | 분해 뒤 정적 요소마다 열 [c0, c0 + w), w = 뷰 + margin(p, x), c0 = floor((W' − w)/2)만 남긴다. 창 밖에 전부 있으면 버리고 경고 |
+| 게이트 | `scroll-cover` (E-77). 정지 상태 뷰 안에서 이미 끊긴 그림은 잡지 않는다 (카메라가 더하는 것만 본다). 페이지가 `width`를 무시하면 캡처 크기 오류(EXIT.USAGE)로 멈추며 그 이유를 말한다 |
+| manifest | `size` = 굽기 폭 [W', H] (Unity 중심 배치 기준), 추가 필드 `view` [w, h], `scroll` {x}. Unity 파서는 모르는 키를 무시한다 |
+| 미리보기 | `build/<id>.scroll.png`: 카메라 −x/2, 0, +x/2에서 본 뷰 (Unity `PxaSceneParallax`와 같은 오프셋) |
+
+움직이는 요소(movers, fx)는 굽기 좌표 그대로다. 이동체가 있는 스크롤 장면은 3부에서 시험하지 않았다(gap). parallax를 읽으려고 뷰 폭으로 한 번 더 로드한다 (빌드당 로드 1회 추가).
+예제 backdrop: W' = 994, 레이어 폭 sky 658 / range 722 / hills 782 / wood 862 / surface 962 / fore 994, 재조립 0.000 %,
+2.1 MB. Unity 카메라 ±5 유닛(±160 px)에서 빈 곳 없음, 8 유닛(256 px, 선언 밖)에서는 끝이 보인다
+(`spikes/m3/previews/backdrop_scroll_unity.png`).
 
 ## 14. 소품 계약 `prop` (M3 2부, 2026-12-07)
 
