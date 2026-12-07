@@ -930,6 +930,8 @@ export function createRenderer(canvas, opts = {}) {
   }
   const glErrorSeen = new Set();
   const warnedViews = new Set();
+  /** @type {{ layers: Set<string>, sky: boolean, batch: boolean }|null} pxa fork patch: r.setRenderMask */
+  let renderMask = null;
 
   // ---- GL setup ---------------------------------------------------------------------------
 
@@ -1666,6 +1668,21 @@ export function createRenderer(canvas, opts = {}) {
     /** The LightEnv in use: the object setEnvironment() was given (read it, do not keep it). */
     get environment() { return env; },
 
+    /**
+     * pxa fork patch (opt-in; nothing changes until it is called). Render only part of the scene while every light
+     * term is computed for the WHOLE scene: the extract (emitters, occluders, point lights), GI and shafts see
+     * everything; then the G-buffer is drawn again with only `layers` (baked layer names; `sky` / `batch`: also the sky
+     * and the Batch primitives, default false) and the key's shadow term, composite, fx, bloom and grade run on that.
+     * A layer's px hidden behind other layers come out lit as in the full scene (depth-offset shadows of left-out
+     * layers excepted: the key's shadow is marched over the masked G-buffer; world-space casters stay whole).
+     * null = off (default).
+     * @param {{ layers: string[], sky?: boolean, batch?: boolean }|null} mask
+     */
+    setRenderMask(mask) {
+      renderMask = mask ? { layers: new Set(mask.layers || []), sky: !!mask.sky, batch: !!mask.batch } : null;
+    },
+    /** the mask of setRenderMask as plain data, or null */
+    get renderMask() { return renderMask ? { layers: [...renderMask.layers], sky: renderMask.sky, batch: renderMask.batch } : null; },
     /** pxa fork patch: the names the 'layer' view's ids stand for: [null (0: sky / nothing), layer 1, layer 2, …] */
     layerIdNames() { return [null, ...gbuffer.layerNames()]; },
 
@@ -2022,6 +2039,14 @@ export function createRenderer(canvas, opts = {}) {
       /** @type {any} */ (tex).frozen = frozenOn;
       passEnd(P_SHAFTS);
       ctx.shaftsTex = tex.shafts;
+
+      // pxa fork patch (r.setRenderMask): the light scene above saw everything; from here on the G-buffer holds only the
+      // masked layers, and the key's shadow term is taken again for those receivers
+      if (renderMask) {
+        draws += gbuffer.renderMasked(E, batch, renderMask);
+        tex.sun = runForeign(foreign.sun);
+        ctx.sunTex = tex.sun;
+      }
 
       // 4 composite
       passBegin(P_COMPOSITE);

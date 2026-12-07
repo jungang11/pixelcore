@@ -480,13 +480,14 @@ export function createGBufferPass(gl, caps, size) {
    * Draw the baked layers, far → near, into the bound target of size bw × bh whose pixel (g, g)
    * is buffer pixel (0, 0). @returns {number} draw calls
    */
-  function drawLayers(camX, camY, bw, bh, g) {
+  function drawLayers(camX, camY, bw, bh, g, mask) {
     if (!layers.length) return 0;
     let draws = 0;
     gl.useProgram(layerProg.program);
     gl.uniform2f(layerProg.loc.u_bufSize, bw, bh);
     for (let i = 0; i < layers.length; i++) {
       const l = layers[i];
+      if (mask && !mask.has(l.name)) continue;   // renderMasked(): only the masked layers
       const ox = l.x - Math.floor(camX * l.px) + PAD + g, oy = l.y - Math.floor(camY * l.py) + PAD + g;
       for (let j = 0; j < l.chunks.length; j++) {
         const c = l.chunks[j];
@@ -504,6 +505,30 @@ export function createGBufferPass(gl, caps, size) {
       }
     }
     return draws;
+  }
+
+  /** the sky into the bound target (one full-screen draw) @param {any} E */
+  function drawSky(E) {
+    gl.useProgram(sky.program);
+    gl.uniform2f(sky.loc.u_view, W - 2 * PAD, H - 2 * PAD);
+    gl.uniform3fv(sky.loc.u_top, E.skyTop);
+    gl.uniform3fv(sky.loc.u_bottom, E.skyBottom);
+    gl.uniform3fv(sky.loc.u_glowColor, E.skyGlowColor);
+    // E.skyGlow is the glow's place in the view at camera 0; with env.well it scrolls at E.skyGlowPar (resolveEnv)
+    glowPx[0] = E.skyGlow[0] * (W - 2 * PAD); glowPx[1] = E.skyGlow[1] * (H - 2 * PAD); glowPx[2] = E.skyGlow[2] * (H - 2 * PAD);
+    gl.uniform3fv(sky.loc.u_glow, glowPx);
+    const sc = cls.sky >= 0 ? cls.sky : cls.world;            // the class sky pixels belong to
+    gl.uniform2i(sky.loc.u_scroll, cls.scroll[sc * 2], cls.scroll[sc * 2 + 1]);
+    // (fractional uniforms from a typed array: a non-integer number handed to gl.uniform2f is a heap number per call)
+    const scr = cls.kind[sc] === 2;
+    skyU[0] = scr ? 1 : cls.px[sc]; skyU[1] = scr ? 1 : cls.py[sc];
+    skyU[2] = scr ? 0 : cls.camRange[0]; skyU[3] = scr ? 0 : cls.camRange[1];
+    skyU[4] = E.skyGlowPar || 0; skyU[5] = E.skyGlowParY || 0;
+    gl.uniform2fv(sky.loc.u_par, skyU, 0, 2);
+    gl.uniform2fv(sky.loc.u_camRange, skyU, 2, 2);
+    gl.uniform2fv(sky.loc.u_glowPar, skyU, 4, 2);
+    gl.bindVertexArray(null);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
   /**
@@ -526,26 +551,7 @@ export function createGBufferPass(gl, caps, size) {
     gl.clearBufferfv(gl.DEPTH, 0, CLEAR_DEPTH);
 
     // sky
-    gl.useProgram(sky.program);
-    gl.uniform2f(sky.loc.u_view, W - 2 * PAD, H - 2 * PAD);
-    gl.uniform3fv(sky.loc.u_top, E.skyTop);
-    gl.uniform3fv(sky.loc.u_bottom, E.skyBottom);
-    gl.uniform3fv(sky.loc.u_glowColor, E.skyGlowColor);
-    // E.skyGlow is the glow's place in the view at camera 0; with env.well it scrolls at E.skyGlowPar (resolveEnv)
-    glowPx[0] = E.skyGlow[0] * (W - 2 * PAD); glowPx[1] = E.skyGlow[1] * (H - 2 * PAD); glowPx[2] = E.skyGlow[2] * (H - 2 * PAD);
-    gl.uniform3fv(sky.loc.u_glow, glowPx);
-    const sc = cls.sky >= 0 ? cls.sky : cls.world;            // the class sky pixels belong to
-    gl.uniform2i(sky.loc.u_scroll, cls.scroll[sc * 2], cls.scroll[sc * 2 + 1]);
-    // (fractional uniforms from a typed array: a non-integer number handed to gl.uniform2f is a heap number per call)
-    const scr = cls.kind[sc] === 2;
-    skyU[0] = scr ? 1 : cls.px[sc]; skyU[1] = scr ? 1 : cls.py[sc];
-    skyU[2] = scr ? 0 : cls.camRange[0]; skyU[3] = scr ? 0 : cls.camRange[1];
-    skyU[4] = E.skyGlowPar || 0; skyU[5] = E.skyGlowParY || 0;
-    gl.uniform2fv(sky.loc.u_par, skyU, 0, 2);
-    gl.uniform2fv(sky.loc.u_camRange, skyU, 2, 2);
-    gl.uniform2fv(sky.loc.u_glowPar, skyU, 4, 2);
-    gl.bindVertexArray(null);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    drawSky(E);
     draws++;
 
     // baked layers, far → near
@@ -584,6 +590,35 @@ export function createGBufferPass(gl, caps, size) {
     gl.bindVertexArray(null);
     let draws = drawLayers(camX, camY, bw, bh, g);
     if (batch && batch.redraw(Math.floor(camX) - PAD - g, Math.floor(camY) - PAD - g, bw, bh) > 0) draws++;
+    gl.disable(gl.DEPTH_TEST);
+    gl.depthMask(false);
+    return draws;
+  }
+
+  /**
+   * pxa fork patch (opt-in, renderer.setRenderMask): render the G-buffer again with only some of what render() drew —
+   * the named baked layers, and the sky / the Batch when asked. Call after render() (the Batch is redrawn from what
+   * render() uploaded; the scroll classes stay those of render()).
+   * @param {any} E @param {import('../batch.js').Batch|null} batch
+   * @param {{ layers: Set<string>, sky: boolean, batch: boolean }} mask
+   * @returns {number} draw calls issued
+   */
+  function renderMasked(E, batch, mask) {
+    const camX = E.camF[0], camY = E.camF[1];
+    let draws = 0;
+    target.bind();
+    gl.disable(gl.BLEND);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.depthMask(true);
+    gl.clearBufferfv(gl.COLOR, 0, CLEAR_ALBEDO);
+    gl.clearBufferfv(gl.COLOR, 1, CLEAR_AUX);
+    gl.clearBufferfv(gl.COLOR, 2, CLEAR_MAT);
+    gl.clearBufferfv(gl.DEPTH, 0, CLEAR_DEPTH);
+    gl.bindVertexArray(null);
+    if (mask.sky) { drawSky(E); draws++; }
+    draws += drawLayers(camX, camY, W, H, 0, mask.layers);
+    if (mask.batch && batch && batch.redraw(Math.floor(camX) - PAD, Math.floor(camY) - PAD, W, H) > 0) draws++;
     gl.disable(gl.DEPTH_TEST);
     gl.depthMask(false);
     return draws;
@@ -649,6 +684,7 @@ export function createGBufferPass(gl, caps, size) {
     scrollHash,
     render,
     renderWide,
+    renderMasked,
     renderIds,
     /** release the guard-band target (guard switched off) */
     freeWide() { if (wide) { wide.dispose(); wide = null; wideGuard = 0; } },
