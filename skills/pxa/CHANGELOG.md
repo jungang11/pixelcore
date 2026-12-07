@@ -2,6 +2,14 @@
 
 ## 0.1.0 — unreleased (M0 + M1, S3 character quality)
 
+- S3 review fixes: a style with neither `tier` nor `proportion` is the old default `sd` again (warning; legacy
+  swords on the old path; output checked against the pre-D-24 commit). Q1 measures the crotch (hip − leg radius) over
+  the drawn height incl. hair; presets have longer legs. Q9 compares each view's standing frame, same view only, ties
+  by id, only in a full build. Generated ramps never repeat or reverse a step (warning where black / white leaves no
+  room); the outline pass smooths 1 px outline steps. `init --update-engine` recovers an interrupted swap and
+  reports the real state. Upstream patch P16 (eye px clipped to the skin, eye white beside the glint, `J.legR`),
+  pinned version `0.2.0+pxa.3`. check-public compares merges with `git merge-tree`.
+
 - S3 quality bar (D-24, `Docs/Project/15`): style `tier` (`hi` / `lo`) separate from `proportion` (`chibi` /
   `stylized` / `normal`); default hi + stylized; `sd`, `normal` (without tier), `stardew`, `dave` deprecated with a
   warning; no preset sets `belly`. Longer legs (`legLen`). New biped options `legLen`, `ponytail`, `skirt`, `hat` role +

@@ -42,6 +42,18 @@ function handsOf(R, want) {
   return out;
 }
 
+/**
+ * Q1 of a built standing biped: crotch height (hip joint − leg radius) over the drawn height from the soles to the top
+ * of the head's silhouette, hair included (a hat and a weapon are not the body). Both in px above the ground row.
+ */
+export function legShare(R) {
+  const G = R.fig.G, P = R.part, skip = new Set([P.hat, P.blade, P.hilt].filter((x) => x !== undefined));
+  let top = G.h;
+  for (let i = 0; i < G.w * G.h; i++) if (G.part[i] && !skip.has(G.part[i])) { top = Math.floor(i / G.w); break; }
+  const height = G.oy - top + 1, crotch = R.J.hipV - (R.J.legR ?? 0);
+  return { crotch: r3(crotch), height, share: r3(crotch / height) };
+}
+
 /** eyes of a built biped: size and whether a white / glint mark sits on or beside the eye */
 function eyesOf(R) {
   const FM = R.faceMarks, res = [];
@@ -55,8 +67,8 @@ function eyesOf(R) {
 }
 
 /**
- * Measure one rendered asset. Returns { tier, proportion, q: { Q1…Q10 }, mask } (mask: the front or first view's first
- * idle frame, for Q9 in build()).
+ * Measure one rendered asset. Returns { tier, proportion, q: { Q1…Q10 }, masks } (masks: per view, frame 0 of the
+ * standing row, for Q9 in build()).
  * @param {any} E @param {any} model @param {any[]} rows renderRows output @param {any[]} gates
  */
 export function measureQuality(E, model, rows, gates) {
@@ -68,8 +80,8 @@ export function measureQuality(E, model, rows, gates) {
     const side = views.includes('side') ? standingRig(E, model, 'side') : null;
     const any = front ?? side ?? standingRig(E, model, views[0]);
     const J = any.J, top = J.headV + J.headR;
-    const legs = r3(J.hipV / top), head = r3((2 * J.headR) / top);
-    put('Q1', legs, legs >= bar.legs[prop], `>= ${bar.legs[prop]} (hip joint height / head top)`);
+    const L = legShare(any), legs = L.share, head = r3((2 * J.headR) / top);
+    put('Q1', legs, legs >= bar.legs[prop], `>= ${bar.legs[prop]} (crotch to sole / height incl. hair)`, { crotch: L.crotch, height: L.height });
     put('Q2', head, head <= bar.head[prop], `<= ${bar.head[prop]} (head height / head top)`);
     const eyes = [front, side].filter(Boolean).flatMap(eyesOf);
     const [ew, eh, light] = bar.eye;
@@ -125,11 +137,16 @@ export function measureQuality(E, model, rows, gates) {
   put('Q8', `${style.outlineMode}, black ${br}`, modeOk && (bar.black === 0 ? black === 0 : br <= bar.black), `selective / colour outline, pure black <= ${bar.black * 100} % of the silhouette`);
   const failedGates = gates.filter((g) => !g.ok).map((g) => g.id);
   put('Q10', failedGates.length ? failedGates.join(', ') : 'all pass', failedGates.length === 0, 'every T0 / T1 gate passes');
-  // the silhouette for Q9: first idle-like row in the front view (else the first row), frame 0
-  const ri = Math.max(0, model.rows.findIndex((r) => r.view === (model.views.includes('front') ? 'front' : model.views[0])));
-  const f0 = rows[ri].frames[0].data, mask = new Uint8Array(w * h);
-  for (let i = 0; i < w * h; i++) mask[i] = f0[i * 4 + 3] ? 1 : 0;
-  return { tier: style.tier ?? `legacy ${style.legacy}`, proportion: prop, q, mask: { w, h, px: model.pivot, data: mask } };
+  // the silhouettes for Q9, one per view: frame 0 of the view's standing row (kind stand), else of its first row
+  const masks = {};
+  for (const v of new Set(model.rows.map((r) => r.view ?? '-'))) {
+    const inView = model.rows.map((r, i) => [r, i]).filter(([r]) => (r.view ?? '-') === v);
+    const [, ri] = inView.find(([r]) => r.anim.kind === 'stand') ?? inView[0];
+    const f0 = rows[ri].frames[0].data, mask = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) mask[i] = f0[i * 4 + 3] ? 1 : 0;
+    masks[v] = { w, h, px: model.pivot, data: mask };
+  }
+  return { tier: style.tier ?? `legacy ${style.legacy}`, proportion: prop, q, masks };
 }
 
 /** IoU of two silhouettes aligned at their pivots */

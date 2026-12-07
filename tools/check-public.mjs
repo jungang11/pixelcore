@@ -124,10 +124,35 @@ export function localPatches(text) {
 }
 
 /**
+ * Upstream files of merge commit mc whose content differs from the automatic merge of its parents. Two parents: the
+ * tree of `git merge-tree --write-tree` (exit 1 = conflicts, the tree then holds conflict markers, so any resolution
+ * counts). More parents (octopus, which git refuses to make with conflicts): files that differ from every parent.
+ * @param {(...a: string[]) => string} git @param {string} mc @param {string[]} parents
+ */
+export function evilFiles(git, mc, parents) {
+  const lines = (s) => s.split('\n').map((x) => x.trim()).filter(Boolean);
+  if (parents.length === 2) {
+    let out;
+    try { out = git('merge-tree', '--write-tree', '--no-messages', parents[0], parents[1]); } catch (e) {
+      if (e.status !== 1 || !e.stdout) throw e;        // 1 = merged with conflicts; anything else is a failure
+      out = String(e.stdout);
+    }
+    const tree = lines(out)[0];
+    return lines(git('diff', '--name-only', tree, mc, '--', ...UPSTREAM_PATHS));
+  }
+  let evil = null;
+  for (const p of parents) {
+    const diff = new Set(lines(git('diff', '--name-only', p, mc, '--', ...UPSTREAM_PATHS)));
+    evil = evil === null ? diff : new Set([...evil].filter((f) => diff.has(f)));
+  }
+  return [...(evil ?? [])];
+}
+
+/**
  * The upstream rule (D-19): upstream paths equal the synced commit, except files listed under "Local patches" whose
  * every change since then is a committed, listed `upstream-patch:` commit touching upstream paths (and UPSTREAM.md)
- * only. A merge commit whose version of an upstream file differs from EVERY parent (an "evil merge": content no
- * parent had, e.g. a conflict resolved by hand) is reported too: `git log --no-merges` would not see that change.
+ * only. A merge commit whose version of an upstream file differs from git's automatic merge of its parents (an "evil
+ * merge": an edit inside the merge, or a conflict resolved by hand) is reported too: `git log --no-merges` would not see it.
  * Returns { synced, findings: [{ rule, file, text }] } or { error } (exit 2).
  * @param {(...a: string[]) => string} git runs git in the repository @param {string} upstreamText UPSTREAM.md
  */
@@ -150,15 +175,12 @@ export function checkUpstream(git, upstreamText) {
       }
     }
     for (const f of lines(git('ls-files', '-o', '--exclude-standard', '--', ...UPSTREAM_PATHS))) add('upstream-changed', f, 'untracked file inside an upstream path');
-    // evil merges: per merge since the synced commit, the upstream files whose merged version no parent had
+    // evil merges: per merge since the synced commit, the upstream files whose committed version differs from what
+    // git merges automatically (git merge-tree): a hand edit inside the merge, or a hand-resolved conflict. A clean
+    // automatic merge of an upstream change with a local patch (different hunks of one file) is not reported.
     for (const line of lines(git('rev-list', '--merges', '--parents', `${synced}..HEAD`))) {
       const [mc, ...parents] = line.split(/\s+/);
-      let evil = null;
-      for (const p of parents) {
-        const diff = new Set(lines(git('diff', '--name-only', p, mc, '--', ...UPSTREAM_PATHS)));
-        evil = evil === null ? diff : new Set([...evil].filter((f) => diff.has(f)));
-      }
-      for (const f of evil ?? []) add('upstream-merge', f, `merge ${mc.slice(0, 10)} gives it content no parent had (an evil merge): take one side in the merge, then re-apply the local patch as an upstream-patch: commit`);
+      for (const f of evilFiles(git, mc, parents)) add('upstream-merge', f, `merge ${mc.slice(0, 10)} differs from the automatic merge of its parents (edited or hand-resolved inside the merge): take one side in the merge, then re-apply the local patch as an upstream-patch: commit`);
     }
   } catch (e) { return { error: `git diff against ${synced} failed: ${e.message.split('\n')[0]}` }; }
   // each listed commit: an `upstream-patch:` commit that touches upstream paths (and UPSTREAM.md) only

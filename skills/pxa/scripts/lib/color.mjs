@@ -89,7 +89,39 @@ export function hueRamp(base, steps, o = {}) {
     const L = Lb + (Ltop - Lb) * t ** 1.1, C = Cb * (1 - 0.55 * t);
     out.push(fromOklch(L, neutral ? Math.max(C, 0.02 * t) : C, neutral ? WARM : lightHue(shift * 0.75 * t)));
   }
+  // after 8-bit rounding two steps can meet or swap (a dark step of a dark base, a light step of a light base): walk out
+  // from the base and push each step away from its inner neighbour until it is a distinct, strictly darker / lighter
+  // colour. A base too close to black or white has no room left: rampProblem() names it, the style warns.
+  for (let i = m - 1; i >= 0; i--) out[i] = apart(out[i], out[i + 1], -1);
+  for (let i = m + 1; i < n; i++) out[i] = apart(out[i], out[i - 1], 1);
   return out;
+}
+
+/** c moved in lightness (dir −1 darker, +1 lighter) until it differs from ref and lies on dir's side of it */
+function apart(c, ref, dir) {
+  const Lr = toOklch(ref)[0], ok = (x) => x !== ref && (toOklch(x)[0] - Lr) * dir > 1e-4;
+  if (ok(c)) return c;
+  let [L, C, h] = toOklch(c);
+  for (let k = 0; k < 400; k++) {
+    L += dir * 0.0025;
+    if (L <= 0) return 0x000000;
+    if (L >= 1) return 0xffffff;
+    const x = fromOklch(L, C, h);
+    if (ok(x)) return x;
+  }
+  return c;
+}
+
+/**
+ * Why a generated ramp is not a clean ladder: repeated colours or a lightness that does not rise step by step (a base
+ * at or near black or white leaves no room for darker / lighter steps). null when it is clean.
+ * @param {number[]} ramp
+ */
+export function rampProblem(ramp) {
+  const L = ramp.map((c) => toOklch(c & 0xffffff)[0]);
+  if (new Set(ramp.map((c) => c & 0xffffff)).size < ramp.length) return 'repeats a colour';
+  for (let i = 1; i < L.length; i++) if (!(L[i] > L[i - 1])) return `step ${i} is not lighter than step ${i - 1}`;
+  return null;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -146,6 +178,30 @@ export function recolourOutline(data, w, h, mode, light, ix) {
     data[i] = (nc >> 16) & 255; data[i + 1] = (nc >> 8) & 255; data[i + 2] = nc & 255;
     changed++;
   }
+  // clean-up: a silhouette px in an outline tone with no equal 8-neighbour (a 1 px step where the lit side meets the
+  // shadow side, or two materials meet) takes the outline tone most of its silhouette neighbours have. Only outline
+  // tones are written, so the palette holds; the inside of the figure is never touched.
+  const tones = new Set([ix.outline]);
+  for (const r of ix.rampOf.values()) { tones.add(r[0] & 0xffffff); tones.add(r[Math.max(0, midStep(r.length) - 1)] & 0xffffff); }
+  for (let i = 0; i < w * h; i++) col[i] = data[i * 4 + 3] ? (data[i * 4] << 16) | (data[i * 4 + 1] << 8) | data[i * 4 + 2] : -1;
+  const edge = (x, y) => at(x, y) >= 0 && (at(x - 1, y) < 0 || at(x + 1, y) < 0 || at(x, y - 1) < 0 || at(x, y + 1) < 0);
+  const fix = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const c = col[y * w + x];
+    if (c < 0 || !tones.has(c) || !edge(x, y)) continue;
+    let same = false;
+    const votes = new Map();
+    for (let d = 0; d < 8; d++) {
+      const xx = x + NX[d], yy = y + NY[d], n = at(xx, yy);
+      if (n === c) { same = true; break; }
+      if (n >= 0 && tones.has(n) && edge(xx, yy)) votes.set(n, (votes.get(n) ?? 0) + 1);
+    }
+    if (same || !votes.size) continue;
+    let best = -1, bv = 0;
+    for (const [n, v] of votes) if (v > bv || (v === bv && n < best)) { best = n; bv = v; }
+    fix.push([y * w + x, best]);
+  }
+  for (const [p, nc] of fix) { const i = p * 4; data[i] = (nc >> 16) & 255; data[i + 1] = (nc >> 8) & 255; data[i + 2] = nc & 255; changed++; }
   return changed;
 
   function matOf(c) {

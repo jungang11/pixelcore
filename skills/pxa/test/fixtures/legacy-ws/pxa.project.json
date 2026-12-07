@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "defaults": {
+    "style": "meadow",
+    "ppu": 32,
+    "padding": 1
+  },
+  "notes": "Regression workspace: the example of commit 1ec5dac (before D-22 / D-24), plus the same assets on a style with no tier and no proportion. legacy-upstream.json holds the per-sprite pixels that commit drew."
+}

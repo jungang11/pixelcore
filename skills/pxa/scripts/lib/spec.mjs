@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { loadSchema, validate, formatErrors } from './schema.mjs';
 import { PxaError, EXIT, isId, lf, jsonHash, posix, parseHex } from './util.mjs';
-import { hueRamp } from './color.mjs';
+import { hueRamp, rampProblem } from './color.mjs';
 
 export const PROJECT_FILE = 'pxa.project.json';
 
@@ -33,13 +33,13 @@ const TIER_BIPED = {
 /** head share, hip height share of the body below the head, width, hem (just under the hips) per tier × proportion */
 const PROPORTION_BIPED = {
   hi: {
-    chibi: { head: 0.4, legLen: 0.54, build: 1.1, hem: 0.3 },
-    stylized: { head: 0.28, legLen: 0.56, build: 1.0, hem: 0.38 },
-    normal: { H: 52, head: 0.22, legLen: 0.58, build: 0.95, hem: 0.43, chestH: 1.1, eyeH: 2 },
+    chibi: { head: 0.4, legLen: 0.66, build: 1.1, hem: 0.3 },
+    stylized: { head: 0.28, legLen: 0.64, build: 1.0, hem: 0.38 },
+    normal: { H: 52, head: 0.22, legLen: 0.64, build: 0.95, hem: 0.43, chestH: 1.1, eyeH: 2 },
   },
   lo: {
-    chibi: { head: 0.42, legLen: 0.56, build: 1.15, hem: 0.3 },
-    stylized: { head: 0.36, legLen: 0.57, build: 1.05, hem: 0.35 },
+    chibi: { head: 0.42, legLen: 0.68, build: 1.15, hem: 0.3 },
+    stylized: { head: 0.36, legLen: 0.64, build: 1.05, hem: 0.35 },
     normal: { H: 32, head: 0.28, legLen: 0.58, build: 1.0, hem: 0.4 },
   },
 };
@@ -199,9 +199,10 @@ export function loadStyle(ws, id) {
   const errs = [], warnings = [];
   let tierId = s.tier, prop = s.proportion, legacy = null;
   if (!tierId) {
-    if (prop === 'sd' || prop === 'normal') {
-      legacy = prop;
-      warnings.push(`${rel}: proportion "${prop}" without tier is deprecated (the old ${prop} preset, ink outline); use tier "hi" | "lo" + proportion "chibi" | "stylized" | "normal" (D-24)`);
+    if (prop === undefined || prop === 'sd' || prop === 'normal') {
+      // a style older than D-24 (no tier; no proportion = the old default "sd") renders as it did (E-39)
+      legacy = prop ?? 'sd';
+      warnings.push(`${rel}: ${prop === undefined ? 'no tier and no proportion: read as the old default "sd"' : `proportion "${prop}" without tier`} is deprecated (the old ${legacy} preset, ink outline); use tier "hi" | "lo" + proportion "chibi" | "stylized" | "normal" (D-24)`);
     } else if (LEGACY_MAP[prop]) {
       warnings.push(`${rel}: proportion "${prop}" is deprecated: read as tier "${LEGACY_MAP[prop].tier}" + proportion "${LEGACY_MAP[prop].proportion}" (D-24)`);
       ({ tier: tierId, proportion: prop } = LEGACY_MAP[prop]);
@@ -215,7 +216,9 @@ export function loadStyle(ws, id) {
     if (r.base === undefined) return [k, { steps: 6, ...r }];
     // a generated ramp: the colours are fixed here (also part of the source hash), not interpolated by rampFrom
     const steps = r.steps ?? tier.steps;
-    return [k, { ...r, steps, colors: hueRamp(parseHex(r.base), steps, { hueShift: r.hueShift }) }];
+    const colors = hueRamp(parseHex(r.base), steps, { hueShift: r.hueShift }), problem = rampProblem(colors);
+    if (problem) warnings.push(`${rel}: ramps.${k}: base ${r.base} × ${steps} steps ${problem} (too close to black or white for ${steps} distinct steps: fewer steps or a lighter / darker base)`);
+    return [k, { ...r, steps, colors }];
   }));
   if (errs.length) throw new PxaError(`${rel}: ${errs.length} error(s)`, EXIT.USAGE, { details: errs });
   return {

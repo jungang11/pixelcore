@@ -78,17 +78,17 @@ test('check-public: UPSTREAM.md "Local patches" rows (hashes and files in backti
 });
 
 // ---- the upstream rule on a throw-away repository: history, listed patches, evil merges ---------------------------
-function repo() {
+function repo(base = 'a\nb\nc\n') {
   const d = tmpDir('git');
   const env = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't' + AT + 'example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't' + AT + 'example.com' };
   const git = (...a) => execFileSync('git', a, { cwd: d, encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'] });
   git('init', '-q', '-b', 'main'); git('config', 'core.autocrlf', 'false');
   const put = (f, text) => { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), text); };
   const commit = (msg) => { git('add', '-A'); git('commit', '-q', '-m', msg); return git('rev-parse', 'HEAD').trim(); };
-  put('skills/pixelcore/body.js', 'a\nb\nc\n'); put('LICENSE', 'mit\n'); put('mine.txt', 'x\n');
+  put('skills/pixelcore/body.js', base); put('LICENSE', 'mit\n'); put('mine.txt', 'x\n');
   const synced = commit('upstream');
-  const table = (rows) => `Synced commit: \`${synced}\`\n\n## Local patches\n\n| Commit | Files |\n|---|---|\n${rows.map(([h, f]) => `| \`${h}\` | \`${f}\` |`).join('\n')}\n`;
-  const check = (rows) => checkUpstream(git, table(rows)).findings.map((x) => `${x.rule} ${x.file}`);
+  const table = (rows, s = synced) => `Synced commit: \`${s}\`\n\n## Local patches\n\n| Commit | Files |\n|---|---|\n${rows.map(([h, f]) => `| \`${h}\` | \`${f}\` |`).join('\n')}\n`;
+  const check = (rows, s) => checkUpstream(git, table(rows, s)).findings.map((x) => `${x.rule} ${x.file}`);
   return { d, git, put, commit, synced, check };
 }
 
@@ -116,6 +116,29 @@ test('check-public (git): a listed upstream-patch commit passes; unlisted, mixed
   for (const want of ['upstream-uncommitted skills/pixelcore/body.js', 'upstream-changed skills/pixelcore/new.js']) assert.ok(got.includes(want), `${want} in ${got}`);
   assert.equal(got.filter((x) => x === 'upstream-patch UPSTREAM.md').length, 3, 'the missing hash is reported');
   assert.match(checkUpstream(R.git, 'no line').error, /Synced commit/);
+});
+
+test('check-public (git): an upstream sync that git merges cleanly into a patched file passes; edits inside the merge and hand-resolved conflicts do not', () => {
+  const lines12 = Array.from({ length: 12 }, (_, i) => `l${i}`).join('\n') + '\n';
+  const edit = (text, i, v) => { const L = text.split('\n'); L[i] = v; return L.join('\n'); };
+  const R = repo(lines12), body = 'skills/pixelcore/body.js';
+  R.put(body, edit(lines12, 1, 'LOCAL')); const p1 = R.commit('upstream-patch: local option');
+  const rows = [[p1, body]];
+  // upstream changes another hunk of the same file; the sync merge is automatic and its result differs from both parents
+  R.git('checkout', '-q', '-b', 'up', R.synced);
+  R.put(body, edit(lines12, 10, 'UPSTREAM')); const u1 = R.commit('upstream 2');
+  R.git('checkout', '-q', 'main');
+  R.git('merge', '-q', '--no-ff', '-m', 'sync upstream', 'up');
+  assert.equal(fs.readFileSync(path.join(R.d, body), 'utf8'), edit(edit(lines12, 1, 'LOCAL'), 10, 'UPSTREAM'));
+  assert.deepEqual(R.check(rows, u1), [], 'a clean automatic merge is not an evil merge (Synced commit moved to the new upstream)');
+  // the next sync touches the patched line: a conflict; resolving it by hand inside the merge is reported
+  R.git('checkout', '-q', 'up');
+  R.put(body, edit(edit(lines12, 10, 'UPSTREAM'), 1, 'UP2')); const u2 = R.commit('upstream 3');
+  R.git('checkout', '-q', 'main');
+  assert.throws(() => R.git('merge', '-q', '--no-ff', '-m', 'sync upstream 3', 'up'));
+  R.put(body, edit(edit(lines12, 1, 'LOCAL+UP2'), 10, 'UPSTREAM'));
+  R.git('add', '-A'); R.git('commit', '-q', '-m', 'sync upstream 3 (resolved)');
+  assert.deepEqual(R.check(rows, u2), ['upstream-merge skills/pixelcore/body.js'], 'a hand-resolved conflict in an upstream file');
 });
 
 test('check-public (git): an evil merge (upstream file content no parent had) is reported; a clean merge is not', () => {

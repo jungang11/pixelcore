@@ -7,10 +7,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { pathToFileURL } from 'node:url';
-import { hueRamp, toOklch, midStep, outlineIndex, recolourOutline } from '../scripts/lib/color.mjs';
+import { hueRamp, rampProblem, toOklch, midStep, outlineIndex, recolourOutline } from '../scripts/lib/color.mjs';
 import { lonePx } from '../scripts/lib/gates.mjs';
+import { iou } from '../scripts/lib/quality.mjs';
 import { loadWorkspace, loadAsset, presetFor, optionWarnings } from '../scripts/lib/spec.mjs';
-import { renderAsset, build } from '../scripts/lib/build.mjs';
+import { renderAsset, build, roster } from '../scripts/lib/build.mjs';
 import { initWorkspace } from '../scripts/lib/workspace.mjs';
 import { swapIn, LOCAL_PATCHES, upstream } from '../scripts/lib/engine.mjs';
 import { EXIT } from '../scripts/lib/util.mjs';
@@ -38,15 +39,35 @@ test('hueRamp: n steps, base on the mid step, lighter each step, hue turns from 
   assert.ok(toOklch(hueRamp(0xe2a27c, 6)[0])[0] <= 0.32);
 });
 
-test('hueRamp: lightness never decreases for extreme bases (black, white, primaries, near-greys)', () => {
-  for (const base of [0x000000, 0xffffff, 0xfefefe, 0x010203, 0x101010, 0xf0f0f0, 0x7f7f7f, 0xff0000, 0x00ff00, 0x0000ff, 0xffff00, 0x0000a0]) {
+test('hueRamp: extreme bases give distinct steps of rising lightness; only pure black / white has no room, and rampProblem names it', () => {
+  for (const base of [0xfefefe, 0x010203, 0x101010, 0xf0f0f0, 0x7f7f7f, 0xff0000, 0x00ff00, 0x0000ff, 0xffff00, 0x0000a0]) {
     for (const n of [2, 3, 4, 5, 6, 8, 12]) {
-      const r = hueRamp(base, n), L = r.map((c) => toOklch(c)[0]);
+      const r = hueRamp(base, n);
       assert.equal(r[midStep(n)], base);
-      // 8-bit rounding of a near-black step with chroma can sit 0.002 above the base's L
-      for (let i = 1; i < n; i++) assert.ok(L[i] >= L[i - 1] - 0.002, `${base.toString(16)} × ${n}: ${L.map((x) => x.toFixed(3))}`);
+      // a clean ladder, or (a base at the very end of the scale) one that ran into pure black / white, which the style warns about
+      const p = rampProblem(r);
+      assert.ok(p === null || r[0] === 0 || r[n - 1] === 0xffffff, `${base.toString(16)} × ${n}: ${p}: ${r.map((c) => c.toString(16))}`);
+      for (let i = 1; i < n; i++) assert.ok(toOklch(r[i])[0] >= toOklch(r[i - 1])[0], 'never darker step by step');
     }
   }
+  assert.match(rampProblem(hueRamp(0x000000, 6)), /repeats a colour/, 'nothing is darker than black');
+  assert.match(rampProblem(hueRamp(0xffffff, 6)), /repeats a colour/, 'nothing is lighter than white');
+  assert.match(rampProblem([0x202020, 0x101010]), /not lighter/);
+  assert.equal(rampProblem([0x101010, 0x202020]), null);
+});
+
+test('hueRamp fuzz (seeded): 6000 random bases × 7 step counts, every ramp is a clean ladder', () => {
+  let s = 12345;
+  const rnd = () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 2 ** 32;   // LCG: same bases every run
+  const bad = [];
+  for (let k = 0; k < 6000; k++) {
+    const base = Math.floor(rnd() * 0x1000000);
+    for (const n of [2, 3, 4, 5, 6, 8, 12]) {
+      const r = hueRamp(base, n), p = rampProblem(r);
+      if (p || r[midStep(n)] !== base) bad.push(`${base.toString(16).padStart(6, "0")} × ${n}: ${p ?? "base moved"}`);
+    }
+  }
+  assert.deepEqual(bad.slice(0, 5), [], `${bad.length} bad ramp(s)`);
 });
 
 /** a w × h RGBA cell from rows of colour keys ('.' = empty) */
@@ -106,14 +127,14 @@ test('lone-px counts 8-neighbours: a diagonal 1 px line is not noise, an isolate
   assert.equal(lonePx(img(['....', '.a..', '....'])), 1);
 });
 
-test('tier × proportion presets (D-24): hi + stylized by default, legacy values map with a warning, belly is never a preset', () => {
+test('tier × proportion presets (D-24): tier alone defaults to stylized, a style with neither is the old sd (E-39), legacy values warn, belly is never a preset', () => {
   const hi = presetFor('biped', { tier: 'hi', proportion: 'stylized' });
   assert.equal(hi.H, 48); assert.equal(hi.eyeW, 2); assert.ok(hi.legLen > 0.5);
   assert.equal(presetFor('biped', { tier: 'lo', proportion: 'chibi' }).H, 28);
   for (const t of ['hi', 'lo']) for (const p of ['chibi', 'stylized', 'normal']) assert.equal(presetFor('biped', { tier: t, proportion: p }).belly, undefined, `${t}/${p}`);
   assert.deepEqual(presetFor('biped', { legacy: 'sd' }), { H: 28, head: 0.5, build: 1.3, hem: 0.3, sleeve: 'short', hairLen: 0, folds: 1, face: true });
   const W = exampleWorkspace('sd-hero', (d) => {
-    for (const [id, st] of [['p_none', {}], ['p_dave', { proportion: 'dave' }], ['p_star', { proportion: 'stardew' }], ['p_sd', { proportion: 'sd' }], ['p_bad', { tier: 'hi', proportion: 'sd' }]]) {
+    for (const [id, st] of [['p_none', {}], ['p_hi', { tier: 'hi' }], ['p_chibi', { proportion: 'chibi' }], ['p_dave', { proportion: 'dave' }], ['p_star', { proportion: 'stardew' }], ['p_sd', { proportion: 'sd' }], ['p_bad', { tier: 'hi', proportion: 'sd' }]]) {
       writeJSON(path.join(d, `styles/${id}.json`), { schema: 1, id, outline: '#101010', ramps: { skin: { base: '#e0a080' }, top: { base: '#4060a0' } }, ...st });
     }
   });
@@ -123,9 +144,17 @@ test('tier × proportion presets (D-24): hi + stylized by default, legacy values
     writeJSON(f, { ...a, style, body: { plan: 'biped', options: {}, ramps: { skin: 'skin', top: 'top' } }, animations: [a.animations[0]] });
     return loadAsset(ws, 'hero');
   };
+  // a style written before D-24 with neither field kept rendering as the old default sd: nothing changes silently
   let m = asset('p_none');
+  assert.equal(m.style.legacy, 'sd'); assert.equal(m.style.tier, null); assert.equal(m.style.outlineMode, 'ink');
+  assert.deepEqual(m.body.options, presetFor('biped', { legacy: 'sd' }));
+  assert.ok(m.warnings.some((w) => /no tier and no proportion: read as the old default "sd"/.test(w)), m.warnings.join('; '));
+  m = asset('p_hi');
   assert.equal(m.style.tier, 'hi'); assert.equal(m.style.proportion, 'stylized'); assert.equal(m.style.outlineMode, 'selective');
   assert.equal(m.body.options.H, 48);
+  assert.ok(!m.warnings.some((w) => /deprecated/.test(w)));
+  m = asset('p_chibi');
+  assert.deepEqual([m.style.tier, m.style.proportion], ['hi', 'chibi'], 'a new proportion value without tier is the hi tier');
   m = asset('p_dave');
   assert.equal(m.style.tier, 'hi'); assert.equal(m.body.options.belly, undefined, 'dave is a quality level, not a belly');
   assert.ok(m.warnings.some((w) => /"dave" is deprecated: read as tier "hi" \+ proportion "stylized"/.test(w)));
@@ -248,6 +277,58 @@ test('build report: Q1–Q10 per asset (Q9 across the roster), misses as warning
   assert.deepEqual(Object.keys(report.quality.q).sort(), Object.keys(hero.quality.q).sort());
 });
 
+test('quality bar catches what it should (negative): short legs miss Q1, 1 px eyes Q3, dark hands Q4', async () => {
+  const W = exampleWorkspace();
+  const f = path.join(W, 'assets/hero/asset.json'), a = readJSON(f);
+  const q = async (off) => {
+    writeJSON(f, { ...a, body: { ...a.body, options: { ...a.body.options, ...off } } });
+    return (await build(W, ['hero'], { write: false, report: false })).results[0].quality.q;
+  };
+  const base = await q({});
+  for (const k of ['Q1', 'Q3', 'Q4']) assert.ok(base[k].ok, `the hero passes ${k}: ${base[k].value}`);
+  const shortLegs = await q({ legLen: 0.47 });
+  assert.equal(shortLegs.Q1.ok, false, `legLen 0.47 (the old default) misses Q1: ${shortLegs.Q1.value}`);
+  assert.ok(shortLegs.Q1.value < base.Q1.value && shortLegs.Q1.crotch < base.Q1.crotch);
+  const smallEyes = await q({ eyeW: 1, eyeH: 2 });
+  assert.equal(smallEyes.Q3.ok, false, `1 px wide eyes miss hi Q3: ${smallEyes.Q3.value}`);
+  const noLight = await q({ glint: false });
+  assert.ok(base.Q3.value.includes('+light') && (noLight.Q3.ok === false || noLight.Q3.value.includes('+light')), 'Q3 asks for a light in the eye');
+  const darkHands = await q({ handTone: 0, handSize: 1 });
+  assert.equal(darkHands.Q4.ok, false, `hands without handTone read as a dark lump: ${darkHands.Q4.value}`);
+});
+
+test('Q9 roster: same view only, closest neighbour, ties by id, order-free; a partial build keeps the last measured value', () => {
+  const mk = (rows) => ({ w: 4, h: 4, px: [2, 4], data: Uint8Array.from(rows.join('').split('').map(Number)) });
+  const A = mk(['0110', '0110', '0110', '0110']), B = mk(['0110', '0110', '1111', '0110']), C = mk(['1111', '1111', '1111', '1111']);
+  const res = (id) => ({ id, quality: { q: {} }, warnings: [] });
+  const run = (order, masks, whole = true, dir = null) => {
+    const results = order.map(res), m = new Map(order.map((id) => [id, masks[id]]));
+    roster(results, m, whole, dir);
+    return Object.fromEntries(results.map((r) => [r.id, r.quality.q.Q9]));
+  };
+  const masks = {
+    b: { tier: 'hi', masks: { front: A, side: A } },
+    a: { tier: 'hi', masks: { front: A, side: A } },      // a and b alike: a tie for c
+    c: { tier: 'hi', masks: { front: B, side: B } },
+    wolf: { tier: 'hi', masks: { side: C } },            // side only: compared with the others' side rows
+    low: { tier: 'lo', masks: { front: A } },             // another tier: never compared
+  };
+  const one = run(['b', 'a', 'c', 'wolf', 'low'], masks), two = run(['low', 'wolf', 'c', 'a', 'b'], masks);
+  assert.deepEqual(one, two, 'build order does not matter');
+  assert.equal(one.c.value, `${Math.round(iou(B, A) * 1000) / 1000} (a)`, 'a tie goes to the smaller id');
+  assert.equal(one.a.value, '1 (b)');
+  assert.equal(one.a.ok, false, 'identical silhouettes miss');
+  assert.equal(one.wolf.value, `${Math.round(iou(C, B) * 1000) / 1000} (c)`, 'the side-only asset is measured on side rows');
+  assert.equal(one.low, undefined, 'alone in its tier: no neighbour to compare');
+  // a partial build: "not measured", or the previous report's value marked as such
+  const d = tmpDir('q9'); fs.mkdirSync(path.join(d, 'build'));
+  assert.equal(run(['a'], masks, false, d).a.value, 'not measured');
+  writeJSON(path.join(d, 'build/a.report.json'), { quality: { q: { Q9: one.a } } });
+  const kept = run(['a'], masks, false, d).a;
+  assert.equal(kept.value, one.a.value);
+  assert.equal(kept.measured, false);
+});
+
 test('init --update-engine re-pins .pxa/engine atomically and records its hash and patch level', () => {
   const W = exampleWorkspace();
   const pf = path.join(W, 'pxa.project.json'), p = readJSON(pf), good = p.engine.hash;
@@ -274,10 +355,32 @@ test('swapIn: the old folder survives a failed swap; a good swap leaves no lefto
   fs.mkdirSync(tmp); fs.writeFileSync(path.join(tmp, 'v'), 'new');
   let calls = 0;
   const failing = (a, b) => { if (++calls === 2) { const e = new Error('busy'); e.code = 'EBUSY'; throw e; } fs.renameSync(a, b); };
-  assert.throws(() => swapIn(tmp, dst, { rename: failing }), (e) => e.code === EXIT.ENV && /previous \.pxa\/engine is kept/.test(e.message));
+  assert.throws(() => swapIn(tmp, dst, { rename: failing }), (e) => e.code === EXIT.ENV && /previous engine is back in/.test(e.message));
   assert.equal(fs.readFileSync(path.join(dst, 'v'), 'utf8'), 'old', 'rolled back');
   assert.ok(!fs.existsSync(dst + '.pxa-old'));
   swapIn(tmp, dst);
   assert.equal(fs.readFileSync(path.join(dst, 'v'), 'utf8'), 'new');
   assert.deepEqual(fs.readdirSync(d), ['engine']);
+});
+
+test('swapIn: the first rename failing is a PxaError and changes nothing; a swap cut short is undone on the next run', () => {
+  const d = tmpDir('swap2'), dst = path.join(d, 'engine'), tmp = path.join(d, 'engine.pxa-new');
+  fs.mkdirSync(dst); fs.writeFileSync(path.join(dst, 'v'), 'old');
+  fs.mkdirSync(tmp); fs.writeFileSync(path.join(tmp, 'v'), 'new');
+  const busy = () => { const e = new Error('busy'); e.code = 'EPERM'; throw e; };
+  assert.throws(() => swapIn(tmp, dst, { rename: busy }), (e) => e.code === EXIT.ENV && /could not be moved aside.*current engine is unchanged/.test(e.message));
+  assert.equal(fs.readFileSync(path.join(dst, 'v'), 'utf8'), 'old');
+  // the second rename and the roll-back both fail: the old engine waits in .pxa-old, the message says so
+  let calls = 0;
+  const flaky = (a, b) => { if (++calls >= 2) busy(); fs.renameSync(a, b); };
+  assert.throws(() => swapIn(tmp, dst, { rename: flaky }), (e) => /previous engine is in \S*engine\.pxa-old \(the next run/.test(e.message));
+  assert.ok(!fs.existsSync(dst) && fs.existsSync(dst + '.pxa-old'));
+  // the next run first puts it back, then swaps
+  swapIn(tmp, dst);
+  assert.equal(fs.readFileSync(path.join(dst, 'v'), 'utf8'), 'new');
+  assert.deepEqual(fs.readdirSync(d), ['engine']);
+  // no engine before: the message does not claim one is kept
+  const d2 = tmpDir('swap3'), t2 = path.join(d2, 'engine.pxa-new');
+  fs.mkdirSync(t2);
+  assert.throws(() => swapIn(t2, path.join(d2, 'engine'), { rename: busy }), (e) => /no engine was pinned before/.test(e.message));
 });

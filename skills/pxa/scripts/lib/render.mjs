@@ -35,10 +35,17 @@ export const flashColor = (c, amt, outline) => {
 /**
  * A short blade along the near forearm, past the hand (characters.md §0.1 pattern); drawn while st.on. It sits at the
  * hand's lateral place (J.sz, or pose.handZ[0]), so from the front and the back it is in the hand, not over the face.
+ * A legacy style (sd / normal without tier, E-39) without handsZ keeps the drawing of before D-22: blade at z 0.
  */
 function blade(len, st) {
   return (fig, J, layer) => {
     if (layer !== 'front' || !st.on) return;
+    if (st.legacy && st.handZ[0] !== st.handZ[0]) {
+      const du = J.handU[0] - J.elU[0], dv = J.handV[0] - J.elV[0], k = len / (Math.hypot(du, dv) || 1);
+      fig.capsule(J.handU[0] - du * 0.15, J.handV[0] - dv * 0.15, J.handU[0] + du * k, J.handV[0] + dv * k, 1.3, 0.9, fig.part.blade);
+      fig.capsule(J.handU[0] - du * 0.05, J.handV[0] - dv * 0.05, J.handU[0] - du * 0.05, J.handV[0] - dv * 0.05, 1.2, 1.2, fig.part.hilt);
+      return;
+    }
     // from the front the blade also points the way the hand moved out from the shoulder (handZ): a raised sword stands
     // beside the head, a strike lies across the body; in the side view z has no effect
     const hz0 = st.handZ[0], hz = hz0 === hz0 ? hz0 : J.sz, dz = (hz - J.sz) * 0.6;
@@ -98,7 +105,7 @@ function makeRig(E, model, mod) {
     return { R, draw: (t, x, y) => (mod.draw ? mod.draw(R, t, x, y) : (R.build(), R.draw(t, x, y - 1))) };
   }
   if (body.plan === 'biped') {
-    const st = { on: false }, w = body.weapon, parts = {};
+    const st = { on: false, legacy: !!style.legacy }, w = body.weapon, parts = {};
     let add;
     if (w) {
       parts.blade = { ramp: RA[w.ramp], layer: 'front' };

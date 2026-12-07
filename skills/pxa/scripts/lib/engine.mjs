@@ -38,6 +38,7 @@ export function upstream() {
 export const LOCAL_PATCHES = Object.freeze([
   { id: 'P1-P6', file: 'anim/body.js', marker: 'o.arms', what: 'body.js opt-in character quality options (D-22): arms, taper, chest, belly, limbs, hands, shoes, fringe, tufts, hair cap, hair sides, eyes, glint, selout' },
   { id: 'P7-P15', file: 'anim/body.js', marker: 'o.legLen', what: 'body.js opt-in quality-bar options (D-24, 15): legLen, ponytail, skirt, hat / hatShape, topFinish, handTone, persp, pose.handZ, pose.trail; eye px kept on the skin, J.sz with arms' },
+  { id: 'P16', file: 'anim/body.js', marker: 'J.legR', what: 'body.js S3 review fixes: sized eyes clipped px by px to the skin, the eye white beside a glint, joint J.legR (leg radius, for the Q1 measure)' },
 ]);
 
 /** @param {string} engineDir @returns {Array<typeof LOCAL_PATCHES[number]>} the patches the engine folder carries */
@@ -116,20 +117,32 @@ export function pinEngine(wsDir) {
 }
 
 /**
- * Replace folder `dst` by `tmp` with no moment where neither exists: dst → dst.pxa-old, tmp → dst, then delete the
- * old copy. When the second rename fails the old copy goes back (tmp stays for the next try to clear).
+ * Replace folder `dst` by `tmp`: dst → dst.pxa-old, tmp → dst, then delete the old copy. A swap cut short earlier (dst
+ * missing, dst.pxa-old there) is undone first. When the second rename fails the old copy goes back; if even that
+ * fails it stays in dst.pxa-old and the next run puts it back. tmp stays for the next run to clear.
  * @param {string} tmp @param {string} dst @param {{ rename?: (a: string, b: string) => void }} [io] test seam
  */
 export function swapIn(tmp, dst, io = {}) {
   const rename = io.rename ?? fs.renameSync;
-  const old = dst + '.pxa-old';
+  const old = dst + '.pxa-old', rel = path.basename(path.dirname(dst)) + '/' + path.basename(dst);
+  const hint = 'close programs that hold files in .pxa (an editor, a virus scanner), then run pxa init --update-engine again';
+  if (!fs.existsSync(dst) && fs.existsSync(old)) {
+    try { rename(old, dst); } catch (e) {
+      throw new PxaError(`the previous engine is still in ${rel}.pxa-old and could not be moved back (${e.code ?? e.message}); nothing else changed`, EXIT.ENV, { hint });
+    }
+  }
   fs.rmSync(old, { recursive: true, force: true });
   const had = fs.existsSync(dst);
-  if (had) rename(dst, old);
+  if (had) {
+    try { rename(dst, old); } catch (e) {
+      throw new PxaError(`re-pinning the engine failed: ${rel} could not be moved aside (${e.code ?? e.message}); the current engine is unchanged`, EXIT.ENV, { hint });
+    }
+  }
   try { rename(tmp, dst); } catch (e) {
-    if (had) { try { fs.rmSync(dst, { recursive: true, force: true }); fs.renameSync(old, dst); } catch { /* old copy kept for a manual fix */ } }
-    throw new PxaError(`re-pinning the engine failed (${e.code ?? e.message}); the previous .pxa/engine is kept`, EXIT.ENV,
-      { hint: 'close programs that hold files in .pxa (an editor, a virus scanner), then run pxa init --update-engine again' });
+    let back = !had;
+    if (had) { try { fs.rmSync(dst, { recursive: true, force: true }); rename(old, dst); back = true; } catch { /* left in .pxa-old: the next run moves it back */ } }
+    const where = !had ? 'no engine was pinned before' : back ? `the previous engine is back in ${rel}` : `the previous engine is in ${rel}.pxa-old (the next run puts it back)`;
+    throw new PxaError(`re-pinning the engine failed (${e.code ?? e.message}); ${where}`, EXIT.ENV, { hint });
   }
   if (had) fs.rmSync(old, { recursive: true, force: true });
 }

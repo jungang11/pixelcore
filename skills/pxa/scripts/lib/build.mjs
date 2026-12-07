@@ -108,7 +108,7 @@ export async function build(wsDir, ids, o = {}) {
     }
     results.push(res);
   }
-  roster(results, masks);
+  roster(results, masks, ids.length === all.length && all.every((x) => ids.includes(x)), ws.dir);
   for (let i = 0; i < results.length; i++) {
     const res = (results[i] = scrubDeep(results[i], roots));   // messages may quote engine or module paths: never absolute (05 §7)
     const id = res.id;
@@ -123,21 +123,35 @@ export async function build(wsDir, ids, o = {}) {
 }
 
 /**
- * Q9 (15 §2): silhouette IoU of every pair built together in the same tier (front idle frame 0, aligned at the
- * pivot); each asset reports its closest neighbour. Warning only.
+ * Q9 (15 §2): silhouette IoU of every pair of the same tier (frame 0 of the standing row, aligned at the pivot), view
+ * by view over the views both have; a pair counts with its worst view, each asset reports its closest neighbour (ties:
+ * the smaller id). Measured only when the build covers the whole workspace; otherwise Q9 says "not measured" and keeps
+ * the value of the previous report. Warning only.
  */
-function roster(results, masks) {
-  const ids = [...masks.keys()];
+export function roster(results, masks, whole = true, wsDir = null) {
+  const ids = [...masks.keys()].sort();
   for (const id of ids) {
     const a = masks.get(id), res = results.find((r) => r.id === id);
+    if (!res?.quality) continue;
+    const want = barOf({ tier: a.tier }).iou;
+    if (!whole) {
+      let prev = null;
+      try { prev = JSON.parse(fs.readFileSync(path.join(wsDir, 'build', `${id}.report.json`), 'utf8')).quality?.q?.Q9 ?? null; } catch { /* no report yet */ }
+      res.quality.q.Q9 = prev?.value !== undefined && prev.value !== 'not measured'
+        ? { ...prev, measured: false, note: 'not measured in this build (not every asset was built); value of the previous report' }
+        : { value: 'not measured', want: `<= ${want} (build --all to measure)`, ok: true, measured: false };
+      continue;
+    }
     let best = null;
     for (const other of ids) {
-      if (other === id || masks.get(other).tier !== a.tier) continue;
-      const v = Math.round(iou(a.mask, masks.get(other).mask) * 1000) / 1000;
-      if (!best || v > best.value) best = { value: v, with: other };
+      const b = masks.get(other);
+      if (other === id || b.tier !== a.tier) continue;
+      const views = Object.keys(a.masks).filter((v) => b.masks[v]);
+      if (!views.length) continue;
+      const v = Math.max(...views.map((vw) => Math.round(iou(a.masks[vw], b.masks[vw]) * 1000) / 1000));
+      if (!best || v > best.value) best = { value: v, with: other };   // ids sorted: a tie keeps the smaller id
     }
-    if (!best || !res.quality) continue;
-    const want = barOf({ tier: a.tier }).iou;
+    if (!best) continue;
     res.quality.q.Q9 = { value: `${best.value} (${best.with})`, want: `<= ${want} vs every asset of the same tier built with it`, ok: best.value <= want };
     if (best.value > want) res.warnings.push(`quality Q9: ${best.value} with ${best.with} (want <= ${want})`);
   }
@@ -164,7 +178,7 @@ async function buildOne(ws, id, all, o, masks) {
     res.gates = [{ id: 'render-ok', tier: 'T0', ok: true }, ...gates];
     res.warnings = r.warnings;
     res.quality = { tier: r.quality.tier, proportion: r.quality.proportion, q: r.quality.q };
-    if (masks && model.style.tier) masks.set(id, { tier: model.style.tier, mask: r.quality.mask });
+    if (masks && model.style.tier) masks.set(id, { tier: model.style.tier, masks: r.quality.masks });
     res.size = [r.sheet.width, r.sheet.height];
     res.rows = model.rows.length;
     res.frames = model.rows.reduce((s, x) => s + x.anim.frames, 0);

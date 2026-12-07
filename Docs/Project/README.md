@@ -9,7 +9,7 @@ upstream 원본 문서는 `skills/pixelcore/`(SKILL.md, references/)에 있다. 
 - **M2 Unity Import 코어 구현 (사용자 검토·커밋 대기)**: `unity/com.pixelcoreunity.pxa`, EditMode 테스트 63개(리뷰 반영), 구현 노트·U1–U13 상태는 `07` §10
 - **다음**: 사용자 검토 (M1 미리보기 시각 판정, M2 Smoke 씬) → M3 GPU 경로 또는 M4 (`06`)
 - **S3 캐릭터 품질 목표 (D-24, `15`)**: 스타일 `tier` hi/lo × `proportion` chibi/stylized/normal, 빌드 리포트 Q1–Q10, 예제 로스터 9개(인간형 5 + lo 1 + 몬스터 2 + 회귀용). 측정 `15` §7, 결과 `14` §9–§10, 미리보기 `spikes/s3/previews/roster-*.png`
-- upstream 패치 2건 (`body.js` P1–P6, P7–P15, `UPSTREAM.md` "Local patches", 고정 엔진 버전 `0.2.0+pxa.2`). push 없음.
+- upstream 패치 3건 (`body.js` P1–P6, P7–P15, P16, `UPSTREAM.md` "Local patches", 고정 엔진 버전 `0.2.0+pxa.3`). push 없음.
 
 ## 읽는 순서
 

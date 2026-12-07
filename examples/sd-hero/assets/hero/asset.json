@@ -45,8 +45,17 @@
       "fps": 6,
       "motion": {
         "kind": "stand",
-        "breath": true,
-        "blink": true
+        "breath": [
+          -1,
+          0,
+          1,
+          2,
+          1,
+          0
+        ],
+        "blink": [
+          5
+        ]
       }
     },
     {

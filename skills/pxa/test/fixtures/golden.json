@@ -1,33 +1,33 @@
 {
   "note": "PXA_UPDATE_GOLDEN=1 node --test skills/pxa/test rewrites this file",
-  "engineHash": "sha256:2182cf47f9c25160c3870a467e4ccfdeb5dea22def713f5e841e515b342afb9e",
+  "engineHash": "sha256:ccc0370d8bc246650b263ba2f46b95c60e0b543739784632cee3d9b27b4a193c",
   "assets": {
     "farmer": {
-      "pixels": "sha256:c3d79086a67998f17baa277fb49dbdb825c62db521a83e4f5d7e35f474181e21",
+      "pixels": "sha256:88f1f19e29a255f7df24bbe2ffe92b30441ef2364623c8f293ab41bcf00e6bc7",
       "size": [
         247,
         616
       ],
       "sprites": 66,
-      "integrity": "sha256:82bceab25d4d84739b078d721ed02ca7be1950a9c4d0ce05af0a77d79d88d389"
+      "integrity": "sha256:90793251354b8fea81565482a198c5985f05c5cfd67f97bb2f1b0d6745d45ec8"
     },
     "hero": {
-      "pixels": "sha256:92bfc3d79a6963cee1af8e6233635419622766780c2c1154e1c09206134ac8d7",
+      "pixels": "sha256:a312069581b2bed9cecacc7aab56e47c8d690a858977547f27504d676054a8b1",
       "size": [
         649,
         1216
       ],
       "sprites": 96,
-      "integrity": "sha256:27118f15964b6af5f9733f0455d2b0b44f49b7bde99805cde6b97bd6932c22a4"
+      "integrity": "sha256:c247744b939c503a33fa23e36eb093142e4106bb804ab940ff7e33f8bca38ced"
     },
     "knight": {
-      "pixels": "sha256:f3bc179b1710349145bcbdbf869ee3b1b4271ecdce88c0a395ec8d54a7af2b47",
+      "pixels": "sha256:2230289a6080edfd6bfbb7dad6c2bc8e8f827a7dfb948105ae6e3398cd4379cc",
       "size": [
-        649,
-        1216
+        713,
+        1276
       ],
       "sprites": 87,
-      "integrity": "sha256:fb259369e8634aeb81e4bfc90e42053a359b5a5602e3394b6c36b60cadd30a9f"
+      "integrity": "sha256:27eb2af4df535c25b6fa8c3eff1c709d07a475453a376d0966e374fe774efacd"
     },
     "legacy": {
       "pixels": "sha256:0c127887b7c25e23d2b6a935c89bfa1f580dccc1bb664fa78d54864da848dd22",
@@ -36,52 +36,52 @@
         247
       ],
       "sprites": 36,
-      "integrity": "sha256:5d6ce16fde04d70702f936319dd1d455181e0e2d4de18d62aa9f18a8c081ea23"
+      "integrity": "sha256:f96030316a17ef4ce24afc71787f0df14b00249ccf23d1894f2782906e1c4d54"
     },
     "mage": {
-      "pixels": "sha256:661138379b405d1383cc6332f1aad0bd34b2eea66493b17a85ef7c5184390165",
+      "pixels": "sha256:832c20f0e983fda24ca9ccf14418c8be223517bd7e9bdf12a51bd1924460fa37",
       "size": [
         649,
         1216
       ],
       "sprites": 84,
-      "integrity": "sha256:06186b7fc97f540295b269d21a2fbf462202786a27ec28aac859f9a2d57d2aea"
+      "integrity": "sha256:76fe5fa9f3fbd03fae326e91521fef82fa4a6f61f0239cbd95ad3d9eaa5cb6f6"
     },
     "merchant": {
-      "pixels": "sha256:8f9e7bbe83e37e30d8bfaf45bcd1ed7c5e5204a36bfb6bbd0d17c9c675b47d08",
+      "pixels": "sha256:92f0eb32d7710b12b3ef4c65f68e01a560078d64554362ac3d82bc70ff047917",
       "size": [
         649,
         1216
       ],
       "sprites": 84,
-      "integrity": "sha256:e2ce714c77548e1d16d538dad585383750469fa9ca08c2e1946673f0a66b2ac3"
+      "integrity": "sha256:fe8f3b4163049e59b797dc97bff5975647b6a3c3d4a66a808bf5fdb1d3c61ce8"
     },
     "toad": {
-      "pixels": "sha256:ab7ac6d68d1162659c0edf915b15b678cf09b5f3b23f055e175a466f43414423",
+      "pixels": "sha256:d923fc6194dabcca24610e6520477d97b0d99a61922bbf841cf9a6e4769a2223",
       "size": [
         585,
         685
       ],
       "sprites": 60,
-      "integrity": "sha256:2674e479fdbcc31f9f2f8df8b62a4dfb32110738f020441b2bd5347920032ee0"
+      "integrity": "sha256:da6ce05c4cfcb1ad9c932c0eb31004a755018fd8089e056aea5f0f01c48cf947"
     },
     "villager": {
-      "pixels": "sha256:9c63bb1c28614c5c93ead989e7846b3c56051eea63a2e3571b99a180bfa64d14",
+      "pixels": "sha256:5a681ede2da23b88ae239784e3585f96f9ec3ef894dae3e57920f1ec484925e6",
       "size": [
         649,
         1216
       ],
       "sprites": 84,
-      "integrity": "sha256:e7651aabe12fe34b1ac5be34618e2f846b142e5551be126953e7aa679c24e62f"
+      "integrity": "sha256:dcd6e5752fa79473da87c854a5fcd4ce0977c9f58928b01d3081e372dd55050b"
     },
     "wolf": {
-      "pixels": "sha256:6a947f86481d7feeb28060dc24db08abf2e2b832d78698353358a50e59d79601",
+      "pixels": "sha256:d7530fa6b96e6da4a58a49b4247ae815a511fda951cb76d0b684845e89427346",
       "size": [
         649,
         229
       ],
       "sprites": 20,
-      "integrity": "sha256:5c2e362316c9b3f6287cd2f69bd34c92015a836998a9b7f25880b1db80d65c69"
+      "integrity": "sha256:ebd9f1c03b9856b0d3aa079088cfa244457ad8b86747b5482d6b3eaf850c0063"
     }
   }
 }

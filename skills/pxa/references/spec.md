@@ -25,8 +25,8 @@ Outputs go to `<assetsRoot>/<outDir>/<id>/<id>.png` and `<id>.pxa.json`, or `bui
 | `light` | `[-0.55, -0.83]` | screen direction toward the key light |
 | `unit` | 1 | fixed engine frame unit (`setFrame(w, h, unit)` per row) |
 | `paletteBudget` | 48 | most colours one asset may use |
-| `tier` | `"hi"` | pixel-art quality level (D-24, `Docs/Project/15`): `hi` (48–56 px figures, 6-step ramps, selective outline) or `lo` (28–32 px, 4-step ramps, coloured outline) |
-| `proportion` | `"stylized"` | body proportions, separate from the tier: `chibi` (2–2.5 heads), `stylized` (3–3.5), `normal` (3.5–4.5). Deprecated, with a warning: `sd` / `normal` without `tier` (the old presets, ink outline), `stardew` (= lo + chibi), `dave` (= hi + stylized). A legacy value next to `tier` is an error |
+| `tier` | `"hi"` (with a `proportion`; a style with neither is the legacy `sd`, see below) | pixel-art quality level (D-24, `Docs/Project/15`): `hi` (48–56 px figures, 6-step ramps, selective outline) or `lo` (28–32 px, 4-step ramps, coloured outline) |
+| `proportion` | `"stylized"` | body proportions, separate from the tier: `chibi` (2–2.5 heads), `stylized` (3–3.5), `normal` (3.5–4.5). Deprecated, with a warning: no `tier` and no `proportion` (read as the old default `sd`, so a style written before D-24 renders as it did), `sd` / `normal` without `tier` (the old presets, ink outline), `stardew` (= lo + chibi), `dave` (= hi + stylized). A legacy value next to `tier` is an error |
 | `ppu`, `bloom` | project / `"off"` | pixels per unit; bloom has no effect on the CPU path |
 
 Presets = tier options + proportion options (explicit `body.options` win, key by key; `face` as a whole). No preset
@@ -36,8 +36,8 @@ sets `belly`: a belly is a character choice.
 |---|---|
 | tier `hi` | H 48, short sleeves, hairLen 0, folds 2, face `{ flat }`, arms 0.85, taper 0.1, chestW 0.95, chestH 1.2, limbs 1.2, handSize 1.35, handTone 1, persp 0.4, shoeSize 1.25, fringe 0.34, capScale 1.08, tufts, hairSides, eyes 2 × 3 + glint |
 | tier `lo` | H 28, short sleeves, hairLen 0, folds 0, face `{ flat, no white, no mouth }`, arms 0.8, taper 0.12, chestH 1.3, limbs 1.45, handSize 1.5, handTone 2, persp 0.4, fringe 0.34, capScale 1.08, tufts, hairSides, eyes 1 × 2 |
-| hi × chibi / stylized / normal | head 0.4 / 0.28 / 0.22, legLen 0.54 / 0.56 / 0.58, build 1.1 / 1.0 / 0.95, hem 0.3 / 0.38 / 0.43; normal also H 52, chestH 1.1, eyeH 2 |
-| lo × chibi / stylized / normal | head 0.42 / 0.36 / 0.28, legLen 0.56 / 0.57 / 0.58, build 1.15 / 1.05 / 1.0, hem 0.3 / 0.35 / 0.4; normal also H 32 |
+| hi × chibi / stylized / normal | head 0.4 / 0.28 / 0.22, legLen 0.66 / 0.64 / 0.64, build 1.1 / 1.0 / 0.95, hem 0.3 / 0.38 / 0.43; normal also H 52, chestH 1.1, eyeH 2 |
+| lo × chibi / stylized / normal | head 0.42 / 0.36 / 0.28, legLen 0.68 / 0.64 / 0.58, build 1.15 / 1.05 / 1.0, hem 0.3 / 0.35 / 0.4; normal also H 32 |
 | legacy `sd` / `normal` | H 28, head 0.5, build 1.3, hem 0.3, short sleeves, folds 1, face / H 36, head 0.25, hem 0.36, long sleeves, folds 2, face (none of the quality options) |
 
 Quadruped: hi L 34; lo and legacy sd: L 24, headSize 0.25, legs 0.32, girth 0.46, snout 0.7, earLen 1.1, tailLen 0.35;
@@ -116,11 +116,15 @@ a leap: not grounded), `blink`, `dx`, `flash`.
 ## Quality report (`Docs/Project/15`)
 
 Each build reports Q1–Q10 per asset in `build/<id>.report.json` (`quality`) and as one line on the console; a miss is
-a warning (`quality Qn: …`), not a failure (yet). Q1 leg length / height, Q2 head / height (biped rig), Q3 eyes
+a warning (`quality Qn: …`), not a failure (yet). Q1 crotch (hip joint − leg radius) over the drawn height from the
+soles to the top of the hair (hat and weapon left out), Q2 head / height (biped rig), Q3 eyes
 (size, white or glint), Q4 hands (a skin block ≥ 2 × 2 hi, 1 × 2 lo, lighter than the outline), Q5 lone px, Q6 tones
 inside each material (≥ 2 % of its px) and hue shift, Q7 colours without flash frames, Q8 outline mode and pure-black
-share of the silhouette, Q9 silhouette IoU against the most similar asset of the same tier in the build (front idle,
-aligned on the pivot), Q10 the gates. Legacy styles are measured against the hi bar and left out of Q9.
+share of the silhouette, Q9 silhouette IoU against the most similar asset of the same tier (frame 0 of each view's
+standing row, aligned on the pivot, compared view by view over the views both have, the most similar view counts; ties
+go to the smaller id), Q10 the gates. Q9 is measured only by a build of every asset (`build --all`): a partial build
+reports "not measured" or keeps the previous report's value (`measured: false`). Legacy styles are measured against
+the lo bar and left out of Q9. A generated ramp too close to black or white for distinct steps is a style warning.
 
 ## Output names
 

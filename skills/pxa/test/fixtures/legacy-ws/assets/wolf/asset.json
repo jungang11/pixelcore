@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "id": "wolf",
+  "type": "character",
+  "style": "meadow",
+  "cell": [
+    56,
+    40
+  ],
+  "pivot": [
+    28,
+    38
+  ],
+  "body": {
+    "plan": "quadruped",
+    "options": {
+      "ears": "up",
+      "earLen": 0.8,
+      "snout": 1.1
+    },
+    "ramps": {
+      "coat": "fur",
+      "belly": "belly"
+    }
+  },
+  "facing": {
+    "draw": "right",
+    "flip": "runtime"
+  },
+  "animations": [
+    {
+      "name": "idle",
+      "frames": 4,
+      "fps": 6,
+      "motion": {
+        "kind": "stand",
+        "breath": true
+      }
+    },
+    {
+      "name": "walk",
+      "frames": 8,
+      "fps": 12,
+      "motion": {
+        "kind": "walk"
+      }
+    },
+    {
+      "name": "hurt",
+      "fps": 12,
+      "motion": {
+        "kind": "keys",
+        "keys": [
+          {
+            "pitch": 0.15,
+            "lift": -1,
+            "head": 0.5,
+            "dx": -1,
+            "flash": 0.7,
+            "blink": true
+          },
+          {
+            "pitch": 0.1,
+            "lift": -1,
+            "head": 0.3,
+            "dx": -2,
+            "dur": 2
+          },
+          {
+            "dx": -1
+          }
+        ]
+      }
+    }
+  ],
+  "notes": "Example quadruped enemy (side view; the game mirrors it for the other facing)."
+}

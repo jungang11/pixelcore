@@ -23,14 +23,16 @@
   "body": {
     "plan": "biped",
     "options": {
+      "H": 44,
       "build": 1.22,
       "belly": 1,
       "arms": 1.05,
       "chestW": 0.85,
-      "fringe": 0,
+      "fringe": 0.22,
       "tufts": false,
-      "hatShape": "cap",
-      "legLen": 0.54
+      "hairSides": true,
+      "hairLen": 0.08,
+      "hatShape": "cap"
     },
     "ramps": {
       "skin": "skin_tan",

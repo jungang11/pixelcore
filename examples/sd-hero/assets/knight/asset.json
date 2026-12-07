@@ -4,12 +4,12 @@
   "type": "character",
   "style": "seaside",
   "cell": [
-    80,
-    80
+    88,
+    84
   ],
   "pivot": [
-    36,
-    78
+    38,
+    82
   ],
   "views": [
     "front",
@@ -23,6 +23,7 @@
   "body": {
     "plan": "biped",
     "options": {
+      "H": 54,
       "build": 1.18,
       "sleeve": "long",
       "topFinish": "metal",
@@ -44,7 +45,7 @@
     "weapon": {
       "ramp": "steel",
       "hilt": "gold",
-      "len": 0.34
+      "len": 0.32
     }
   },
   "animations": [

@@ -166,3 +166,21 @@ P1–P6 합계 약 60–70줄, 한 파일(`body.js`) 안. 프로토타입은 모
 
 남은 약점: villager Q5 1.3 %(붉은 머리 외곽선 계단), merchant·wolf Q6(작은 재질은 3단계), Q9 세 쌍이 0.849로 경계, wolf는 측면만, mage 정면 걷기는 로브가 다리를 가려 약함, 손가락 없음, 사람의 1×/2× 판정 미실시.
 
+
+## 11. 결과 3 — 독립 리뷰 수정 (2026-12-07, 옵션 A: 이전 워크스페이스는 이전 동작 그대로)
+
+| 항목 | 결과 |
+|---|---|
+| tier·proportion 둘 다 없는 스타일 (HIGH) | 이전 기본값 `sd`(ink 외곽선, 이전 프리셋)로 읽고 폐기 경고. 새 템플릿은 `tier`·`proportion`을 명시. `legacy.test.mjs`: `1ec5dac`(D-24 이전) 코드를 git worktree로 돌려 만든 스프라이트별 RGBA 해시(`fixtures/legacy-upstream.json`, 4 에셋: meadow sd + proportion 없는 스타일, hero·wolf)와 현재 코드 출력이 같음 |
+| legacy 칼 (MED) | handZ가 없는(NaN) legacy 스타일은 이전 z=0 칼 경로. 위 골든이 검증 (음성 대조: 경로를 끄면 실패) |
+| check-public 악성 병합 오탐 (MED) | 병합 커밋을 `git merge-tree --write-tree p1 p2`의 자동 병합 결과와 비교해 다를 때만 지적. 테스트: 패치된 파일에 upstream이 다른 줄을 바꾼 깨끗한 자동 병합은 통과, 충돌을 손으로 푼 병합·병합 안 편집은 지적 |
+| Q1 정의 | 가랑이(엉덩이 − 다리 반지름) / 발바닥~머리카락 꼭대기. 이전 프리셋은 새 정의로 0.31–0.33 → 기준은 그대로, 프리셋 legLen 상향 (hi 0.66/0.64/0.64, lo 0.68/0.64/0.58). 결과 `15` §7 |
+| Q9 | view별 stand 0프레임, 같은 view끼리만, 동률은 작은 id, 전체 빌드에서만 측정 (부분 빌드는 "not measured" 또는 이전 값 `measured: false`) |
+| upstream 패치 3 (P16) | 크기 지정 눈(`eyeW`/`eyeH`)의 모든 px를 `skinAt`으로 자름(열 → 행, 피부 px가 없으면 눈 끔), glint가 있으면 흰자를 glint 옆으로, 관절 `J.legR`. 기본 출력 동일 (`defaults.test` 478 렌더 차이 0). 엔진 버전 `0.2.0+pxa.3` |
+| hueRamp | 8비트 반올림 뒤 단계가 겹치거나 뒤집히면 바깥쪽 단계를 밝기 방향으로 밀어냄. 순흑·순백처럼 여지가 없으면 `rampProblem`이 이름을 대고 스타일 경고. 시드 고정 퍼즈 테스트 6000색 × 7단계 (음성 대조: 밀어내기를 끄면 54개 실패) |
+| `--update-engine` | 시작 시 `.pxa/engine`이 없고 `.pxa-old`가 있으면 먼저 복구, 첫 rename 실패도 PxaError("현재 엔진 그대로"), 실패 메시지가 실제 상태(복구됨 / `.pxa-old`에 있음 / 이전 엔진 없음)를 말함 |
+| 음성 테스트 | legLen 0.47 → Q1 미달, 눈 1×2 → hi Q3 미달, handTone 0 → Q4 미달, Q9 순서 무관·동률·같은 view·부분 빌드 |
+| 값싼 항목 | villager Q5 (외곽선 1 px 계단 정리 + 흰자 이동, 1.3 % → 0.7 %), merchant Q6 (머리 면적), wolf Q6 (`snout 1.4`), hero idle 중복 프레임 경고 (숨쉬기 `[-1,0,1,2,1,0]` + 깜박임 5, 6프레임·이름 유지) |
+| Unity | ArtSource/pxa 재고정(`+pxa.3`)·재빌드 8/8. 스프라이트 이름·fileID·GUID 변화 0, 픽셀은 의도대로 바뀜 (다리 길이·외곽선 정리: farmer 66/66, hero 96/96, knight 87/87, mage 84/84, merchant 84/84, villager 84/84, wolf 20/20, toad 26/60). EditMode 72/72, 쇼케이스 8시트 106 clip |
+
+남은 약점: Q9 최댓값 0.786은 키 차이로 벌린 값(체형이 비슷한 인간형의 한계), wolf는 측면만, 손가락 없음, 사람의 1×/2× 판정 미실시. 쇼케이스 메뉴가 1920×1080에서 "Too large for 1x"(축소 표시)를 알림 — 이전 실행과 비교하지 않음 (knight 셀 88×84 확대가 원인일 수 있음).

@@ -2,6 +2,18 @@
 
 새 항목을 위에 추가한다. 날짜는 절대 날짜로 쓴다.
 
+## 2026-12-07 (12) — S3 독립 리뷰 수정 (옵션 A: 이전 워크스페이스는 이전 동작)
+
+- legacy: tier·proportion 둘 다 없는 스타일 = 이전 `sd` + 경고, legacy 칼은 이전 z=0 경로. `legacy.test.mjs`가 `1ec5dac` 코드(git worktree)로 만든 해시 fixture와 비교 (음성 대조 실패 확인)
+- check-public: 병합 커밋을 `git merge-tree --write-tree` 자동 병합과 비교 (깨끗한 자동 병합 통과 / 손으로 푼 충돌 지적 fixture)
+- Q1 정의 변경(가랑이 / 머리카락 포함 키) → 프리셋 legLen 상향, 기준 불변. Q9: view별 stand 0프레임·같은 view·동률 id·`--all`에서만. 결과 `15` §7: 인간형 5·farmer·wolf·toad 전부 Q1–Q10 통과, Q9 최대 0.786
+- upstream 패치 P16 (`body.js` 눈 px 전부 피부로 클리핑, glint 옆 흰자, `J.legR`), 엔진 `0.2.0+pxa.3`, UPSTREAM.md에 P1–P6 사용자 출력 변화 명시
+- hueRamp 반올림 뒤 밀어내기 + `rampProblem` 경고 + 시드 퍼즈 테스트, 외곽선 1 px 계단 정리, `swapIn` 끊긴 교체 복구·정확한 메시지, 음성 테스트(Q1/Q3/Q4/Q9)
+- 값싼 항목: villager Q5, merchant·wolf Q6, hero idle 중복 프레임 경고 → 해결 (이름·fileID 유지). 상세 `14` §11, E-45~E-49
+- Unity(테스트 프로젝트): 재고정·재빌드 8/8, 이름·fileID·GUID 변화 0, 픽셀은 의도대로 변경(다리·외곽선), EditMode 72/72, Console 오류 0, 쇼케이스 8시트 106 clip
+- 검증 (커밋 `2093016` upstream-patch 후): Node 87/87, check-public PASS (악성 병합·깨끗한 자동 병합 fixture 포함), unity-meta --check PASS
+- gap: 사람의 1×/2× 판정, wolf 측면만, 쇼케이스 1920×1080 "Too large for 1x", GPU 경로
+
 ## 2026-12-07 (11) — S3 품질 목표 다듬기: 등급·비율 분리, 로스터 (D-24, `15`)
 
 - upstream 패치 2 (`body.js` P7–P15, 별도 `upstream-patch:` 커밋, `UPSTREAM.md` "Local patches"): legLen, ponytail, skirt, hat/hatShape, topFinish, handTone, persp, 포즈 handZ·trail, 눈 클리핑, J.sz. 기본값 불변: `defaults.test.mjs`(d6ed15e 원본 엔진 렌더 해시 fixture, 74묶음 차이 0) + 478 렌더 스크립트 차이 0

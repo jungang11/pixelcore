@@ -23,6 +23,7 @@
   "body": {
     "plan": "biped",
     "options": {
+      "H": 45,
       "build": 0.88,
       "hem": 0.15,
       "skirt": 0.55,

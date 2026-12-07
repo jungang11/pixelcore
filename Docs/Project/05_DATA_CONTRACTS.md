@@ -394,4 +394,9 @@ export function paint(ctx, P, spec) { /* bakeScene stage 안에서 레이어 P�
 | E-42 | 키 필드 `handsZ`(정면 손 깊이), plan 키 필드, run의 front/back, hi에서 머리·치맛단 1프레임 지연 | 정면 공격이 얼굴을 가리지 않게, 2차 모션 (15 §3) | 정면 공격 금지 |
 | E-43 | 고정 엔진 버전 `<upstream>+pxa.<n>` (n = 들어 있는 로컬 패치 수, `engine.mjs` `LOCAL_PATCHES` = UPSTREAM.md 표), 고정 엔진 README에 패치 목록. `--update-engine`은 `.pxa-old`로 원자적 교체 | manifest의 `generator.engine`만 보고 패치 여부를 알 수 있게. 교체 중 실패해도 엔진이 사라지지 않게 | 해시만 기록 |
 | E-44 | 옵션 조합 경고(효과 없는 조합)와 눈 클리핑(피부 밖 눈 px 없음) | 조용히 무시되는 옵션 방지 | 스키마 오류 |
+| E-45 | (E-39 수정, 리뷰 옵션 A) `tier`·`proportion` 둘 다 없는 스타일 = 이전 기본값 `sd` + 폐기 경고. legacy 스타일의 칼은 이전 z=0 경로. 새 템플릿은 둘 다 명시 | D-24 이전 워크스페이스가 다시 빌드해도 같은 스프라이트 (`1ec5dac` 출력 해시로 검증) | hi + stylized로 읽기 (출력이 조용히 바뀜) |
+| E-46 | check-public: 병합 커밋은 `git merge-tree --write-tree` 자동 병합 결과와 다를 때만 악성 병합 | 깨끗한 upstream 동기화가 오탐되지 않게 | 어느 부모에도 없는 내용 (오탐) |
+| E-47 | Q1 = (엉덩이 − 다리 반지름) / 발바닥~머리카락 꼭대기 (모자·무기 제외), 프리셋 legLen 상향. Q9 = view별 stand 0프레임, 같은 view끼리, 동률은 작은 id, `build --all`에서만 (부분 빌드는 이전 값 `measured: false`) | 측정이 그림과 일치, 빌드 순서·부분 빌드에 무관 | 엉덩이 / 머리 꼭대기, 정면만 |
+| E-48 | hueRamp는 반올림 뒤 단계를 밝기 방향으로 밀어 겹침·역전 제거, 여지가 없으면(순흑·순백) 스타일 경고. 외곽선 패스 끝에 1 px 외곽선 계단 정리(외곽선 톤만 씀). glint가 있으면 흰자는 glint 옆 (P16) | 깨끗한 ramp, Q5 | 그대로 두고 경고만 |
+| E-49 | `--update-engine`: 끊긴 교체(`engine` 없음 + `.pxa-old`)를 먼저 복구, 모든 rename 실패가 PxaError이고 메시지가 실제 상태를 말함 | 중단·잠금 뒤에도 엔진이 사라지지 않음 | 수동 복구 안내 |
 
