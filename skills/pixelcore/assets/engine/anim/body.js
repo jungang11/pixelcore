@@ -29,6 +29,10 @@
 //            ground between the feet); NaN = the arm hangs (and swings with the stride while walking)
 //   look     px the head and eye shift forward (−1..1)       nod  head tilt, radians (+ = chin down)
 //   blink    1 = eyes shut (sleep: keep it at 1)             swing  arm swing amplitude while walking, rad (0.4)
+//   handZ    Float64Array [near, far]: the hand's lateral place (rest z, + = toward the camera in the side view);
+//            NaN = the arm's own place. From the front and the back a hand can cross the body or reach out sideways
+//   trail    Float64Array [hairU, hairV, hemU, hemV]: rest px the free ends of long hair / a ponytail / a hat tip and
+//            of a skirt's hem lag behind (secondary motion: the previous frame's head or hip place minus this one's)
 // Game states (run, jump with anticipation / rise / apex, fall, land, climb, idle) are in states.js: createStates(R)
 // drives these fields from a controller's anim record, createHero(o) is the one-call hero (figure + states + cloth).
 // A face that reads at 26–32 px: `face: true` (a lighter face patch, a white beside the eye, a mouth; R.faceMarks).
@@ -136,6 +140,19 @@ const TAU = Math.PI * 2;
  * @property {boolean} [glint]            with `face`: a 1 px light dot in the top of each eye (use eyeW ≥ 2)
  * @property {boolean} [selout]           passed to createFigure: the lit side's outline takes each part's darkest step
  *                                        (default: on while the drawn figure is ≥ 32 px tall)
+ * @property {number} [legLen]            hip height as a share of the body below the head (default 0.47; 0.52–0.58
+ *                                        long legs: the torso gets shorter, the leg bones longer)
+ * @property {number} [ponytail]          tied hair: a tail from the back of the head, length share of H (default 0)
+ * @property {number} [skirt]             the hem flares out by this share of 0.1 H on each side (default 0; with a
+ *                                        low `hem` a dress or a robe); it trails with pose.trail
+ * @property {ArrayLike<number>} [hat]    hat ramp (with `hatShape`)
+ * @property {'cap' | 'helmet' | 'pointy'} [hatShape]   a hat over the hair (default 'cap' when `hat` is given)
+ * @property {'matte' | 'metal' | 'gloss'} [topFinish]  finish of the top garment and its sleeves (armour: 'metal')
+ * @property {number} [handTone]          steps the hands' mid tone is lighter (default 0; 1 keeps a far or dimmed hand
+ *                                        off the skin's darkest step)
+ * @property {number} [persp]             seen from the front or the back while walking ('walk') or running ('free'):
+ *                                        the foot and the hand farther from the camera sit this share of their depth
+ *                                        offset higher (default 0; 0.3–0.5), so a stride along the view axis reads
  */
 
 /**
@@ -169,7 +186,7 @@ export function createBiped(o) {
   const shoes = o.shoes ?? legsR;
   const below = Math.ceil(o.below ?? H * 0.45);
   const hr = (hs * H) / 2, hu = hr;                       // head v-radius / u-radius
-  const hipV0 = (H - 2 * hr) * 0.47 + 0.5, shV0 = H - 2 * hr - 0.01 * H;
+  const hipV0 = (H - 2 * hr) * (o.legLen ?? 0.47) + 0.5, shV0 = H - 2 * hr - 0.01 * H;
   const hemV = Math.max(0.5, (o.hem ?? 0.36) * H), waistV = Math.max(hipV0 + 0.04 * H, hemV + 0.02 * H);
   const sw = 0.17 * H * bw, hw = 0.14 * H * bw, flare = Math.max(0, hipV0 - hemV) * 0.28;
   const la = 0.155 * H + 0.4, ll = (hipV0 - 0.4) * 0.505;           // arm bone; leg bone: legs almost straight standing
@@ -235,10 +252,16 @@ export function createBiped(o) {
     if (faceO.flat) parts.face.flat = true;
   }
   if (o.hair) parts.hair = { ramp: o.hair };
+  if (o.hat) parts.hat = { ramp: o.hat };
   layer('head');
   parts.armNear = { ramp: top };
   parts.handNear = { ramp: skin };
   layer('front');
+  if (o.topFinish) for (const k of ['body', 'armFar', 'armMid', 'armNear']) if (parts[k]) parts[k].finish = o.topFinish;
+  if (o.handTone) {                                    // lighter hands: a small round mass is mostly outline and shadow
+    const nS = skin.length, hb = (nS <= 4 ? 1 : 2) + o.handTone;
+    for (const k of ['handFar', 'handMid', 'handNear']) if (parts[k]) parts[k].base = Math.min(nS - 1, hb);
+  }
 
   const GW = Math.ceil(H * 1.7) + 12, GH = Math.ceil(H * 1.3) + 10 + below;
   const fig = createFigure({ size: [GW, GH], outline: o.outline, light: o.light ?? [-0.6, -0.8], parts, root: [GW >> 1, GH - 4 - below], selout: o.selout });
@@ -254,6 +277,7 @@ export function createBiped(o) {
     stride: 0, halfStride: H * 0.18, seat: NaN, bow: 0, lean: 0, turn: 1, dx: 0, sy: 1, bob: 0, breath: 0,
     hands: new Float64Array([NaN, NaN, NaN, NaN]), look: 0, nod: 0, blink: 0, swing: 0.4, yaw: NaN,
     feet: new Float64Array([NaN, NaN, NaN, NaN]), crouch: 0, toe: 0, air: 0,
+    handZ: new Float64Array([NaN, NaN]), trail: new Float64Array(4),
   };
   /** the sizes the poses are made of (rest px): arm and leg bone, standing hip and shoulder height, half widths */
   const dims = Object.freeze({ H, la, ll, hipV: hipV0, shV: shV0 - 0.05 * H, shNear: sw * 0.5, shFar: -sw * 0.6, sw, hw, headR: hr, shoe: rShoe });
@@ -273,7 +297,7 @@ export function createBiped(o) {
   };
   const FR = { turn: 1, dx: 0, sy: 1, shear: 0, yaw: NaN }, A = new Float64Array(2), Q = new Float64Array(2);
   const US = new Float64Array(8), VS = new Float64Array(8);
-  const eye = { x: 0, y: 0, h: 1, on: true }, eyeFar = { x: 0, y: 0, h: 1, on: false }, BB = new Float64Array(4);
+  const eye = { x: 0, y: 0, h: 1, w: 1, on: true }, eyeFar = { x: 0, y: 0, h: 1, w: 1, on: false }, BB = new Float64Array(4);
   const showEyes = o.eyes !== false, smooth = o.smooth === true;
   let mode = /** @type {string} */ ('stand');
   // a shoe seen from the front or the back: wider than the leg, never so wide that the two meet
@@ -321,6 +345,7 @@ export function createBiped(o) {
     FR.turn = p.turn; FR.dx = p.dx; FR.sy = p.sy; FR.shear = p.lean; FR.yaw = p.yaw;
     fig.begin(FR);
     const front = fig.front;
+    const ps = o.persp ? o.persp * Math.max(0, (front < 0 ? -front : front) - 0.6) / 0.4 : 0;   // full from |front| 1, none under 0.6
     if (o.add) o.add(fig, J, 'back');
 
     // shoulders, hands (targets), elbows: arms first, the far one behind everything
@@ -335,10 +360,13 @@ export function createBiped(o) {
         const a = sw0 - p.bow * 0.6;
         tu = J.shU[i] + Math.sin(a) * la * 1.9; tv = J.shV[i] - Math.cos(a) * la * 1.9;
       }
+      // `persp`, seen end-on while walking or running: a hand swung toward the camera reads lower, away higher
+      if (ps !== 0 && (mode === 'walk' || mode === 'free')) tv -= ps * 0.5 * (tu - J.shU[i]) * front;
       J.handU[i] = tu; J.handV[i] = tv;
     }
     // `arms`: toward the front and the back both arms hang on the torso's sides and the far one is drawn after it
     const endOn = (fig.turn < 0 ? -fig.turn : fig.turn) <= 0.34, armsOn = !!o.arms && endOn, armZ = armsOn ? sw * (o.arms ?? 0) : szL;
+    J.sz = armZ;
     fig.z(-armZ);
     if (!endOn) arm(1, P.armFar, P.handFar); else if (!armsOn) arm(1, ARM_MID, HAND_MID);   // the far arm while the view has a far side
 
@@ -346,6 +374,7 @@ export function createBiped(o) {
     if (mode !== 'none') {
       const ta = fig.turn < 0 ? -fig.turn : fig.turn;
       const legB = ta > 0.34 ? P.legFar : LEG_MID, shoeB = ta > 0.34 ? P.shoeFar : SHOE_MID;   // the far leg while the view has a far side
+      const sup = mode === 'walk' ? (W.v[0] <= W.v[1] ? 0 : 1) : (p.feet[1] <= p.feet[3] ? 0 : 1);   // the foot on the ground
       for (let i = 1; i >= 0; i--) {
         const side = i ? -1 : 1;
         let fu = 0, fv = rShoe + 0.3, bend = 1;
@@ -358,6 +387,10 @@ export function createBiped(o) {
         }
         const tu = p.feet[2 * i], tv = p.feet[2 * i + 1];
         if (tu === tu && tv === tv) { fu = tu; fv = rShoe + 0.3 + tv; }      // a foot target (v = the sole above the ground)
+        // `persp`: from the front or the back the foot farther from the camera sits higher, unless it is the one
+        // carrying the weight (the lower foot stays on the ground): the step reads although the stride runs along
+        // the view axis
+        if (ps !== 0 && i !== sup && (mode === 'walk' || mode === 'free')) { const du = (fu - side * (mode === 'walk' ? 0.02 : 0.065) * H) * front; if (du < 0) fv -= ps * du; }
         J.footU[i] = fu; J.footV[i] = fv;
         fig.z(i ? -hzL : hzL);
         fig.limb(side * 0.055 * H, hipV, fu, fv, ll, ll, bend, rLeg, rLeg * 0.85, rLeg * 0.75, i ? legB : P.legNear);
@@ -385,8 +418,14 @@ export function createBiped(o) {
     up(sw * 0.8, sv); US[1] = Q[0]; VS[1] = Q[1];
     const tp = 1 - (o.taper ?? 0);
     up(hw * 1.02 * tp, waistV); US[2] = Q[0]; VS[2] = Q[1];
-    up(hw + fl + (mode === 'sit' ? 0.12 * H : 0), hemNow); US[3] = Q[0]; VS[3] = Q[1];
-    up(-hw - fl * 1.1, hemNow); US[4] = Q[0]; VS[4] = Q[1];
+    const sk = (o.skirt ?? 0) * 0.1 * H, tr = p.trail;
+    // a trailing hem never sinks under the ground row; a skirt's hem never does (a robe bent forward in a run)
+    const hemDrop = (/** @type {number} */ v) => {
+      const t = tr[3] < 0 ? Math.max(Math.min(v, 0.5), v + tr[3]) : v + tr[3];
+      return o.skirt ? Math.max(t, Math.min(0.5 + rShoe, hemV)) : t;
+    };
+    up(hw + fl + sk + (mode === 'sit' ? 0.12 * H : 0), hemNow); US[3] = Q[0] + tr[2]; VS[3] = hemDrop(Q[1]);
+    up(-hw - fl * 1.1 - sk, hemNow); US[4] = Q[0] + tr[2]; VS[4] = hemDrop(Q[1]);
     up(-hw * 1.05 * tp, waistV); US[5] = Q[0]; VS[5] = Q[1];
     fig.poly(US, VS, 6, P.body);
     if (o.belly) {                                     // a round belly at the waist: a pear, not a box
@@ -424,10 +463,12 @@ export function createBiped(o) {
         const L = (o.hairLen ?? 0) * H;
         for (let s = -1; s <= 1; s += 2) {
           fig.z(s * hu * 0.55);
-          fig.capsule(hU, hV + hr * 0.2, hU - 0.02 * H, hV - hr * 0.3 - L, hu * 0.62, hu * 0.42, P.hair);
+          fig.capsule(hU, hV + hr * 0.2, hU - 0.02 * H + p.trail[0], hV - hr * 0.3 - L + p.trail[1], hu * 0.62, hu * 0.42, P.hair);
         }
         fig.z(0);
       }
+      const pt = o.hair && o.ponytail ? o.ponytail * H : 0;
+      if (pt > 0 && front > -0.25) ponytail(hU, hV, hc, hsn, pt);
       fig.solid(0.95);
       fig.ellipse(hU, hV, hu, hr, P.head, -ha);
       if (H >= 20 && front < 0.8 && front > -0.2) {                 // a nose bump gives the face its direction (none from behind)
@@ -463,13 +504,15 @@ export function createBiped(o) {
             fig.z(0);
           }
         }
+        if (pt > 0 && front <= -0.25) ponytail(hU, hV, hc, hsn, pt);
         if ((o.hairLen ?? 0) > 0 && !sidesFront) {
           const L = (o.hairLen ?? 0) * H, bu = hU - hu * 0.6 * hc, bv = hV + hu * 0.6 * hsn;
-          fig.capsule(bu, bv, bu - 0.04 * H - p.lean * 2, bv - hr * 0.3 - L, hu * 0.62, hu * 0.42, P.hair);
+          fig.capsule(bu, bv, bu - 0.04 * H - p.lean * 2 + p.trail[0], bv - hr * 0.3 - L + p.trail[1], hu * 0.62, hu * 0.42, P.hair);
         }
       }
     }
     fig.solid(0);
+    if (o.hat && !o.drawHead) hat(hU, hV, hc, hsn, front);
     if (o.add) o.add(fig, J, 'head');
 
     // the near arm last: it reads over the body
@@ -488,12 +531,13 @@ export function createBiped(o) {
     eyeFar.on = showEyes && front > 0.2 && fig.depth(hu * 0.6, -ez) > 0.05 * hu && eyeFar.x !== eye.x;
     fig.z(0);
     EY.on[0] = eye.on ? 1 : 0; EY.on[1] = eyeFar.on ? 1 : 0; EY.x[0] = eye.x; EY.y[0] = eye.y; EY.x[1] = eyeFar.x; EY.y[1] = eyeFar.y; EY.h = eh;
+    clipEye(eye, -fig.facing); clipEye(eyeFar, fig.facing);
     FM.n = 0;
     if (faceO) faceMarks();
     else {                                                          // the plain eyes, listed for checks (figureCheck's `marks`)
       const sh = pose.blink ? 1 : 0;
-      if (eye.on) mark(eyeX(eye, -fig.facing), eye.y + (sh ? eye.h - 1 : 0), eyeW, sh ? 1 : eye.h, o.outline);
-      if (eyeFar.on) mark(eyeX(eyeFar, fig.facing), eyeFar.y + (sh ? eyeFar.h - 1 : 0), eyeW, sh ? 1 : eyeFar.h, o.outline);
+      if (eye.on) mark(eyeX(eye, -fig.facing), eye.y + (sh ? eye.h - 1 : 0), eye.w, sh ? 1 : eye.h, o.outline);
+      if (eyeFar.on) mark(eyeX(eyeFar, fig.facing), eyeFar.y + (sh ? eyeFar.h - 1 : 0), eyeFar.w, sh ? 1 : eyeFar.h, o.outline);
     }
   }
 
@@ -512,8 +556,8 @@ export function createBiped(o) {
       const e = k ? eyeFar : eye;
       if (!e.on) continue;
       const ex = eyeX(e, k ? f : -f);
-      if (shut) { mark(ex, e.y + e.h - 1, eyeW, 1, faceEye); continue; }
-      mark(ex, e.y, eyeW, e.h, faceEye);
+      if (shut) { mark(ex, e.y + e.h - 1, e.w, 1, faceEye); continue; }
+      mark(ex, e.y, e.w, e.h, faceEye);
       if (o.glint && faceWhite >= 0) mark(e.x, e.y, 1, 1, faceWhite);
       // the white sits behind the pupil in profile (the eye looks the way the figure faces), outside it from the front
       const wx = profile ? e.x - f : e.x + (k ? f : -f);
@@ -527,7 +571,12 @@ export function createBiped(o) {
 
   /** @param {number} i 0 near, 1 far @param {number} armP @param {number} handP */
   function arm(i, armP, handP) {
-    fig.limb(J.shU[i], J.shV[i], J.handU[i], J.handV[i], la, la * 0.96, -1, rArm, rArm * 0.9, rArm * 0.8, armP);
+    const hz = pose.handZ[i];
+    if (hz === hz) {                                                // a hand at its own lateral place (handZ)
+      const z0 = i ? -J.sz : J.sz;
+      fig.limbZ(J.shU[i], J.shV[i], z0, J.handU[i], J.handV[i], hz, la, la * 0.96, -1, rArm, rArm * 0.9, rArm * 0.8, armP);
+      fig.z(hz);
+    } else fig.limb(J.shU[i], J.shV[i], J.handU[i], J.handV[i], la, la * 0.96, -1, rArm, rArm * 0.9, rArm * 0.8, armP);
     J.elU[i] = fig.joint.ju; J.elV[i] = fig.joint.jv;
     const eu = fig.joint.eu, ev = fig.joint.ev, ju = fig.joint.ju, jv = fig.joint.jv;
     if (shortSleeve) fig.capsule(ju + (eu - ju) * 0.2, jv + (ev - jv) * 0.2, eu, ev, rArm * 0.78, rArm * 0.72, handP);
@@ -539,21 +588,90 @@ export function createBiped(o) {
     fig.solid(0);
   }
 
-  /** @param {any} b @param {number} rx @param {number} ry @param {{ x: number, y: number, h: number }} e @param {number} side −1 the brow runs left, +1 right */
+  /** a head point (a forward, b up from the head centre) after the head's tilt → Q */
+  function hp(/** @type {number} */ hU, /** @type {number} */ hV, /** @type {number} */ hc, /** @type {number} */ hsn, /** @type {number} */ a, /** @type {number} */ b) {
+    Q[0] = hU + a * hc + b * hsn; Q[1] = hV - a * hsn + b * hc;
+    return Q;
+  }
+
+  /** tied hair: a knot at the back of the head and a tail that hangs (and trails) behind it */
+  function ponytail(/** @type {number} */ hU, /** @type {number} */ hV, /** @type {number} */ hc, /** @type {number} */ hsn, /** @type {number} */ L) {
+    const T = pose.trail;
+    hp(hU, hV, hc, hsn, -hu * 0.82, hr * 0.3); const ku = Q[0], kv = Q[1];
+    fig.capsule(ku, kv, ku - 0.05 * H + T[0] * 0.5, kv - L * 0.5 + T[1] * 0.5, hu * 0.34, hu * 0.3, P.hair);
+    fig.capsule(ku - 0.05 * H + T[0] * 0.5, kv - L * 0.5 + T[1] * 0.5, ku - 0.06 * H + T[0], kv - L + T[1], hu * 0.3, hu * 0.16, P.hair);
+    fig.ellipse(ku + 0.3, kv + 0.3, hu * 0.3, hu * 0.3, P.hair);
+  }
+
+  /** a hat over the hair (o.hat ramp): a cap with a visor, a helmet with a rim and a neck guard, a pointed hat */
+  function hat(/** @type {number} */ hU, /** @type {number} */ hV, /** @type {number} */ hc, /** @type {number} */ hsn, /** @type {number} */ front) {
+    const shape = o.hatShape ?? 'cap', T = pose.trail, side = front < 0.8 && front > -0.8;
+    fig.z(0);
+    if (shape === 'helmet') {
+      // the dome stops at the brow (the eyes stay clear); cheek guards frame the face from the front, a neck guard
+      // covers the back of the head from the side, a nose guard runs down the middle
+      fig.solid(1);
+      hp(hU, hV, hc, hsn, -hu * 0.08, hr * 0.62); fig.ellipse(Q[0], Q[1], hu * 1.12, hr * 0.64, P.hat, 0);
+      if (side) { hp(hU, hV, hc, hsn, -hu * 0.52, hr * 0.05); fig.ellipse(Q[0], Q[1], hu * 0.62, hr * 0.74, P.hat, 0); }
+      if (front <= -0.25) { hp(hU, hV, hc, hsn, -hu * 0.1, hr * 0.05); fig.ellipse(Q[0], Q[1], hu * 1.06, hr * 0.85, P.hat, 0); }
+      fig.solid(0);
+      if (front > 0.2) {
+        for (let s = -1; s <= 1; s += 2) {
+          fig.z(s * hu * 0.92); hp(hU, hV, hc, hsn, 0, hr * 0.3); const a = Q[0], b = Q[1];
+          hp(hU, hV, hc, hsn, 0, -hr * 0.55); fig.capsule(a, b, Q[0], Q[1], hu * 0.24, hu * 0.2, P.hat);
+        }
+        fig.z(0);
+      }
+      if (front > -0.25) {
+        hp(hU, hV, hc, hsn, hu * (front > 0.8 ? 0.2 : 0.86), hr * 0.3); const nu = Q[0], nv = Q[1];
+        fig.capsule(nu, nv, nu, nv - hr * 0.42, 0.6, 0.5, P.hat);
+      }
+    } else if (shape === 'pointy') {
+      fig.solid(1);
+      hp(hU, hV, hc, hsn, -hu * 0.05, hr * 0.62); fig.ellipse(Q[0], Q[1], hu * 1.5, hr * 0.24, P.hat, 0);   // the brim
+      hp(hU, hV, hc, hsn, -hu * 0.78, hr * 0.7); US[0] = Q[0]; VS[0] = Q[1];
+      hp(hU, hV, hc, hsn, hu * 0.7, hr * 0.7); US[1] = Q[0]; VS[1] = Q[1];
+      hp(hU, hV, hc, hsn, hu * 0.22, hr * 1.7); US[2] = Q[0]; VS[2] = Q[1];
+      hp(hU, hV, hc, hsn, -hu * 0.5 + T[0] * 0.5, hr * 2.45 + T[1] * 0.5); US[3] = Q[0]; VS[3] = Q[1];
+      hp(hU, hV, hc, hsn, -hu * 0.42, hr * 1.6); US[4] = Q[0]; VS[4] = Q[1];
+      fig.poly(US, VS, 5, P.hat);
+      fig.solid(0);
+      hp(hU, hV, hc, hsn, -hu * 0.5 + T[0] * 0.5, hr * 2.45 + T[1] * 0.5); const tu = Q[0], tv = Q[1];
+      fig.capsule(tu, tv, tu - hu * 0.55 + T[0], tv - hr * 0.35 + T[1], hu * 0.2, 0.6, P.hat);
+    } else {
+      fig.solid(1);
+      hp(hU, hV, hc, hsn, -hu * 0.08, hr * 0.64); fig.ellipse(Q[0], Q[1], hu * 1.0, hr * 0.56, P.hat, 0);
+      fig.solid(0);
+      if (front < 0.8 && front > -0.25) {                           // the visor (forward, so not seen end-on from the front)
+        hp(hU, hV, hc, hsn, hu * 0.55, hr * 0.32); const a = Q[0], b = Q[1];
+        hp(hU, hV, hc, hsn, hu * 1.3, hr * 0.22);
+        fig.capsule(a, b, Q[0], Q[1], hr * 0.16, hr * 0.12, P.hat);
+      } else if (front >= 0.8) { fig.solid(1.6); hp(hU, hV, hc, hsn, hu * 0.4, hr * 0.3); fig.ellipse(Q[0], Q[1], hu * 0.5, hr * 0.13, P.hat, 0); fig.solid(0); }
+    }
+  }
+
+  /** @param {any} b @param {number} rx @param {number} ry @param {{ x: number, y: number, h: number, w: number }} e @param {number} side −1 the brow runs left, +1 right */
   function eyeMark(b, rx, ry, e, side) {
-    if (!pose.blink) b.rect(rx + eyeX(e, side), ry + e.y, eyeW, e.h, o.outline);
-    else if (eyeW > 1) b.rect(rx + eyeX(e, side), ry + e.y + e.h - 1, eyeW, 1, o.outline);
+    if (!pose.blink) b.rect(rx + eyeX(e, side), ry + e.y, e.w, e.h, o.outline);
+    else if (e.w > 1) b.rect(rx + eyeX(e, side), ry + e.y + e.h - 1, e.w, 1, o.outline);
     else b.rect(rx + e.x - (side < 0 ? 1 : 0) * (e.h > 1 ? 1 : 0), ry + e.y + e.h - 1, e.h > 1 ? 2 : 1, 1, o.outline);
     if (o.brow !== undefined) browMark(b, rx, ry, e, side);
   }
 
-  /** left column of an eye `eyeW` wide: it grows away from `side` (the white's side), from the 1 px eye's column */
-  function eyeX(/** @type {{ x: number }} */ e, /** @type {number} */ side) { return side > 0 ? e.x - (eyeW - 1) : e.x; }
+  /** left column of an eye `e.w` wide: it grows away from `side` (the white's side), from the 1 px eye's column */
+  function eyeX(/** @type {{ x: number, w: number }} */ e, /** @type {number} */ side) { return side > 0 ? e.x - (e.w - 1) : e.x; }
+
+  /** an eye wider than 1 px keeps only the columns over the head's skin (no eye px on the outline or on the hair) */
+  function clipEye(/** @type {{ x: number, y: number, h: number, w: number }} */ e, /** @type {number} */ side) {
+    e.w = eyeW;
+    const row = e.y + (e.h >> 1);
+    while (e.w > 1 && !skinAt(side > 0 ? e.x - (e.w - 1) : e.x + e.w - 1, row)) e.w--;
+  }
 
   /** a gap row over the eye, then the brow (2 px, or the eye's width when it is wider) */
-  function browMark(/** @type {any} */ b, /** @type {number} */ rx, /** @type {number} */ ry, /** @type {{ x: number, y: number, h: number }} */ e, /** @type {number} */ side) {
-    const bx = eyeW > 1 ? eyeX(e, side) : e.x - (side < 0 ? 1 : 0);
-    b.rect(rx + bx, ry + e.y - (e.h > 1 ? 2 : 1), eyeW > 1 ? eyeW : 2, 1, o.brow);
+  function browMark(/** @type {any} */ b, /** @type {number} */ rx, /** @type {number} */ ry, /** @type {{ x: number, y: number, h: number, w: number }} */ e, /** @type {number} */ side) {
+    const bx = e.w > 1 ? eyeX(e, side) : e.x - (side < 0 ? 1 : 0);
+    b.rect(rx + bx, ry + e.y - (e.h > 1 ? 2 : 1), e.w > 1 ? e.w : 2, 1, o.brow);
   }
 
   /**

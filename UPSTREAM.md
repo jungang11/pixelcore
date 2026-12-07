@@ -5,7 +5,7 @@
 | Upstream project | pixelcore — https://github.com/xikhar/pixelcore (MIT, © 2026 Shikhar) |
 | Upstream paths in this repository | `skills/pixelcore/**`, `LICENSE`, `README.md`, `CHANGELOG.md`, `.gitignore` |
 | Synced commit: `d6ed15e` | pixelcore 0.2.0 (`metadata.version` in `skills/pixelcore/SKILL.md`) |
-| Local patches to upstream files | 1 file (`skills/pixelcore/assets/engine/anim/body.js`), see "Local patches" below |
+| Local patches to upstream files | 1 file (`skills/pixelcore/assets/engine/anim/body.js`), 2 patches (P1–P6, P7–P15), see "Local patches" below; a pinned engine with them reports version `0.2.0+pxa.2` |
 
 Remotes (names only; URLs are local configuration):
 
@@ -46,3 +46,4 @@ Remotes (names only; URLs are local configuration):
 | Commit | Files | Reason | Re-apply after sync |
 |---|---|---|---|
 | `1ec5dac` upstream-patch: body.js opt-in character quality options (P1–P6) | `skills/pixelcore/assets/engine/anim/body.js` | D-22 character quality (`Docs/Project/14_S3_CHARACTER_QUALITY.md` §6.1 P1–P6): createBiped options `arms` `taper` `chestW` `chestH` `belly` `limbs` `handSize` `shoeSize` `fringe` `tufts` `capScale` `hairSides` `eyeW` `eyeH` `glint` `selout`, FaceOptions `flat`. All off by default: without them the biped draws exactly what it drew before (pxa goldens and 478 option × view × pose renders byte-identical) | `git cherry-pick <hash>`, or `git show <hash> -- skills/pixelcore/assets/engine/anim/body.js` piped to `git apply -3`; in a conflict keep every new option behind its `o.<name>` guard; then `node --test skills/pxa/test` (the golden pixel hashes must not move) |
+| `PENDING` upstream-patch: body.js quality-bar options (P7–P15) | `skills/pixelcore/assets/engine/anim/body.js` | D-24 quality bar (`Docs/Project/15_QUALITY_BAR.md`, `14` §10): createBiped options `legLen` `ponytail` `skirt` `hat` `hatShape` `topFinish` `handTone` `persp`, pose fields `handZ` (hand depth from the front) and `trail` (hair / hem lag); with `arms` the joint `J.sz` follows the arms; eye px are kept on the skin (an eye too wide for the head is narrowed, which never happens at the upstream sizes). All off by default: `skills/pxa/test/defaults.test.mjs` compares 74 option × view × pose render sets with the engine of the synced commit (0 differ) | as for P1–P6 (apply after it); keep every new option behind its `o.<name>` guard and the new pose fields at their neutral value (`handZ` NaN, `trail` 0); then `node --test skills/pxa/test` (defaults test and goldens must not move) |
