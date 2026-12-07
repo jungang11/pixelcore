@@ -5,7 +5,7 @@
 | Upstream project | pixelcore — https://github.com/xikhar/pixelcore (MIT, © 2026 Shikhar) |
 | Upstream paths in this repository | `skills/pixelcore/**`, `LICENSE`, `README.md`, `CHANGELOG.md`, `.gitignore` |
 | Synced commit: `d6ed15e` | pixelcore 0.2.0 (`metadata.version` in `skills/pixelcore/SKILL.md`) |
-| Local patches to upstream files | none |
+| Local patches to upstream files | 1 file (`skills/pixelcore/assets/engine/anim/body.js`), see "Local patches" below |
 
 Remotes (names only; URLs are local configuration):
 
@@ -22,23 +22,27 @@ Remotes (names only; URLs are local configuration):
 
 1. (Superseded 2026-12-07 by D-19) Upstream paths may be patched; each patch is a separate `upstream-patch:` commit listed under "Local patches" below. New work lives in `skills/pxa/`, `unity/`, `examples/`,
    `tools/`, `Docs/`.
-2. An unavoidable change to an upstream file is kept as a separate patch under `patches/NNNN-<topic>.patch` and listed
-   in the table above (and, where useful, proposed upstream after the owner's approval).
+2. A patch commit changes upstream paths (and this file) only, keeps the upstream output unchanged by default where it
+   can (opt-in options), and is listed under "Local patches" with its reason and how to re-apply it after a sync. Where
+   useful it is proposed upstream after the owner's approval.
 3. `node tools/check-public.mjs` verifies that the upstream paths are identical to the synced commit recorded in the
-   line `Synced commit: \`<hash>\`` above. Keep that line's format.
+   line `Synced commit: \`<hash>\`` above, except files listed under "Local patches" whose every change since then is
+   a committed `upstream-patch:` commit listed there by hash. Keep that line's format and the backticks in the table.
 
 ## Sync procedure
 
-1. `git fetch upstream && git merge upstream/main` — must merge without conflicts (a conflict means rule 1 was broken).
+1. `git fetch upstream && git merge upstream/main` — conflicts can only be in the files under "Local patches";
+   re-apply those patches as described there.
 2. Record the new commit and date above; update the `Synced commit` line.
 3. Read the upstream `CHANGELOG.md` "Upgrading" notes for API changes used by `skills/pxa`
    (`createBiped`, `createQuadruped`, `createPlan`, `drawTiny`, `createStates`, `createUiBuffer`, `rampFrom`,
    `setFrame`, `VIEWS`, `GAITS`, `scripts/lib/png.mjs`, `scripts/harness.mjs`).
 4. `node --test skills/pxa/test` — golden RGBA hashes show which pixels changed.
-5. Existing game workspaces keep their pinned engine (`.pxa/engine/`) until they re-pin it on purpose.
+5. Existing game workspaces keep their pinned engine (`.pxa/engine/`) until they re-pin it on purpose
+   (`pxa init --update-engine`).
 
 ## Local patches
 
 | Commit | Files | Reason | Re-apply after sync |
 |---|---|---|---|
-| (none yet) | | | |
+| (this commit; the next commit adds its hash) `upstream-patch: body.js opt-in character quality options (P1–P6)` | `skills/pixelcore/assets/engine/anim/body.js` | D-22 character quality (`Docs/Project/14_S3_CHARACTER_QUALITY.md` §6.1 P1–P6): createBiped options `arms` `taper` `chestW` `chestH` `belly` `limbs` `handSize` `shoeSize` `fringe` `tufts` `capScale` `hairSides` `eyeW` `eyeH` `glint` `selout`, FaceOptions `flat`. All off by default: without them the biped draws exactly what it drew before (pxa goldens and 478 option × view × pose renders byte-identical) | `git cherry-pick <hash>`, or `git show <hash> -- skills/pixelcore/assets/engine/anim/body.js` piped to `git apply -3`; in a conflict keep every new option behind its `o.<name>` guard; then `node --test skills/pxa/test` (the golden pixel hashes must not move) |
