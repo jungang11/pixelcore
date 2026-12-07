@@ -30,8 +30,11 @@ node <skills>/pxa/scripts/pxa.mjs preview hero          # build/hero.preview.png
    it as a gap. A person signs off the preview sheet (you may look once and add an opinion; do not approve your own).
 4. The pivot is an **edge** coordinate: the feet stand on row `pivot[1] - 1`. The cell must hold the whole motion,
    weapon reach included, with 1 px of empty border.
-5. Keep `hairLen` at 0 for characters with a front view (hair is drawn over the face). Front-view attacks read weakly
-   (the blade foreshortens); prefer side attacks.
+5. For a character that should read as a game sprite, pick a quality tier in the style: `proportion: "stardew"`
+   (H 28, about 2.3 heads) or `"dave"` (H 48, about 3.2 heads), with `base` ramps (hue-shifted) — see
+   `references/spec.md`. With `hairLen` > 0 and a front view set `hairSides: true` (the tiers do), else the hair covers
+   the face. Front-view attacks read weakly (the blade foreshortens); prefer side attacks.
+   `pxa init --update-engine` re-pins `.pxa/engine` after the pixelcore skill changed (outputs change on the next build).
 6. Never edit generated PNGs or manifests by hand: the next build refuses (exit 4). Change the spec instead.
 
 ## References

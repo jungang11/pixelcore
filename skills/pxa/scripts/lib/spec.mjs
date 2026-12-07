@@ -3,7 +3,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadSchema, validate, formatErrors } from './schema.mjs';
-import { PxaError, EXIT, isId, lf, jsonHash, posix } from './util.mjs';
+import { PxaError, EXIT, isId, lf, jsonHash, posix, parseHex } from './util.mjs';
+import { hueRamp } from './color.mjs';
 
 export const PROJECT_FILE = 'pxa.project.json';
 
@@ -13,17 +14,33 @@ export const PROJECT_FILE = 'pxa.project.json';
 // build 1.3 / hem 0.3 reads as chibi at 1× without a custom drawHead; head 0.55 at H 24 leaves legs too short to keep
 // the feet on the ground row, and hairLen > 0 covers the face from the front.
 // ---------------------------------------------------------------------------------------------------------------
+// stardew / dave (D-22, 14 §4.1, 13 §4): the two character-quality tiers. Both turn on the opt-in body.js options
+// (UPSTREAM.md "Local patches"): arms on the torso's sides from the front and the back, thicker limbs, a fringe and
+// tufts, a flat face patch, long hair beside the head from the front; dave adds a belly, 2 × 3 eyes with a glint.
+// ---------------------------------------------------------------------------------------------------------------
+const SD_QUAD = { L: 24, headSize: 0.25, legs: 0.32, girth: 0.46, snout: 0.7, earLen: 1.1, tailLen: 0.35 };
 export const PRESETS = Object.freeze({
   biped: {
     sd: { H: 28, head: 0.5, build: 1.3, hem: 0.3, sleeve: 'short', hairLen: 0, folds: 1, face: true },
     normal: { H: 36, head: 0.25, build: 1.0, hem: 0.36, sleeve: 'long', hairLen: 0, folds: 2, face: true },
+    stardew: {
+      H: 28, head: 0.44, build: 1.15, hem: 0.3, sleeve: 'short', hairLen: 0, folds: 0, face: { flat: true, white: false, mouth: false },
+      arms: 0.8, taper: 0.12, chestH: 1.3, limbs: 1.5, fringe: 0.34, capScale: 1.08, tufts: true, hairSides: true, eyeW: 1, eyeH: 2,
+    },
+    dave: {
+      H: 48, head: 0.31, build: 1.05, hem: 0.3, sleeve: 'short', hairLen: 0, folds: 2, face: { flat: true },
+      arms: 0.85, chestW: 0.92, chestH: 1.3, belly: 1, limbs: 1.25, handSize: 1.3, fringe: 0.34, capScale: 1.1, tufts: true,
+      hairSides: true, eyeW: 2, eyeH: 3, glint: true,
+    },
   },
-  quadruped: {
-    sd: { L: 24, headSize: 0.25, legs: 0.32, girth: 0.46, snout: 0.7, earLen: 1.1, tailLen: 0.35 },
-    normal: { L: 30 },
-  },
-  plan: { sd: {}, normal: {} },
-  tiny: { sd: { H: 9 }, normal: { H: 12 } },
+  quadruped: { sd: SD_QUAD, normal: { L: 30 }, stardew: SD_QUAD, dave: { L: 36 } },
+  plan: { sd: {}, normal: {}, stardew: {}, dave: {} },
+  tiny: { sd: { H: 9 }, normal: { H: 12 }, stardew: { H: 9 }, dave: { H: 12 } },
+});
+/** style defaults that follow the proportion tier: steps of a generated (`base`) ramp, the outline pass */
+export const TIER_STYLE = Object.freeze({
+  sd: { steps: 6, outlineMode: 'ink' }, normal: { steps: 6, outlineMode: 'ink' },
+  stardew: { steps: 5, outlineMode: 'colour' }, dave: { steps: 6, outlineMode: 'selective' },
 });
 
 /** option whitelist per plan: name → type check (05 §4.2: numbers, strings, booleans of the upstream options) */
@@ -32,10 +49,28 @@ const int = (lo, hi) => (v) => Number.isInteger(v) && v >= lo && v <= hi ? null 
 const oneOf = (...xs) => (v) => (xs.includes(v) ? null : `one of ${xs.map((x) => JSON.stringify(x)).join(', ')}`);
 const bool = (v) => (typeof v === 'boolean' ? null : 'true or false');
 const hex = (v) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? null : 'a colour "#rrggbb"');
+/** an object with these fields only (each checked) */
+const obj = (fields) => (v) => {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return `an object with ${Object.keys(fields).join(', ')}`;
+  for (const [k, x] of Object.entries(v)) {
+    if (!fields[k]) return `an object with ${Object.keys(fields).join(', ')} (not "${k}")`;
+    const m = fields[k](x); if (m) return `an object whose ${k} is ${m}`;
+  }
+  return null;
+};
+const either = (...ts) => (v) => (ts.some((t) => t(v) === null) ? null : ts.map((t) => t(undefined)).join(' or '));
+const no = (v) => (v === false ? null : 'false');
+/** upstream FaceOptions: lift steps, flat face patch, eye / white / mouth colours (false = none) */
+const FACE_FIELDS = obj({ lift: int(1, 3), flat: bool, eye: hex, white: either(no, hex), mouth: either(no, hex) });
+const FACE = (v) => (typeof v === 'boolean' ? null : FACE_FIELDS(v));
 const OPTIONS = {
   biped: {
     H: num(10, 160), head: num(0.15, 0.6), build: num(0.5, 2), hem: num(0, 0.8), sleeve: oneOf('long', 'short'),
-    hairLen: num(0, 1), belt: bool, folds: int(0, 4), face: bool, eyes: bool, brow: hex, smooth: bool,
+    hairLen: num(0, 1), belt: bool, folds: int(0, 4), face: FACE, eyes: bool, brow: hex, smooth: bool,
+    // character-quality options (opt-in body.js patch, UPSTREAM.md "Local patches"; 14 §6.1 P1–P6)
+    arms: num(0, 1.2), taper: num(0, 0.4), chestW: num(0.5, 1.6), chestH: num(0.5, 2), belly: num(0, 1.5),
+    limbs: num(0.5, 2.5), handSize: num(0.5, 3), shoeSize: num(0.5, 3), fringe: num(0, 1), tufts: bool, capScale: num(0.8, 1.4),
+    hairSides: bool, eyeW: int(1, 4), eyeH: int(1, 5), glint: bool, selout: bool,
   },
   quadruped: {
     L: num(8, 160), legs: num(0.1, 1), girth: num(0.2, 1), headSize: num(0.08, 0.4), neck: num(0, 0.6), snout: num(0, 2),
@@ -131,9 +166,20 @@ export function loadStyle(ws, id) {
   const s = readJSON(path.join(ws.dir, rel), `style "${id}"`, rel);
   check('style', s, path.join(ws.dir, rel), rel);
   if (s.id !== id) throw new PxaError(`${rel}: id "${s.id}" must equal the file name "${id}"`, EXIT.USAGE);
+  const tier = TIER_STYLE[s.proportion ?? 'sd'];
+  const errs = [];
+  const ramps = Object.fromEntries(Object.entries(s.ramps).map(([k, r]) => {
+    if ((r.keys === undefined) === (r.base === undefined)) errs.push(`${rel}: ramps.${k}: give either keys (interpolated) or base (hue-shifted ramp), not ${r.keys ? 'both' : 'neither'}`);
+    if (r.hueShift !== undefined && r.base === undefined) errs.push(`${rel}: ramps.${k}.hueShift: only with base`);
+    if (r.base === undefined) return [k, { steps: 6, ...r }];
+    // a generated ramp: the colours are fixed here (also part of the source hash), not interpolated by rampFrom
+    const steps = r.steps ?? tier.steps;
+    return [k, { ...r, steps, colors: hueRamp(parseHex(r.base), steps, { hueShift: r.hueShift }) }];
+  }));
+  if (errs.length) throw new PxaError(`${rel}: ${errs.length} error(s)`, EXIT.USAGE, { details: errs });
   return {
-    light: [-0.55, -0.83], unit: 1, paletteBudget: 48, proportion: 'sd', bloom: 'off', ppu: ws.defaults.ppu,
-    ...s, ramps: Object.fromEntries(Object.entries(s.ramps).map(([k, r]) => [k, { steps: 6, ...r }])), rel,
+    light: [-0.55, -0.83], unit: 1, paletteBudget: 48, proportion: 'sd', bloom: 'off', ppu: ws.defaults.ppu, outlineMode: tier.outlineMode,
+    ...s, ramps, rel,
   };
 }
 
@@ -291,7 +337,7 @@ export function loadAsset(ws, id) {
   const views = a.views ?? ['side'];
   const facing = { draw: 'right', flip: 'runtime', ...a.facing };
   if (plan === 'tiny' && views.some((v) => v !== 'side')) E('views', 'a tiny figure has the side view only');
-  if (plan === 'biped' && (options.hairLen ?? 0) > 0 && views.some((v) => v === 'front' || v === 'threeQuarter')) {
+  if (plan === 'biped' && (options.hairLen ?? 0) > 0 && !options.hairSides && views.some((v) => v === 'front' || v === 'threeQuarter')) {
     warnings.push('body.options.hairLen > 0 with a front view: hair below the jaw is drawn over the face from the front (S0)');
   }
   if (plan === 'biped' && ramps.over && views.includes('front')) warnings.push('body.ramps.over with a front view reads as a flat board from the front (S0)');

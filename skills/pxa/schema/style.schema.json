@@ -13,13 +13,14 @@
       "type": "object",
       "propertyNames": { "$ref": "#/$defs/id" },
       "additionalProperties": { "$ref": "#/$defs/ramp" },
-      "description": "named colour ramps, dark to light; rampFrom(keys, steps)"
+      "description": "named colour ramps, dark to light: rampFrom(keys, steps), or a hue-shifted ramp from one base colour"
     },
     "outline": { "$ref": "#/$defs/hex" },
     "light": { "type": "array", "items": { "type": "number", "minimum": -1, "maximum": 1 }, "minItems": 2, "maxItems": 2, "default": [-0.55, -0.83] },
     "unit": { "type": "number", "exclusiveMinimum": 0, "maximum": 16, "default": 1, "description": "fixed engine frame unit (setFrame(w, h, unit))" },
     "paletteBudget": { "type": "integer", "minimum": 2, "maximum": 256, "default": 48 },
-    "proportion": { "enum": ["sd", "normal"], "default": "sd", "description": "default character option set (D-17)" },
+    "proportion": { "enum": ["sd", "normal", "stardew", "dave"], "default": "sd", "description": "default character option set (D-17); stardew / dave are the character-quality tiers (D-22)" },
+    "outlineMode": { "enum": ["ink", "colour", "selective"], "description": "silhouette colour: ink = the outline colour; colour = the darkest step of the material next to it; selective = colour, the lit side one step lighter. Default: colour for stardew, selective for dave, else ink" },
     "bloom": { "enum": ["off", "baked", "separate"], "default": "off", "description": "GPU path only (D-18); the CPU path renders no bloom" },
     "notes": { "type": "string" }
   },
@@ -28,11 +29,13 @@
     "hex": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "patternText": "a colour \"#rrggbb\"" },
     "ramp": {
       "type": "object",
-      "required": ["keys"],
       "additionalProperties": false,
+      "description": "either keys (interpolated by rampFrom) or base (hue-shifted ramp)",
       "properties": {
         "keys": { "type": "array", "items": { "$ref": "#/$defs/hex" }, "minItems": 1, "maxItems": 12 },
-        "steps": { "type": "integer", "minimum": 2, "maximum": 16, "default": 6 }
+        "base": { "$ref": "#/$defs/hex", "description": "the mid tone; darker steps turn cool (blue-violet), lighter steps warm" },
+        "hueShift": { "type": "number", "minimum": 0, "maximum": 60, "default": 20, "description": "base ramps: hue rotation in degrees at the darkest / lightest step" },
+        "steps": { "type": "integer", "minimum": 2, "maximum": 16, "description": "default 6; base ramps: 5 for stardew, 6 otherwise" }
       }
     }
   }

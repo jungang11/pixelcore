@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "farmer",
+  "type": "character",
+  "style": "farm",
+  "cell": [40, 40],
+  "pivot": [20, 38],
+  "views": ["front", "side", "back"],
+  "facing": { "draw": "right", "flip": "runtime" },
+  "body": {
+    "plan": "biped",
+    "options": {},
+    "ramps": { "skin": "skin", "hair": "hair", "top": "top", "legs": "legs", "shoes": "shoes" }
+  },
+  "animations": [
+    { "name": "idle", "frames": 4, "fps": 6, "motion": { "kind": "stand", "breath": true, "blink": true } },
+    { "name": "walk", "frames": 8, "fps": 12, "motion": { "kind": "walk", "strides": 1 } }
+  ],
+  "notes": "Example Stardew-tier villager (style farm, proportion stardew): idle and walk in three views."
+}

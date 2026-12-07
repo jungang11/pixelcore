@@ -1,6 +1,6 @@
 # 14. S3 캐릭터 품질 스파이크 (1부: 내부 분석 + 프로토타입)
 
-- 작성일: 2026-12-07 · 상태: **1부 완료, 사용자 결정 대기** · 커밋 없음
+- 작성일: 2026-12-07 · 상태: **1부 완료 → D-22 범위 B 적용 완료 (§9 결과)**
 - 질문: 애니메이션은 괜찮은데 "사람 자체가 조잡해 보인다". 왜 그런가, 옵션만으로 어디까지 되는가, 무엇을 고쳐야 하는가.
 - 목표 수준: `13_CHARACTER_REFERENCE_RESEARCH.md` §4의 S-tier(Stardew형: 키 24–28 px, 2–2.5 등신, 재질당 3톤)와 D-tier(Dave형: 키 40–56 px, 3–3.5 등신, 재질당 3–5톤, 셀아웃).
 - 방법: `examples/sd-hero`를 임시 폴더에 복사해 `pxa init` → `build --all` → `preview hero`(13/13 게이트 통과, lone-px 경고 8.0 %). 이어 CPU 경로 스크래치 스크립트로 같은 캐릭터의 변형을 렌더했다. upstream 수정안은 **임시 폴더의 `body.js` 사본**(import만 절대 경로로 바꾼 것)에 `s3` 옵션으로 넣어 시험했다. 저장소의 upstream 파일은 건드리지 않았다.
@@ -129,3 +129,25 @@ P1–P6 합계 약 60–70줄, 한 파일(`body.js`) 안. 프로토타입은 모
 - 판정은 4× 확대 육안 기준. 1×/2× 인게임 배율 확인은 사용자 판정 필요 (임시 폴더에 2× 시트 있음).
 - 13 §6의 Dave 실측이 나오면 D-tier 수치(H, head) 재조정.
 - 결정 요청: A / B / C 중 선택, 1순위 후보(T2 S-tier vs K4 중간형)를 예제 기본으로 할지.
+
+## 9. 결과 (2026-12-07, D-22 범위 B 적용)
+
+| 항목 | 결과 |
+|---|---|
+| upstream 패치 | `1ec5dac` `upstream-patch: body.js opt-in character quality options (P1–P6)` — `body.js` 한 파일 + `UPSTREAM.md` "Local patches". 옵션 `arms taper chestW chestH belly limbs handSize shoeSize fringe tufts capScale hairSides eyeW eyeH glint selout`, `face.flat`. 시제품 대비 추가: belly가 있으면 밑단 띠가 배 아래 가장자리를 따름 (T4의 "밑단 띠" 해결), 정면 눈 너비는 흰자 반대쪽으로 늘어남, 일반 눈 경로·눈썹도 eyeW 반영 |
+| 기본값 불변 증명 | 패치 없이 옵션을 안 쓰면 바이트 동일: ① pxa 골든 hero·wolf 픽셀 해시 그대로 (engineHash만 변경) ② 임시 스크립트로 옵션 11종 × view 6 × 포즈 7 + createStates 16 = **478 렌더**를 `d6ed15e` 엔진 사본과 비교, 차이 0 (음성 대조: `arms`만 켜면 154개 다름) |
+| pxa | 색조 이동 ramp `{ base, steps, hueShift }` (`color.mjs`, OKLCH), `outlineMode` `colour`/`selective` 후처리 (ramp 색만 씀 → 팔레트 게이트 통과), 프리셋 `stardew`/`dave` (sd·normal 유지), 품질 옵션 화이트리스트·범위 검사, `face` 객체, lone-px 8-이웃, `pxa init --update-engine`. 계약 `05` §12.2 E-33~E-38 |
+| 예제 | 폴더 이름 유지(`examples/sd-hero`, 참조 보존). hero → 스타일 `seaside`(dave, 셀 80×72, pivot 36,70, 스프라이트 이름 56개 그대로), 새 `farmer`(스타일 `farm`, stardew, 40×40, idle·walk 3 view 36프레임), wolf는 `meadow` 그대로 (픽셀 해시 불변) |
+| 게이트 | 3개 에셋 13/13. 팔레트 hero 57/64 (플래시 색 포함, seaside 예산 64), farmer 23/40, wolf 19/48. lone-px(8-이웃) hero 0.99 %, farmer 0.34 %, wolf 1.61 % (경고) |
+| 미리보기 | `spikes/s3/previews/final-dave-4x.png` (hero: 측면 대기·걷기 2, 정면 대기·걷기, 후면 대기·걷기 / 공격 측면 3·정면, 피격 측면·정면), `final-stardew-4x.png` (farmer: 측면 대기·걷기 3, 정면 대기·걷기, 후면 대기·걷기). 4×, 합계 약 20 KB |
+| 육안 판정 (작업자, 4×) | 정면·측면·후면 모두 사람으로 읽힘: 팔이 몸통 옆에 붙고 손 덩어리가 보임, 앞머리·삐침으로 모자 머리 해소, 정면 얼굴 안 가림, 눈 보임 (dave 2×3 + 하이라이트, stardew 1×2). 반복 2회: ① belt + 배에서 하반신 전체가 어두운 띠 → 프리셋에서 belt 제거 + 밑단 띠를 배 가장자리로 ② hem 0.22 시도는 원피스처럼 보여 기각 |
+| Unity | 사용자 테스트 프로젝트 워크스페이스 hero를 dave로 전환, `init --update-engine` 후 `build --all`. 스프라이트 62개 fileID 변화 0 (rect 80×72로 갱신), wolf fileID 동일, clip GUID 10개 동일, `Smoke.unity`·`Hero.controller` 바이트 동일 (참조 idle__side__0·walk__side__3 유지). Console `[PXA]` 오류·경고 0. EditMode 63/63 |
+
+남은 약점 (다음 단계 후보):
+
+- 정면 공격·정면 걷기 (P7 미구현): 정면 공격은 손이 얼굴 앞에서 위아래로만 움직임.
+- dave 손이 큰 갈색 덩어리처럼 보이는 프레임이 있음 (손 그림자 단계). 손 모양·손가락 없음.
+- 머리 모양은 한 종류 (cap + fringe + tufts). 머리 모양 프리셋(범위 C)은 미적용.
+- 큰 H에서 upstream `belt` 띠가 0.12 H로 두꺼움 (패치하지 않음, 프리셋에서 끔).
+- quadruped dave 프리셋 `L 36`은 시각 검증 안 함. hero 6프레임 idle(Unity 프로젝트)은 `frame-unique` 경고 1건.
+- 1×/2× 인게임 배율 판정과 Dave 실측 기반 수치 조정은 사용자 판정 필요. GPU 경로 미확인.

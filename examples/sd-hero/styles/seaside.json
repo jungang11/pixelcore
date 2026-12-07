@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "seaside",
+  "ppu": 32,
+  "proportion": "dave",
+  "outline": "#1c1222",
+  "light": [-0.55, -0.83],
+  "unit": 1,
+  "paletteBudget": 64,
+  "bloom": "off",
+  "ramps": {
+    "skin": { "base": "#e2a27c" },
+    "hair": { "base": "#8c4a2c" },
+    "top": { "base": "#c4443e" },
+    "legs": { "base": "#3c5c9c" },
+    "shoes": { "base": "#7a5440", "steps": 5 },
+    "steel": { "base": "#8c94a0" },
+    "gold": { "base": "#d8a434", "steps": 5 }
+  },
+  "notes": "Example style, Dave tier (proportion dave: H 48, about 3.2 heads, 6-step hue-shifted ramps from one base colour each, selective coloured outline)."
+}

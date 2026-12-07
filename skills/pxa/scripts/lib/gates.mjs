@@ -82,17 +82,11 @@ export function runGates(model, rows, rows2, palette, o) {
   const clash = nameClash(model.rows);
   g('names-unique', 'T0', !clash, clash ? { first: clash, fix: 'rename the animation' } : {});
 
-  // T0 lone-px (warning only, 06 §5): opaque pixels with no 4-neighbour of the same colour
-  let lone = 0, opaque = 0;
-  const W = o.sheet.width, H = o.sheet.height, px = (x, y) => (x < 0 || y < 0 || x >= W || y >= H || !d[(y * W + x) * 4 + 3] ? -1 : (d[(y * W + x) * 4] << 16) | (d[(y * W + x) * 4 + 1] << 8) | d[(y * W + x) * 4 + 2]);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const c = px(x, y); if (c < 0) continue;
-    opaque++;
-    if (px(x - 1, y) !== c && px(x + 1, y) !== c && px(x, y - 1) !== c && px(x, y + 1) !== c) lone++;
-  }
-  const ratio = opaque ? lone / opaque : 0;
+  // T0 lone-px (warning only, 06 §5): opaque pixels with no 8-neighbour of the same colour (S3: a 4-neighbour count
+  // reported every step of a diagonal 1 px line as noise)
+  const ratio = lonePx(o.sheet);
   g('lone-px', 'T0', true, { level: ratio < 0.01 ? 'info' : 'warn', ratio: Math.round(ratio * 10000) / 10000,
-    ...(ratio >= 0.01 ? { first: `${(ratio * 100).toFixed(1)} % of opaque px have no equal 4-neighbour (> 1 %, warning only)` } : {}) });
+    ...(ratio >= 0.01 ? { first: `${(ratio * 100).toFixed(1)} % of opaque px have no equal 8-neighbour (> 1 %, warning only)` } : {}) });
 
   // T1 seam: loop rows, frame(T) == frame(0)
   const seamBad = rows.map((r, ri) => (r.seam && !same(r.seam.data, r.frames[0].data) ? model.rows[ri].clip : null)).filter(Boolean);
@@ -109,6 +103,24 @@ export function runGates(model, rows, rows2, palette, o) {
   g('frame-unique', 'T1', true, { level: dups.length ? 'warn' : 'info', ...(dups.length ? { first: dups[0], frames: dups.length, fix: 'merge equal neighbours into one key with dur' } : {}) });
 
   return { gates, palette: [...used].sort((a, b) => a - b) };
+}
+
+/**
+ * Share of opaque pixels none of whose 8 neighbours has the same colour (lone-px gate).
+ * @param {{ width: number, height: number, data: Uint8Array | Uint8ClampedArray }} img
+ */
+export function lonePx(img) {
+  const W = img.width, H = img.height, d = img.data;
+  const px = (x, y) => (x < 0 || y < 0 || x >= W || y >= H || !d[(y * W + x) * 4 + 3] ? -1 : (d[(y * W + x) * 4] << 16) | (d[(y * W + x) * 4 + 1] << 8) | d[(y * W + x) * 4 + 2]);
+  let lone = 0, opaque = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const c = px(x, y); if (c < 0) continue;
+    opaque++;
+    let same = false;
+    for (let dy = -1; dy <= 1 && !same; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && px(x + dx, y + dy) === c) { same = true; break; }
+    if (!same) lone++;
+  }
+  return opaque ? lone / opaque : 0;
 }
 
 /** T0 manifest-clean: no absolute paths, drive letters, home paths or e-mail addresses in the manifest text */

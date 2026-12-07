@@ -14,7 +14,7 @@ A build writes nothing unless every gate passes (exit 1). Warnings never fail a 
 | T0 | `texture-size` | the sheet is larger than `defaults.maxTextureSize` (4096) | fewer frames per row, a smaller cell, or split the asset |
 | T0 | `names-unique` | two sprites or clips share a name (case-insensitive) | rename an animation |
 | T0 | `manifest-clean` | the manifest holds an absolute path, drive letter, home path or e-mail | report it (a bug) |
-| T0 | `lone-px` | **warning**: > 1 % of opaque px have no equal 4-neighbour | usually fine at small sizes; upstream galleries exceed it too |
+| T0 | `lone-px` | **warning**: > 1 % of opaque px have no equal 8-neighbour (a diagonal 1 px line is not counted) | usually fine at small sizes; upstream galleries exceed it too |
 | T1 | `seam` | a looping stand / walk / run / climb row: the frame at t = T differs from frame 0 | whole strides; breath / blink lists are per frame |
 | T1 | `pivot-stable` | a grounded row (stand, walk, keys with `grounded: true`) has a frame whose lowest opaque row is not `pivot[1] - 1` | a key crouches or lifts the feet: drop `grounded`, or lower the crouch |
 | T1 | `frame-unique` | **warning**: two neighbouring frames are identical | merge them into one key with `dur: 2` |

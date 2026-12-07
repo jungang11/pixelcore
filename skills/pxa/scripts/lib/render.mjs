@@ -4,15 +4,16 @@
 import { register } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { parseHex } from './util.mjs';
+import { outlineIndex, recolourOutline } from './color.mjs';
 
-/** style ramps → engine ramps (0xRRGGBB arrays), memoised per engine module */
+/** style ramps → engine ramps (0xRRGGBB arrays; generated `base` ramps as they are), memoised per engine module */
 const rampCache = new WeakMap();
 export function rampsOf(E, style) {
   let byStyle = rampCache.get(E);
   if (!byStyle) rampCache.set(E, (byStyle = new Map()));
   const key = JSON.stringify(style.ramps);
   if (!byStyle.has(key)) {
-    byStyle.set(key, Object.fromEntries(Object.entries(style.ramps).map(([k, r]) => [k, E.rampFrom(r.keys.map(parseHex), r.steps)])));
+    byStyle.set(key, Object.fromEntries(Object.entries(style.ramps).map(([k, r]) => [k, r.colors ? [...r.colors] : E.rampFrom(r.keys.map(parseHex), r.steps)])));
   }
   return byStyle.get(key);
 }
@@ -98,6 +99,9 @@ function makeRig(E, model, mod) {
     }
     const opts = { ...o, outline, light, parts, add };
     if (typeof o.brow === 'string') opts.brow = parseHex(o.brow);
+    if (o.face && typeof o.face === 'object') {      // FaceOptions: "#rrggbb" → 0xRRGGBB (false stays: no white / mouth)
+      opts.face = Object.fromEntries(Object.entries(o.face).map(([k, v]) => [k, typeof v === 'string' ? parseHex(v) : v]));
+    }
     for (const role of ['skin', 'top', 'legs', 'shoes', 'hair', 'over']) { const r = ramp(role); if (r) opts[role] = r; }
     const R = E.createBiped(opts);
     R.weapon = st;
@@ -202,12 +206,22 @@ function applyPose(E, model, rig, row, i, mod, S) {
 /**
  * Render one cell. drawFn gets EDGE pivot coordinates inside a buffer with a margin on every side, so pixels that
  * leave the cell are counted (gate fits-cell) instead of being clipped away silently.
+ * `outline` (style.outlineMode colour / selective): the silhouette is recoloured before the hit-flash tint, which is
+ * then applied per pixel (the figures draw opaque rects, so that equals tinting each rect).
  */
-function renderCell(E, cell, pivot, drawFn, tint) {
+function renderCell(E, cell, pivot, drawFn, tint, outline) {
   const [w, h] = cell, M = Math.max(w, h), W = w + 2 * M, H = h + 2 * M;
   const buf = E.createUiBuffer(W, H);
-  const target = { batch: { style() {}, rect: (x, y, rw, rh, c, al) => buf.rect(x, y, rw, rh, tint ? tint(c) : c, al) }, fx: null, time: 0 };
+  const drawTint = outline ? null : tint;
+  const target = { batch: { style() {}, rect: (x, y, rw, rh, c, al) => buf.rect(x, y, rw, rh, drawTint ? drawTint(c) : c, al) }, fx: null, time: 0 };
   drawFn(target, M + pivot[0], M + pivot[1]);
+  if (outline) {
+    recolourOutline(buf.data, W, H, outline.mode, outline.light, outline.ix);
+    if (tint) {
+      const d = buf.data;
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { const c = tint((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]); d[i] = (c >> 16) & 255; d[i + 1] = (c >> 8) & 255; d[i + 2] = c & 255; }
+    }
+  }
   const data = new Uint8Array(w * h * 4);
   let overflow = 0, border = 0, lowest = -1, alphaOdd = 0, opaque = 0;
   const src = buf.data;
@@ -234,6 +248,8 @@ export async function renderRows(E, model, order) {
   const mod = await loadModule(model.module);
   const out = new Array(model.rows.length);
   const outline = parseHex(model.style.outline);
+  const mode = model.style.outlineMode ?? 'ink';
+  const post = mode === 'ink' ? null : { mode, light: model.style.light, ix: outlineIndex(rampsOf(E, model.style), outline) };
   for (const ri of order ?? model.rows.map((_, i) => i)) {
     const row = model.rows[ri], a = row.anim;
     E.setFrame(model.cell[0], model.cell[1], model.style.unit);
@@ -243,7 +259,7 @@ export async function renderRows(E, model, order) {
     const one = (i) => {
       const { dx, flash } = applyPose(E, model, rig, row, i, mod, S);
       const tint = flash > 0 ? (c) => flashColor(c, flash, outline) : null;
-      const cell = renderCell(E, model.cell, model.pivot, (t, px, py) => rig.draw(t, px + dx, py), tint);
+      const cell = renderCell(E, model.cell, model.pivot, (t, px, py) => rig.draw(t, px + dx, py), tint, post);
       const st = rig.R.fig?.stats?.();
       if (st) dropped += st.dropped;
       return cell;

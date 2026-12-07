@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
-import { scanText, pngTexts, localRule, RULES } from '../../../tools/check-public.mjs';
+import { scanText, pngTexts, localRule, RULES, localPatches } from '../../../tools/check-public.mjs';
 import { expected, guidOf } from '../../../tools/unity-meta.mjs';
 import { REPO } from './helpers.mjs';
 
@@ -57,6 +57,20 @@ test('check-public: PNG tEXt / zTXt / iTXt chunks are extracted', () => {
   assert.deepEqual(t.map((c) => c.type), ['tEXt', 'zTXt', 'iTXt']);
   const hits = t.map((c) => [...new Set(scanText(`${c.keyword} ${c.text}`).findings.map((f) => f.rule))]);
   assert.deepEqual(hits, [['abs-path'], ['email'], ['abs-path']]);
+});
+
+test('check-public: UPSTREAM.md "Local patches" rows (hashes and files in backticks; rows without a hash list nothing)', () => {
+  const md = ['# UPSTREAM', '', '## Local patches', '', '| Commit | Files | Reason | Re-apply |', '|---|---|---|---|',
+    '| `abc1234` | `skills/pixelcore/assets/engine/anim/body.js` | opt-in options | cherry-pick |',
+    '| `def5678`, `0123abcd` | `a.js`, `b.js` | two commits | |', '| (pending) | `c.js` | not committed | |', '', '## Next', '| `9999999` | `z.js` | | |'].join('\r\n');
+  assert.deepEqual(localPatches(md), [
+    { commits: ['abc1234'], files: ['skills/pixelcore/assets/engine/anim/body.js'] },
+    { commits: ['def5678', '0123abcd'], files: ['a.js', 'b.js'] },
+  ]);
+  assert.deepEqual(localPatches('# no section'), []);
+  // the repository's own table names the body.js patch
+  const own = localPatches(fs.readFileSync(path.join(REPO, 'UPSTREAM.md'), 'utf8'));
+  assert.ok(own.some((p) => p.files.includes('skills/pixelcore/assets/engine/anim/body.js')));
 });
 
 test('unity package: every file and folder has a committed .meta with GUID md5(repo path)', () => {

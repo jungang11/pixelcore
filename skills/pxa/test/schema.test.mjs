@@ -9,9 +9,8 @@ const errs = (name, v) => validate(loadSchema(name), v);
 
 test('example workspace files are valid', () => {
   assert.deepEqual(errs('project', ex('pxa.project.json')), []);
-  assert.deepEqual(errs('style', ex('styles/meadow.json')), []);
-  assert.deepEqual(errs('asset', ex('assets/hero/asset.json')), []);
-  assert.deepEqual(errs('asset', ex('assets/wolf/asset.json')), []);
+  for (const s of ['meadow', 'seaside', 'farm']) assert.deepEqual(errs('style', ex(`styles/${s}.json`)), [], s);
+  for (const a of ['hero', 'wolf', 'farmer']) assert.deepEqual(errs('asset', ex(`assets/${a}/asset.json`)), [], a);
   assert.deepEqual(errs('style', readJSON(path.join(REPO, 'skills/pxa/templates/style.starter.json'))), []);
   assert.deepEqual(errs('asset', readJSON(path.join(REPO, 'skills/pxa/templates/character.asset.json'))), []);
 });

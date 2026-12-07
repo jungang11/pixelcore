@@ -2,6 +2,15 @@
 
 새 항목을 위에 추가한다. 날짜는 절대 날짜로 쓴다.
 
+## 2026-12-07 (9) — S3 캐릭터 품질 적용 (D-22 범위 B)
+
+- upstream 패치 `1ec5dac` (`body.js` opt-in 옵션 P1–P6, `UPSTREAM.md` "Local patches"). 기본값 바이트 동일: pxa 골든 픽셀 해시 + 478 렌더 비교 차이 0
+- pxa: 색조 이동 ramp `base`, `outlineMode` colour/selective 후처리, 프리셋 `stardew`/`dave`, 품질 옵션 노출·검사, lone-px 8-이웃, `init --update-engine`. 계약 `05` §12.2 E-33~E-38, `spec.md`
+- 예제: hero → dave(`seaside`, 80×72), 새 farmer(stardew, `farm`), wolf 그대로. 미리보기 `spikes/s3/previews/final-*.png`, 결과·약점 `14` §9
+- check-public: upstream 변경은 "Local patches"에 해시로 적힌 `upstream-patch:` 커밋만 허용 (미등록 파일·미커밋 변경·미등록 커밋·섞인 커밋 검출)
+- 테스트: Node 71/71, check-public PASS, unity-meta --check PASS. Unity(테스트 프로젝트): hero dave 재빌드 후 fileID·clip GUID·씬·controller 변화 0, Console `[PXA]` 0, EditMode 63/63
+- gap: P7(정면 공격·걷기), 머리 모양 프리셋, 1×/2× 육안 판정, quadruped dave 프리셋 미검증, Unity 패키지 fixture(`Fixtures~/hero`)는 이전 sd hero 그대로
+
 ## 2026-12-07 (8) — M2 독립 리뷰 18건 반영 (커밋 전)
 
 - 결정 기록: `07` §10.5 M-11~M-24, `05` §12 E-32. 회귀 테스트를 먼저 쓰고 수정

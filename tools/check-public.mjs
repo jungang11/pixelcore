@@ -10,7 +10,9 @@
 //   local-id   the current OS user name and host name
 //   large      new files larger than --max-mb (default 1 MiB)
 // Text chunks of PNG files (tEXt, zTXt, iTXt) are scanned with the same rules. It also checks that the upstream paths
-// are byte-identical to the commit recorded in UPSTREAM.md ("Synced commit").
+// are byte-identical to the commit recorded in UPSTREAM.md ("Synced commit"), except files listed under "Local patches"
+// whose every change since then is a committed, listed `upstream-patch:` commit that touches upstream paths and
+// UPSTREAM.md only (D-19).
 // A line that must hold such a pattern on purpose (a test of path validation) ends with the comment
 // `check-public: allow`; this is honoured only under skills/pxa/test/ and tools/, and every use is listed as info.
 // Exit 0 = clean, 1 = findings, 2 = could not run (no git, no UPSTREAM.md line).
@@ -102,13 +104,32 @@ export function pngTexts(buf) {
   return out;
 }
 
+/**
+ * Rows of the "## Local patches" table of UPSTREAM.md: [{ commits: [hash…], files: [path…] }]. A row's first cell holds
+ * the commit hash(es) in backticks, its second cell the patched files in backticks; a row without a hash lists nothing.
+ * @param {string} text
+ */
+export function localPatches(text) {
+  const sec = text.split(/^## Local patches[ \t]*\r?$/m)[1];
+  if (!sec) return [];
+  const rows = [];
+  for (const line of sec.split(/^## /m)[0].split(/\r?\n/)) {
+    if (!line.startsWith('|') || /^\|\s*-/.test(line)) continue;
+    const cells = line.split('|').slice(1, -1).map((c) => c.trim());
+    const tick = (c) => [...(c ?? '').matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+    const commits = tick(cells[0]).filter((x) => /^[0-9a-f]{7,40}$/.test(x)), files = tick(cells[1]);
+    if (commits.length && files.length) rows.push({ commits, files });
+  }
+  return rows;
+}
+
 // --- run ------------------------------------------------------------------------------------------------------------
 function run() {
   const args = process.argv.slice(2);
   const JSON_OUT = args.includes('--json');
   const mbArg = args.indexOf('--max-mb');
   const MAX_BYTES = Math.round((mbArg >= 0 ? Number(args[mbArg + 1]) : 1) * 1024 * 1024);
-  const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
   const fail = (msg) => { console.error(`check-public: ${msg}`); process.exit(2); };
 
   /** @type {{ rule: string, file: string, line?: number, text?: string }[]} */
@@ -156,12 +177,33 @@ function run() {
     synced = m ? m[1] : null;
   } catch { /* missing */ }
   if (!synced) fail('UPSTREAM.md has no "Synced commit: `<hash>`" line');
+  // an upstream file may differ only through committed `upstream-patch:` commits listed under "Local patches" (D-19)
+  const patches = localPatches(fs.readFileSync(path.join(ROOT, 'UPSTREAM.md'), 'utf8'));
+  const listedFiles = new Set(patches.flatMap((p) => p.files)), listedCommits = patches.flatMap((p) => p.commits);
+  const listed = (h) => listedCommits.some((c) => h.startsWith(c));
   try {
     const changed = git('diff', '--name-only', synced, '--', ...UPSTREAM_PATHS).split('\n').filter(Boolean);
-    for (const f of changed) add('upstream-changed', f, 0, `differs from ${synced}`);
+    for (const f of changed) {
+      if (!listedFiles.has(f)) { add('upstream-changed', f, 0, `differs from ${synced} and is not listed under UPSTREAM.md "Local patches"`); continue; }
+      if (git('diff', '--name-only', 'HEAD', '--', f).trim()) add('upstream-uncommitted', f, 0, 'a patched upstream file has uncommitted changes (commit them as an upstream-patch: commit)');
+      for (const h of git('log', '--no-merges', '--format=%H', `${synced}..HEAD`, '--', f).split('\n').filter(Boolean)) {
+        if (!listed(h)) add('upstream-unlisted', f, 0, `changed by commit ${h.slice(0, 10)}, which is not listed under UPSTREAM.md "Local patches"`);
+      }
+    }
     const extra = git('ls-files', '-o', '--exclude-standard', '--', ...UPSTREAM_PATHS).split('\n').filter(Boolean);
     for (const f of extra) add('upstream-changed', f, 0, 'untracked file inside an upstream path');
   } catch (e) { fail(`git diff against ${synced} failed: ${e.message.split('\n')[0]}`); }
+  // each listed commit: an `upstream-patch:` commit that touches upstream paths (and UPSTREAM.md) only
+  for (const h of listedCommits) {
+    let subject, files;
+    try {
+      subject = git('log', '-1', '--format=%s', h).trim();
+      files = git('show', '--name-only', '--format=', h).split('\n').filter(Boolean);
+    } catch { add('upstream-patch', 'UPSTREAM.md', 0, `listed commit ${h} not found`); continue; }
+    if (!subject.startsWith('upstream-patch:')) add('upstream-patch', 'UPSTREAM.md', 0, `listed commit ${h} is not an "upstream-patch:" commit`);
+    const mixed = files.filter((f) => !isUpstream(f) && f !== 'UPSTREAM.md');
+    if (mixed.length) add('upstream-patch', 'UPSTREAM.md', 0, `listed commit ${h} also changes ${mixed.slice(0, 3).join(', ')}${mixed.length > 3 ? ', …' : ''}`);
+  }
 
   const result = { ok: findings.length === 0, synced, files: files.length, scanned, pngs, findings, allowed: info };
   if (JSON_OUT) process.stdout.write(JSON.stringify(result, null, 2) + '\n');

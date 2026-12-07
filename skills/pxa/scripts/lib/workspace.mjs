@@ -23,8 +23,9 @@ function findUnityProject(dir) {
 }
 
 /**
- * Create or complete a workspace. Existing files are kept; the engine is pinned only when missing.
- * @param {string} dir @param {{ unity?: string }} o  unity: output folder inside Assets (e.g. "Art/PXA")
+ * Create or complete a workspace. Existing files are kept; the engine is pinned only when missing, or again on purpose
+ * with `updateEngine` (the current upstream copy replaces .pxa/engine and engine.hash; outputs change on the next build).
+ * @param {string} dir @param {{ unity?: string, updateEngine?: boolean }} o  unity: output folder inside Assets (e.g. "Art/PXA")
  */
 export function initWorkspace(dir, o = {}) {
   const ws = path.resolve(dir);
@@ -69,14 +70,15 @@ export function initWorkspace(dir, o = {}) {
   fs.mkdirSync(path.join(ws, 'assets'), { recursive: true });
   // engine
   const engDir = path.join(ws, '.pxa/engine');
-  if (exists(path.join(engDir, 'pixelcore.js')) && project.engine) {
+  if (exists(path.join(engDir, 'pixelcore.js')) && project.engine && !o.updateEngine) {
     const h = engineHash(engDir);
     if (h !== project.engine.hash) notes.push(`.pxa/engine differs from engine.hash in ${PROJECT_FILE} (edited?); builds will warn`);
     done.push(`kept .pxa/engine (pixelcore ${project.engine.version})`);
   } else {
+    const before = project.engine?.hash;
     const r = pinEngine(ws);
     project.engine = { source: 'pixelcore', version: r.version, hash: r.hash };
-    done.push(`pinned pixelcore ${r.version} in .pxa/engine (${r.files} files)`);
+    done.push(`${before ? 're-' : ''}pinned pixelcore ${r.version} in .pxa/engine (${r.files} files)${before ? (before === r.hash ? ', unchanged' : ', engine.hash updated') : ''}`);
   }
   const errors = validate(loadSchema('project'), project);
   if (errors.length) throw new PxaError(`${PROJECT_FILE}: schema errors`, EXIT.USAGE, { details: formatErrors(PROJECT_FILE, errors) });

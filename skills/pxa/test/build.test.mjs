@@ -10,6 +10,7 @@ import { EXIT } from '../scripts/lib/util.mjs';
 import { HERE, exampleWorkspace, readJSON, writeJSON } from './helpers.mjs';
 
 const GOLDEN = path.join(HERE, 'fixtures/golden.json');
+const IDS = ['farmer', 'hero', 'wolf'];   // the example's assets (build --all order)
 const out = (ws, id, ext) => path.join(ws, 'build/out', id, `${id}.${ext}`);
 
 /** sprite name → sha256 of its cell's RGBA, from the written PNG + manifest */
@@ -31,8 +32,8 @@ test.before(async () => {
   assert.equal(r.exit, EXIT.OK, JSON.stringify(r.results.map((x) => [x.id, x.error, x.details])));
 });
 
-test('golden: RGBA hashes of the example hero and wolf', () => {
-  const got = Object.fromEntries(['hero', 'wolf'].map((id) => {
+test('golden: RGBA hashes of the example farmer, hero and wolf', () => {
+  const got = Object.fromEntries(IDS.map((id) => {
     const m = readJSON(out(A, id, 'pxa.json'));
     // integrity pins the manifest content and the hash algorithm (compact canonical JSON, 05 §1)
     return [id, { pixels: m.texture.pixels, size: [m.texture.width, m.texture.height], sprites: m.sprites.length, integrity: m.integrity }];
@@ -48,11 +49,11 @@ test('golden: RGBA hashes of the example hero and wolf', () => {
 });
 
 test('determinism: a second build changes nothing (unchanged, identical bytes)', async () => {
-  const before = ['hero', 'wolf'].map((id) => [fs.readFileSync(out(A, id, 'png')), fs.readFileSync(out(A, id, 'pxa.json'))]);
+  const before = IDS.map((id) => [fs.readFileSync(out(A, id, 'png')), fs.readFileSync(out(A, id, 'pxa.json'))]);
   const r = await build(A, [], { all: true });
   assert.equal(r.exit, EXIT.OK);
-  assert.deepEqual(r.results.map((x) => x.status), ['unchanged', 'unchanged']);
-  ['hero', 'wolf'].forEach((id, i) => {
+  assert.deepEqual(r.results.map((x) => x.status), IDS.map(() => 'unchanged'));
+  IDS.forEach((id, i) => {
     assert.ok(before[i][0].equals(fs.readFileSync(out(A, id, 'png'))));
     assert.ok(before[i][1].equals(fs.readFileSync(out(A, id, 'pxa.json'))));
   });
@@ -60,9 +61,9 @@ test('determinism: a second build changes nothing (unchanged, identical bytes)',
 
 test('determinism: a fresh workspace in another folder gives byte-identical outputs', async () => {
   const B = exampleWorkspace();
-  const r = await build(B, ['wolf', 'hero'], {});   // other asset order, same process (engine globals shared)
+  const r = await build(B, ['wolf', 'hero', 'farmer'], {});   // other asset order, same process (engine globals shared)
   assert.equal(r.exit, EXIT.OK);
-  for (const id of ['hero', 'wolf']) {
+  for (const id of IDS) {
     assert.ok(fs.readFileSync(out(A, id, 'png')).equals(fs.readFileSync(out(B, id, 'png'))), id);
     assert.ok(fs.readFileSync(out(A, id, 'pxa.json')).equals(fs.readFileSync(out(B, id, 'pxa.json'))), id);
   }
@@ -83,7 +84,7 @@ test('order isolation: shuffled animations and views give the same pixels per sp
 });
 
 test('pivot: grounded sprites have their lowest opaque row on pivot.y - 1', () => {
-  for (const id of ['hero', 'wolf']) {
+  for (const id of IDS) {
     const { m, img } = cells(A, id);
     const grounded = new Set(m.animations.filter((x) => x.name === 'idle' || x.name === 'walk' || x.name === 'attack').flatMap((x) => x.frames.map((f) => f.sprite)));
     for (const s of m.sprites.filter((x) => grounded.has(x.name))) {
@@ -175,7 +176,7 @@ test('a write failure of one asset does not stop the others (status "write faile
 test('gates: a cell too small fails fits-cell, writes nothing, exit 1', async () => {
   const F = exampleWorkspace('sd-hero', (d) => {
     const f = path.join(d, 'assets/hero/asset.json'), a = readJSON(f);
-    a.cell = [40, 48]; a.pivot = [20, 46];   // the S0 finding: the sword tip leaves a narrow cell in the strike
+    a.cell = [56, 72]; a.pivot = [28, 70];   // the S0 finding: the sword tip leaves a narrow cell in the strike
     writeJSON(f, a);
   });
   const r = await build(F, ['hero'], {});

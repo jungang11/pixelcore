@@ -19,21 +19,30 @@ Outputs go to `<assetsRoot>/<outDir>/<id>/<id>.png` and `<id>.pxa.json`, or `bui
 
 | Field | Default | Meaning |
 |---|---|---|
-| `ramps` | required | `{ name: { keys: ["#rrggbb", …], steps: 6 } }`, dark → light |
+| `ramps` | required | dark → light, each either `{ keys: ["#rrggbb", …], steps: 6 }` (interpolated) or `{ base: "#rrggbb", steps?, hueShift: 20 }` (hue-shifted, see below) |
 | `outline` | required | 1 px silhouette colour (also the eyes) |
+| `outlineMode` | by `proportion` | `ink` (sd, normal): the outline colour · `colour` (stardew): each silhouette px takes the darkest step of the material next to it · `selective` (dave): as colour, the lit side one step lighter. Only ramp colours are written (palette gate) |
 | `light` | `[-0.55, -0.83]` | screen direction toward the key light |
 | `unit` | 1 | fixed engine frame unit (`setFrame(w, h, unit)` per row) |
 | `paletteBudget` | 48 | most colours one asset may use |
-| `proportion` | `"sd"` | default body option set: `sd` (big head) or `normal` |
+| `proportion` | `"sd"` | default body option set: `sd` (big head), `normal`, or the quality tiers `stardew` and `dave` |
 | `ppu`, `bloom` | project / `"off"` | pixels per unit; bloom has no effect on the CPU path |
 
-Proportion presets (explicit `body.options` win):
+Proportion presets (explicit `body.options` win, key by key; `face` as a whole):
 
-| plan | sd | normal |
-|---|---|---|
-| biped | H 28, head 0.5, build 1.3, hem 0.3, short sleeves, face | H 36, head 0.25, build 1.0, face |
-| quadruped | L 24, headSize 0.25, legs 0.32, girth 0.46, snout 0.7, earLen 1.1, tailLen 0.35 | L 30 |
-| tiny | H 9 | H 12 |
+| plan | sd | normal | stardew | dave |
+|---|---|---|---|---|
+| biped | H 28, head 0.5, build 1.3, hem 0.3, short sleeves, face | H 36, head 0.25, build 1.0, face | H 28, head 0.44 (≈ 2.3 heads), build 1.15, folds 0, face `{ flat, no white, no mouth }`, arms 0.8, taper 0.12, chestH 1.3, limbs 1.5, fringe 0.34, capScale 1.08, tufts, hairSides, eyes 1 × 2 | H 48, head 0.31 (≈ 3.2 heads), build 1.05, folds 2, face `{ flat }`, arms 0.85, chestW 0.92, chestH 1.3, belly 1, limbs 1.25, handSize 1.3, fringe 0.34, capScale 1.1, tufts, hairSides, eyes 2 × 3 + glint |
+| quadruped | L 24, headSize 0.25, legs 0.32, girth 0.46, snout 0.7, earLen 1.1, tailLen 0.35 | L 30 | as sd | L 36 (provisional) |
+| tiny | H 9 | H 12 | H 9 | H 12 |
+
+Tier style defaults: `base` ramps get 5 steps under `stardew` (an outline-dark step + 4 tones), 6 otherwise;
+`outlineMode` `colour` (stardew), `selective` (dave), `ink` (sd, normal).
+
+Hue-shifted ramps (`base`): the base colour is the figure kit's mid step (index 1 for up to 4 steps, else 2). Darker
+steps turn toward blue-violet by up to `hueShift` degrees and keep their chroma; lighter steps turn toward warm yellow
+(¾ of `hueShift`) and lose chroma. With 5+ steps the darkest step is about 0.38 × the base lightness (dark enough for an
+outline); with up to 4 it is a plain shadow (0.62 ×). A ramp has `keys` or `base`, never both.
 
 ## Character `assets/<id>/asset.json`
 
@@ -44,10 +53,25 @@ Proportion presets (explicit `body.options` win):
 | `views` | `side` `front` `back` `threeQuarter` `threeQuarterBack`; **declaring** `views` adds the view to sprite names |
 | `facing` | `{ draw: "right" \| "left", flip: "runtime" \| "drawn" }`; `drawn` adds `l` / `r` rows for side views |
 | `body.plan` | `biped` \| `quadruped` \| `plan` \| `tiny` |
-| `body.options` | whitelisted numeric / string / boolean options (biped: H head build hem sleeve hairLen belt folds face eyes brow smooth; quadruped: L legs girth headSize neck snout ears earLen tailLen tailW smooth; tiny: H; plan: the createPlan object with ramp names and `gait.table` names) |
+| `body.options` | whitelisted numeric / string / boolean options (biped: H head build hem sleeve hairLen belt folds face eyes brow smooth + the quality options below; quadruped: L legs girth headSize neck snout ears earLen tailLen tailW smooth; tiny: H; plan: the createPlan object with ramp names and `gait.table` names) |
 | `body.ramps` | role → style ramp. biped: skin*, top*, legs, shoes, hair, over · quadruped: coat*, belly, dark · tiny: skin*, top*, legs*, hair, carry |
 | `body.weapon` | biped: `{ ramp, hilt?, len: 0.3 }` a blade on the near hand, shown where `parts.weapon` is true |
 | `animations[]` | `{ name, fps, frames?, loop?, views?, motion }`; rows of the sheet in this order × views × facings |
+
+Biped quality options (opt-in `body.js` patch, `UPSTREAM.md` "Local patches"; off unless a tier preset or the asset
+sets them):
+
+| option | range | effect |
+|---|---|---|
+| `face` | `true` or `{ lift 1..3, flat, eye, white, mouth }` | `flat`: one-tone face patch (no dark band under the face); `white` / `mouth`: `false` or `"#rrggbb"` |
+| `arms` | 0..1.2 | front / back: arms hang on the torso's sides at arms × shoulder half-width, both drawn over the torso |
+| `taper`, `chestW`, `chestH` | 0..0.4, 0.5..1.6, 0.5..2 | waist narrower; chest width / height factors |
+| `belly` | 0..1.5 | round belly at the waist (the hem band follows its edge; leave `belt` off with it) |
+| `limbs`, `handSize`, `shoeSize` | 0.5..2.5, 0.5..3, 0.5..3 | thickness of arms / legs / hands / shoes (hands and shoes default to `limbs`) |
+| `fringe`, `tufts`, `capScale` | 0..1, bool, 0.8..1.4 | fringe over the forehead (+ side locks from the front), tufts on the cap, hair volume |
+| `hairSides` | bool | `hairLen` seen from the front falls beside the head, not over the face (no S0 warning then) |
+| `eyeW`, `eyeH`, `glint` | 1..4, 1..5, bool | eye size in px; a 1 px light dot in each eye (with `face`, eyeW ≥ 2) |
+| `selout` | bool | the figure kit's own lit-side outline (default: on from 32 px drawn height) |
 
 ### Motions
 

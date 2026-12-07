@@ -2,14 +2,14 @@
   "schema": 1,
   "id": "hero",
   "type": "character",
-  "style": "meadow",
+  "style": "seaside",
   "cell": [
-    56,
-    48
+    80,
+    72
   ],
   "pivot": [
-    24,
-    46
+    36,
+    70
   ],
   "views": [
     "front",
@@ -27,7 +27,8 @@
       "skin": "skin",
       "hair": "hair",
       "top": "top",
-      "legs": "legs"
+      "legs": "legs",
+      "shoes": "shoes"
     },
     "weapon": {
       "ramp": "steel",
@@ -197,5 +198,5 @@
       ]
     }
   ],
-  "notes": "Example SD hero: idle / walk in three views, attack and hurt from the side and the front. Edge pivot (feet on row 45). The cell is wide enough for the sword in the strike."
+  "notes": "Example hero, Dave tier (style seaside, proportion dave): idle / walk in three views, attack and hurt from the side and the front. Edge pivot (feet on row 69). The cell is wide enough for the sword in the strike."
 }

@@ -8,7 +8,8 @@ upstream 원본 문서는 `skills/pixelcore/`(SKILL.md, references/)에 있다. 
 - 계약: `05` v1 (M1 반영, 결정 기록 §12). 실행: `node skills/pxa/scripts/pxa.mjs --help`, 테스트 `node --test skills/pxa/test`
 - **M2 Unity Import 코어 구현 (사용자 검토·커밋 대기)**: `unity/com.pixelcoreunity.pxa`, EditMode 테스트 63개(리뷰 반영), 구현 노트·U1–U13 상태는 `07` §10
 - **다음**: 사용자 검토 (M1 미리보기 시각 판정, M2 Smoke 씬) → M3 GPU 경로 또는 M4 (`06`)
-- upstream 코드 무수정. 커밋·push 없음.
+- **S3 캐릭터 품질 (D-22 범위 B) 적용**: 프리셋 `stardew`/`dave`, 색조 이동 ramp, 유채색 외곽선, 예제 hero(dave)·farmer(stardew). 결과 `14` §9, 미리보기 `spikes/s3/previews/final-*.png`. Node 테스트 71개
+- upstream 패치 1건 (`body.js`, `UPSTREAM.md` "Local patches"). push 없음.
 
 ## 읽는 순서
 

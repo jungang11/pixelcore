@@ -1,15 +1,24 @@
 {
   "note": "PXA_UPDATE_GOLDEN=1 node --test skills/pxa/test rewrites this file",
-  "engineHash": "sha256:326048faa1d704f8c8748c84442d2ae368de648e555fb3de20ac212aed925857",
+  "engineHash": "sha256:83d56579c30f17f1576e3a5eb5b9d14accbeab1ad5735afdef1ce7238579f076",
   "assets": {
-    "hero": {
-      "pixels": "sha256:b26bd5b0f6fe777f53c1577f14a384c172c19c2f5614e36de0a5f4bf511d36bf",
+    "farmer": {
+      "pixels": "sha256:83673de58ec43ee51eeae0cd4ce68575daad7f953f5676e9baa8f130b30c0c1b",
       "size": [
-        457,
-        491
+        329,
+        247
+      ],
+      "sprites": 36,
+      "integrity": "sha256:2c89be83b335cbb1978e0cad7ef95305329f61e49641e3086ad73ac8e00835ee"
+    },
+    "hero": {
+      "pixels": "sha256:f9be1504e2cb698491126d669c5af10216037a57dceea3c9bb6d4abc5628316b",
+      "size": [
+        649,
+        731
       ],
       "sprites": 56,
-      "integrity": "sha256:2b2da96be1a92eb3a095b4828d59e63825657e92a90a2c89aa81c69c373a0b12"
+      "integrity": "sha256:d53b257db6a2fb4c7429f7f41633ad391d327f66a6ff1c647c7cac96fe0c6885"
     },
     "wolf": {
       "pixels": "sha256:82783fe08aa60be1cf17b188593d8ffac9b90083447ede38f48aa9233123b89e",
@@ -18,7 +27,7 @@
         124
       ],
       "sprites": 15,
-      "integrity": "sha256:ca25110c05be0cbbdb1c288c8819b1df55eedd448235a513e43502bac24f5a38"
+      "integrity": "sha256:9d24b7b1b63a5eb388fc04643831c679ee03d57f36e25a27c2deb9efb6179ed0"
     }
   }
 }

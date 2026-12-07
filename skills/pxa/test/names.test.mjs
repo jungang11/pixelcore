@@ -35,8 +35,8 @@ test('names-unique gate: case-insensitive clip and sprite clashes are found', ()
 
 test('pivot.y keeps the 1 px border (2..h-1); ignored motion fields are errors', () => {
   const err = (edit) => { try { loadAsset(ws(edit), 'hero'); return null; } catch (e) { return e; } };
-  assert.ok(err((a) => { a.pivot = [24, 48]; }).details.some((d) => /pivot\[1\]: must be 2\.\.47/.test(d)));
-  assert.equal(err((a) => { a.pivot = [24, 47]; }), null);
+  assert.ok(err((a) => { a.pivot = [36, 72]; }).details.some((d) => /pivot\[1\]: must be 2\.\.71/.test(d)));
+  assert.equal(err((a) => { a.pivot = [36, 71]; }), null);
   let e = err((a) => { a.animations.push({ name: 'jump', fps: 10, views: ['side'], motion: { kind: 'states', seq: ['rise'], parts: { weapon: true } } }); });
   assert.ok(e && e.details.some((d) => /motion\.parts: is not used by kind "states"/.test(d)), String(e?.details));
   e = err((a) => { a.animations[0].motion.tail = 0.5; });
@@ -86,7 +86,44 @@ test('default breath is whole px −1..1 and periodic', () => {
   for (const n of [2, 3, 5, 6, 8]) assert.equal(defaultBreath(n).length, n);
 });
 
-test('SD proportion is the default; explicit options win', () => {
-  assert.equal(loadAsset(ws(), 'hero').body.options.head, 0.5);
-  assert.equal(loadAsset(ws((a) => { a.body.options = { head: 0.3 }; }), 'hero').body.options.head, 0.3);
+test('proportion presets: sd (meadow), dave (the example hero), stardew; explicit options win', () => {
+  assert.equal(loadAsset(ws((a) => { a.style = 'meadow'; delete a.body.ramps.shoes; }), 'hero').body.options.head, 0.5);
+  const dave = loadAsset(ws(), 'hero').body.options;
+  assert.equal(dave.H, 48);
+  assert.ok(1 / dave.head >= 3 && 1 / dave.head <= 3.5, '3–3.5 heads');
+  assert.deepEqual([dave.belly, dave.eyeW, dave.eyeH, dave.glint, dave.arms > 0, dave.fringe > 0], [1, 2, 3, true, true, true]);
+  const sv = loadAsset(ws(), 'farmer');
+  assert.equal(sv.style.proportion, 'stardew');
+  assert.equal(sv.body.options.H, 28);
+  assert.ok(1 / sv.body.options.head >= 2 && 1 / sv.body.options.head <= 2.5, '2–2.5 heads');
+  assert.ok(sv.body.options.limbs > 1 && sv.body.options.arms > 0);
+  const own = loadAsset(ws((a) => { a.body.options = { head: 0.3, belly: 0 }; }), 'hero').body.options;
+  assert.deepEqual([own.head, own.belly, own.H], [0.3, 0, 48]);
+});
+
+test('quality options are validated (type and range, face object fields)', () => {
+  const err = (opts) => { try { loadAsset(ws((a) => { a.body.options = opts; }), 'hero'); return null; } catch (e) { return e.details.join('\n'); } };
+  assert.equal(err({ arms: 0.8, limbs: 1.4, eyeW: 2, eyeH: 3, glint: true, selout: true, face: { flat: true, white: false, mouth: '#aa3344' } }), null);
+  assert.match(err({ limbs: 4 }), /body\.options\.limbs: must be a number in 0\.5\.\.2\.5/);
+  assert.match(err({ eyeW: 1.5 }), /body\.options\.eyeW: must be an integer in 1\.\.4/);
+  assert.match(err({ tufts: 1 }), /body\.options\.tufts: must be true or false/);
+  assert.match(err({ face: { flat: 'yes' } }), /body\.options\.face: must be .*flat is true or false/);
+  assert.match(err({ face: { glow: true } }), /body\.options\.face: .*not "glow"/);
+  assert.match(err({ face: { white: true } }), /body\.options\.face: .*white is false or a colour/);
+});
+
+test('styles: base ramps are generated (steps by tier), keys xor base, outlineMode default by tier', () => {
+  const W = ws();
+  const sea = loadAsset(W, 'hero').style, farm = loadAsset(W, 'farmer').style, meadow = loadAsset(W, 'wolf').style;
+  assert.deepEqual([sea.outlineMode, farm.outlineMode, meadow.outlineMode], ['selective', 'colour', 'ink']);
+  assert.equal(sea.ramps.skin.colors.length, 6);
+  assert.equal(farm.ramps.skin.colors.length, 5);
+  assert.equal(sea.ramps.shoes.colors.length, 5, 'explicit steps win');
+  assert.equal(meadow.ramps.skin.colors, undefined, 'keys ramps stay rampFrom');
+  const styleErr = (edit) => {
+    const f = path.join(W.dir, 'styles/farm.json'), s = readJSON(f); edit(s); writeJSON(f, s);
+    try { loadAsset(loadWorkspace(W.dir), 'farmer'); return null; } catch (e) { return [e.message, ...(e.details ?? [])].join('\n'); }
+  };
+  assert.match(styleErr((s) => { s.ramps.top.keys = ['#000000', '#ffffff']; }), /ramps\.top: give either keys .* not both/);
+  assert.match(styleErr((s) => { delete s.ramps.top.base; delete s.ramps.top.keys; }), /ramps\.top: give either keys .* not neither/);
 });

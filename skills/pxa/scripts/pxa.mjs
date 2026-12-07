@@ -2,7 +2,7 @@
 // pxa — Pixelcore for Unity asset pipeline CLI (Node >= 22, no dependencies). Contract: Docs/Project/05_DATA_CONTRACTS.md §7.
 //
 //   pxa doctor [--cpu] [--json]                    environment (Node, pixelcore, Chrome/Edge, GPU backend, ffmpeg)
-//   pxa init [dir] [--unity <folder in Assets>]    create a workspace, pin the engine
+//   pxa init [dir] [--unity <folder in Assets>] [--update-engine]   create a workspace, pin (or re-pin) the engine
 //   pxa new character <id> [--style <id>]          spec template assets/<id>/asset.json
 //   pxa build [<id>…] [--all] [--force] [--adopt] [--no-write] [--json]
 //   pxa check [<id>…] [--all] [--json]             gates only, writes nothing
@@ -21,7 +21,9 @@ export const nodeOk = (v) => Number(String(v).split('.')[0]) >= 22;
 const HELP = `pxa ${PXA_VERSION} — procedural 2D game assets on the pixelcore engine (independent project, not affiliated with pixelcore)
 
   pxa doctor [--cpu] [--json]                     check Node, pixelcore, Chrome/Edge + GPU backend, ffmpeg
-  pxa init [dir] [--unity <folder in Assets>]     create a workspace and pin the engine (.pxa/engine)
+  pxa init [dir] [--unity <folder in Assets>] [--update-engine]
+                                                  create a workspace and pin the engine (.pxa/engine);
+                                                  --update-engine re-pins it from the current pixelcore skill
   pxa new character <id> [--style <id>]           write assets/<id>/asset.json from the template
   pxa build [<id>…] | --all [--force] [--adopt] [--no-write] [--json]
   pxa check [<id>…] | --all [--json]              render and run the gates, write nothing
@@ -33,7 +35,7 @@ const HELP = `pxa ${PXA_VERSION} — procedural 2D game assets on the pixelcore 
 /** minimal flag parser: --flag, --key value, -C value; everything else positional */
 export function parseArgs(argv) {
   const VALUE = new Set(['--unity', '--style', '--scale', '-C']);
-  const BOOL = new Set(['--json', '--all', '--force', '--adopt', '--no-write', '--cpu', '--no-gif', '--help', '-h', '--version']);
+  const BOOL = new Set(['--json', '--all', '--force', '--adopt', '--no-write', '--cpu', '--no-gif', '--update-engine', '--help', '-h', '--version']);
   const pos = [], flags = {};
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -81,7 +83,7 @@ async function main(argv) {
 
   if (cmd === 'init') {
     const { initWorkspace } = await import('./lib/workspace.mjs');
-    const r = initWorkspace(pos[0] ?? '.', { unity: flags.unity });
+    const r = initWorkspace(pos[0] ?? '.', { unity: flags.unity, updateEngine: !!flags['update-engine'] });
     out({ ok: true, done: r.done, notes: r.notes }, [...r.done, ...r.notes.map((n) => `note: ${n}`), 'init: done']);
     return EXIT.OK;
   }

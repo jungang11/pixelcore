@@ -37,7 +37,7 @@
 ```
 - `assetsRoot`: 워크스페이스 기준 Unity `Assets` 폴더 **상대** 경로 (절대 경로는 스키마 오류). **`..`는 `assetsRoot`에만 허용한다.** `unity.outDir`와 `output`에 `.`/`..` 세그먼트가 있거나 결과 폴더가 `assetsRoot`(또는 워크스페이스) 밖이면 exit 2 (E-21). 출력 = `assetsRoot/outDir/<id>/`. `pxa init --unity <outDir>`는 상위 폴더에서 `Assets` + `ProjectSettings`가 있는 Unity 프로젝트를 찾아 `assetsRoot`를 계산하고, 못 찾으면 `../../Assets`를 쓴다 [M1].
 - `unity` 블록이 없으면 출력은 `output`(기본 `build/out`) 아래 `<id>/`다 [M1]. 엔진 중립 core를 Unity 없이 쓰기 위한 기본값 (§12 E-06).
-- `engine.hash`: `.pxa/engine/`의 **LF 정규화** 파일 내용을 경로순으로 해시한 값. OS와 autocrlf 설정에 관계없이 같아야 한다. 고정 대상에는 엔진뿐 아니라 PXA가 import하는 upstream 도구도 포함한다 (`.pxa/engine/tools/`). 형제 스킬을 직접 import하면 upstream 업데이트가 기존 워크스페이스의 출력을 바꾸기 때문이다. `pxa init`이 기록하고 `pxa engine update`(미구현, M3+)만 바꾼다.
+- `engine.hash`: `.pxa/engine/`의 **LF 정규화** 파일 내용을 경로순으로 해시한 값. OS와 autocrlf 설정에 관계없이 같아야 한다. 고정 대상에는 엔진뿐 아니라 PXA가 import하는 upstream 도구도 포함한다 (`.pxa/engine/tools/`). 형제 스킬을 직접 import하면 upstream 업데이트가 기존 워크스페이스의 출력을 바꾸기 때문이다. `pxa init`이 기록하고 `pxa init --update-engine`(S3, E-38)만 바꾼다. ~~`pxa engine update`(미구현, M3+)~~
   - [M1] 고정 도구는 CPU 경로가 쓰는 `scripts/lib/png.mjs` 하나다. GPU 경로 도구(`image.mjs`, `harness.mjs`, `serve.mjs`, `lib/px.mjs`)는 GPU 렌더러를 넣는 M3에서 추가한다 (§12 E-07). upstream 라이선스는 `.pxa/engine/LICENSE.pixelcore`로 함께 복사한다.
   - [M1] 해시 = 경로순으로 각 파일의 `"<상대경로>\0<LF 정규화 내용>\0"`을 이어 sha256. 점(.)으로 시작하는 파일·폴더는 제외한다 (도구가 만드는 `.omc/` 등).
   - [M1] `.pxa/engine`이 없거나 엔진을 불러오지 못하면 exit 3. 게임 저장소에는 `.pxa/engine`을 커밋하고 `.pxa/cache/`, `build/`, `.*.tmp`만 무시한다 (`pxa init`이 `.gitignore` 작성).
@@ -62,14 +62,17 @@
   "bloom": "off"
 }
 ```
-- ramp는 `rampFrom(keys, steps)`로 변환한다. 스타일 팔레트는 모든 ramp 색 + outline의 합집합이다. ~~`lit: { env, bloom, dither }`~~ (대체: 최상위 `bloom`, D-18. `lit`은 GPU 경로와 함께 M3에서 다시 정한다)
-- `proportion` [M1]: `"sd"`(기본, D-17) | `"normal"`. 캐릭터 옵션의 기본값 세트를 고른다. **개별 `body.options`가 우선한다.** 값 (S0 + M1 시각 비교로 확정, §12 E-13):
+- ramp는 `rampFrom(keys, steps)`로 변환한다. [S3] 또는 `{ "base": "#rrggbb", "steps"?, "hueShift"?: 20 }`: 한 색에서 색조 이동 램프를 만든다 (base = figure kit 중간 단계, 어두운 쪽은 청보라로 최대 `hueShift`°, 밝은 쪽은 따뜻한 노랑으로 ¾·`hueShift`°, 5단계 이상이면 최암 단계가 외곽선용 어두운 색). `keys`와 `base` 중 하나만 (exit 2). 생성 색은 `loadStyle`에서 고정되어 sourceHash에 들어간다 (E-34). 스타일 팔레트는 모든 ramp 색 + outline의 합집합이다. ~~`lit: { env, bloom, dither }`~~ (대체: 최상위 `bloom`, D-18. `lit`은 GPU 경로와 함께 M3에서 다시 정한다)
+- `proportion` [M1]: `"sd"`(기본, D-17) | `"normal"` | [S3, D-22] `"stardew"` | `"dave"` (품질 단계: 값은 `skills/pxa/references/spec.md` 표, E-33). 캐릭터 옵션의 기본값 세트를 고른다. **개별 `body.options`가 우선한다.** 값 (S0 + M1 시각 비교로 확정, §12 E-13):
 
 | plan | sd | normal |
 |---|---|---|
 | biped | `H 28, head 0.5, build 1.3, hem 0.3, sleeve "short", hairLen 0, folds 1, face true` | `H 36, head 0.25, build 1.0, hem 0.36, sleeve "long", face true` |
 | quadruped | `L 24, headSize 0.25, legs 0.32, girth 0.46, snout 0.7, earLen 1.1, tailLen 0.35` | `L 30` (나머지 upstream 기본) |
 | tiny | `H 9` | `H 12` |
+
+- `outlineMode` [S3]: `"ink"`(sd·normal 기본) | `"colour"`(stardew 기본: 실루엣 외곽 픽셀 = 인접 재질 ramp의 최암 단계) | `"selective"`(dave 기본: colour + 광원 쪽 한 단계 밝게). 렌더 후 후처리이고 ramp 색만 쓰므로 팔레트 게이트가 유지된다. 피격 플래시는 후처리 뒤 픽셀마다 적용 (E-35).
+- `base` ramp의 기본 `steps`: stardew 5, 그 외 6.
 | plan | 프리셋 없음 (createPlan 객체가 전부 명시) | |
 
 - `bloom` (D-18): `"off"`(기본) | `"baked"` | `"separate"`(P1). `baked`는 GPU 경로에서 블룸 번짐을 알파로 남기고 이진 알파 게이트를 면제하며, manifest `texture.alpha: "soft"`로 표시한다 (M3). **CPU 경로(character)에서는 효과가 없고 경고만 낸다** [M1].
@@ -128,7 +131,7 @@
 }
 ```
 - `body.plan`: `biped` \| `quadruped` \| `plan` \| `tiny` [M1 모두 구현]. `options`는 upstream 생성자 옵션(`BipedOptions`, body.js:79-121 등)의 숫자·문자열·불리언 필드를 그대로 넘긴다 (화이트리스트 검증). ramp 필드(`skin`, `top`, `legs`, `shoes`, `hair`, `over`)는 `ramps`에서 스타일 ramp 이름으로 지정하고, `outline`·`light`는 스타일에서 채운다. `add`·`drawHead` 같은 콜백은 `asset.js`로만 가능하다.
-- [M1] 옵션 화이트리스트 — biped: `H head build hem sleeve hairLen belt folds face eyes brow smooth` · quadruped: `L legs girth headSize neck snout ears earLen tailLen tailW smooth` · tiny: `H` · plan: createPlan 객체 전체 (ramp 자리에는 스타일 ramp 이름, `gait.table`은 이름 문자열, 색은 `"#rrggbb"`). 모르는 옵션은 exit 2.
+- [M1] 옵션 화이트리스트 — biped: `H head build hem sleeve hairLen belt folds face eyes brow smooth` + [S3] `arms taper chestW chestH belly limbs handSize shoeSize fringe tufts capScale hairSides eyeW eyeH glint selout` (범위 검사, `face`는 bool 또는 `{ lift, flat, eye, white, mouth }`, E-36) · quadruped: `L legs girth headSize neck snout ears earLen tailLen tailW smooth` · tiny: `H` · plan: createPlan 객체 전체 (ramp 자리에는 스타일 ramp 이름, `gait.table`은 이름 문자열, 색은 `"#rrggbb"`). 모르는 옵션은 exit 2.
 - [M1] ramp 역할 — biped: `skin`*, `top`*, `legs`, `shoes`, `hair`, `over` · quadruped: `coat`*, `belly`, `dark` · tiny: `skin`*, `top`*, `legs`*, `hair`, `carry` (* 필수).
 - [M1] `body.weapon` (biped): `{ ramp, hilt?, len }` 가까운 손의 칼날. `parts.weapon`이 true인 프레임에만 그린다. 리그 위 사용자 상태라서 애니메이션마다 초기화한다 (S0 #3).
 - [M1] 경고 (S0 #5): `views`에 front가 있는데 `hairLen > 0` 또는 `over`를 쓰면 경고 (얼굴 가림, 평판). quadruped의 front/back view는 품질 경고.
@@ -287,7 +290,7 @@ export function paint(ctx, P, spec) { /* bakeScene stage 안에서 레이어 P�
 | 명령 | 동작 | 주요 옵션 |
 |---|---|---|
 | `pxa doctor` [M1] | Node ≥ 22, pixelcore 스킬, 쓰기 권한, Chrome, GPU 백엔드(실제 엔진 셰이더 링크 포함), ffmpeg(선택) 점검. GPU 백엔드를 순서대로 재시도 (Windows `vulkan` → `swiftshader`, macOS `metal` → `swiftshader`, Linux 하드웨어 → `swiftshader`; `PX_GPU`가 있으면 먼저) | `--json`, `--cpu`(Chrome·GPU 생략) |
-| `pxa init [dir]` [M1] | 워크스페이스 생성(기존 파일 유지), 엔진 고정 복사, 시작 스타일, `.gitignore` | `--unity <Assets 기준 출력 폴더>` |
+| `pxa init [dir]` [M1] | 워크스페이스 생성(기존 파일 유지), 엔진 고정 복사, 시작 스타일, `.gitignore` | `--unity <Assets 기준 출력 폴더>`, [S3] `--update-engine` (엔진 다시 고정 + `engine.hash` 갱신) |
 | `pxa new <type> <id>` [M1: character] | 스펙 템플릿 생성. 이미 있으면 exit 4 | `--style` |
 | `pxa build [<id>…] \| --all` [M1] | 렌더→게이트→PNG→manifest. 미리보기는 만들지 않음 | `--force`, `--adopt`, `--no-write`(dry), `--json`. ~~`--renderer`, `--gpu`~~ (M3) |
 | `pxa check <id>` [M1] | 게이트만 (출력 없음, `build/<id>.report.json`은 씀) | `--json`, `--strict-visual`(P1) |
@@ -369,3 +372,14 @@ export function paint(ctx, P, spec) { /* bakeScene stage 안에서 레이어 P�
 | E-30 | Unity 패키지 `.meta` 커밋, GUID = md5(저장소 상대 POSIX 경로). 생성·검사 `tools/unity-meta.mjs [--check]` | git URL 설치 패키지는 읽기 전용이라 Unity가 .meta를 만들 수 없음. 파일 이동 시 GUID가 바뀌므로 참조 전에 위치 확정 |
 | E-31 | check-public: 자리표시 예외는 드라이브/Users 바로 뒤의 `<…>`·`…`만, WSL `/mnt/<d>/…`·UNC 검사, PNG 텍스트 청크 검사, `check-public: allow`는 `skills/pxa/test/`·`tools/`에서만 (info로 표시) | 실제 사용자명이 예외로 빠질 수 있던 결함 |
 | E-32 | manifest의 모든 숫자는 유한하고 \|x\| < 1e15. 벗어나면 CLI가 manifest를 만들지 않는다 (exit 2, `pack.mjs` `checkManifestNumbers`) | 해시 입력의 ECMAScript 숫자 표기를 다른 언어 importer(C#)가 큰 수·지수 표기 경계 없이 재현하게. Unity importer는 ECMAScript Number::toString을 정확히 구현하되 이 범위를 전제로 테스트한다 (07 §10.5 M-16, 2026-12-07 M2 리뷰) |
+
+### 12.2 S3 캐릭터 품질 (2026-12-07, D-22 범위 B, `14_S3_CHARACTER_QUALITY.md`)
+
+| # | 결정 | 이유 | 대안 |
+|---|---|---|---|
+| E-33 | `proportion` 품질 단계 `stardew`(H 28, head 0.44) · `dave`(H 48, head 0.31): upstream `body.js` opt-in 옵션(UPSTREAM.md "Local patches" `1ec5dac`)을 켠 biped 프리셋. quadruped dave는 `L 36` 잠정 | 14 §4.1 T2·T4 시제품. sd·normal 값은 그대로 | 에셋마다 옵션 직접 지정 |
+| E-34 | 색조 이동 ramp `base` 생성은 pxa(`color.mjs`, OKLCH)에서. 생성 색은 `rampFrom`을 거치지 않음 | 정확한 단계 색(중간 단계 = base)과 팔레트 고정 | upstream `rampFrom` 1-anchor 모드 (색조 이동 없음) |
+| E-35 | 유채색 외곽선은 렌더 후 셀 후처리: 실루엣의 외곽선색·최암 단계 픽셀 → 인접 재질 ramp[0] (selective: 광원 쪽 ramp[1]). ramp에 없는 색 옆은 잉크 유지. `ink`이면 기존 경로 그대로 | 팔레트 게이트 유지(스냅 불필요: ramp 색만 씀), 기존 골든 불변 | figure kit 안에서 재질별 외곽선 (upstream 큰 변경) |
+| E-36 | 품질 옵션은 `body.options`에 노출하고 범위 검사, `face` 객체 허용 (`#rrggbb`는 팔레트 허용색, E-15) | 프리셋 일부만 바꾸는 에셋 | 프리셋 전용 |
+| E-37 | `lone-px` 경고는 8-이웃 기준 | 4-이웃은 대각선 1 px 선의 계단을 고아로 셈 (14 결론 6) | 외곽선 제외 4-이웃 |
+| E-38 | `pxa init --update-engine`: 고정 엔진을 현재 upstream으로 다시 복사하고 `engine.hash` 갱신 | 패치된 엔진을 기존 게임 워크스페이스에 의도적으로 반영 | `.pxa/engine` 삭제 후 init |
