@@ -1,0 +1,187 @@
+# 06. 상세 개발계획 (Phase 2)
+
+- 작성일: 2026-12-07 · 상태: **Phase 3 검토 반영본** (반영 내역: `10_PLAN_REVIEW.md`)
+- 규모 표기: S(≤0.5일) · M(1–2일) · L(3–5일). 1인 + 에이전트 기준 추정이며 확정치가 아니다.
+
+---
+
+## 1. 마일스톤 개요
+
+```text
+(Phase 3 검토 반영 순서)
+S0 화풍 스파이크 ─┐                      ← 1일차. 사용자 시각 평가 (R06)
+S1 Unity 스파이크 ─┼─► 결정 확정 (화풍 OK? U1/U1+/U2?)
+                   ▼
+M0 기반 정리 ─► M1 CPU 캐릭터 파이프라인 ─► M2 Unity Import 코어
+                                                       ▼
+                         M3 GPU 경로(소품·배경)  ← M1·M2가 모두 통과한 뒤
+                                                       ▼
+                                M4 반복 제작 편의 (증분·미리보기·재생성 회귀)
+                                                       ▼
+                                M5 P1 기능 (액션 포즈, UI, 레이어, Atlas, Controller, 창)
+                                                       ▼
+                                M6 실사용 검증 (소형 게임, Phase 6)
+                                                       ▼
+                                M7 독립 제품화·공개 준비 (Phase 7, push는 승인 후)
+```
+- **가장 큰 두 위험을 구현 전에 검증한다**: 화풍 적합성(R06)과 재생성 시 참조 유지(R01).
+- M3(GPU)는 가장 취약한 의존성(Chrome/Vulkan)을 끌어들이므로 M1·M2가 통과한 뒤에 시작한다.
+
+### S0. 화풍 스파이크 (S, 1일차)
+- `poc/cpu-biped.mjs`를 확장해 idle(호흡) / walk / jump(rise·apex·fall) 3개 애니메이션을 그린다. 결과는 1×와 4× 시트, GIF.
+- biped 1종 + quadruped 또는 plan 1종 (적 후보).
+- **사용자 판정**: "이 화풍으로 게임을 만들 수 있다" / "스타일 조정 필요" / "figure kit 화풍이 맞지 않음 → 전략 재검토". 판정 전에 M1에 착수하지 않는다.
+
+### S1. Unity 참조 유지 스파이크 (M, S0과 병렬)
+수작업 PNG + 사이드카만으로 시작한다 (CLI 불필요). 각 행은 PASS/FAIL로 기록한다.
+
+| # | 확인 | 통과 기준 |
+|---|---|---|
+| a | 같은 이름으로 재생성 (픽셀만 변경) | 프리팹·clip·씬 참조 유지 |
+| b | 프레임 추가 | 기존 프레임 참조 유지 |
+| c | 프레임 삭제 | 삭제된 것만 Missing |
+| d | 애니메이션 순서 변경 / 애니메이션 이름 변경 | 순서 변경: 유지. 이름 변경: 해당 clip만 새로 생성 (문서화) |
+| e | `OnPreprocessTexture`에서 `ISpriteEditorDataProvider.Apply()`한 결과가 **.meta에 저장**되는가 | .meta에 스프라이트 목록 존재 |
+| f | `Library/` 삭제 후 재Import | 참조 유지 |
+| g | **패키지 제거 후** 프로젝트 열기, 재Import | 에셋·참조 정상 (U1의 핵심 근거) |
+| h | 참조가 spriteID와 internalID(fileID) 중 무엇으로 연결되는지 | fileID 덤프로 확인 (`execute_code`는 승인 후) |
+| i | PNG와 manifest 교체 사이에 자동 갱신이 끼어드는 경합 | Console 오류 0, 최종 상태 정상 |
+| j | `context.DependsOnSourceAsset`이 PNG→manifest 의존에 동작 | manifest만 바꿔도 PNG 재Import |
+- 판정: a–c, e–g 중 하나라도 FAIL이면 U1+ 또는 U2로 전환하고 `04` AD-3을 갱신한다.
+
+---
+
+## 2. 마일스톤 상세
+
+### M0. 기반 정리 (S~M)
+| 작업 | 산출물 | 완료 기준 |
+|---|---|---|
+| 저장소 규칙 | `AGENTS.md`, `CLAUDE.md`(@AGENTS.md) | upstream 무수정 원칙, 문서 위치, 승인 규칙 명시 |
+| 출처·라이선스 | `NOTICE.md`, `UPSTREAM.md`, `skills/pxa/LICENSE` | `08` 문서의 M0 체크리스트 충족 |
+| 공개 대비 위생 | 신규 디렉터리 `.gitignore`, `tools/check-public.mjs`(절대 경로, 이메일, 토큰 패턴 검사) | 현 저장소에서 검사 통과 |
+| 디렉터리 골격 | `skills/pxa/{scripts,schema,templates,test,references}`, `unity/com.<scope>.pxa/` | 빈 골격, `node --test` 실행됨 |
+| 환경 탐지 | `lib/env.mjs`: Chrome/Edge 탐색(Win/mac/Linux), GPU 백엔드 선택·재시도 | Windows 기본 설치에서 `pxa doctor` PASS (V-01, V-03 해소) |
+
+### M1. CPU 캐릭터 파이프라인 (L)
+| 작업 | 상세 |
+|---|---|
+| 스키마·로더 | style / project / asset(character) 스키마, 자체 경량 검증기 (의존성 0), 오류 경로 출력 |
+| 워크스페이스 | `pxa init`: 엔진 고정 복사 + 해시, 예제 스타일 |
+| CPU 렌더러 | `createUiBuffer` + `{style(){}, rect}` 타깃. biped / quadruped / plan / tiny. `R.draw(target, pivotX, pivotY)` |
+| 모션 매핑 | `05` §4.2 표 그대로 (stand = breath·blink 직접, walk = stride, run/air/land/climb = `S.pose`, custom). 허용 상태 이름 검증 |
+| 격리 | 에셋마다 `setFrame(w,h,unit)`, 애니메이션마다 새 리그 |
+| 프레임 정규화 | 셀 버퍼에 직접 그림 (크롭 없음). 리그는 `(pivot.x, pivot.y−1)`. 셀 넘침 검사 (`fig.stats().dropped`, 경계 픽셀) |
+| 게이트 T0/T1 | §5 |
+| 패커·manifest | 행·열 레이아웃, 패딩, 결정론적 sprite ID, 정렬된 JSON 직렬화, LF |
+| 미리보기 | 1×/4× contact sheet (체커 배경), GIF(선택) |
+| 테스트 | 단위(스키마, 패커 좌표, ID, 이름 충돌), 골든(예제 hero 3개 애니메이션의 **RGBA 해시**), 결정론(2회 빌드), **순서 섞기**(에셋·애니메이션 순서를 바꿔도 동일), pivot(최저 불투명 행 = pivot.y−1) |
+| **완료 기준** | `pxa build hero` → PNG + manifest, 게이트 전부 통과, 2회 빌드 RGBA 동일, Windows + macOS에서 RGBA 해시와 정규화 manifest가 동일 (CPU 경로라 기대됨, 실측) |
+
+### M2. Unity Import 코어 (L)
+| 작업 | 상세 |
+|---|---|
+| 스파이크 결과 반영 | S1 결과로 U1 / U1+ / U2 확정 |
+| 패키지 골격 | `package.json`, Editor asmdef(Editor 전용), Tests/Editor asmdef |
+| Postprocessor | manifest 탐지, TextureImporter 설정 (Point, Uncompressed, mip off, Clamp, PPU, alphaIsTransparency, FullRect), SpriteRect 적용 (좌표 변환 `05` §5.3) |
+| Import 순서 | 1차: `DependsOnSourceAsset(manifest)`. PNG sha가 manifest와 다르면 이전 rect 유지. 대비책: 수동 재Import + 내용 필드 해시 (`04` §6) |
+| 텍스처 크기 | `maxTextureSize` = 크기 이상의 2의 거듭제곱 (조용한 축소 방지) |
+| clip 바인딩 경로 | 기본 `""`. SpriteRenderer가 자식에 있는 경우를 위해 설정 가능 (패키지 설정 또는 manifest 옵션) |
+| Clip 빌더 | `.anim` 생성·갱신 (GUID 유지), fps, loopTime, SpriteRenderer.m_Sprite 바인딩 |
+| EditMode 테스트 | 설정값, 스프라이트 수·이름·rect·pivot, clip 길이·키 수·loop, 재생성 후 fileID·GUID 동일 |
+| **완료 기준** | 샌드박스 프로젝트에서 hero가 자동 Import되어 Play 시 idle/walk 재생. 스펙 수정 후 재생성해도 씬 참조 유지. Console 오류·경고 0 |
+
+### M3. GPU 경로 (M~L, M1과 병렬 가능)
+| 작업 | 상세 |
+|---|---|
+| 세션 관리 | in-process `startServer` + `harness.launch` 1회 재사용, 종료 보장 |
+| 템플릿 | `prop.page.js`(선언형 surfaces → paintSurface), `background.page.js`(module.paint) |
+| env 고정 | sheetEnv 계열, bloom·shafts·rim·areas·fx 끔, q=high, 디더 정책 |
+| depth-key | `final` + `depth` 캡처 → 알파. 선택적 z 대역 필터 |
+| 게이트 | GPU 결정론(2회 캡처 sha 일치), 배경 번짐 검사(하늘/회색 배경 차이 0) — 선택 게이트, 비용 2배 |
+| **완료 기준** | barrel 소품 투명 PNG + manifest, Unity Import 성공. 배경 한 장 Import. Windows에서 백엔드 자동 선택 동작 |
+
+### M4. 반복 제작 편의 (M)
+- 입력 해시 증분 빌드 (`--all`), 덮어쓰기 안전 규칙 (exit 4), `pxa engine status/update` + 골든 비교.
+- **재생성 회귀 테스트 자동화**: 스펙 변경 → 빌드 → Unity batchmode EditMode 테스트 (참조 유지).
+- `skills/pxa/SKILL.md` 초안과 references (spec, gates, unity, troubleshooting).
+
+### M5. P1 기능 (L, 항목별 독립)
+| 기능 | 핵심 위험 |
+|---|---|
+| F15 액션 포즈 (`motion.kind: keys`) | 품질: 내장 포즈가 없어 키 포즈 설계가 필요 → 1개(attack)로 사용자 품질 확인 후 확장 |
+| F16 UI 조각 + 9-slice border | `createUiBuffer` CPU 렌더 검증 필요 |
+| F17 배경 레이어 분리 | 레이어 단독 렌더 방법 검증 (다른 레이어 비활성 또는 레이어별 bake) |
+| F18 Sprite Atlas, F19 AnimatorController | 기존 에셋을 덮어쓰지 않는 생성 규칙 |
+| F20 Editor 창 | Node 경로 설정, 비동기 프로세스 실행, 결과 표시 |
+| F21 drawn facing | 프레임 2배, clip 이름 규칙 |
+
+### M6. 실사용 검증 (Phase 6, M~L)
+- 소형 2D 플랫폼 게임 시나리오 13단계를 수행한다 (`07` §6). 반복 제작 소요 시간과 수정 횟수를 기록한다.
+
+### M7. 독립 제품화·공개 준비 (Phase 7, M)
+- 설치 문서, 튜토리얼, 문제 해결, 버전 정책, 예제, 라이선스 동봉, 공개 전 점검 (`08`). **원격 push와 공개는 사용자 승인 후에만 한다.**
+
+---
+
+## 3. 의존성 표
+
+| 작업 | 선행 |
+|---|---|
+| M1 패커/manifest | M0 골격 |
+| S0 화풍 스파이크 | 없음 (`poc/` 확장) |
+| S1 Unity 스파이크 | 없음 (수작업 PNG+JSON) |
+| M0, M1 | S0 사용자 판정 |
+| M2 본 구현 | S1 결과, M1 manifest 확정 |
+| M3 | M1·M2 통과, M0 env |
+| M4 재생성 회귀 | M2 |
+| M5 각 기능 | M4 |
+| M6 | M5 중 필요한 것 (액션 포즈, UI, 배경) |
+
+## 4. 테스트 전략
+
+| 층 | 도구 | 범위 | 실행 시점 |
+|---|---|---|---|
+| 단위 | `node:test` (Node 내장) | 스키마, ID, 좌표, 패커, manifest 직렬화, env 탐색 로직 | 매 커밋 (로컬) |
+| 골든 | `node:test` + fixtures | 예제 에셋 PNG sha256 (CPU 경로) | 매 커밋. 엔진 업데이트 시 diff 리포트 |
+| GPU 통합 | CLI 스모크 | prop 1개, 백엔드 자동 선택 | 수동 또는 GPU 있는 기기에서 |
+| Unity EditMode | Unity Test Framework | Import 설정, 슬라이스, clip, 재생성 참조 | M2 이후, batchmode 스크립트 |
+| 수동 확인 | 미리보기 시트, Unity Play | 시각 품질, 재생 | 기능 완료 시 1회 |
+| 크로스 플랫폼 | 같은 골든을 macOS에서 실행 | CPU 경로 RGBA 해시 일치 | M1 완료 시, 릴리스 전 |
+| Unity 버전 | 기준(6000.3)에서 EditMode 전체, 최저(6000.0)에서 batchmode 1회 | 지원 선언의 근거 | M2 완료 시, 릴리스 전 |
+
+- 원칙: **변경 위험에 비례한 최소 충분 검증.** 문서 변경은 링크·형식만, CPU 렌더 변경은 골든, Unity 코드 변경은 EditMode, 출력 계약 변경은 골든 + EditMode + 수동 1회.
+
+## 5. 게이트 정의 (에이전트 종료 조건)
+
+| 티어 | 게이트 ID | 판정 | 적용 |
+|---|---|---|---|
+| T0 | `render-ok` | 예외 0, (GPU) 콘솔·GL 오류 0 | 전부 |
+| T0 | `deterministic` | 같은 입력 2회 렌더의 **RGBA 해시** 일치 (CPU: 빌드마다, GPU: `--verify` 시) | 전부 |
+| T0 | `alpha-binary` | 알파 ∈ {0, 255} | 전부 (P0) |
+| T0 | `fits-cell` | 셀 가장자리 1px에 불투명 픽셀이 닿지 않음 + `dropped == 0` | 애니메이션 |
+| T0 | `palette` | 고유 색 ≤ style.paletteBudget, 모든 색이 스타일 팔레트 ∪ outline 안 (CPU) | 전부 |
+| T0 | `lone-px` | 알파 인지 고립 픽셀 비율 < 1% (불투명 픽셀 기준) — **경고만** (upstream 갤러리도 초과, `01` §10-6) | 전부 |
+| T0 | `manifest-clean` | 절대 경로, 드라이브 문자, 홈 경로, 이메일 패턴 없음 | 전부 |
+| T1 | `seam` | 루프: frame(T) == frame(0) 바이트 일치 | loop 애니메이션 |
+| T1 | `pivot-stable` | 접지 애니메이션(stand, walk): 최저 불투명 행 = **pivot.y − 1** (가장자리 좌표). run(체공 구간이 있음, states.js:9), air, custom은 제외 | character |
+| T1 | `frame-unique` | 연속 동일 프레임 경고 (의도된 홀드는 스펙에 명시) | 애니메이션 |
+| T2 | `figure-reads` | upstream `figureCheck` (정확 마스크), 체커 배경 대비 | character, 크기 ≥ 14px |
+| T2 | `human-signoff` | 미리보기 시트 1회 확인. **P0에서는 사람이 확인한다** (에이전트가 자기 결과를 승인하지 않음). 에이전트는 이미지를 1회 읽고 소견만 덧붙인다 | 전부 |
+| T0 | `no-empty-px` | (GPU) depth 뷰에 빈 픽셀(보라) 없음 | GPU |
+
+- 게이트 실패 시 리포트에 "첫 실패 + 추천 조치 1줄"을 출력한다. 시각 이슈 수정은 항목당 최대 2회, 이후 gap으로 보고한다.
+
+## 6. upstream 업데이트 대응 절차
+
+1. `git fetch upstream && git merge upstream/main` (fork는 upstream 파일을 고치지 않으므로 충돌이 없어야 한다. 충돌이 나면 규칙 위반 신호).
+2. `UPSTREAM.md`에 새 커밋과 날짜를 기록하고 upstream CHANGELOG의 "Upgrading" 표를 검토한다.
+3. `node --test` (골든) 실행 → 변경된 픽셀 리포트.
+4. 기존 게임 워크스페이스는 고정 엔진을 유지한다. 원하면 `pxa engine update` → 골든 diff 미리보기 → `--accept`.
+5. PXA가 import하는 upstream API(`createBiped`, `createUiBuffer`, `__px.capture`, `harness.launch` 등) 목록을 `skills/pxa/references/upstream-api.md`에 유지하고, 시그니처 변경을 확인한다.
+
+## 7. 완료 기준 (Phase 4 전체, P0)
+- [ ] 시나리오 S1~S4, S6, S9(단건)가 Windows와 macOS에서 동작
+- [ ] Unity 6 URP 샌드박스에서 Import → Play → 스펙 수정 → 재생성 → 참조 유지, Console 오류·경고 0
+- [ ] 골든·EditMode 테스트 통과, CPU 경로 교차 OS 바이트 일치
+- [ ] upstream 파일 diff 0 (`git diff <UPSTREAM.md에 기록된 동기화 커밋> -- skills/pixelcore LICENSE CHANGELOG.md README.md`. upstream/main이 앞서 나가면 거짓 차이가 나므로 기록된 커밋과 비교한다)
+- [ ] 공개 점검 스크립트 통과 (개인정보·절대 경로 없음)
