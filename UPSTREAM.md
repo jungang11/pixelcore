@@ -20,7 +20,7 @@ Remotes (names only; URLs are local configuration):
 
 ## Rules
 
-1. Upstream paths are never edited in this repository. New work lives in `skills/pxa/`, `unity/`, `examples/`,
+1. (Superseded 2026-12-07 by D-19) Upstream paths may be patched; each patch is a separate `upstream-patch:` commit listed under "Local patches" below. New work lives in `skills/pxa/`, `unity/`, `examples/`,
    `tools/`, `Docs/`.
 2. An unavoidable change to an upstream file is kept as a separate patch under `patches/NNNN-<topic>.patch` and listed
    in the table above (and, where useful, proposed upstream after the owner's approval).
@@ -36,3 +36,9 @@ Remotes (names only; URLs are local configuration):
    `setFrame`, `VIEWS`, `GAITS`, `scripts/lib/png.mjs`, `scripts/harness.mjs`).
 4. `node --test skills/pxa/test` — golden RGBA hashes show which pixels changed.
 5. Existing game workspaces keep their pinned engine (`.pxa/engine/`) until they re-pin it on purpose.
+
+## Local patches
+
+| Commit | Files | Reason | Re-apply after sync |
+|---|---|---|---|
+| (none yet) | | | |

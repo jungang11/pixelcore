@@ -8,9 +8,10 @@ of an independent Unity 2D asset pipeline (working name **PXA**). It is not an o
 - `Docs/Project/WORK_LOG.md` — latest work, newest entry first
 
 ## Hard rules
-1. **Do not modify upstream files**: `skills/pixelcore/**`, `LICENSE`, `CHANGELOG.md`, `README.md`, `.gitignore`.
-   New work goes in new directories (`skills/pxa/`, `unity/`, `examples/`, `Docs/`). An unavoidable upstream change
-   is a separate patch recorded in `UPSTREAM.md`.
+1. **Upstream files may be improved, but every change is a tracked patch** (user decision D-19, 2026-12-07):
+   `skills/pixelcore/**`, `LICENSE`, `CHANGELOG.md`, `README.md`, `.gitignore`. Prefer new directories (`skills/pxa/`,
+   `unity/`, `examples/`, `Docs/`). An upstream edit must be a separate commit prefixed `upstream-patch:` and listed in
+   `UPSTREAM.md` (file, reason, how to re-apply after a sync). Never change `LICENSE` or remove MIT notices.
 2. Keep upstream MIT notices intact. New code is MIT in its own directory (see `Docs/Project/08_OSS_LICENSE_AND_RELEASE.md`).
 3. No commits, pushes, tags or releases without the user's explicit approval for that action.
 4. No personal data, credentials, absolute local paths, machine names or emails in tracked files or generated
