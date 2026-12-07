@@ -1,0 +1,5 @@
+{
+  "schema": 1,
+  "defaults": { "style": "starter", "ppu": 32, "padding": 1 },
+  "notes": "Example scene workspace. `pxa init` pins the engine (.pxa/engine, not committed in this repository) and adds the engine block and the starter style (unused by scenes)."
+}

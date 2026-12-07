@@ -9,6 +9,9 @@
   - `data/`: `scene.manifest.json`, `metrics.json` (v1), `metrics640_{mixed,over}.json`, `unity_compare_{over,mixed}.json`, `unity_capture.txt`, `scene640_over.unity.json`
   - `previews/`
 - 일회성 코드이며 M3/M5 구현의 기준이 아니다.
+- **구현 (M3, 2026-12-07)**: `pxa build <scene>` (`skills/pxa/scripts/lib/scene*.mjs`), 계약 `05` §13, Unity `07` §11,
+  예제 `examples/scenes` (이 스파이크의 640×360 항구). §7의 1(layer id 뷰)·4(레이어별 렌더 마스크)는 upstream 패치
+  P18·P19 (`UPSTREAM.md`)로 들어갔다. 같은 장면의 재조립 오차는 0.866 % (스파이크 0.87 %).
 
 ### S2b 요약 (§9, §10)
 

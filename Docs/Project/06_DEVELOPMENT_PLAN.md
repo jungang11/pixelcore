@@ -100,6 +100,17 @@ M0 기반 정리 ─► M1 CPU 캐릭터 파이프라인 ─► M2 Unity Import 
 | 게이트 | GPU 결정론(2회 캡처 sha 일치), 배경 번짐 검사(하늘/회색 배경 차이 0) — 선택 게이트, 비용 2배 |
 | **완료 기준** | barrel 소품 투명 PNG + manifest, Unity Import 성공. 배경 한 장 Import. Windows에서 백엔드 자동 선택 동작 |
 
+**M3 상태 (2026-12-07): 장면 에셋 1부 완료.** 소품·배경 한 장 템플릿은 아직 없다 (2부).
+
+| 항목 | 상태 |
+|---|---|
+| `pxa build <scene>` | 완료. GPU 렌더 → 정적 레이어 / 이동체 시트 / 빛 변화 시트 / fx 시트 분해, `pxa-scene` manifest (05 §13), 게이트 10개 |
+| upstream 패치 | P18 layer id 뷰, P19 렌더 마스크 (opt-in, 기본 렌더 바이트 동일: `scene-gpu.test.mjs`) |
+| 예제 | `examples/scenes` 항구 (640×360, 6 s / 30 fps, 19 요소): 재조립 0.866 % px 다름 (>8: 0.005 %), 42.7 MB (통짜 158.2 MB), 빌드 약 140 s (데스크톱 GPU, Vulkan) |
+| Unity | 프리팹·loop clip·controller 자동 생성, 재생성 시 GUID·fileID·씬 참조 유지, `PxaSceneParallax` (07 §11) |
+| 테스트 | Node: CPU 7개 + GPU 2개 (Chrome 없으면 이유와 함께 skip). EditMode: 장면 10개 (fixture `Tests/Editor/Fixtures~/scene`) |
+| 남은 일 | 소품·배경 한 장 템플릿, 카메라 이동 중 패럴랙스의 엔진 대비 수치 비교, 렌더 시간 단축 (캡처 3151회 중 검증 렌더 포함) |
+
 ### M4. 반복 제작 편의 (M)
 - 입력 해시 증분 빌드 (`--all`), 덮어쓰기 안전 규칙 (exit 4), `pxa engine status/update` + 골든 비교.
 - **재생성 회귀 테스트 자동화**: 스펙 변경 → 빌드 → Unity batchmode EditMode 테스트 (참조 유지).

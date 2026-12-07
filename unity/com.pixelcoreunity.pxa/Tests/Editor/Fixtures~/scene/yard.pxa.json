@@ -1,0 +1,294 @@
+{
+  "asset": {
+    "id": "yard",
+    "sourceHash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "type": "scene"
+  },
+  "format": "pxa-scene",
+  "generator": {
+    "engine": "pixelcore 0.2.0+pxa.5",
+    "engineHash": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "gpu": "vulkan",
+    "name": "pxa",
+    "renderer": "gpu",
+    "version": "0.1.0"
+  },
+  "integrity": "sha256:b61ed108b4bc87c5a19bb7bbc51a24e025622618d970e133be709fb176731dd9",
+  "layers": [
+    {
+      "at": [0, 0],
+      "blend": "over",
+      "depth": [10, 10],
+      "id": "back",
+      "kind": "static",
+      "order": 0,
+      "parallax": [0.5, 0.5],
+      "size": [24, 12],
+      "sprite": "yard__back",
+      "texture": "yard__back.png"
+    },
+    {
+      "blend": "over",
+      "cells": ["yard__cart_light__0"],
+      "depth": [10, 10],
+      "follows": "cart",
+      "frames": [
+        {
+          "at": [1, 6],
+          "cell": 0,
+          "dur": 1
+        },
+        {
+          "at": [5, 6],
+          "cell": 0,
+          "dur": 1
+        },
+        {
+          "at": [0, 0],
+          "cell": -1,
+          "dur": 1
+        },
+        {
+          "at": [13, 6],
+          "cell": 0,
+          "dur": 1
+        }
+      ],
+      "id": "cart_light",
+      "kind": "influence",
+      "order": 1,
+      "parallax": [0.5, 0.5],
+      "size": [2, 1],
+      "texture": "yard__cart_light.png"
+    },
+    {
+      "at": [8, 0],
+      "blend": "over",
+      "depth": [40, 40],
+      "id": "mid_back",
+      "kind": "static",
+      "order": 2,
+      "parallax": [0.75, 0.75],
+      "size": [4, 6],
+      "sprite": "yard__mid_back",
+      "texture": "yard__mid_back.png"
+    },
+    {
+      "blend": "over",
+      "cells": ["yard__cart__0"],
+      "depth": [50, 50],
+      "frames": [
+        {
+          "at": [1, 3],
+          "cell": 0,
+          "dur": 1
+        },
+        {
+          "at": [5, 3],
+          "cell": 0,
+          "dur": 1
+        },
+        {
+          "at": [9, 3],
+          "cell": 0,
+          "dur": 1
+        },
+        {
+          "at": [13, 3],
+          "cell": 0,
+          "dur": 1
+        }
+      ],
+      "id": "cart",
+      "kind": "mover",
+      "order": 3,
+      "parallax": [1, 1],
+      "size": [2, 2],
+      "texture": "yard__cart.png"
+    },
+    {
+      "at": [8, 6],
+      "blend": "over",
+      "depth": [60, 60],
+      "id": "mid_front",
+      "kind": "static",
+      "order": 4,
+      "parallax": [0.75, 0.75],
+      "size": [4, 6],
+      "sprite": "yard__mid_front",
+      "texture": "yard__mid_front.png"
+    },
+    {
+      "at": [18, 0],
+      "blend": "over",
+      "depth": [100, 100],
+      "id": "front",
+      "kind": "static",
+      "order": 5,
+      "parallax": [1, 1],
+      "size": [6, 12],
+      "sprite": "yard__front",
+      "texture": "yard__front.png"
+    },
+    {
+      "blend": "over",
+      "cells": ["yard__spark__0"],
+      "depth": [127.5, 127.5],
+      "frames": [
+        {
+          "at": [20, 1],
+          "cell": 0,
+          "dur": 1
+        },
+        {
+          "at": [0, 0],
+          "cell": -1,
+          "dur": 1
+        },
+        {
+          "at": [20, 1],
+          "cell": 0,
+          "dur": 1
+        },
+        {
+          "at": [0, 0],
+          "cell": -1,
+          "dur": 1
+        }
+      ],
+      "id": "spark",
+      "kind": "fx",
+      "order": 6,
+      "parallax": [1, 1],
+      "size": [1, 1],
+      "texture": "yard__spark.png"
+    }
+  ],
+  "lighting": "baked",
+  "loop": { "fps": 2, "frames": 4, "seconds": 2 },
+  "palette": ["#050a0f", "#0a141e", "#5a5a5a", "#c86432", "#fafafa", "#ffff00"],
+  "ppu": 16,
+  "schema": 1,
+  "size": [24, 12],
+  "textures": [
+    {
+      "alpha": "binary",
+      "file": "yard__back.png",
+      "filter": "point",
+      "height": 12,
+      "pixels": "sha256:4ba699d5865dd2586a781d3afbedcd42362a5f19972344881aae51d5c90c9d18",
+      "sha256": "87ec867c96c044f98bc923b1bc88c0d3bd16a269fb8f9610a56237a0e6a2f1df",
+      "sprites": [
+        {
+          "id": "3e93ccd4b9171f27a60cd0664738129c",
+          "name": "yard__back",
+          "pivot": [0, 0],
+          "rect": [0, 0, 24, 12]
+        }
+      ],
+      "width": 24
+    },
+    {
+      "alpha": "binary",
+      "file": "yard__cart_light.png",
+      "filter": "point",
+      "height": 3,
+      "pixels": "sha256:6eb7700c4b934c4026b22c3747144cf644d1b0d3dffb27ee7ef334995736fd0f",
+      "sha256": "a67b5606767392c5a22924c4b0ca33d40c28a8bd6ac364e1a6aea981fa856094",
+      "sprites": [
+        {
+          "id": "b0135aaf7ecbac80c0ff262630dc13cc",
+          "name": "yard__cart_light__0",
+          "pivot": [0, 0],
+          "rect": [1, 1, 2, 1]
+        }
+      ],
+      "width": 4
+    },
+    {
+      "alpha": "binary",
+      "file": "yard__mid_back.png",
+      "filter": "point",
+      "height": 6,
+      "pixels": "sha256:1acea47c901f7539842de6ed4a8c08b113cf442b594583cc46361efb1d2d323b",
+      "sha256": "b15468036d9de5530dc8cad94ad174a37a57551ca6e54f23d54f986299b557bd",
+      "sprites": [
+        {
+          "id": "2ae8d393a34e9176009d00603c93d473",
+          "name": "yard__mid_back",
+          "pivot": [0, 0],
+          "rect": [0, 0, 4, 6]
+        }
+      ],
+      "width": 4
+    },
+    {
+      "alpha": "binary",
+      "file": "yard__cart.png",
+      "filter": "point",
+      "height": 4,
+      "pixels": "sha256:a4e7c0f63776c609ddbf27f7b1e8efe14dfb8d48429757545f77aa1f4fdb0db1",
+      "sha256": "bf0f3a875e4483dc487ac2849313cf1b9e9b29a38c16f07f4f5ae446208ccdd9",
+      "sprites": [
+        {
+          "id": "17b7120de47f776a7805c48eaa0ada03",
+          "name": "yard__cart__0",
+          "pivot": [0, 0],
+          "rect": [1, 1, 2, 2]
+        }
+      ],
+      "width": 4
+    },
+    {
+      "alpha": "binary",
+      "file": "yard__mid_front.png",
+      "filter": "point",
+      "height": 6,
+      "pixels": "sha256:1acea47c901f7539842de6ed4a8c08b113cf442b594583cc46361efb1d2d323b",
+      "sha256": "b15468036d9de5530dc8cad94ad174a37a57551ca6e54f23d54f986299b557bd",
+      "sprites": [
+        {
+          "id": "856c10f1338dcbfd2dd6883cb10a0b79",
+          "name": "yard__mid_front",
+          "pivot": [0, 0],
+          "rect": [0, 0, 4, 6]
+        }
+      ],
+      "width": 4
+    },
+    {
+      "alpha": "binary",
+      "file": "yard__front.png",
+      "filter": "point",
+      "height": 12,
+      "pixels": "sha256:a514b78b573c68c45300032a19f9ec18f8249e588b677ee1a039b0a85a38ca14",
+      "sha256": "7cee3ae8e0d75b46f33c0a6fc92f10623f58094e17170189e7e706bef3bc3316",
+      "sprites": [
+        {
+          "id": "0498556ac2190332d7760230265aa197",
+          "name": "yard__front",
+          "pivot": [0, 0],
+          "rect": [0, 0, 6, 12]
+        }
+      ],
+      "width": 6
+    },
+    {
+      "alpha": "binary",
+      "file": "yard__spark.png",
+      "filter": "point",
+      "height": 3,
+      "pixels": "sha256:52ffcd47a2d1314675844c36a81d7bd98cebabe802d6a303489c216f33fbef43",
+      "sha256": "44c121159288c7d62edd6448d128a171c2b9032af8e6a1317e1256af09250cb0",
+      "sprites": [
+        {
+          "id": "f9680961e05aa34bc7547fd80b482481",
+          "name": "yard__spark__0",
+          "pivot": [0, 0],
+          "rect": [1, 1, 1, 1]
+        }
+      ],
+      "width": 3
+    }
+  ]
+}

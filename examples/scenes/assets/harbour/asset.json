@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "id": "harbour",
+  "type": "scene",
+  "size": [640, 360],
+  "module": "main.js",
+  "loop": { "seconds": 6, "fps": 30 },
+  "movers": [
+    { "id": "wheel", "steps": 30, "influence": { "min": 6 }, "notes": "the tidal wheel: 30 held steps per loop (1/8 turn, 8-fold symmetric); it blocks the lamp light on the mill wall and the quay" },
+    { "id": "smoke1", "parallax": [0.6875, 0.6875] },
+    { "id": "smoke2", "parallax": [0.6875, 0.6875] },
+    { "id": "smoke3", "parallax": [0.6875, 0.6875] },
+    { "id": "gull1" },
+    { "id": "gull2" },
+    { "id": "gull3" }
+  ],
+  "fx": [
+    { "id": "rays", "z": 1, "notes": "crepuscular rays over the open sky (fx z: Z.SKY)" },
+    { "id": "haze", "z": 0.57, "notes": "lamp haze column at the mill wall's z - 0.01" },
+    { "id": "beacon" },
+    { "id": "glints", "z": 0.81 }
+  ],
+  "notes": "Harbour at blue hour (S2b spike scene, Docs/Project/16 §10). Movers and fx ids are the page's hide= ids."
+}

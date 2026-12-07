@@ -1,0 +1,328 @@
+// The scene asset type (M3, 05 §13): spec → GPU captures of the scene page → decomposition (scene-decompose.mjs) →
+// gates → textures + manifest (scene-pack.mjs) → atomic write with overwrite protection (05 §8, as for sheets).
+import fs from 'node:fs';
+import path from 'node:path';
+import { loadSchema, validate, formatErrors } from './schema.mjs';
+import { BANNED } from './spec.mjs';
+import { loadEngine, engineHash } from './engine.mjs';
+import { openScene } from './scene-capture.mjs';
+import { createDecomposer, recompose, compareFrames } from './scene-decompose.mjs';
+import { makeSceneManifest, verifySceneIntegrity, sceneManifestProblems, SCENE_FORMAT } from './scene-pack.mjs';
+import { manifestClean } from './gates.mjs';
+import { writeAtomic, readIf } from './io.mjs';
+import { PxaError, EXIT, isId, lf, jsonHash, posix, sha256, now } from './util.mjs';
+
+/** true when assets/<id>/asset.json says type "scene" (anything unreadable is left to the character path) */
+export function isSceneAsset(wsDir, id) {
+  if (!isId(id)) return false;
+  try {
+    const t = fs.readFileSync(path.join(wsDir, 'assets', id, 'asset.json'), 'utf8');
+    return JSON.parse(t.charCodeAt(0) === 0xfeff ? t.slice(1) : t)?.type === 'scene';
+  } catch { return false; }
+}
+
+const stripNotes = (v) => {
+  if (Array.isArray(v)) return v.map(stripNotes);
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).filter(([k]) => k !== 'notes').map(([k, x]) => [k, stripNotes(x)]));
+  return v;
+};
+
+/** text files of the scene folder (sorted, POSIX relative), LF-normalised; binary files by sha256 */
+function sceneFiles(dir) {
+  const out = {};
+  const walk = (d, rel) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+      if (e.name.startsWith('.')) continue;
+      const r = rel ? `${rel}/${e.name}` : e.name;
+      if (e.isDirectory()) walk(path.join(d, e.name), r);
+      else if (e.isFile() && r !== 'asset.json') {
+        const buf = fs.readFileSync(path.join(d, e.name));
+        out[r] = /\.(m?js|json|html|css|txt|md)$/i.test(e.name) ? lf(buf.toString('utf8')) : `sha256:${sha256(buf)}`;
+      }
+    }
+  };
+  walk(dir, '');
+  return out;
+}
+
+/**
+ * Load and check a scene spec. Throws PxaError(USAGE) with every problem found.
+ * @param {{ dir: string, defaults: any }} ws @param {string} id
+ */
+export function loadScene(ws, id) {
+  const rel = `assets/${id}/asset.json`, dir = path.join(ws.dir, 'assets', id);
+  let a;
+  try { const t = fs.readFileSync(path.join(dir, 'asset.json'), 'utf8'); a = JSON.parse(t.charCodeAt(0) === 0xfeff ? t.slice(1) : t); } catch (e) {
+    throw new PxaError(`${rel}: ${e.code === 'ENOENT' ? 'not found' : `invalid JSON (${e.message})`}`, EXIT.USAGE);
+  }
+  const errors = validate(loadSchema('scene'), a);
+  if (errors.length) throw new PxaError(`${rel}: ${errors.length} schema error(s)`, EXIT.USAGE, { details: formatErrors(rel, errors) });
+  const errs = [], E = (p, m) => errs.push(`${rel}: ${p}: ${m}`);
+  if (a.id !== id) E('id', `"${a.id}" must equal the folder name "${id}"`);
+  const module = a.module ?? 'main.js';
+  if (!fs.existsSync(path.join(dir, module))) E('module', `${module} not found next to asset.json`);
+  const N = Math.round(a.loop.seconds * a.loop.fps);
+  if (Math.abs(N - a.loop.seconds * a.loop.fps) > 1e-9) E('loop', `seconds × fps must be a whole number of frames (${a.loop.seconds} × ${a.loop.fps})`);
+  const movers = a.movers ?? [], fx = a.fx ?? [], seen = new Set();
+  for (const [k, list] of [['movers', movers], ['fx', fx]]) {
+    list.forEach((x, i) => {
+      if (seen.has(x.id)) E(`${k}[${i}].id`, `"${x.id}" is used twice (movers and fx share the hide= ids)`);
+      seen.add(x.id);
+      if (k === 'movers' && x.steps !== undefined && N % x.steps) E(`${k}[${i}].steps`, `${x.steps} does not divide the ${N} loop frames (equal holds)`);
+      if (k === 'movers' && seen.has(`${x.id}_light`)) E(`${k}[${i}].id`, `"${x.id}_light" is the name of its influence element`);
+    });
+  }
+  // the page and the files it loads must be deterministic (05 §4.5): the same banned calls as a custom module
+  const files = fs.existsSync(dir) ? sceneFiles(dir) : {};
+  for (const [r, text] of Object.entries(files)) {
+    if (!/\.m?js$/.test(r)) continue;
+    for (const [re, what] of BANNED) {
+      const m = re.exec(text);
+      if (m) E(r, `line ${text.slice(0, m.index).split('\n').length}: ${what} is not allowed in a scene page (outputs must be deterministic)`);
+    }
+  }
+  if (errs.length) throw new PxaError(`${rel}: ${errs.length} error(s)`, EXIT.USAGE, { details: errs });
+  const ppu = a.ppu ?? ws.defaults.ppu, padding = a.padding ?? ws.defaults.padding;
+  return {
+    id, type: 'scene', rel, dir, spec: a, module, size: a.size, loop: a.loop, N, movers, fx, ppu, padding,
+    maxTextureSize: ws.defaults.maxTextureSize,
+    gates: { maxRecomposeError: 2, maxMemoryMB: 64, ...a.gates },
+    sourceHash: jsonHash({ asset: stripNotes(a), files, defaults: { padding, ppu } }),
+  };
+}
+
+/**
+ * Decide what to do with existing outputs (05 §8, scene form): every listed PNG must still match the old manifest.
+ * @returns {{ action: 'write' | 'unchanged', note?: string, stale: string[] }}
+ */
+export function planSceneWrite(outDir, manPath, files, manifest, o, show = (f) => f) {
+  const manText = readIf(manPath, 'utf8');
+  const exist = files.filter((f) => fs.existsSync(path.join(outDir, f.file)));
+  if (manText === null) {
+    if (exist.length && !o.force && !o.adopt) {
+      throw new PxaError(`${show(exist[0].file)} already exists and was not written by pxa`, EXIT.CONFLICT, { hint: '--adopt takes it over (overwrites), --force ignores every protection' });
+    }
+    return { action: 'write', note: exist.length ? (o.force ? 'forced' : 'adopted') : 'new', stale: [] };
+  }
+  if (o.force) return { action: 'write', note: 'forced', stale: [] };
+  let old;
+  try { old = JSON.parse(manText.charCodeAt(0) === 0xfeff ? manText.slice(1) : manText); } catch {
+    throw new PxaError(`${show(path.basename(manPath))} exists but is not valid JSON (damaged or edited by hand)`, EXIT.CONFLICT, { hint: 'restore it from VCS, or --force to overwrite it' });
+  }
+  if (!old || old.format !== SCENE_FORMAT) {
+    if (o.adopt) return { action: 'write', note: 'adopted', stale: [] };
+    throw new PxaError(`${show(path.basename(manPath))} exists and was not written by pxa for a scene`, EXIT.CONFLICT, { hint: '--adopt takes it over (overwrites), --force ignores every protection' });
+  }
+  if (!verifySceneIntegrity(old)) throw new PxaError(`${show(path.basename(manPath))} was edited by hand (integrity mismatch)`, EXIT.CONFLICT, { hint: 'restore it from VCS, or --force to overwrite' });
+  const oldTex = new Map((old.textures ?? []).map((t) => [t.file, t]));
+  for (const t of oldTex.values()) {
+    const b = readIf(path.join(outDir, t.file));
+    if (b !== null && sha256(b) !== t.sha256) throw new PxaError(`${show(t.file)} was edited by hand (sha256 differs from the manifest)`, EXIT.CONFLICT, { hint: 'restore it, or --force to overwrite' });
+  }
+  for (const f of exist) if (!oldTex.has(f.file) && !o.adopt) throw new PxaError(`${show(f.file)} already exists and is not in the previous manifest`, EXIT.CONFLICT, { hint: '--adopt takes it over (overwrites), --force ignores every protection' });
+  const stale = [...oldTex.keys()].filter((f) => !files.some((x) => x.file === f) && fs.existsSync(path.join(outDir, f)));
+  const same = old.integrity === manifest.integrity && files.every((f) => { const b = readIf(path.join(outDir, f.file)); return b !== null && sha256(b) === sha256(f.bytes); });
+  return same ? { action: 'unchanged', stale } : { action: 'write', note: 'updated', stale };
+}
+
+const ms = (a, b) => Math.round((b - a) * 10) / 10;
+
+/**
+ * Every capture of a scene build, the decomposition and the gate measurements.
+ * @param {any} ws @param {any} model @param {{ decodePNG: Function }} png @param {(s: string) => void} [log]
+ */
+export async function captureScene(ws, model, png, log = () => {}) {
+  const t = { start: now() };
+  const { N } = model, fps = model.loop.fps, T = model.loop.seconds, [W, H] = model.size;
+  const items = [...model.movers.map((m) => m.id), ...model.fx.map((x) => x.id)];
+  const s = await openScene({ sceneDir: model.dir, engineDir: path.join(ws.dir, '.pxa/engine'), size: model.size, decodePNG: png.decodePNG, module: model.module });
+  const meas = {};
+  try {
+    await s.load(items);
+    const info = await s.info();
+    t.engine = now();
+    if (!info.mask || !info.ids) {
+      throw new PxaError('the pinned engine has no render mask / layer view (renderer patches P18, P19 of the pxa fork)', EXIT.ENV,
+        { hint: 'run `pxa init --update-engine` in the workspace to re-pin the engine' });
+    }
+    const layers = info.classes.filter((c) => c.kind !== 'sky').map((c) => ({ name: c.name, id: info.ids.indexOf(c.name), parallax: [c.px, c.py] }));
+    if (!layers.length) throw new PxaError('the scene page uploaded no baked layers (app.setLayers)', EXIT.GATE);
+    const D = createDecomposer({ W, H, N, layers });
+    const at = (f) => s.seek(f / fps);
+    // the static render: every item hidden; a second time at T/2 (nothing may change with time)
+    await at(0);
+    const base = { final: (await s.capture('final')).data, depth: (await s.capture('depth')).data, id: (await s.capture('layer')).data };
+    D.setBase(base);
+    await at(N / 2);
+    const half = (await s.capture('final')).data;
+    meas.staticStable = compareFrames(base.final, half);
+    // each engine layer alone, lit by the whole scene (P19): the px other layers hide
+    for (const [li, L] of layers.entries()) {
+      await s.mask({ layers: [L.name], sky: li === 0, batch: false });
+      await at(0);
+      D.addMask(L.name, { final: (await s.capture('final')).data, depth: (await s.capture('depth')).data, id: (await s.capture('layer')).data });
+    }
+    await s.mask(null);
+    log(`static: ${layers.length} layers`);
+    for (const m of model.movers) {
+      const h = D.addMover(m);
+      await s.load(items.filter((x) => x !== m.id));
+      const ks = m.steps ? Array.from({ length: m.steps }, (_, k) => k) : Array.from({ length: N }, (_, f) => f);
+      for (const k of ks) {
+        await at(m.steps ? (k * N) / m.steps : k);
+        D.addMoverFrame(h, k, { final: (await s.capture('final')).data, depth: (await s.capture('depth')).data, id: k === 0 ? (await s.capture('layer')).data : null });
+      }
+      log(`mover ${m.id}: ${ks.length} frames`);
+    }
+    for (const x of model.fx) {
+      const h = D.addFx(x);
+      await s.load(items.filter((y) => y !== x.id));
+      for (let f = 0; f < N; f++) { await at(f); D.addFxFrame(h, f, (await s.capture('final')).data); }
+      log(`fx ${x.id}: ${N} frames`);
+    }
+    const dec = D.finish();
+    t.render = now();
+    // the static render again after a reload: same bytes (deterministic)
+    await s.load(items);
+    await at(0);
+    meas.deterministic = compareFrames(base.final, (await s.capture('final')).data);
+    // the full scene: every frame against the recomposition, and t = T against t = 0 (seamless loop)
+    await s.load([]);
+    const per = [];
+    let first = null, worst = { f: 0, pctDiffer: -1 }, check = null;
+    const rc = new Uint8Array(W * H * 4);
+    for (let f = 0; f <= N; f++) {
+      await at(f);
+      const full = (await s.capture('final')).data;
+      if (f === 0) first = full;
+      if (f === N) { meas.seam = compareFrames(first, full); break; }
+      recompose(dec.elements, f, W, H, rc);
+      const c = compareFrames(rc, full);
+      per.push(c);
+      if (c.pctDiffer > worst.pctDiffer) worst = { f, ...c };
+      if (f === 0) check = { full: Uint8Array.from(full), rc: Uint8Array.from(rc) };
+    }
+    const mean = (k) => per.reduce((a, c) => a + c[k], 0) / per.length;
+    meas.recompose = { frames: per.length, pctDifferMean: mean('pctDiffer'), pctDifferMax: Math.max(...per.map((c) => c.pctDiffer)), pctOver8Mean: mean('pctOver8'), meanAbs: mean('mean'), maxAbs: Math.max(...per.map((c) => c.max)), worstFrame: worst.f };
+    t.verify = now();
+    return { dec, meas, info, layers, check, t, gpu: s.gpu, captures: s.captures, loads: s.loads };
+  } finally {
+    await s.close();
+  }
+}
+
+/** the scene gates (06 §5 style: id, tier, ok, first, fix) */
+export function sceneGates(model, cap, packed) {
+  const gates = [], g = (id, tier, ok, extra = {}) => gates.push({ id, tier, ok, ...extra });
+  const { meas } = cap, pct = (v) => Math.round(v * 1000) / 1000;
+  g('deterministic', 'T0', meas.deterministic.pctDiffer === 0, meas.deterministic.pctDiffer ? { first: `${pct(meas.deterministic.pctDiffer)} % px differ between two loads`, fix: 'the page uses time or randomness outside the loop clock' } : {});
+  g('static-stable', 'T0', meas.staticStable.pctDiffer === 0, meas.staticStable.pctDiffer ? { first: `the static scene changes with time: ${pct(meas.staticStable.pctDiffer)} % px at t = T/2`, fix: 'turn off time-driven lighting (lights.breath, shafts.streak sway / breathe, fog.mistSpeed, sun.cookie.speed) or name the moving item in movers / fx' } : {});
+  g('seam', 'T1', meas.seam.pctDiffer === 0, meas.seam.pctDiffer ? { first: `frame T differs from frame 0 in ${pct(meas.seam.pctDiffer)} % px`, fix: 'every period must divide the loop (periodicEnv, cycle(t, T, n))' } : {});
+  const R = meas.recompose, lim = model.gates.maxRecomposeError;
+  g('recompose', 'T1', R.pctDifferMean <= lim, { pctDiffer: pct(R.pctDifferMean), pctDifferMax: pct(R.pctDifferMax), pctOver8: pct(R.pctOver8Mean), maxAbs: R.maxAbs, limit: lim,
+    ...(R.pctDifferMean > lim ? { first: `recomposed frames differ from the full render in ${pct(R.pctDifferMean)} % px (limit ${lim} %; worst frame ${R.worstFrame})`, fix: 'list every moving item in movers / fx, give each element its own z, check the influence min' } : {}) });
+  // palette: every output colour is one of the page palette's (over = the final snapped colours)
+  const allowed = new Set(cap.info.palette ?? []), used = new Set(), foreign = new Set();
+  for (const f of packed.files) for (let i = 0; i < f.data.length; i += 4) if (f.data[i + 3]) { const c = (f.data[i] << 16) | (f.data[i + 1] << 8) | f.data[i + 2]; used.add(c); if (cap.info.palette && !allowed.has(c) && !model.fx.some((x) => x.mode === 'add')) foreign.add(c); }
+  g('palette', 'T0', used.size <= 256 && foreign.size === 0, { colors: used.size, budget: 256, ...(cap.info.palette ? {} : { level: 'warn', note: 'the page has no registered palette: not checked' }),
+    ...(used.size > 256 ? { first: `${used.size} colours > 256` } : foreign.size ? { first: `${foreign.size} colour(s) outside the page palette`, fix: 'an unsnapped colour (UI or a pass after the grade?)' } : {}) });
+  const big = packed.files.filter((f) => Math.max(f.width, f.height) > model.maxTextureSize);
+  g('texture-size', 'T0', !big.length, big.length ? { first: `${big[0].file} ${big[0].width}x${big[0].height} > ${model.maxTextureSize}`, fix: 'fewer cells (steps), a smaller influence area (influence.min), or raise defaults.maxTextureSize' } : {});
+  const raw = packed.files.reduce((s, f) => s + f.width * f.height * 4, 0), mb = raw / 1048576, full = model.N * model.size[0] * model.size[1] * 4;
+  g('memory', 'T1', mb <= model.gates.maxMemoryMB, { mb: Math.round(mb * 10) / 10, fullSequenceMB: Math.round((full / 1048576) * 10) / 10, ratio: Math.round((full / raw) * 10) / 10, limit: model.gates.maxMemoryMB,
+    ...(mb > model.gates.maxMemoryMB ? { first: `${mb.toFixed(1)} MB of RGBA8 textures > ${model.gates.maxMemoryMB} MB`, fix: 'fewer steps or frames, a higher influence.min, or raise gates.maxMemoryMB' } : {}) });
+  const probs = sceneManifestProblems(packed.manifest);
+  g('names-unique', 'T0', !probs.length, probs.length ? { first: probs[0], fix: 'rename the mover / fx, or the engine layer in the page (element ids are the layer names, lower-case letters, digits and _, at most 48; split layers add _back / _front)' } : {});
+  gates.push(manifestClean(packed.text));
+  return gates;
+}
+
+/** a preview of frame 0: engine | recomposed | difference × 8, side by side (build/<id>.recompose.png) */
+export function checkImage(check, W, H) {
+  const out = new Uint8Array(W * 3 * H * 4);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4;
+    for (let c = 0; c < 3; c++) {
+      out[(y * W * 3 + x) * 4 + c] = check.full[i + c];
+      out[(y * W * 3 + W + x) * 4 + c] = check.rc[i + c];
+      out[(y * W * 3 + 2 * W + x) * 4 + c] = Math.min(255, Math.abs(check.full[i + c] - check.rc[i + c]) * 8);
+    }
+    for (let k = 0; k < 3; k++) out[(y * W * 3 + k * W + x) * 4 + 3] = 255;
+  }
+  return { width: W * 3, height: H, data: out };
+}
+
+/**
+ * pxa build / check of one scene. Never throws: failures become res.exit / res.error / res.status (as buildOne).
+ * @param {any} ws loadWorkspace() @param {string} id @param {{ force?: boolean, adopt?: boolean, write?: boolean, log?: (s: string) => void }} o
+ */
+export async function buildScene(ws, id, o = {}) {
+  const res = { id, type: 'scene', ok: false, exit: EXIT.OK, renderer: 'gpu', backend: null, gates: [], warnings: [], outputs: [], status: null, ms: {} };
+  const t0 = now();
+  let model, cap, packed;
+  try {
+    model = loadScene(ws, id);
+    const { png } = await loadEngine(ws.dir);
+    if (!ws.project.engine) throw new PxaError('pxa.project.json has no engine block', EXIT.ENV, { hint: 'run `pxa init` in the workspace' });
+    const hash = engineHash(path.join(ws.dir, '.pxa/engine'));
+    if (hash !== ws.project.engine.hash) res.warnings.push('.pxa/engine differs from engine.hash in pxa.project.json (pinned engine edited?)');
+    const ts = now();
+    cap = await captureScene(ws, model, png, o.log);
+    res.backend = cap.gpu;
+    const te = now();
+    // the manifest palette: every colour of the outputs, sorted
+    const used = new Set();
+    for (const e of cap.dec.elements) for (const c of e.cells) for (let i = 0; i < c.data.length; i += 4) if (c.data[i + 3]) used.add((c.data[i] << 16) | (c.data[i + 1] << 8) | c.data[i + 2]);
+    packed = makeSceneManifest(model, cap.dec.elements, { encodePNG: png.encodePNG, palette: [...used].sort((a, b) => a - b), engine: { version: ws.project.engine.version, hash }, gpu: cap.gpu });
+    const tenc = now();
+    res.gates = [{ id: 'render-ok', tier: 'T0', ok: true }, ...sceneGates(model, cap, packed)];
+    const tg = now();
+    res.warnings.push(...cap.dec.warnings);
+    for (const gt of res.gates) if (gt.level === 'warn') res.warnings.push(`${gt.id}: ${gt.note ?? gt.first ?? ''}`);
+    res.size = [...model.size];
+    res.rows = packed.manifest.layers.length;
+    res.frames = model.N;
+    res.scene = {
+      elements: packed.manifest.layers.map((L) => ({ id: L.id, kind: L.kind, order: L.order, parallax: L.parallax, depth: L.depth, cells: L.cells ? L.cells.length : 1, size: L.size })),
+      recompose: cap.meas.recompose, memory: res.gates.find((x) => x.id === 'memory'), captures: cap.captures, loads: cap.loads, notes: cap.dec.notes,
+    };
+    res.ms = { engine: ms(ts, cap.t.engine), spec: ms(t0, ts), render: ms(cap.t.engine, cap.t.render), verify: ms(cap.t.render, cap.t.verify), gates: ms(tenc, tg), encode: ms(te, tenc) };
+    try { writeAtomic(path.join(ws.dir, 'build', `${id}.recompose.png`), png.encodePNG(checkImage(cap.check, model.size[0], model.size[1]), { alpha: false })); } catch { /* preview only */ }
+  } catch (e) {
+    if (e instanceof PxaError) { res.exit = e.code; res.error = e.message; if (e.details) res.details = e.details; if (e.hint) res.hint = e.hint; res.status = e.code === EXIT.ENV ? 'environment error' : e.code === EXIT.USAGE ? 'spec error' : 'render failed'; }
+    else { res.exit = EXIT.GATE; res.error = `render failed: ${e.message}`; res.gates.push({ id: 'render-ok', tier: 'T0', ok: false, first: e.message }); res.status = 'render failed'; }
+    res.ms.total = ms(t0, now());
+    return res;
+  }
+  const failed = res.gates.filter((x) => !x.ok);
+  if (failed.length) { res.exit = EXIT.GATE; res.error = `gate ${failed[0].id} failed: ${failed[0].first ?? ''}`; res.hint = failed[0].fix; }
+  const tw = now();
+  const outDir = path.join(ws.outRoot, id), manPath = path.join(outDir, `${id}.pxa.json`);
+  const rel = (f) => posix(path.relative(ws.outBase, path.join(outDir, f)));
+  res.outputs = [...packed.files.map((f) => rel(f.file)), rel(`${id}.pxa.json`)];
+  if (o.write !== false && !failed.length) {
+    let plan;
+    try { plan = planSceneWrite(outDir, manPath, packed.files, packed.manifest, o, rel); } catch (e) {
+      if (e instanceof PxaError) { res.exit = e.code; res.error = e.message; res.hint = e.hint; res.status = 'conflict'; }
+      else { res.exit = EXIT.ENV; res.error = `reading the existing outputs failed: ${e.message}`; res.status = 'write failed'; }
+    }
+    if (plan) {
+      try {
+        if (plan.action === 'write') {
+          for (const f of packed.files) writeAtomic(path.join(outDir, f.file), f.bytes);   // textures first, manifest last (07 §3)
+          writeAtomic(manPath, packed.text);
+        }
+        res.status = plan.action === 'unchanged' ? 'unchanged' : plan.note;
+        for (const f of plan.stale) res.warnings.push(`${rel(f)} is no longer part of the scene (left in place: delete it when nothing references its sprites)`);
+      } catch (e) {
+        res.exit = EXIT.ENV; res.status = 'write failed';
+        res.error = `writing the scene outputs failed: ${e.code ?? ''} ${e.message}`.replace(/\s+/g, ' ');
+        res.hint = 'check that the output folder is writable and not locked (Unity, a virus scanner), then build again';
+      }
+    }
+  } else res.status = o.write === false ? 'not written (dry run)' : 'not written (gate failed)';
+  res.ms.write = ms(tw, now());
+  res.ms.total = ms(t0, now());
+  res.ok = res.exit === EXIT.OK;
+  return res;
+}

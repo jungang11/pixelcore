@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pxa/scene.schema.json",
+  "title": "PXA scene spec (assets/<id>/asset.json with type \"scene\")",
+  "type": "object",
+  "required": ["schema", "id", "type", "size", "loop"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": 1 },
+    "id": { "$ref": "#/$defs/id" },
+    "type": { "const": "scene" },
+    "size": { "type": "array", "items": { "type": "integer", "minimum": 16, "maximum": 2048 }, "minItems": 2, "maxItems": 2, "description": "the page's view [w, h] in px" },
+    "module": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+\\.m?js$", "patternText": "a file name next to asset.json, e.g. \"main.js\"", "default": "main.js" },
+    "loop": {
+      "type": "object", "required": ["seconds", "fps"], "additionalProperties": false,
+      "properties": {
+        "seconds": { "type": "number", "exclusiveMinimum": 0, "maximum": 60 },
+        "fps": { "type": "integer", "minimum": 1, "maximum": 60 }
+      }
+    },
+    "ppu": { "type": "integer", "minimum": 1, "maximum": 4096 },
+    "padding": { "type": "integer", "minimum": 0, "maximum": 16 },
+    "movers": { "type": "array", "items": { "$ref": "#/$defs/mover" }, "maxItems": 64 },
+    "fx": { "type": "array", "items": { "$ref": "#/$defs/fx" }, "maxItems": 64 },
+    "gates": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "maxRecomposeError": { "type": "number", "minimum": 0, "maximum": 100, "default": 2, "description": "mean share of px (%) of a recomposed frame that may differ from the full render" },
+        "maxMemoryMB": { "type": "number", "exclusiveMinimum": 0, "maximum": 4096, "default": 64, "description": "RGBA8 bytes of every output texture together" }
+      }
+    },
+    "notes": { "type": "string", "description": "for people and agents; not part of the source hash" }
+  },
+  "$defs": {
+    "id": { "type": "string", "maxLength": 48, "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$", "patternText": "an id: lower case letters, digits, single underscores (no '__')" },
+    "parallax": { "type": "array", "items": { "type": "number", "minimum": 0, "maximum": 4 }, "minItems": 2, "maxItems": 2 },
+    "mover": {
+      "type": "object", "required": ["id"], "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id", "description": "the page's hide= id of the item" },
+        "steps": { "type": "integer", "minimum": 1, "maximum": 600, "description": "held steps per loop (equal holds): captured once per step; omit to capture every frame" },
+        "parallax": { "$ref": "#/$defs/parallax", "description": "default: the layer it is painted into, or [1, 1] for a Batch item" },
+        "influence": {
+          "anyOf": [
+            { "const": false },
+            { "type": "object", "additionalProperties": false, "properties": { "min": { "type": "integer", "minimum": 1, "maximum": 255, "default": 1 } } }
+          ],
+          "description": "what it changes on the static layers (shadow, light) as a `<id>_light` element; min = smallest |Δ| kept; false = none"
+        },
+        "notes": { "type": "string" }
+      }
+    },
+    "fx": {
+      "type": "object", "required": ["id"], "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id", "description": "the page's hide= id of the item" },
+        "z": { "type": "number", "minimum": 0, "maximum": 1, "description": "the fx style's z (fx write no depth): orders it among the layers; default above the nearest static layer it changes" },
+        "mode": { "enum": ["over", "add"], "default": "over", "description": "over: the final colours (D-27, exact in any colour space); add: the added light (Gamma projects or an additive shader)" },
+        "notes": { "type": "string" }
+      }
+    }
+  }
+}

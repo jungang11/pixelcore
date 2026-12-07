@@ -1,7 +1,7 @@
 {
   "name": "PixelcoreUnity.Pxa.Editor.Tests",
   "rootNamespace": "PixelcoreUnity.Pxa.Editor.Tests",
-  "references": ["PixelcoreUnity.Pxa.Editor", "Unity.2D.Sprite.Editor", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+  "references": ["PixelcoreUnity.Pxa.Editor", "PixelcoreUnity.Pxa.Runtime", "Unity.2D.Sprite.Editor", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
   "includePlatforms": ["Editor"],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

@@ -2,6 +2,18 @@
 
 새 항목을 위에 추가한다. 날짜는 절대 날짜로 쓴다.
 
+## 2026-12-07 (14) — M3 장면 에셋 1부: 분해된 살아있는 배경 (`05` §13, `07` §11)
+
+- `pxa build <scene>`: GPU 렌더 → 정적 레이어(이동체 앞뒤 `_back`/`_front`) · 이동체 시트 · 빛 변화 시트(`<mover>_light`) · fx(over) 분해, `pxa-scene` manifest (이름 기반 스프라이트 id, integrity), 게이트 10개 (seam, recompose ≤ 2 %, palette, texture-size, memory ≤ 64 MB 등). 코드 `skills/pxa/scripts/lib/scene*.mjs`, 스키마 `scene.schema.json`. E-60~E-68
+- upstream 패치 P18 (`'layer'` id 뷰) · P19 (`setRenderMask`: 일부 레이어만, 조명은 전체 장면) — opt-in, 기본 렌더 8개 뷰 × 3시각 바이트 동일 (`scene-gpu.test.mjs`). 엔진 `0.2.0+pxa.6`
+- 예제 `examples/scenes` 항구 640×360, 6 s / 30 fps: 19 요소, 재조립 0.866 % px 다름 (>8: 0.005 %), 42.7 MB (통짜 158.2 MB), 빌드 약 140 s (렌더 125 s, 캡처 3151회)
+- Unity: 텍스처 Import + 프리팹(root Animator·`PxaSceneParallax` → 요소 → `sprite`) · loop clip · controller 자동 생성·제자리 갱신, 사라진 요소 비활성. 런타임 어셈블리 `PixelcoreUnity.Pxa.Runtime` 신설. 메뉴 Reimport PXA Scenes. 장면 동기화는 postprocess 안에서 바로 (delayCall은 포커스 없는 편집기에서 실행되지 않았다)
+- 쇼케이스: 라벨 `<anim> / <view>`, 그린 px 기준 상자, 열 균형 분할 → 1920×1080에서 8시트 106 clip **1x** (이전 "Too large for 1x")
+- Unity(테스트 프로젝트): `Assets/__PxaScene__/Harbour.unity` (Pixel Perfect 640×360 ×3). 플레이 스크린샷 = Node 재조립과 바이트 동일, 엔진과 0.860 % (HDR·MSAA 켠 기본 카메라는 1 단위 차이 14.5 % px → 끔). 스펙 변경 재빌드 2회: GUID·nameFileIdTable·프리팹 fileID 99개·씬 참조 12개 변화 0. 워크스페이스 엔진 재고정 (`pxa.6`)
+- 독립 리뷰 (읽기 전용 서브에이전트, 결론 미제공) 반영: 장면 서버 `%5C` 경로 탈출 차단 + 테스트, 스펙 `module`이 페이지 스크립트로 쓰이게, C# manifest 배열 길이 검사·import 콜백에 예외 안 던짐, 새 프리팹은 preview 씬에서 생성 (열린 씬 미변경, 테스트), GPU 테스트 skip 경로, 셀 중복 제거를 바이트 비교로, `renderMasked` VAO 해제, controller 문서 정정, names-unique 안내
+- 검증: Node 101/101 (GPU 포함), EditMode 82/82, unity-meta --check PASS, check-public (임시 worktree) PASS
+- gap: 카메라 이동 중 패럴랙스 화면 비교 없음, 소품·배경 한 장 템플릿(M3 2부), Gamma 색공간 미확인, 빌드 시간, `pxa preview <scene>` 미지원, 레이어와 z 바이트가 같은 batch 이동체의 분류(리뷰 추정, 재조립 게이트가 잡음), 테스트 프로젝트는 리뷰 수정(`renderMasked` VAO 한 줄) 전 엔진으로 고정
+
 ## 2026-12-07 (13) — S3 애니메이션 2차: 부드러움 + 데이브급 디테일 (D-26 접근 B, `17`)
 
 - 공격: 키 필드 `smear` (칼끝 궤적 초승달, 칼 램프 밝은 3단계, 정면·후면은 몸 뒤), 칼은 실제 손에서 시작. hero·knight 7프레임 (예비 120 ms · 스미어 · 꼬리 · 보유 120 ms · 회수 · 오버슈트), 적 텔레그래프 250–280 ms. 스미어 폭 0.93–0.99 × 몸 키

@@ -1,0 +1,14 @@
+{
+  "name": "PixelcoreUnity.Pxa.Runtime",
+  "rootNamespace": "PixelcoreUnity.Pxa",
+  "references": [],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

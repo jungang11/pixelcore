@@ -9,6 +9,7 @@ import { runGates, manifestClean } from './gates.mjs';
 import { measureQuality, qualityWarnings, iou, barOf } from './quality.mjs';
 import { packSheet, makeManifest, verifyIntegrity } from './pack.mjs';
 import { contactSheet, writeGif, hasFfmpeg } from './preview.mjs';
+import { isSceneAsset, buildScene } from './scene.mjs';
 import { writeAtomic, readIf } from './io.mjs';
 import { PxaError, EXIT, sha256, shuffled, md5, posix, canonicalJSON, now, scrub, scrubDeep, isId } from './util.mjs';
 
@@ -166,6 +167,7 @@ async function buildOne(ws, id, all, o, masks) {
     res.status = status;
     return res;
   };
+  if (all.includes(id) && isSceneAsset(ws.dir, id)) return buildScene(ws, id, o);   // M3: scenes (scene.mjs)
   let r;
   try {
     if (!all.includes(id)) throw new PxaError(`asset "${id}" not found (assets/${id}/asset.json)`, EXIT.USAGE);

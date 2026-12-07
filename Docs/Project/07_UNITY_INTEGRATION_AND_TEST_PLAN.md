@@ -1,6 +1,6 @@
 # 07. Unity 연동 및 테스트 계획 (Phase 5·6 준비)
 
-- 작성일: 2026-12-07 · 상태: **M2 구현 (2026-12-07, §10)**. §1–§8은 계획 원문이고, §9(S1)와 §10(M2 구현)이 우선한다.
+- 작성일: 2026-12-07 · 상태: **M2 구현 (2026-12-07, §10)**, **M3 장면 Import (2026-12-07, §11)**. §1–§8은 계획 원문이고, §9(S1), §10(M2 구현), §11(장면)이 우선한다.
 - Unity API 관련 내용은 이번 세션에서 실행하지 않았다. 모두 **[I] 설계 가정**이며, M2 스파이크와 EditMode 테스트로 확정한다.
 
 ---
@@ -206,3 +206,47 @@ EditMode 테스트 실행: Unity Test Runner(MCP `run_tests`)로 43/43 (최초),
 
 - 발견: `GUIDFromAssetPath`·`GUIDToAssetPath`는 방금 지운 에셋에도 값을 돌려준다 (같은 경로를 쓰는 테스트에서 clip이 생성되지 않음). 경로 점유와 텍스처 생존은 파일 존재와 역조회로 판정한다.
 - 수동 확인: 이전 버전으로 만든 Smoke 프로젝트 clip 13개가 메뉴 재Import로 새 라벨·userData를 얻고 GUID 13개·스프라이트 fileID 56개 변화 0, `" 1.anim"` 0개, `Assets/Art/PXA` 관련 Console 경고 0.
+
+## 11. 장면 Import (M3, 2026-12-07)
+
+계약: 05 §13 (`pxa-scene`). 코드: `Editor/PxaSceneManifest.cs`, `Editor/PxaSceneImport.cs`, `Runtime/PxaSceneParallax.cs`.
+테스트: `Tests/Editor/PxaSceneImportTests.cs` (fixture `Tests/Editor/Fixtures~/scene/`, CLI 재조립 프레임 `yard_expected_*.png` 포함).
+
+### 11.1 동작
+
+| 단계 | 내용 |
+|---|---|
+| 텍스처 | `OnPreprocessTexture`: 시트 manifest가 없고 `<scene>.pxa.json`(format `pxa-scene`)이 그 PNG를 나열하면, 그 텍스처 항목으로 만든 합성 시트 manifest로 `PxaTextureImport.Apply` (Point, 비압축, FullRect, PPU, 이름 기반 스프라이트 id). manifest에 source dependency. sha256이 다르면 적용 안 함 |
+| 모으기 | `OnPostprocessAllAssets`에서 바뀐 manifest·텍스처의 장면을 모아 바로 `Sync` (sheet clip과 같은 흐름. `delayCall`은 포커스 없는 편집기에서 오래 미뤄져 버렸다) |
+| Sync | 모든 PNG가 있고 sha256이 맞고 적용됐는지 확인 → 아니면 waiting / stale / 강제 재Import(최대 2회, 그 뒤 "gave up" 경고). 맞으면 clip → controller → 프리팹 순서로 만들거나 갱신하고 `[PXA] … applied` 로그 |
+| 프리팹 | 처음에는 preview 씬에서 만든다 (열린 씬을 건드리지 않음). root(`Animator`, `PxaSceneParallax`) → 요소 `<id>`(패럴랙스 대상, 위치 0) → `sprite`(SpriteRenderer, 왼쪽 위 pivot, 위치 = ((x − W/2)/ppu, (H/2 − y)/ppu), `sortingOrder` = order × 10). 새 렌더러에만 Sprite-Unlit-Default |
+| clip | `<id>__loop.anim` 하나: 애니메이션 요소마다 `<id>/sprite`의 sprite PPtr 커브, 셀 위치가 바뀌는 요소는 계단 localPosition 커브, 마지막 키 (N−1)/fps, Loop Time 켬. 쓴 바인딩 경로는 importer userData에 기록 |
+| 찾기 | 라벨 `pxa`, `pxa.scene.<id>`, `pxa.part.{prefab,loop,controller}`. 옮긴 에셋도 라벨로 찾아 제자리 갱신. 정규 경로에 다른 파일이 있으면 경고하고 만들지 않음 |
+| 메뉴 | Assets > PXA > Reimport PXA Scenes (모든 장면 manifest에 Sync) |
+
+### 11.2 재생성 시 유지되는 것 / 아닌 것
+
+| 유지 | 덮어씀 |
+|---|---|
+| 프리팹·clip·controller·텍스처 GUID, 스프라이트 fileID (이름 기반 id) | 요소 `sprite`의 sprite, sortingOrder, localPosition |
+| 이름으로 찾은 요소 오브젝트와 컴포넌트의 fileID → 씬 인스턴스·오버라이드 참조 | clip에서 PXA가 쓴 커브 (기록된 경로의 sprite·위치 커브) |
+| 사용자가 붙인 오브젝트·컴포넌트, root transform, 정렬 레이어, 머티리얼, 렌더러의 다른 설정 | — |
+| controller (처음 한 번 만들고 그대로 둔다. 재생하는 clip은 GUID가 같은 채로 갱신된다) | — |
+| `PxaSceneParallax`의 카메라·원점·스냅 설정, PXA가 쓰지 않은 clip 커브 | 패럴랙스 표 (ppu, 요소, 값) |
+| 사라진 요소: 비활성화만 (삭제하지 않음, 경고) | 요소 오브젝트 위치 (0으로, 런타임에 패럴랙스가 움직임) |
+
+유지되지 않는 것: 요소 id 이름이 바뀌면 새 오브젝트가 생긴다 (옛 것은 비활성). 요소 `sprite` 자식을 지우면 다시
+만들어지고 fileID가 바뀐다. 잘못된 manifest·손으로 고친 PNG는 프리팹을 그대로 둔다 (경고).
+
+### 11.3 확인 (테스트 프로젝트, 2026-12-07)
+
+- 항구 장면 `pxa build harbour` → `Assets/Art/PXA/harbour/` (텍스처 19, 프리팹, clip, controller). 새 씬
+  `Assets/__PxaScene__/Harbour.unity`: Pixel Perfect Camera (Assets PPU 32, 기준 640×360), 1920×1080 Game view = 3배.
+- 플레이 모드 Game view 스크린샷을 3×3 블록 가운데로 줄여 비교: Node 재조립과 **바이트 동일** (프레임 0), 엔진과
+  0.860 % px 다름 (>8: 0.006 %, 최대 75) = 분해 자체의 오차. 기본 카메라(HDR·MSAA 켬)에서는 1 단위 차이가 14.5 % px에
+  생겼다 (중간 버퍼의 반올림으로 보이며, 둘 중 무엇 때문인지는 나누지 않았다). HDR·MSAA를 끈 카메라를 권한다.
+- 스펙 변경(바퀴 influence.min 6→7, smoke1 parallax) → 재빌드 → 되돌린 재빌드: 프리팹·clip·controller·텍스처 GUID,
+  `nameFileIdTable`, 프리팹 오브젝트 fileID 99개 해시, 씬의 프리팹 참조 12개 모두 그대로.
+- EditMode 82/82 (장면 10개 추가). Console 오류 0, 경고는 음성 테스트가 의도한 `[PXA]` 경고뿐.
+- gap: 플레이 중 카메라를 움직인 패럴랙스 화면 비교는 하지 않았다 (오프셋 수식은 EditMode 테스트). Linear 색공간
+  프로젝트에서만 확인. 병렬 Import 작업자 프로세스 미확인 (§10.4와 같음).

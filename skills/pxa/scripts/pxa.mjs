@@ -110,6 +110,10 @@ async function main(argv) {
           const q = Object.entries(x.quality.q).sort(([a], [b]) => a.slice(1) - b.slice(1));
           lines.push(`     quality (${x.quality.tier}/${x.quality.proportion}): ${q.map(([k, v]) => `${k} ${v.ok ? 'ok' : 'MISS'}`).join(' · ')}`);
         }
+        if (x.scene) {   // M3 scenes: elements, recompose error vs the full render, texture memory
+          const R = x.scene.recompose, M = x.scene.memory;
+          lines.push(`     scene: ${x.scene.elements.length} elements · recompose ${R.pctDifferMean.toFixed(3)} % px differ (max ${R.pctDifferMax.toFixed(3)} %, >8: ${R.pctOver8Mean.toFixed(3)} %) · ${M.mb} MB (full sequence ${M.fullSequenceMB} MB)`);
+        }
       } else lines.push(`FAIL ${x.id}`);
       if (x.error) lines.push(`     ${x.error}`);
       for (const d of (x.details ?? []).slice(0, 6)) lines.push(`     ${d}`);

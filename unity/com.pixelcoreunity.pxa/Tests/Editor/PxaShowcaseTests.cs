@@ -75,6 +75,21 @@ namespace PixelcoreUnity.Pxa.Editor.Tests
             return Directory.Exists(dir) ? Directory.GetFiles(dir, "*.controller") : new string[0];
         }
 
+        static readonly Dictionary<string, Dictionary<string, RectInt>> s_Opaque = new Dictionary<string, Dictionary<string, RectInt>>();
+
+        /// <summary>World box of the drawn px of a sprite placed at <paramref name="pos"/> (the layout packs drawn px).</summary>
+        static Bounds DrawnBounds(Sprite sp, Vector3 pos)
+        {
+            string png = AssetDatabase.GetAssetPath(sp);
+            if (!s_Opaque.TryGetValue(png, out var boxes))
+                s_Opaque[png] = boxes = PxaShowcase.OpaqueBoxes(png, PxaManifest.Load(PxaManifest.ManifestPathFor(png)));
+            var o = boxes[sp.name];
+            float ppu = sp.pixelsPerUnit, h = sp.rect.height;
+            var min = new Vector3((o.x - sp.pivot.x) / ppu, (h - o.yMax - sp.pivot.y) / ppu, 0);
+            var size = new Vector3(o.width / ppu, o.height / ppu, 0);
+            return new Bounds(pos + min + size / 2, size);
+        }
+
         static Bounds CellBox(Animator a)
         {
             var clip = ((AnimatorController)a.runtimeAnimatorController).layers[0].stateMachine.defaultState.motion as AnimationClip;
@@ -82,8 +97,7 @@ namespace PixelcoreUnity.Pxa.Editor.Tests
             Bounds? b = null;
             foreach (var k in AnimationUtility.GetObjectReferenceCurve(clip, EditorCurveBinding.PPtrCurve("", typeof(SpriteRenderer), "m_Sprite")))
             {
-                var sb = ((Sprite)k.value).bounds;
-                var w = new Bounds(sr.transform.position + sb.center, sb.size);
+                var w = DrawnBounds((Sprite)k.value, sr.transform.position);
                 if (b == null) b = w;
                 else { var v = b.Value; v.Encapsulate(w); b = v; }
             }
@@ -129,7 +143,7 @@ namespace PixelcoreUnity.Pxa.Editor.Tests
                     Assert.AreEqual(a.Frames[0].Sprite, sr.sprite.name);
 
                     var label = anim.transform.Find("Label").GetComponent<TextMesh>();
-                    string expect = "hero / " + a.Name + (a.View != null ? " / " + a.View : "");
+                    string expect = a.Name + (a.View != null ? " / " + a.View : "");   // the sheet title names the asset
                     Assert.AreEqual(expect, label.text);
                     var lb = label.GetComponent<MeshRenderer>().bounds;
                     Assert.Greater(lb.size.x, 0, "label mesh has a size");
@@ -201,7 +215,8 @@ namespace PixelcoreUnity.Pxa.Editor.Tests
             var boxes = new List<(string what, Bounds b)>();
             foreach (var rend in r.Root.GetComponentsInChildren<Renderer>())
             {
-                var b = rend.bounds;
+                // cells: every frame's drawn px (the transparent margins of a cell may leave the view)
+                var b = rend is SpriteRenderer && rend.name != "Backdrop" ? CellBox(rend.GetComponentInParent<Animator>()) : rend.bounds;
                 Assert.IsTrue(vis.Contains(b.min) && vis.Contains(b.max),
                     $"{rend.name} {b} is outside the view {vis} ({r.Layout}, {w}x{h})");
                 if (rend.name != "Backdrop" && !(rend is SpriteRenderer)) boxes.Add((rend.transform.parent.name + "/" + rend.name, b));

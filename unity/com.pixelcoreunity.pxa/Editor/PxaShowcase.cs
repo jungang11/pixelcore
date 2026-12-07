@@ -40,7 +40,7 @@ namespace PixelcoreUnity.Pxa.Editor
         const int FontSize = 16;               // glyph raster size (close to the 2x screen size: little minification blur); world size comes from characterSize
         const float TextMeshUnitsPerFontPixel = 0.1f;   // TextMesh: world = font px × characterSize × 0.1
         const float LabelPx = 8, TitlePx = 12, HeadingPx = 14;   // text heights in reference pixels
-        const float LabelGapPx = 3, SheetGapPx = 12, ColumnGapPx = 24, BlockGapPx = 36, BackdropPadPx = 24;
+        const float LabelGapPx = 2, SheetGapPx = 12, ColumnGapPx = 16, BlockGapPx = 36, BackdropPadPx = 24;
         const float FitMargin = 0.04f;         // fraction of the content size kept free around it
         const float HoldSeconds = 0.5f;        // non-looping clips hold their last frame, then restart
         const FontStyle TextStyle = FontStyle.Bold;   // thin regular strokes wash out on mid-grey
@@ -240,15 +240,19 @@ namespace PixelcoreUnity.Pxa.Editor
                 var byName = new Dictionary<string, PxaSpriteInfo>(StringComparer.Ordinal);
                 foreach (var s in m.Sprites) byName[s.Name] = s;
                 var clips = PxaClipBuilder.FindClips(png, m.AssetId);
+                var opaque = OpaqueBoxes(png, m);
                 foreach (var a in m.Animations)
                 {
                     foreach (var f in a.Frames)
                         if (byName.TryGetValue(f.Sprite, out var s))
                         {
-                            row.Left = Math.Max(row.Left, (float)s.PivotX);
-                            row.Right = Math.Max(row.Right, (float)(s.W - s.PivotX));
-                            row.Above = Math.Max(row.Above, (float)s.PivotY);
-                            row.Below = Math.Max(row.Below, (float)(s.H - s.PivotY));
+                            // the drawn px around the pivot (the whole cell when the PNG cannot be read)
+                            var o = opaque != null && opaque.TryGetValue(s.Name, out var ob) ? ob : new RectInt(0, 0, s.W, s.H);
+                            if (o.width <= 0) continue;
+                            row.Left = Math.Max(row.Left, (float)(s.PivotX - o.x));
+                            row.Right = Math.Max(row.Right, (float)(o.xMax - s.PivotX));
+                            row.Above = Math.Max(row.Above, (float)(s.PivotY - o.y));
+                            row.Below = Math.Max(row.Below, (float)(o.yMax - s.PivotY));
                         }
                     if (!clips.TryGetValue(a.Clip, out var clipPath)) { r.MissingClips++; continue; }
                     var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(clipPath);
@@ -282,9 +286,40 @@ namespace PixelcoreUnity.Pxa.Editor
             return rows;
         }
 
+        /// <summary>
+        /// The drawn (alpha &gt; 0) box of every sprite of a sheet, in its cell (top-left origin, px); null when the PNG
+        /// cannot be read. The layout packs what is drawn, not the transparent margins of the cells.
+        /// </summary>
+        internal static Dictionary<string, RectInt> OpaqueBoxes(string png, PxaManifest m)
+        {
+            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            try
+            {
+                if (!tex.LoadImage(File.ReadAllBytes(png)) || tex.width != m.Texture.Width || tex.height != m.Texture.Height) return null;
+                var px = tex.GetPixels32();
+                int tw = tex.width, th = tex.height;
+                var d = new Dictionary<string, RectInt>(StringComparer.Ordinal);
+                foreach (var s in m.Sprites)
+                {
+                    int x0 = int.MaxValue, y0 = int.MaxValue, x1 = -1, y1 = -1;
+                    for (int y = 0; y < s.H; y++)
+                    {
+                        int row = (th - 1 - (s.Y + y)) * tw;   // texture rows run bottom-up
+                        for (int x = 0; x < s.W; x++)
+                            if (px[row + s.X + x].a > 0) { x0 = Math.Min(x0, x); y0 = Math.Min(y0, y); x1 = Math.Max(x1, x); y1 = Math.Max(y1, y); }
+                    }
+                    d[s.Name] = x1 < 0 ? new RectInt(0, 0, 0, 0) : new RectInt(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+                }
+                return d;
+            }
+            catch (IOException) { return null; }
+            finally { UnityEngine.Object.DestroyImmediate(tex); }
+        }
+
+        /// <summary>Cell label: animation, view, facing. The sheet title above the cells names the asset.</summary>
         public static string LabelFor(string assetId, PxaAnimInfo a)
         {
-            var s = assetId + " / " + a.Name;
+            var s = a.Name;
             if (!string.IsNullOrEmpty(a.View)) s += " / " + a.View;
             if (!string.IsNullOrEmpty(a.Facing)) s += " " + a.Facing;
             return s;
@@ -319,7 +354,7 @@ namespace PixelcoreUnity.Pxa.Editor
                     c.LabelWidth = TextWidth(font, c.LabelText, CharSize(LabelPx * tu));
                     row.ColW = Mathf.Max(row.ColW, c.LabelWidth);
                 }
-                row.Gap = Mathf.Max(8 * tu, 0.25f * Mathf.Max(row.CellW, row.CellH));
+                row.Gap = Mathf.Max(6 * tu, 0.1f * Mathf.Max(row.CellW, row.CellH));
                 row.TitleW = TextWidth(font, row.Title, CharSize(TitlePx * tu));
                 row.TitleH = TitlePx * 1.5f * tu;
                 row.LineH = row.CellH + (LabelGapPx + LabelPx * 1.25f) * tu;
@@ -335,8 +370,52 @@ namespace PixelcoreUnity.Pxa.Editor
                 row.TitleH + lines * row.LineH + (lines - 1) * row.Gap);
         }
 
-        /// <summary>Sheets in order, split into at most <paramref name="columns"/> columns of similar height.</summary>
+        /// <summary>
+        /// Sheets split into at most <paramref name="columns"/> columns: in order, or tallest first into the shortest
+        /// column (each column keeps the sheet order); the split with the lower tallest column wins, ties in order.
+        /// </summary>
         static List<List<int>> SplitColumns(List<Row> rows, int k, int columns, float tu)
+        {
+            var inOrder = SplitInOrder(rows, k, columns, tu);
+            var balanced = SplitBalanced(rows, k, columns, tu);
+            return ColumnsHeight(rows, balanced, k, tu) < ColumnsHeight(rows, inOrder, k, tu) - 1e-5f ? balanced : inOrder;
+        }
+
+        static float ColumnsHeight(List<Row> rows, List<List<int>> cols, int k, float tu)
+        {
+            float h = 0;
+            foreach (var c in cols)
+            {
+                float ch = 0;
+                foreach (var i in c) ch += (ch > 0 ? SheetGapPx * tu : 0) + SheetSize(rows[i], k).y;
+                h = Mathf.Max(h, ch);
+            }
+            return h;
+        }
+
+        static List<List<int>> SplitBalanced(List<Row> rows, int k, int columns, float tu)
+        {
+            int m = Mathf.Max(1, Mathf.Min(columns, rows.Count));
+            var cols = new List<List<int>>();
+            var heights = new float[m];
+            for (int c = 0; c < m; c++) cols.Add(new List<int>());
+            var order = new List<int>();
+            for (int i = 0; i < rows.Count; i++) order.Add(i);
+            order.Sort((a, b) => { int c = SheetSize(rows[b], k).y.CompareTo(SheetSize(rows[a], k).y); return c != 0 ? c : a.CompareTo(b); });
+            foreach (var i in order)
+            {
+                int best = 0;
+                for (int c = 1; c < m; c++) if (heights[c] < heights[best] - 1e-6f) best = c;
+                heights[best] += (cols[best].Count > 0 ? SheetGapPx * tu : 0) + SheetSize(rows[i], k).y;
+                cols[best].Add(i);
+            }
+            cols.RemoveAll(c => c.Count == 0);
+            foreach (var c in cols) c.Sort();
+            cols.Sort((a, b) => a[0].CompareTo(b[0]));
+            return cols;
+        }
+
+        static List<List<int>> SplitInOrder(List<Row> rows, int k, int columns, float tu)
         {
             var cols = new List<List<int>>();
             float total = 0;

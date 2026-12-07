@@ -1,7 +1,7 @@
 {
   "name": "PixelcoreUnity.Pxa.Editor",
   "rootNamespace": "PixelcoreUnity.Pxa.Editor",
-  "references": ["Unity.2D.Sprite.Editor"],
+  "references": ["Unity.2D.Sprite.Editor", "PixelcoreUnity.Pxa.Runtime"],
   "includePlatforms": ["Editor"],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

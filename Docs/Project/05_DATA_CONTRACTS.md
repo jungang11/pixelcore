@@ -412,3 +412,54 @@ export function paint(ctx, P, spec) { /* bakeScene stage 안에서 레이어 P�
 | E-54 | 걷기 모션 옵션 `walkBob` `headLag` `hairLag` `swingFront` `sway` (upstream P17, opt-in, 프리셋 hi/lo가 사용), hi 걷기는 걸음마다 고개 끄덕임 (`nod`) | bob 2 px, 머리 1프레임 지연, 정면 팔·어깨, 머리 잔차 0.08–0.31 | 커스텀 모듈 |
 | E-55 | `outlineMode: "material"` (외곽선 고리 없음, 안쪽 톤 / 빛 반대쪽 한 단계 어둡게) 추가, hi 기본값은 `selective` 유지 | 데이브식 외곽 밝기비 0.9–1.0. 밝은 배경에서 얼굴·손 가장자리가 배경에 묻혀 기본값으로는 채택 안 함 (`spikes/s3/previews/pass2-outline-selective-vs-material.png`) | hi 기본값 교체 |
 | E-56 | 빌드 리포트 Q11–Q13 (걷기 주기·bob·보폭, 스미어 폭, 머리 변화), 레퍼런스 측정과 같은 정의, 미달은 경고 | 움직임 품질을 숫자로 유지 | 육안만 |
+
+## 13. 장면 계약 `pxa-scene` (M3, 2026-12-07)
+
+구현: `skills/pxa/scripts/lib/scene*.mjs`, 스키마 `skills/pxa/schema/scene.schema.json`, Unity `PxaSceneImport.cs`.
+배경: `16_S2_SCENE_RESULTS.md` (S2 스파이크, D-27 fx = over).
+
+### 13.1 스펙 `assets/<id>/asset.json` (`"type": "scene"`)
+
+| 필드 | 뜻 |
+|---|---|
+| `size` [w, h], `module` | 장면 크기(px)와 페이지 모듈(`main.js`, 같은 폴더). 페이지는 pixelcore 페이지 계약 `window.__px`를 따른다 |
+| `loop` {seconds, fps} | 루프 길이. N = seconds × fps 프레임, t = T가 t = 0과 같아야 한다 (seam 게이트) |
+| `ppu`, `padding` | Unity PPU, 시트 셀 사이 px |
+| `movers[]` {id, steps?, parallax?, influence?, notes?} | 움직이는 물체(장면의 batch / 그린 레이어 이름). `steps` = 루프당 다른 그림 수, `influence` {min} = 정적 레이어에 주는 빛·그림자 변화 시트(|Δ| ≥ min), false = 없음 |
+| `fx[]` {id, z, mode over\|add, notes?} | 빛줄기·안개 같은 효과. 켜고 끈 차분으로 뽑는다. 기본 `over` (D-27) |
+| `gates` {maxRecomposeError, maxMemoryMB} | 기본 2 % / 64 MB |
+
+### 13.2 출력
+
+`<out>/<id>/<id>.pxa.json`과 요소마다 `<id>__<element>.png`. PNG를 먼저 쓰고 manifest를 마지막에 쓴다 (Unity가
+반쯤 쓴 상태를 적용하지 않게). `build/<id>.recompose.png`는 엔진 대 재조립 비교 이미지 (커밋하지 않음).
+
+| manifest 필드 | 내용 |
+|---|---|
+| `format` | `"pxa-scene"` (시트 manifest와 구분) |
+| `generator`, `asset` {id, type "scene", sourceHash}, `lighting` "baked", `size`, `ppu`, `loop` {seconds, fps, frames} | 시트와 같은 뜻 |
+| `textures[]` | {file, width, height, filter "point", alpha "binary", sha256, pixels, sprites[{name, id, rect, pivot [0,0]}]}. 스프라이트 id = md5(`pxa/<scene>/<name>`) |
+| `layers[]` (그리는 순서) | {id, kind static\|mover\|influence\|fx, order, texture, parallax [x,y] (소수 4자리), depth [lo,hi] (depth 바이트), blend over\|add}. static: `sprite`, `at`, `size`. 나머지: `cells[]`, `size`, `frames[{cell, dur, at}]` (cell −1 = 안 보임, dur 합 = loop.frames), influence는 `follows` |
+| `palette`, `integrity` | 시트와 같은 규칙 (§5, E-04) |
+
+이름: 정적 레이어는 엔진 레이어 이름, 이동체 앞뒤로 갈라진 정적 레이어는 `_back` / `_front`, 이동체·fx는 스펙 id,
+빛 변화 시트는 `<mover>_light`. 셀 스프라이트 `<scene>__<element>__<k>`.
+
+게이트: render-ok, deterministic(두 번 렌더 바이트 동일), static-stable, seam, recompose(평균 px 다름 ≤ 기준),
+palette, texture-size, memory, names-unique, manifest-clean.
+
+### 13.3 결정 (E-60~E-68)
+
+E-57~E-59는 다른 작업용으로 비워 둔다.
+
+| ID | 결정 | 이유 | 대안 |
+|---|---|---|---|
+| E-60 | 장면 분해는 upstream 패치 P18(layer id 뷰)·P19(렌더 마스크)로. 정적 px의 주인 = layer id, 가려진 px = 마스크 렌더 | S2의 depth 키 + 채우기는 근사였다. 마스크 렌더는 조명을 전체 장면으로 계산해 가려진 px도 실제 색 | depth 키 + fill 유지 |
+| E-61 | 정지 굽기는 `lights.breath = 0` | 시간에 따라 변하는 조명은 정적 레이어에 굽힐 수 없다 (16 §1 조건 1) | 조명 시트 |
+| E-62 | 이동체 앞뒤로 정적 레이어를 depth 구간으로 가른다 (`_back` / `_front`) | 바퀴가 같은 레이어의 집 앞·뒤에 있다 | 이동체를 레이어 하나에 고정 |
+| E-63 | fx는 over(최종 색 알파), 빛 변화 시트도 over | D-27. Linear 프로젝트에서 add·multiply는 8 % 틀어진다 | add / multiply |
+| E-64 | 셀은 고정 사각형, 합친 상자가 가장 큰 프레임 상자의 4배를 넘으면 프레임별로 자르고 위치를 `at`으로. 같은 셀은 해시로 합친다 | 메모리 (갈매기, 연기) | 항상 전체 크기 |
+| E-65 | 정렬 키 = depth lo, 동률이면 static < mover < fx < influence | 엔진 합성 순서와 같게 | 스펙 순서 |
+| E-66 | fx·influence의 parallax = 그 px 아래 가장 가까운 정적 요소. batch 이동체는 [1,1], 그린 레이어 이동체는 레이어 값 | 엔진이 fx에 parallax를 주지 않는다 | 스펙 필수 |
+| E-67 | Unity: 텍스처마다 합성 시트 manifest로 `PxaTextureImport` 재사용, 프리팹은 root → 요소 → `sprite`, clip 하나 + controller 하나, 이름으로 찾아 제자리 갱신, 사라진 요소는 비활성 | 시트와 같은 ID 규칙, 사용자가 붙인 것 보존 | 요소마다 clip |
+| E-68 | 패럴랙스는 런타임 컴포넌트 `PxaSceneParallax` (오프셋 = 카메라 이동 × (1 − p), 1/ppu 스냅) | 데이터만으로는 움직일 수 없다. 패키지의 유일한 런타임 코드 | 사용자 스크립트에 맡김 |

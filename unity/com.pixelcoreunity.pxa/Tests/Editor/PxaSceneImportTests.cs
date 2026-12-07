@@ -1,0 +1,355 @@
+using System.Collections.Generic;
+using System.IO;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEngine;
+
+namespace PixelcoreUnity.Pxa.Editor.Tests
+{
+    /// <summary>
+    /// Scene import (M3, 07 §11). Fixture: Tests/Editor/Fixtures~/scene = a 24x12 synthetic scene (static layers back,
+    /// mid_back / mid_front split around the mover cart, front; the mover cart moving 4 px per frame, its shadow
+    /// cart_light, the fx spark shown every other frame; 4 frames at 2 fps, ppu 16) made with the pxa decomposition
+    /// (skills/pxa/test/scene.test.mjs scene), plus yard_expected_&lt;f&gt;.png = the CLI's recomposition of each frame.
+    /// </summary>
+    public class PxaSceneImportTests
+    {
+        const string Root = "Assets/__PxaSceneTests__";
+        const string Dir = Root + "/Scene";
+        const string Manifest = Dir + "/yard.pxa.json";
+        static readonly string[] Files =
+            { "yard__back.png", "yard__cart.png", "yard__cart_light.png", "yard__front.png", "yard__mid_back.png", "yard__mid_front.png", "yard__spark.png" };
+        readonly List<string> m_Warnings = new List<string>();
+
+        [SetUp]
+        public void SetUp()
+        {
+            PxaLog.ResetForTests();
+            if (AssetDatabase.IsValidFolder(Root)) AssetDatabase.DeleteAsset(Root);
+            AssetDatabase.CreateFolder("Assets", "__PxaSceneTests__");
+            AssetDatabase.CreateFolder(Root, "Scene");
+            foreach (var f in Files) File.Copy(PxaTestUtil.FixturePath("scene/" + f), Dir + "/" + f);
+            File.Copy(PxaTestUtil.FixturePath("scene/yard.pxa.json"), Manifest);
+            ImportAll();
+            Settle();
+            m_Warnings.Clear();
+            Application.logMessageReceived += OnLog;
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            Application.logMessageReceived -= OnLog;
+            AssetDatabase.DeleteAsset(Root);
+            PxaLog.ResetForTests();
+        }
+
+        void OnLog(string message, string stack, LogType type)
+        {
+            if (type == LogType.Warning && message.StartsWith("[PXA]")) m_Warnings.Add(message);
+        }
+
+        static void ImportAll()
+        {
+            AssetDatabase.StartAssetEditing();
+            try
+            {
+                foreach (var f in Files) if (File.Exists(Dir + "/" + f)) AssetDatabase.ImportAsset(Dir + "/" + f, ImportAssetOptions.ForceUpdate);
+                AssetDatabase.ImportAsset(Manifest, ImportAssetOptions.ForceUpdate);
+            }
+            finally { AssetDatabase.StopAssetEditing(); }
+        }
+
+        /// <summary>Runs the queued scene work now (normally on the next editor tick) until it settles.</summary>
+        static PxaSceneImport.Report Settle()
+        {
+            PxaSceneImport.Report r = null;
+            for (int i = 0; i < 4; i++)
+            {
+                r = PxaSceneImport.Sync(Manifest);
+                if (r.State != "reimporting") break;
+            }
+            PxaSceneImport.Flush();
+            return r;
+        }
+
+        static GameObject Prefab => AssetDatabase.LoadAssetAtPath<GameObject>(Dir + "/yard.prefab");
+        static AnimationClip Clip => AssetDatabase.LoadAssetAtPath<AnimationClip>(Dir + "/yard__loop.anim");
+
+        static Dictionary<string, object> Tree() => PxaTestUtil.LoadTree(Manifest);
+
+        static Dictionary<string, object> Layer(Dictionary<string, object> tree, string id)
+        {
+            foreach (var o in (List<object>)tree["layers"]) { var l = (Dictionary<string, object>)o; if ((string)l["id"] == id) return l; }
+            throw new KeyNotFoundException(id);
+        }
+
+        static void Write(Dictionary<string, object> tree)
+        {
+            tree.Remove("integrity");
+            tree["integrity"] = PxaJson.Hash(tree);
+            File.WriteAllText(Manifest, PxaJson.Compact(tree), new System.Text.UTF8Encoding(false));
+        }
+
+        [Test]
+        public void Textures_GetSpritesWithStableIds()
+        {
+            foreach (var f in Files)
+            {
+                var ti = (TextureImporter)AssetImporter.GetAtPath(Dir + "/" + f);
+                Assert.AreEqual(SpriteImportMode.Multiple, ti.spriteImportMode, f);
+                Assert.AreEqual(16f, ti.spritePixelsPerUnit, f);
+                Assert.AreEqual(FilterMode.Point, ti.filterMode, f);
+                StringAssert.StartsWith("pxa;v", ti.userData, f);
+            }
+            var sprites = PxaTestUtil.LoadSprites(Dir + "/yard__cart.png");
+            Assert.IsTrue(sprites.ContainsKey("yard__cart__0"));
+            var factory = new UnityEditor.U2D.Sprites.SpriteDataProviderFactories();
+            factory.Init();
+            var dp = factory.GetSpriteEditorDataProviderFromObject(AssetImporter.GetAtPath(Dir + "/yard__back.png"));
+            dp.InitSpriteEditorDataProvider();
+            var rects = dp.GetSpriteRects();
+            Assert.AreEqual(1, rects.Length);
+            Assert.AreEqual(PxaTestUtil.SpriteId("yard", "yard__back"), rects[0].spriteID.ToString());
+        }
+
+        [Test]
+        public void Prefab_HasElementsInDrawOrder_WithParallaxAndClip()
+        {
+            var p = Prefab;
+            Assert.IsNotNull(p, "yard.prefab was created");
+            string[] order = { "back", "cart_light", "mid_back", "cart", "mid_front", "front", "spark" };
+            Assert.AreEqual(order.Length, p.transform.childCount);
+            for (int i = 0; i < order.Length; i++)
+            {
+                var el = p.transform.Find(order[i]);
+                Assert.IsNotNull(el, order[i]);
+                var sr = el.Find("sprite").GetComponent<SpriteRenderer>();
+                Assert.AreEqual(i * 10, sr.sortingOrder, order[i]);
+            }
+            // back: the whole 24x12 scene, pivot top-left at the scene's top-left corner
+            var back = p.transform.Find("back/sprite");
+            Assert.AreEqual(new Vector3(-12 / 16f, 6 / 16f, 0), back.localPosition);
+            Assert.AreEqual("yard__back", back.GetComponent<SpriteRenderer>().sprite.name);
+            var par = p.GetComponent<PxaSceneParallax>();
+            Assert.AreEqual(16f, par.PixelsPerUnit);
+            Assert.AreEqual(order.Length, par.Layers.Count);
+            Assert.AreEqual(new Vector2(0.5f, 0.5f), par.Layers[0].parallax);
+            Assert.AreEqual(p.transform.Find("back"), par.Layers[0].target);
+            var anim = p.GetComponent<Animator>();
+            var ctrl = anim.runtimeAnimatorController as AnimatorController;
+            Assert.IsNotNull(ctrl, "the Animator uses yard.controller");
+            Assert.AreEqual(Clip, ctrl.layers[0].stateMachine.defaultState.motion);
+            Assert.AreEqual(2f, Clip.length, 1e-5f, "4 frames at 2 fps");
+            Assert.IsTrue(Clip.isLooping);
+        }
+
+        /// <summary>Composite of the prefab at frame f from the clip data: every renderer in sortingOrder, binary alpha.</summary>
+        static Color32[] Composite(GameObject prefab, AnimationClip clip, int f, int w, int h, float ppu)
+        {
+            var outPx = new Color32[w * h];
+            float t = f / clip.frameRate;
+            var renderers = new List<SpriteRenderer>(prefab.GetComponentsInChildren<SpriteRenderer>(true));
+            renderers.Sort((a, b) => a.sortingOrder.CompareTo(b.sortingOrder));
+            var pngCache = new Dictionary<string, Texture2D>();
+            try
+            {
+                foreach (var sr in renderers)
+                {
+                    bool on = true;
+                    for (var tr = sr.transform; tr != null; tr = tr.parent) on &= tr.gameObject.activeSelf;   // prefab assets: no activeInHierarchy
+                    if (!on) continue;
+                    string path = AnimationUtility.CalculateTransformPath(sr.transform, prefab.transform);
+                    var sprite = sr.sprite;
+                    var pos = sr.transform.localPosition;
+                    var keys = AnimationUtility.GetObjectReferenceCurve(clip, EditorCurveBinding.PPtrCurve(path, typeof(SpriteRenderer), "m_Sprite"));
+                    if (keys != null)
+                        foreach (var k in keys) if (k.time <= t + 1e-4f) sprite = k.value as Sprite;
+                    var cx = AnimationUtility.GetEditorCurve(clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), "m_LocalPosition.x"));
+                    var cy = AnimationUtility.GetEditorCurve(clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), "m_LocalPosition.y"));
+                    if (cx != null) pos.x = cx.Evaluate(t);
+                    if (cy != null) pos.y = cy.Evaluate(t);
+                    if (sprite == null) continue;
+                    string png = AssetDatabase.GetAssetPath(sprite);
+                    if (!pngCache.TryGetValue(png, out var tex)) pngCache[png] = tex = PxaTestUtil.ReadPng(png);
+                    var r = sprite.rect;
+                    int x0 = Mathf.RoundToInt(pos.x * ppu + w / 2f), y0 = Mathf.RoundToInt(h / 2f - pos.y * ppu);
+                    for (int y = 0; y < (int)r.height; y++)
+                    for (int x = 0; x < (int)r.width; x++)
+                    {
+                        var c = (Color32)tex.GetPixel((int)r.x + x, (int)(r.y + r.height) - 1 - y);
+                        if (c.a == 0) continue;
+                        int X = x0 + x, Y = y0 + y;
+                        if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
+                        outPx[Y * w + X] = c;
+                    }
+                }
+            }
+            finally { foreach (var t2 in pngCache.Values) Object.DestroyImmediate(t2); }
+            return outPx;
+        }
+
+        [Test]
+        public void FirstBuild_LeavesTheOpenSceneAlone()
+        {
+            var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            int roots = scene.rootCount;
+            bool dirty = scene.isDirty;
+            AssetDatabase.DeleteAsset(Dir + "/yard.prefab");
+            var r = PxaSceneImport.Sync(Manifest);
+            Assert.AreEqual("built", r.State);
+            Assert.IsTrue(r.PrefabCreated);
+            Assert.AreEqual(roots, scene.rootCount, "no object left in the open scene");
+            Assert.AreEqual(dirty, scene.isDirty, "the open scene is not marked modified");
+        }
+
+        [Test]
+        public void MalformedArrays_AreErrorsNotExceptions()
+        {
+            var tree = Tree();
+            Layer(tree, "cart")["parallax"] = new List<object> { 1.0 };
+            Write(tree);
+            var m = PxaSceneManifest.Load(Manifest);
+            Assert.IsFalse(m.Ok);
+            StringAssert.Contains("parallax must have 2 numbers", string.Join("|", m.Errors));
+            Assert.AreEqual("invalid", PxaSceneImport.Sync(Manifest).State);
+        }
+
+        [Test]
+        public void Prefab_AndClip_ReproduceTheCliRecomposition()
+        {
+            for (int f = 0; f < 4; f++)
+            {
+                var got = Composite(Prefab, Clip, f, 24, 12, 16);
+                var want = PxaTestUtil.ReadPng(PxaTestUtil.FixturePath($"scene/yard_expected_{f}.png"));
+                try
+                {
+                    int differ = 0;
+                    for (int y = 0; y < 12; y++)
+                    for (int x = 0; x < 24; x++)
+                    {
+                        var a = got[y * 24 + x];
+                        var b = (Color32)want.GetPixel(x, 11 - y);
+                        if (a.r != b.r || a.g != b.g || a.b != b.b || a.a != b.a) differ++;
+                    }
+                    Assert.AreEqual(0, differ, $"frame {f}: px that differ from the CLI recomposition");
+                }
+                finally { Object.DestroyImmediate(want); }
+            }
+        }
+
+        static long FileId(Object o)
+        {
+            Assert.IsTrue(AssetDatabase.TryGetGUIDAndLocalFileIdentifier(o, out string _, out long id));
+            return id;
+        }
+
+        [Test]
+        public void Regeneration_KeepsGuidsFileIdsAndUserAdditions()
+        {
+            string prefabGuid = AssetDatabase.AssetPathToGUID(Dir + "/yard.prefab");
+            string clipGuid = AssetDatabase.AssetPathToGUID(Dir + "/yard__loop.anim");
+            string ctrlGuid = AssetDatabase.AssetPathToGUID(Dir + "/yard.controller");
+            long backId = FileId(Prefab.transform.Find("back").gameObject), cartSrId = FileId(Prefab.transform.Find("cart/sprite").GetComponent<SpriteRenderer>());
+            // user edits: an object under an element, a component on the root, a sorting layer, a user curve
+            var contents = PrefabUtility.LoadPrefabContents(Dir + "/yard.prefab");
+            new GameObject("mine").transform.SetParent(contents.transform.Find("front"), false);
+            contents.AddComponent<BoxCollider2D>();
+            contents.GetComponent<PxaSceneParallax>().useStartAsOrigin = false;
+            PrefabUtility.SaveAsPrefabAsset(contents, Dir + "/yard.prefab");
+            PrefabUtility.UnloadPrefabContents(contents);
+            var userCurve = EditorCurveBinding.FloatCurve("front/mine", typeof(Transform), "m_LocalPosition.z");
+            AnimationUtility.SetEditorCurve(Clip, userCurve, AnimationCurve.Constant(0, 1, 3));
+            AssetDatabase.SaveAssets();
+
+            // a spec change: back scrolls slower, the cart's first run moves 1 px
+            var tree = Tree();
+            ((List<object>)Layer(tree, "back")["parallax"])[0] = 0.3;
+            var run0 = (Dictionary<string, object>)((List<object>)Layer(tree, "cart")["frames"])[0];
+            ((List<object>)run0["at"])[1] = 4.0;
+            Write(tree);
+            AssetDatabase.ImportAsset(Manifest, ImportAssetOptions.ForceUpdate);
+            var r = Settle();
+            Assert.AreEqual("built", r.State);
+            Assert.IsFalse(r.PrefabCreated);
+            Assert.IsFalse(r.ClipCreated);
+
+            Assert.AreEqual(prefabGuid, AssetDatabase.AssetPathToGUID(Dir + "/yard.prefab"));
+            Assert.AreEqual(clipGuid, AssetDatabase.AssetPathToGUID(Dir + "/yard__loop.anim"));
+            Assert.AreEqual(ctrlGuid, AssetDatabase.AssetPathToGUID(Dir + "/yard.controller"));
+            Assert.AreEqual(backId, FileId(Prefab.transform.Find("back").gameObject), "element object fileID");
+            Assert.AreEqual(cartSrId, FileId(Prefab.transform.Find("cart/sprite").GetComponent<SpriteRenderer>()), "renderer fileID");
+            Assert.IsNotNull(Prefab.transform.Find("front/mine"), "user object kept");
+            Assert.IsNotNull(Prefab.GetComponent<BoxCollider2D>(), "user component kept");
+            var par = Prefab.GetComponent<PxaSceneParallax>();
+            Assert.IsFalse(par.useStartAsOrigin, "user setting kept");
+            Assert.AreEqual(0.3f, par.Layers[0].parallax.x, 1e-6f, "parallax table rewritten");
+            Assert.IsNotNull(AnimationUtility.GetEditorCurve(Clip, userCurve), "user curve kept");
+            var cy = AnimationUtility.GetEditorCurve(Clip, EditorCurveBinding.FloatCurve("cart/sprite", typeof(Transform), "m_LocalPosition.y"));
+            Assert.AreEqual((6 - 4) / 16f, cy.Evaluate(0), 1e-6f, "PXA curve rewritten");
+            Assert.AreEqual(Clip, (Prefab.GetComponent<Animator>().runtimeAnimatorController as AnimatorController).layers[0].stateMachine.defaultState.motion);
+        }
+
+        [Test]
+        public void RemovedElement_IsDeactivatedNotDeleted()
+        {
+            long sparkId = FileId(Prefab.transform.Find("spark").gameObject);
+            var tree = Tree();
+            var layers = (List<object>)tree["layers"];
+            layers.Remove(Layer(tree, "spark"));
+            var tex = (List<object>)tree["textures"];
+            tex.RemoveAll(o => (string)((Dictionary<string, object>)o)["file"] == "yard__spark.png");
+            Write(tree);
+            AssetDatabase.ImportAsset(Manifest, ImportAssetOptions.ForceUpdate);
+            var r = Settle();
+            Assert.AreEqual("built", r.State);
+            var spark = Prefab.transform.Find("spark");
+            Assert.IsNotNull(spark);
+            Assert.IsFalse(spark.gameObject.activeSelf);
+            Assert.AreEqual(sparkId, FileId(spark.gameObject));
+            Assert.IsTrue(m_Warnings.Exists(w => w.Contains("no longer in the manifest")), string.Join("\n", m_Warnings));
+            Assert.IsNull(AnimationUtility.GetObjectReferenceCurve(Clip, EditorCurveBinding.PPtrCurve("spark/sprite", typeof(SpriteRenderer), "m_Sprite")), "its PXA curve is removed");
+        }
+
+        [Test]
+        public void InvalidManifest_KeepsThePrefab()
+        {
+            var before = File.ReadAllText(Dir + "/yard.prefab");
+            var tree = Tree();
+            var run0 = (Dictionary<string, object>)((List<object>)Layer(tree, "cart")["frames"])[0];
+            run0["dur"] = 2.0;   // durations no longer add up to the loop
+            Write(tree);
+            AssetDatabase.ImportAsset(Manifest, ImportAssetOptions.ForceUpdate);
+            Assert.AreEqual("invalid", Settle().State);
+            Assert.AreEqual(before, File.ReadAllText(Dir + "/yard.prefab"));
+            Assert.IsTrue(m_Warnings.Exists(w => w.Contains("add up to")), string.Join("\n", m_Warnings));
+        }
+
+        [Test]
+        public void EditedPng_IsNotApplied()
+        {
+            string png = Dir + "/yard__front.png";
+            PxaTestUtil.RecolourPng(png, new RectInt(0, 0, 2, 2), new Color32(1, 2, 3, 255));
+            AssetDatabase.ImportAsset(png, ImportAssetOptions.ForceUpdate);
+            Assert.AreEqual("stale", Settle().State);
+            Assert.IsTrue(m_Warnings.Exists(w => w.Contains("does not match its sha256")), string.Join("\n", m_Warnings));
+        }
+
+        [Test]
+        public void Parallax_OffsetFollowsTheCamera()
+        {
+            var go = new GameObject("p");
+            try
+            {
+                var p = go.AddComponent<PxaSceneParallax>();
+                p.Configure(16, new List<PxaSceneParallax.Layer>());
+                p.origin = Vector2.zero;
+                Assert.AreEqual(new Vector2(7.5f, 0), p.OffsetFor(new Vector2(0.25f, 1), new Vector2(10, 4)));
+                Assert.AreEqual(Vector2.zero, p.OffsetFor(Vector2.one, new Vector2(10, 4)));
+                Assert.AreEqual(new Vector2(-1, -0.375f), p.OffsetFor(new Vector2(1.1f, 1.1f), new Vector2(10, 4)), "in front of the world: against the camera, snapped to 1/16");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+    }
+}

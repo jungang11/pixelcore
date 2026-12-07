@@ -25,3 +25,20 @@ node skills/pxa/scripts/pxa.mjs preview hero -C <work folder>/sd-hero
 ```
 The golden RGBA hashes of all nine assets are fixed in `skills/pxa/test/fixtures/golden.json`. Previews of the
 roster: `Docs/Project/spikes/s3/previews/roster-*.png`.
+
+## `scenes/` — a decomposed living background (M3)
+
+`harbour`: the 640×360 harbour of the S2 spike (`Docs/Project/16`), a 6 s loop at 30 fps. `pxa build harbour` renders
+it on the GPU and splits it into 19 elements: static layers (the play layer split before and after the wheel), the
+tidal wheel (30 steps) and its light / shadow sheet on the wall, three smoke plumes, three gulls, and the fx rays,
+haze, beacon and glints. Output contract: `Docs/Project/05_DATA_CONTRACTS.md` §13; Unity builds a prefab from it
+(`Docs/Project/07` §11).
+
+```sh
+cp -r examples/scenes <work folder>/scenes
+node skills/pxa/scripts/pxa.mjs init <work folder>/scenes
+CHROME=<path to chrome> PX_GPU=vulkan node skills/pxa/scripts/pxa.mjs build harbour -C <work folder>/scenes
+```
+
+Needs Chrome or Edge with a GPU (about 2 to 3 minutes on a desktop GPU; SwiftShader is far slower). The build report
+prints the recompose error (about 0.87 % of px differ from the full render) and the texture memory (about 43 MB).

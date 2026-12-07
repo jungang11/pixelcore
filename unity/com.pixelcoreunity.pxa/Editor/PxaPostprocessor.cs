@@ -31,7 +31,11 @@ namespace PixelcoreUnity.Pxa.Editor
         {
             if (!PxaManifest.IsPngPath(assetPath)) return;
             string manifestPath = PxaManifest.ManifestPathFor(assetPath);
-            if (!File.Exists(manifestPath)) return;
+            if (!File.Exists(manifestPath))
+            {
+                PxaSceneImport.Preprocess(assetPath, (TextureImporter)assetImporter, context);   // <scene>__<element>.png (M3)
+                return;
+            }
             context.DependsOnSourceAsset(manifestPath);
             TestPreprocessCount++;
 
@@ -64,6 +68,7 @@ namespace PixelcoreUnity.Pxa.Editor
 
         static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
         {
+            PxaSceneImport.Collect(imported, moved);   // scene manifests and their textures (M3)
             Dictionary<string, Touch> work = null;
             for (int i = 0; i < imported.Length; i++) Collect(ref work, imported[i], false);
             for (int i = 0; i < moved.Length; i++) Collect(ref work, moved[i], true);
@@ -246,6 +251,7 @@ namespace PixelcoreUnity.Pxa.Editor
         {
             s_Warned.Clear();
             PxaPostprocessor.ResetForTests();
+            PxaSceneImport.ResetForTests();
             PxaManifest.ClearCache();
         }
     }

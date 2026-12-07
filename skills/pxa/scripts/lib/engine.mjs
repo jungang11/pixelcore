@@ -40,6 +40,8 @@ export const LOCAL_PATCHES = Object.freeze([
   { id: 'P7-P15', file: 'anim/body.js', marker: 'o.legLen', what: 'body.js opt-in quality-bar options (D-24, 15): legLen, ponytail, skirt, hat / hatShape, topFinish, handTone, persp, pose.handZ, pose.trail; eye px kept on the skin, J.sz with arms' },
   { id: 'P16', file: 'anim/body.js', marker: 'J.legR', what: 'body.js S3 review fixes: sized eyes clipped px by px to the skin, the eye white beside a glint, joint J.legR (leg radius, for the Q1 measure)' },
   { id: 'P17', file: 'anim/body.js', marker: 'o.walkBob', what: 'body.js opt-in motion options (S3 pass 2): walkBob, headLag, hairLag, swingFront, sway' },
+  { id: 'P18', file: 'gfx/shaders/gbuffer.glsl.js', marker: 'LAYER_ID_FS', what: "renderer debug view 'layer': the baked layer that owns each px (M3 scene decomposition)" },
+  { id: 'P19', file: 'gfx/renderer.js', marker: 'setRenderMask', what: 'renderer.setRenderMask: draw only some layers, lit by the whole scene (M3 scene decomposition)' },
 ]);
 
 /** @param {string} engineDir @returns {Array<typeof LOCAL_PATCHES[number]>} the patches the engine folder carries */

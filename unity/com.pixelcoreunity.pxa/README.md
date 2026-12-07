@@ -1,16 +1,18 @@
 # Pixelcore for Unity — Editor package (provisional)
 
-Editor-only importer for the sprite sheets that the `pxa` CLI (`skills/pxa/`) writes into `Assets/`: `<id>.png` plus
-the manifest `<id>.pxa.json`. The package ID `com.pixelcoreunity.pxa` and the product name are **provisional** and will
+Importer for what the `pxa` CLI (`skills/pxa/`) writes into `Assets/`: sprite sheets (`<id>.png` plus the manifest
+`<id>.pxa.json`) and decomposed scenes (`<id>__<element>.png` plus a `pxa-scene` manifest, built into a prefab). The package ID `com.pixelcoreunity.pxa` and the product name are **provisional** and will
 be decided before a public release.
 
 Independent project built on [pixelcore](https://github.com/xikhar/pixelcore) (© 2026 Shikhar, MIT). It is not
 affiliated with or endorsed by the pixelcore authors. This package contains no pixelcore code and does not need Node.
 
 - Unity: 6000.3 LTS (6000.0 not verified). Depends on `com.unity.2d.sprite`.
-- Editor-only assembly (`includePlatforms: ["Editor"]`): nothing ships in player builds.
-- What it produces is standard Unity data (TextureImporter settings in the PNG `.meta`, `.anim` clips), so removing the
-  package keeps every sprite, clip and reference.
+- Editor assembly (`includePlatforms: ["Editor"]`) plus one small runtime component, `PxaSceneParallax`
+  (`Runtime/`, assembly `PixelcoreUnity.Pxa.Runtime`), which scene prefabs use for parallax. Sheets need nothing at run time.
+- What it produces is standard Unity data (TextureImporter settings in the PNG `.meta`, `.anim` clips, prefabs), so
+  removing the package keeps every sprite, clip and reference (scene prefabs then show a missing script instead of the
+  parallax component).
 
 ## What happens on import
 
@@ -25,6 +27,30 @@ affiliated with or endorsed by the pixelcore authors. This package contains no p
 Problems you can fix (invalid manifest, PNG edited by hand, manifest edited by hand) show up as `[PXA]` warnings.
 Commit the PNG `.meta` files: they hold the sprite IDs.
 
+## Scenes (`pxa build <scene>`)
+
+A scene manifest (`"format": "pxa-scene"`) lists textures and elements (static layers, movers, mover light/shadow
+sheets, fx) in draw order. When its textures and manifest are imported:
+
+| Output | Content |
+|---|---|
+| Textures | As sheets: Point, uncompressed, no mipmaps, FullRect, PPU from the manifest; sprite IDs from the manifest, pivot top left |
+| `<id>.prefab` | Root with `Animator` and `PxaSceneParallax`; one child per element (`<element>`, the parallax target) with a child `sprite` (SpriteRenderer, `sortingOrder` = order × 10, Sprite-Unlit-Default on new renderers) |
+| `<id>__loop.anim` | One looping clip: sprite keys for every animated element, stepped position keys for cells that move |
+| `<id>.controller` | One state playing the loop clip |
+
+Regeneration (`pxa build` again) updates these assets in place. Kept: the GUIDs of prefab, clip, controller and
+textures; sprite fileIDs; the fileIDs of element objects and their components (found by name); objects and components
+you add to the prefab; the controller; transforms of the root; renderer settings other than sprite, sorting order and position.
+Overwritten on each build: each element's local position, sprite and sorting order, the clip's curves (bindings that
+the importer did not write stay), the parallax list. The controller is created once and then left alone (the clip it
+plays keeps its GUID). An element that is no longer in the
+manifest is deactivated, never deleted. An invalid or stale manifest leaves the prefab as it is (`[PXA]` warning).
+**Assets > PXA > Reimport PXA Scenes** applies every scene manifest again.
+
+Parallax: `PxaSceneParallax` moves each element by camera offset × (1 − parallax), snapped to whole pixels. The origin is
+the camera position at start (or `origin`). Use a Pixel Perfect Camera with Assets PPU = the manifest `ppu`.
+
 ## Settings and menus
 
 - Project Settings > Pixelcore for Unity (PXA): clip binding path (default empty = the Animator's own GameObject),
@@ -36,7 +62,7 @@ Commit the PNG `.meta` files: they hold the sprite IDs.
 ## Showcase scene
 
 **PXA > Create Showcase Scene** builds `Assets/__PxaShowcase__/Showcase.unity` with every PXA clip in the project: one
-group per sheet (title = asset id), one cell per clip (SpriteRenderer + Animator, label `<asset> / <anim> / <view>`),
+group per sheet (title = asset id), one cell per clip (SpriteRenderer + Animator, label `<anim> / <view>`),
 on the mid-grey camera background and again on a dark backdrop for a contrast check. **Press Play to see the
 animations** (in Edit mode each cell shows its first frame). Non-looping clips hold their last frame for 0.5 s and
 restart.
