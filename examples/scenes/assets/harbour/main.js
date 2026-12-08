@@ -233,16 +233,25 @@ function paintFore(ctx) {
   for (let y = px(13); y < px(58); y++) N.put(px(150) + Math.round(Math.sin(y * 0.35) * 0.6), y, y % 3 ? HEAD[1] : WOOD[2]);
   N.rect(px(146), px(58), px(9), px(6), HEAD[1]); N.rect(px(146), px(58), px(9), 1, WOOD[3]);
   // crates: boards with seams, a lid, corner battens, the edges toward the lamp lit
-  const crate = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h) => {
-    N.rect(x, y, w, h, WOOD[0]);
-    for (let j = y + px(11); j < y + h; j += px(9)) N.rect(x, j, w, 1, HEAD[0]);
-    N.rect(x, y, w, 3, WOOD[1]); N.rect(x, y, w, 1, WOOD[3]); N.rect(x, y + 3, w, 1, HEAD[0]);
-    N.rect(x, y + 3, 3, h - 3, WOOD[1]); N.rect(x + w - 3, y + 3, 3, h - 3, WOOD[1]); N.rect(x + w - 1, y + 1, 1, h - 1, WOOD[2]); N.rect(x + 3, y + 4, 1, h - 4, HEAD[0]);
-    const dh = Math.min(h - 4, px(22));   // a diagonal brace on the face
-    for (let k = 0; k < dh; k++) { const bx = x + 4 + Math.round((k / dh) * (w - 10)), by = y + 3 + dh - k; N.rect(bx, by, 3, 1, WOOD[1]); N.put(bx + 1, by - 1, WOOD[2]); N.put(bx, by + 1, HEAD[0]); }
+  const crate = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ sd) => {
+    // boards: a dark wood face, seams between planks, a little grain along each plank
+    N.rect(x, y, w, h, WOOD[1]);
+    for (let j = y + px(11); j < y + h; j += px(9)) N.rect(x, j, w, 1, WOOD[0]);
+    for (let j = y + 5; j < y + h; j++) for (let i = x + 4; i < x + w - 4; i++) if (hash2(i >> 2, j * 13 + sd) > 0.9) N.put(i, j, WOOD[0]);
+    // the lid, the corner battens (end grain at their tops), the lamp-side rim
+    N.rect(x, y, w, 3, WOOD[2]); N.rect(x, y, w, 1, WOOD[3]); N.rect(x, y + 3, w, 1, WOOD[0]);
+    for (const bx of [x, x + w - 3]) { N.rect(bx, y + 4, 3, h - 4, WOOD[2]); N.put(bx + 1, y + 4, WOOD[1]); N.rect(bx, y + 5, 3, 1, WOOD[1]); }
+    N.rect(x + 3, y + 4, 1, h - 4, WOOD[0]); N.rect(x + w - 4, y + 4, 1, h - 4, WOOD[0]);
+    N.rect(x + w - 1, y + 1, 1, h - 1, WOOD[3]);
+    // a diagonal brace: a plank like the battens, its lower edge in shadow
+    const dh = Math.min(h - 6, px(22));
+    for (let k = 0; k < dh; k++) {
+      const bx = x + 4 + Math.round((k / dh) * (w - 12)), by = y + 5 + dh - k;
+      N.put(bx - 1 < x + 4 ? bx : bx - 1, by, WOOD[0]); N.rect(bx, by, 4, 1, WOOD[2]);
+    }
   };
   const cx = px(24), cy = fy(0.82);
-  crate(cx, cy, px(20), H - cy); crate(cx + px(20), cy, px(20), H - cy); crate(cx + px(40), cy + px(16), px(24), H - cy - px(16));
+  crate(cx, cy, px(20), H - cy, 1); crate(cx + px(20), cy, px(20), H - cy, 2); crate(cx + px(40), cy + px(16), px(24), H - cy - px(16), 3);
 }
 
 /** The wheel art: a broad wooden rim between two iron bands, 16 paddles, 8 spokes, an iron hub. Every part has
