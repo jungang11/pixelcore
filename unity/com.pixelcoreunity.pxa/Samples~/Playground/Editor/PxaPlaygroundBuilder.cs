@@ -58,11 +58,12 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
         [MenuItem("PXA/Playground/Rebuild Playground Scene (replace)", true)]
         static bool MenuValidate() => !EditorApplication.isPlayingOrWillChangePlaymode;
 
-        const string UnlitPath = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
-        const string LitPath = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Lit-Default.mat";
+        internal const string UnlitPath = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
+        internal const string LitPath = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Lit-Default.mat";
         const string Gaits = "idle walk run", Views = "front side back";
 
-        [Serializable] sealed class SceneInfo { public int[] size; public float ppu; public string format; }
+        [Serializable] internal sealed class SceneInfo { public int[] size; public int[] view; public ScrollInfo scroll; public float ppu; public string format; }
+        [Serializable] internal sealed class ScrollInfo { public float x; }
         [Serializable] sealed class PropLight { public float[] at; public string from; }
         [Serializable] sealed class PropInfo { public PropLight light; public string format; }
 
@@ -243,10 +244,10 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
             return ok;
         }
 
-        static PxaCharacterAnimation.ViewClips Set(Func<string, string, AnimationClip> clip, string gait) =>
+        internal static PxaCharacterAnimation.ViewClips Set(Func<string, string, AnimationClip> clip, string gait) =>
             new PxaCharacterAnimation.ViewClips { front = clip(gait, "front"), side = clip(gait, "side"), back = clip(gait, "back") };
 
-        static void Child(Transform parent, string name, Sprite s, int order, Material m)
+        internal static void Child(Transform parent, string name, Sprite s, int order, Material m)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -256,7 +257,7 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
             if (m != null) r.sharedMaterial = m;
         }
 
-        static Camera MakeCamera(Vector2Int view, float ppu)
+        internal static Camera MakeCamera(Vector2Int view, float ppu)
         {
             var go = new GameObject("Main Camera") { tag = "MainCamera" };
             go.transform.position = new Vector3(0, 0, -10);
@@ -283,7 +284,7 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
             return cam;
         }
 
-        static void MakeVolume()
+        internal static void MakeVolume()
         {
 #if PXA_URP
             var guid = AssetDatabase.FindAssets("PxaGlowBloom t:VolumeProfile").FirstOrDefault();
@@ -296,7 +297,7 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
 #endif
         }
 
-        static void MakeGlobalLight(Config cfg)
+        internal static void MakeGlobalLight(Config cfg)
         {
 #if PXA_URP
             var go = new GameObject("Global Light 2D (ambience)");
@@ -307,7 +308,7 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
 #endif
         }
 
-        static GameObject FindScenePrefab(string id)
+        internal static GameObject FindScenePrefab(string id)
         {
             foreach (var g in AssetDatabase.FindAssets("l:pxa.scene." + id))
             {
@@ -318,7 +319,7 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
         }
 
         /// <summary>Path of &lt;id&gt;.pxa.json under Assets, or null.</summary>
-        static string FindManifest(string id)
+        internal static string FindManifest(string id)
         {
             foreach (var g in AssetDatabase.FindAssets(id + ".pxa"))
             {
@@ -328,7 +329,7 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
             return null;
         }
 
-        static Sprite SpriteNamed(string id, string name)
+        internal static Sprite SpriteNamed(string id, string name)
         {
             var json = FindManifest(id);
             if (json == null) return null;
@@ -336,13 +337,13 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
             return AssetDatabase.LoadAllAssetsAtPath(png).OfType<Sprite>().FirstOrDefault(s => s.name == name);
         }
 
-        static bool Missing(string what)
+        internal static bool Missing(string what)
         {
             Debug.LogWarning("[PXA] Playground: missing " + what + ". Nothing was built.");
             return false;
         }
 
-        static void EnsureFolder(string folder)
+        internal static void EnsureFolder(string folder)
         {
             if (string.IsNullOrEmpty(folder) || AssetDatabase.IsValidFolder(folder)) return;
             EnsureFolder(Path.GetDirectoryName(folder)?.Replace('\\', '/'));

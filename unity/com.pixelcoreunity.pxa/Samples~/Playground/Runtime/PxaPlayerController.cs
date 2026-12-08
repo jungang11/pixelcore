@@ -169,6 +169,15 @@ namespace PixelcoreUnity.Pxa.Samples
             transform.position = new Vector3(p.x, p.y, transform.position.z);
         }
 
+        /// <summary>Stands in profile facing left or right (e.g. into a map after a door), as if idle after a walk.</summary>
+        public void Face(bool left)
+        {
+            FacesLeft = left;
+            View = PxaView.Side;
+            m_Still = 0;
+            if (character != null) character.Play(PxaGait.Idle, View, FacesLeft, 1);
+        }
+
 #if !(ENABLE_INPUT_SYSTEM && PXA_INPUT_SYSTEM) && !ENABLE_LEGACY_INPUT_MANAGER
         static bool s_NoInputWarned;
 #endif
