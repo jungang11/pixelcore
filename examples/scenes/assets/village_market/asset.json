@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "village_market",
+  "type": "scene",
+  "size": [640, 360],
+  "module": "main.js",
+  "scroll": { "x": 1000 },
+  "scale": { "figure": 64, "notes": "a standing adult on the street is 64 px (2 units at ppu 32), as in village_square; doors about 72 px, barrels 26 px, stall counters 30 px" },
+  "lights": { "halo": "runtime", "notes": "forge (the smithy's hearth), inn (the door's lit fanlight) and innwin (the lit ground-floor windows): lights[] + glow of the coals and the lit panes. Halo runtime (D-30): no engine bloom in the bake, the glow + Unity Bloom draw the halo on the light's own band, so it stays on the forge when the camera moves" },
+  "notes": "RPG village map 2 (market street, hot late afternoon). Static wide background, no loop. Same frame as village_square: scroll x 1000, bake width 1742, play layer 1642 px (map x 0 = bake x 50), the same six layers and parallax, the road band y 306-340 (house fronts stand on y 298, a flagged pavement to the kerb at 306). Layout in map x: 0 = the road from the village square (open, the way back to map 1; a trough and a bollard), 76-194 a stone-and-timber house, 204-430 the smithy (open forge bay 232-336 with the glowing hearth, the anvil at about 296, smoke from its chimney; the blacksmith stands about 330), 442-1150 market houses with striped canopies and stalls (pots, bread, cloth, vegetables; the merchant stands about 820; an alley vista at about 940-1000), 1158-1398 the inn (lit door at about 1279, lit windows, a hanging sign with a tankard, no lettering; the innkeeper stands about 1280), 1404-1530 a narrow house with a stall, 1530-1642 open toward the village gate (map 3; a lamp post, crates). Lights in map x: forge 273, inn 1279, innwin 1197. Parallax: sky 0.05, far 0.25, hills 0.4375, village 0.6875, surface 1, fore 1.1."
+}
