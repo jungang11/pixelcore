@@ -186,3 +186,61 @@ test('pxa build of the example workshop (5 fps): gates, gears and pendulum as mo
   assert.ok(fs.existsSync(path.join(ws, 'build/workshop.preview.png')));
   if (p.ffmpeg) assert.ok(fs.existsSync(path.join(ws, 'build/workshop.preview.gif')));
 });
+
+test('pxa build of the example scene with lights (5 fps): lights, glow = emissive px of their element, runtime halo', { skip: chrome ? false : NO_CHROME, timeout: 900000 }, async (t) => {
+  const png = await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/scripts/lib/png.mjs')).href);
+  const build = (lights) => {
+    const ws = exampleWorkspace('scenes', (d) => {
+      const f = path.join(d, 'assets/harbour/asset.json'), a = readJSON(f);
+      a.loop.fps = 5;
+      a.lights = lights;
+      writeJSON(f, a);
+    });
+    const r = cli(['build', 'harbour', '-C', ws, '--json']);
+    return { ws, r };
+  };
+  const { ws, r } = build(true);
+  if (r.code === 3) { t.skip(`GPU unavailable: ${r.json().results?.[0]?.error ?? r.out}`); return; }
+  const res = r.json().results[0];
+  assert.equal(r.code, 0, `${res.error ?? ''} ${JSON.stringify(res.gates.filter((g) => !g.ok))}`);
+  const out = path.join(ws, 'build/out/harbour'), m = readJSON(path.join(out, 'harbour.pxa.json'));
+  assert.equal(verifySceneIntegrity(m), true);
+  assert.deepEqual(sceneManifestProblems(m), []);
+  assert.equal(m.halo, 'baked');
+  assert.deepEqual(m.lights.map((l) => l.id), ['lamp', 'door', 'window']);
+  const lamp = m.lights.find((l) => l.id === 'lamp');
+  assert.equal(lamp.layer, 'surface_front');
+  assert.equal(lamp.color.space, 'linear');
+  assert.match(lamp.color.srgb, /^#[0-9a-f]{6}$/);
+  assert.ok(lamp.glow.length === 1 && m.glow.find((g) => g.id === lamp.glow[0]).px > 50, 'the lamp glass glows');
+  assert.ok(!m.glow.some((g) => g.of === 'sky'), 'the sky has no glow');
+  // every glow px is a px of its element, same colour (the glow only marks the element's emissive px)
+  const layers = Object.fromEntries(m.layers.map((L) => [L.id, L]));
+  for (const g of m.glow) {
+    const L = layers[g.of];
+    const gi = png.decodePNG(fs.readFileSync(path.join(out, g.texture))), li = png.decodePNG(fs.readFileSync(path.join(out, L.texture)));
+    let n = 0;
+    for (let y = 0; y < g.size[1]; y++) for (let x = 0; x < g.size[0]; x++) {
+      const k = (y * gi.width + x) * 4;
+      if (!gi.data[k + 3]) continue;
+      n++;
+      const lx = g.at[0] + x - L.at[0], ly = g.at[1] + y - L.at[1], j = (ly * li.width + lx) * 4;
+      assert.deepEqual([...li.data.subarray(j, j + 4)], [...gi.data.subarray(k, k + 4)], `${g.id} px ${x},${y}`);
+    }
+    assert.equal(n, g.px, g.id);
+  }
+  assert.ok(fs.existsSync(path.join(ws, 'build/harbour.lights.png')), 'the lights preview');
+  // the layers are those of the build without lights (glow and lights are extra sections only)
+  const { ws: ws0, r: r0 } = build(undefined);
+  assert.equal(r0.code, 0);
+  const m0 = readJSON(path.join(ws0, 'build/out/harbour/harbour.pxa.json'));
+  assert.deepEqual(m.layers, m0.layers);
+  assert.equal(m0.lights, undefined);
+  for (const tx of m0.textures) assert.ok(fs.readFileSync(path.join(out, tx.file)).equals(fs.readFileSync(path.join(ws0, 'build/out/harbour', tx.file))), tx.file);
+  // halo runtime: the engine bloom / breath are off while baking, the manifest says so
+  const { ws: ws2, r: r2 } = build({ halo: 'runtime' });
+  assert.equal(r2.code, 0, JSON.stringify(r2.json().results[0].gates.filter((g) => !g.ok)));
+  const m2 = readJSON(path.join(ws2, 'build/out/harbour/harbour.pxa.json'));
+  assert.equal(m2.halo, 'runtime');
+  assert.deepEqual(m2.lights.map((l) => l.id), ['lamp', 'door', 'window']);
+});

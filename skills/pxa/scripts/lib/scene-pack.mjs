@@ -43,7 +43,8 @@ const r4 = (v) => Math.round(v * 10000) / 10000;   // parallax: 1/100 would move
 /**
  * Textures and the manifest of a decomposed scene.
  * @param {any} model scene model (scene.mjs loadScene) @param {any[]} elements decomposition, in draw order
- * @param {{ encodePNG: Function, palette: number[], engine: { version: string, hash: string }, gpu: string }} o
+ * @param {{ encodePNG: Function, palette: number[], engine: { version: string, hash: string }, gpu: string, lights?: any[], glow?: any[] }} o
+ *   lights / glow: scene lights (D-28, only when the spec asks for them; otherwise the manifest has no such keys)
  * @returns {{ manifest: any, text: string, files: { file: string, bytes: Uint8Array, width: number, height: number }[] }}
  */
 export function makeSceneManifest(model, elements, o) {
@@ -70,6 +71,20 @@ export function makeSceneManifest(model, elements, o) {
     textures.push({ file, width: img.width, height: img.height, filter: 'point', alpha: 'binary', sha256: sha256(bytes), pixels: pixelHash(img.width, img.height, img.data), sprites });
     layers.push(entry);
   });
+  // scene lights (D-28): one texture per glow element (a static-like sprite at `at`), drawn just above its element
+  const glow = [];
+  if (model.lights) {
+    for (const g of o.glow ?? []) {
+      const of = layers.find((L) => L.id === g.of);
+      if (!of) continue;
+      const file = `${id}__${g.id}.png`, c = g.cells[0], name = `${id}__${g.id}`;
+      const bytes = o.encodePNG({ width: c.width, height: c.height, data: c.data }, { alpha: true });
+      files.push({ file, bytes, width: c.width, height: c.height, data: c.data });
+      textures.push({ file, width: c.width, height: c.height, filter: 'point', alpha: 'binary', sha256: sha256(bytes), pixels: pixelHash(c.width, c.height, c.data),
+        sprites: [{ name, id: spriteId(id, name), rect: [0, 0, c.width, c.height], pivot: [0, 0] }] });
+      glow.push({ id: g.id, of: g.of, ...(g.light ? { light: g.light } : {}), order: of.order, texture: file, sprite: name, at: [...g.at], size: [c.width, c.height], px: g.px });
+    }
+  }
   const m = {
     format: SCENE_FORMAT,
     schema: SCHEMA_VERSION,
@@ -82,6 +97,7 @@ export function makeSceneManifest(model, elements, o) {
     loop: { seconds: model.loop.seconds, fps: model.loop.fps, frames: model.N },   // a static background: 0 s, 1 fps, 1 frame
     textures,
     layers,
+    ...(model.lights ? { halo: model.lights.halo, lights: o.lights ?? [], glow } : {}),
     palette: o.palette.map(hex6),
   };
   checkManifestNumbers(m);
@@ -129,5 +145,24 @@ export function sceneManifestProblems(m) {
     for (const fr of L.frames) if (fr.cell < -1 || fr.cell >= L.cells.length || !Number.isInteger(fr.dur) || fr.dur < 1) { P.push(`layer ${L.id}: bad frame ${JSON.stringify(fr)}`); break; }
     if (L.follows !== undefined && !(m.layers ?? []).some((x) => x.id === L.follows && x.kind === 'mover')) P.push(`layer ${L.id}: follows unknown mover ${L.follows}`);
   }
+  // scene lights (D-28)
+  const glowIds = new Set();
+  for (const g of m.glow ?? []) {
+    if (glowIds.has(g.id) || ids.has(g.id)) P.push(`glow id "${g.id}" twice`);
+    glowIds.add(g.id);
+    const t = files.get(String(g.texture).toLowerCase());
+    if (!t || !t.sprites.some((s) => s.name === g.sprite)) P.push(`glow ${g.id}: sprite ${g.sprite} is not in ${g.texture}`);
+    if (!(m.layers ?? []).some((L) => L.id === g.of && L.kind === 'static')) P.push(`glow ${g.id}: of unknown static layer ${g.of}`);
+  }
+  const lightIds = new Set();
+  for (const l of m.lights ?? []) {
+    if (!isId(l.id)) P.push(`light id "${l.id}" is not an id`);
+    if (lightIds.has(l.id)) P.push(`light id "${l.id}" twice`);
+    lightIds.add(l.id);
+    if (l.layer !== null && !(m.layers ?? []).some((L) => L.id === l.layer)) P.push(`light ${l.id}: layer ${l.layer} is not a layer`);
+    for (const gid of l.glow ?? []) if (!glowIds.has(gid)) P.push(`light ${l.id}: glow ${gid} is not listed`);
+    if (l.frames && l.frames.reduce((a, fr) => a + fr.dur, 0) !== m.loop.frames) P.push(`light ${l.id}: frame durations do not add up to the loop`);
+  }
+  for (const g of m.glow ?? []) if (g.light !== undefined && !lightIds.has(g.light)) P.push(`glow ${g.id}: light ${g.light} is not listed`);
   return P;
 }

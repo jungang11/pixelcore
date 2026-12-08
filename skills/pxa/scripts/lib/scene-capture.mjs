@@ -25,6 +25,8 @@ export const INDEX_HTML = indexHtml();
  * static layers, the movers and the full render agree. Other time-driven fields are caught by the static-stable gate.
  */
 export const STATIC_ENV = Object.freeze({ lights: { breath: 0 } });
+/** a scene whose lights are exported with halo "runtime" (D-28): no engine bloom, so the runtime's glow replaces it */
+export const RUNTIME_HALO_ENV = Object.freeze({ lights: { breath: 0 }, bloom: { enabled: false } });
 
 /** files a scene page may load: plain names below the folder, no dot-entries, no `..`, no `\` / `:` / NUL (a decoded
  * `%5C` would be a separator to path.join on Windows) */
@@ -79,7 +81,8 @@ export function serveScene(sceneDir, engineDir, module = 'main.js', extra = {}) 
 /**
  * Open a browser on a scene. Returns a session with load / seek / capture / info / close.
  * `params` go into every page URL (a scrolling scene's `width`); `resize` changes the size the captures must have.
- * @param {{ sceneDir: string, engineDir: string, size: [number, number], decodePNG: (b: Buffer) => any, gpu?: string, module?: string, extra?: Record<string, string>, viewport?: [number, number], params?: Record<string, string> }} o
+ * `env` replaces STATIC_ENV as the LightEnv patch of every load (scene lights with halo "runtime").
+ * @param {{ sceneDir: string, engineDir: string, size: [number, number], decodePNG: (b: Buffer) => any, gpu?: string, module?: string, extra?: Record<string, string>, viewport?: [number, number], params?: Record<string, string>, env?: Record<string, any> }} o
  */
 export async function openScene(o) {
   const chrome = findChrome();
@@ -120,7 +123,7 @@ export async function openScene(o) {
         throw new PxaError(`the scene page did not start: ${err ?? e.message}`, EXIT.GATE);
       }
       if (page.errors.length) throw new PxaError(`the scene page threw: ${page.errors[0]}`, EXIT.GATE);
-      await page.eval(`window.__px.set({ env: ${JSON.stringify(STATIC_ENV)} })`);
+      await page.eval(`window.__px.set({ env: ${JSON.stringify(o.env ?? STATIC_ENV)} })`);
       loads++;
     },
     /** what the engine says about the scene: layers (far → near, parallax), layer id names, palette, patches */
@@ -163,6 +166,22 @@ export async function openScene(o) {
         return { env, lights: seen.length ? seen : (typeof r.frameLights === 'function' ? r.frameLights() : []) };
       })()`);
     },
+    /**
+     * Record the lights the page adds (scene lights, D-28): renderer.addLight is wrapped (the call goes through
+     * unchanged) and the list restarts with every renderer.begin, so after a capture it holds the lights of the frame
+     * on screen. Until the next load. Read them with frameLights().
+     */
+    async hookLights() {
+      const plain = '(k, v) => (ArrayBuffer.isView(v) ? Array.from(v) : v)';
+      await page.eval(`(() => {
+        const r = window.__px.renderer, add = r.addLight, begin = r.begin;
+        window.__pxaFrameLights = [];
+        r.addLight = function (l) { window.__pxaFrameLights.push(JSON.parse(JSON.stringify(l, ${plain}))); return add.call(this, l); };
+        r.begin = function (...a) { window.__pxaFrameLights = []; return begin.apply(this, a); };
+      })()`);
+    },
+    /** the lights of the frame on screen as the page passed them to addLight (after hookLights and a capture) */
+    async frameLights() { return page.eval('window.__pxaFrameLights || []'); },
     /** null = off; otherwise { layers, sky, batch } (renderer patch P19) */
     async mask(m) { await page.eval(`window.__px.renderer.setRenderMask(${JSON.stringify(m)})`); },
     async seek(t) { await page.eval(`window.__px.time(${JSON.stringify(t)})`); },

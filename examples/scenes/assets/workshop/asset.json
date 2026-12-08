@@ -14,6 +14,7 @@
     { "id": "gear6", "steps": 30, "notes": "over the tower dial: a dark silhouette against the glow" },
     { "id": "pendulum", "notes": "three swings per loop, every frame" }
   ],
+  "lights": { "halo": "baked", "notes": "lamps, candle, dial: lights[] + glow; the backlit tower dial is emissive, so it glows too" },
   "fx": [
     { "id": "beams", "z": 0.3, "notes": "the low sun through the window: three veil plumes (added light)" },
     { "id": "motes", "z": 0.3, "notes": "dust in the three beams, moved in held steps of 1/5 s" },

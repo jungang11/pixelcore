@@ -160,8 +160,15 @@ export function createDecomposer(scene) {
           const sp = { idx: Uint32Array.from(s.px), rgba: new Uint8Array(s.px.length * 4) };
           s.px.forEach((p, j) => { const src = s.from[j] ? mk.final : base.final, i = p * 4; sp.rgba.set([src[i], src[i + 1], src[i + 2], 255], j * 4); });
           const b = bboxOf(sp, W);
-          elements.push({ id, kind: 'static', layer: L.name, li, parallax: L.parallax, depth: [s.lo, s.hi], key: s.lo, rank: 0,
-            cells: [cellOf(sp, W, b[0], b[1], b[2], b[3])], frames: null, at: [b[0], b[1]], px: s.px.length, filled: s.from.reduce((a, v) => a + v, 0) });
+          const el = { id, kind: 'static', layer: L.name, li, parallax: L.parallax, depth: [s.lo, s.hi], key: s.lo, rank: 0,
+            cells: [cellOf(sp, W, b[0], b[1], b[2], b[3])], frames: null, at: [b[0], b[1]], px: s.px.length, filled: s.from.reduce((a, v) => a + v, 0) };
+          // scene lights (opt-in, D-28): the element's px that the 'emissive' view marks, in their final colours
+          if (base.em) {
+            const gi = [];
+            s.px.forEach((p, j) => { const em = s.from[j] ? mk.em : base.em; if (em && em[p]) gi.push(j); });
+            el.glowPx = { idx: Uint32Array.from(gi, (j) => s.px[j]), rgba: Uint8Array.from(gi.flatMap((j) => [...sp.rgba.subarray(j * 4, j * 4 + 4)])) };
+          }
+          elements.push(el);
         });
       });
       const statics = elements.slice();

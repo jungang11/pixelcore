@@ -94,7 +94,7 @@ export function loadProp(ws, id) {
   const rows = anims.map((x) => ({ anim: { ...x, durs: new Array(x.frames).fill(1) }, view: 'side', facing: 'r', clip: x.name, prefix: `${id}__${x.name}` }));
   // the shadow sprite: one more sheet row, a sprite without a clip
   if (shadow?.mode === 'sprite') rows.push({ anim: { name: 'shadow', frames: 1, fps: 1, loop: true, durs: [1] }, sprite: true, view: 'side', facing: 'r', clip: null, prefix: `${id}__shadow` });
-  const sceneRef = scene ? { id: from, dir: scene.dir, module: scene.module, size: scene.view, at: L0.at ?? null, origin, palette: L0.palette ?? 'scene', sourceHash: scene.sourceHash } : null;
+  const sceneRef = scene ? { id: from, dir: scene.dir, module: scene.module, size: scene.view, at: L0.at ?? null, origin, palette: L0.palette ?? 'scene', sourceHash: scene.lightHash ?? scene.sourceHash } : null;
   const expectH = figure && a.height !== undefined ? (figure * a.height) / 1.75 : null;
   return {
     id, type: 'prop', rel, dir, spec: a, module, size: [w, h], cell: [w, h], pivot, ppu, padding, seed: a.seed ?? 1, key, light, anims, rows,

@@ -5,7 +5,8 @@ import path from 'node:path';
 import { loadSchema, validate, formatErrors } from './schema.mjs';
 import { BANNED } from './spec.mjs';
 import { loadEngine, engineHash } from './engine.mjs';
-import { openScene } from './scene-capture.mjs';
+import { openScene, RUNTIME_HALO_ENV } from './scene-capture.mjs';
+import { emissiveMask, sceneLights, cropGlowForScroll, lightsImage } from './scene-lights.mjs';
 import { createDecomposer, recompose, compareFrames, cropForScroll, scrollCover, scrollMargin } from './scene-decompose.mjs';
 import { makeSceneManifest, verifySceneIntegrity, sceneManifestProblems, SCENE_FORMAT } from './scene-pack.mjs';
 import { manifestClean } from './gates.mjs';
@@ -87,14 +88,23 @@ export function loadScene(ws, id) {
   }
   if (errs.length) throw new PxaError(`${rel}: ${errs.length} error(s)`, EXIT.USAGE, { details: errs });
   const ppu = a.ppu ?? ws.defaults.ppu, padding = a.padding ?? ws.defaults.padding;
+  // scene lights (D-28): off unless asked for; then halo / glow / reach with their defaults
+  const lt = a.lights === true ? {} : a.lights;
+  const lights = lt ? { halo: lt.halo ?? 'baked', glow: lt.glow ?? true, reach: lt.reach ?? 16 } : null;
   return {
+    lights,
     // size = the bake (a scrolling scene's grows to the bake width in captureScene); view = what the camera shows
     id, type: 'scene', rel, dir, spec: a, module, size: [...a.size], view: [...a.size], scroll: a.scroll ?? null, loop, still, N, movers, fx, ppu, padding,
     maxTextureSize: ws.defaults.maxTextureSize,
     gates: { maxRecomposeError: 2, maxMemoryMB: 64, ...a.gates },
     sourceHash: jsonHash({ asset: stripNotes(a), files, defaults: { padding, ppu } }),
+    // what props built in this scene's light depend on: the spec without `lights` (export-only; the bake is the same)
+    lightHash: jsonHash({ asset: stripNotes(withoutLights(a)), files, defaults: { padding, ppu } }),
   };
 }
+
+/** the scene spec without its `lights` key (same object when there is none) */
+const withoutLights = (a) => { if (!('lights' in a)) return a; const { lights, ...rest } = a; return rest; };
 
 /**
  * Decide what to do with existing outputs (05 §8, scene form): every listed PNG must still match the old manifest.
@@ -143,7 +153,10 @@ export async function captureScene(ws, model, png, log = () => {}) {
   const items = [...model.movers.map((m) => m.id), ...model.fx.map((x) => x.id)];
   // a scrolling scene renders wider than its view (the page reads ?width=): view + the travel × the largest parallax
   const MAXP = 2, viewport = sx ? [VW + scrollMargin(MAXP, sx), H] : model.view;
-  const s = await openScene({ sceneDir: model.dir, engineDir: path.join(ws.dir, '.pxa/engine'), size: model.view, viewport, params: sx ? { width: String(VW) } : {}, decodePNG: png.decodePNG, module: model.module });
+  // scene lights (D-28) with halo "runtime": no engine bloom on any capture, and the page is told (halo=runtime)
+  const runtimeHalo = model.lights?.halo === 'runtime', LT = !!model.lights;
+  const s = await openScene({ sceneDir: model.dir, engineDir: path.join(ws.dir, '.pxa/engine'), size: model.view, viewport, params: { ...(sx ? { width: String(VW) } : {}), ...(runtimeHalo ? { halo: 'runtime' } : {}) },
+    decodePNG: png.decodePNG, module: model.module, ...(runtimeHalo ? { env: RUNTIME_HALO_ENV } : {}) });
   const meas = {};
   try {
     await s.load(items);
@@ -169,6 +182,7 @@ export async function captureScene(ws, model, png, log = () => {}) {
     // the static render: every item hidden; a second time at T/2 (nothing may change with time)
     await at(0);
     const base = { final: (await s.capture('final')).data, depth: (await s.capture('depth')).data, id: (await s.capture('layer')).data };
+    if (LT) { const em = emissiveMask(await s.capture('emissive')); base.em = em.mask; meas.emissive = { px: em.count }; }
     D.setBase(base);
     await s.seek(model.still ? 0.5 : N / 2 / fps);   // a static background is checked half a second in
     const half = (await s.capture('final')).data;
@@ -177,7 +191,8 @@ export async function captureScene(ws, model, png, log = () => {}) {
     for (const [li, L] of layers.entries()) {
       await s.mask({ layers: [L.name], sky: li === 0, batch: false });
       await at(0);
-      D.addMask(L.name, { final: (await s.capture('final')).data, depth: (await s.capture('depth')).data, id: (await s.capture('layer')).data });
+      D.addMask(L.name, { final: (await s.capture('final')).data, depth: (await s.capture('depth')).data, id: (await s.capture('layer')).data,
+        ...(LT ? { em: emissiveMask(await s.capture('emissive')).mask } : {}) });
     }
     await s.mask(null);
     log(`static: ${layers.length} layers`);
@@ -205,12 +220,15 @@ export async function captureScene(ws, model, png, log = () => {}) {
     meas.deterministic = compareFrames(base.final, (await s.capture('final')).data);
     // the full scene: every frame against the recomposition, and t = T against t = 0 (seamless loop)
     await s.load([]);
+    if (LT) await s.hookLights();
+    const lightFrames = [];
     const per = [];
     let first = null, worst = { f: 0, pctDiffer: -1 }, check = null;
     const rc = new Uint8Array(W * H * 4);
     for (let f = 0; f <= N; f++) {
       await at(f);
       const full = (await s.capture('final')).data;
+      if (LT && f < N) lightFrames.push(await s.frameLights());
       if (f === 0) first = full;
       if (f === N) { meas.seam = model.still ? { pctDiffer: 0 } : compareFrames(first, full); break; }
       recompose(dec.elements, f, W, H, rc);
@@ -220,12 +238,27 @@ export async function captureScene(ws, model, png, log = () => {}) {
       if (f === 0) check = { full: Uint8Array.from(full), rc: Uint8Array.from(rc) };
     }
     const mean = (k) => per.reduce((a, c) => a + c[k], 0) / per.length;
+    if (LT) {
+      const statics = dec.elements.filter((e) => e.kind === 'static');
+      const L = sceneLights({ statics, frames: lightFrames, W, H, N, reach: model.lights.reach, glow: model.lights.glow });
+      dec.lights = L.lights;
+      dec.glow = L.glow;
+      dec.warnings.push(...L.warnings);
+    }
     meas.recompose = { frames: per.length, pctDifferMean: mean('pctDiffer'), pctDifferMax: Math.max(...per.map((c) => c.pctDiffer)), pctOver8Mean: mean('pctOver8'), meanAbs: mean('mean'), maxAbs: Math.max(...per.map((c) => c.max)), worstFrame: worst.f };
     if (sx) {
       // keep of each static layer only the columns the camera can reach; then nothing within the travel may be empty
       const c = cropForScroll(dec.elements, W, VW, sx);
       dec.elements = c.elements;
       if (c.dropped.length) dec.warnings.push(`scroll: ${c.dropped.join(', ')} lie wholly outside the camera's reach and were dropped`);
+      if (dec.glow) {
+        const left = dec.elements.filter((e) => e.kind === 'static').map((e) => e.id);
+        const g = cropGlowForScroll(dec.glow, W, VW, sx, left);
+        dec.glow = g.glow;
+        if (g.dropped.length) { dec.warnings.push(`scroll: glow ${g.dropped.join(', ')} lies outside the camera's reach and was dropped`); for (const l of dec.lights) l.glow = l.glow.filter((id) => !g.dropped.includes(id)); }
+        // a light whose band was dropped moves to the play plane
+        for (const l of dec.lights) if (l.layer !== null && !left.includes(l.layer)) { l.layer = null; l.parallax = [1, 1]; }
+      }
       meas.scrollCover = scrollCover(dec.elements, W, H, VW, sx);
     }
     t.verify = now();
@@ -305,7 +338,8 @@ export async function buildScene(ws, id, o = {}) {
     // the manifest palette: every colour of the outputs, sorted
     const used = new Set();
     for (const e of cap.dec.elements) for (const c of e.cells) for (let i = 0; i < c.data.length; i += 4) if (c.data[i + 3]) used.add((c.data[i] << 16) | (c.data[i + 1] << 8) | c.data[i + 2]);
-    packed = makeSceneManifest(model, cap.dec.elements, { encodePNG: png.encodePNG, palette: [...used].sort((a, b) => a - b), engine: { version: ws.project.engine.version, hash }, gpu: cap.gpu });
+    packed = makeSceneManifest(model, cap.dec.elements, { encodePNG: png.encodePNG, palette: [...used].sort((a, b) => a - b), engine: { version: ws.project.engine.version, hash }, gpu: cap.gpu,
+      ...(model.lights ? { lights: cap.dec.lights, glow: cap.dec.glow } : {}) });
     const tenc = now();
     res.gates = [{ id: 'render-ok', tier: 'T0', ok: true }, ...sceneGates(model, cap, packed)];
     const tg = now();
@@ -316,10 +350,16 @@ export async function buildScene(ws, id, o = {}) {
     res.frames = model.N;
     res.scene = {
       elements: packed.manifest.layers.map((L) => ({ id: L.id, kind: L.kind, order: L.order, parallax: L.parallax, depth: L.depth, cells: L.cells ? L.cells.length : 1, size: L.size })),
+      ...(model.lights ? { lights: { halo: model.lights.halo, emissivePx: cap.meas.emissive?.px ?? 0, lights: packed.manifest.lights.map((l) => ({ id: l.id, kind: l.kind, at: l.at, layer: l.layer, glow: l.glow, animated: !!l.frames })), glow: packed.manifest.glow.map((g) => ({ id: g.id, of: g.of, px: g.px })) } } : {}),
       recompose: cap.meas.recompose, memory: res.gates.find((x) => x.id === 'memory'), captures: cap.captures, loads: cap.loads, notes: cap.dec.notes,
     };
     res.ms = { engine: ms(ts, cap.t.engine), spec: ms(t0, ts), render: ms(cap.t.engine, cap.t.render), verify: ms(cap.t.render, cap.t.verify), gates: ms(tenc, tg), encode: ms(te, tenc) };
     try { writeAtomic(path.join(ws.dir, 'build', `${id}.recompose.png`), png.encodePNG(checkImage(cap.check, model.size[0], model.size[1]), { alpha: false })); } catch { /* preview only */ }
+    if (model.lights) {
+      try {
+        writeAtomic(path.join(ws.dir, 'build', `${id}.lights.png`), png.encodePNG(lightsImage(cap.dec.elements, cap.dec.glow, packed.manifest.lights, model.size[0], model.size[1]), { alpha: false }));
+      } catch { /* preview only */ }
+    }
   } catch (e) {
     if (e instanceof PxaError) { res.exit = e.code; res.error = e.message; if (e.details) res.details = e.details; if (e.hint) res.hint = e.hint; res.status = e.code === EXIT.ENV ? 'environment error' : e.code === EXIT.USAGE ? 'spec error' : 'render failed'; }
     else { res.exit = EXIT.GATE; res.error = `render failed: ${e.message}`; res.gates.push({ id: 'render-ok', tier: 'T0', ok: false, first: e.message }); res.status = 'render failed'; }

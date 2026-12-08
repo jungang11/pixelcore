@@ -34,6 +34,21 @@
       }
     },
     "padding": { "type": "integer", "minimum": 0, "maximum": 16 },
+    "lights": {
+      "description": "export the scene's lights and glow for a runtime (05 §13.6, D-28): manifest lights[] (every renderer.addLight of the page, per loop frame) and glow[] (the emissive px per static element). Omit = off (outputs unchanged). true = { halo: \"baked\", glow: true }",
+      "anyOf": [
+        { "const": true },
+        {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "halo": { "enum": ["baked", "runtime"], "default": "baked", "description": "baked: the engine's bloom halo stays in the static layers (today's look); runtime: the scene is rendered without the engine bloom (env.bloom.enabled false, page URL parameter halo=runtime) so a runtime glow / bloom replaces it" },
+            "glow": { "type": "boolean", "default": true, "description": "write the glow textures (emissive px per static element)" },
+            "reach": { "type": "integer", "minimum": 1, "maximum": 256, "default": 16, "description": "px from a light within which an emitter belongs to it (its glow element, its band)" },
+            "notes": { "type": "string" }
+          }
+        }
+      ]
+    },
     "movers": { "type": "array", "items": { "$ref": "#/$defs/mover" }, "maxItems": 64 },
     "fx": { "type": "array", "items": { "$ref": "#/$defs/fx" }, "maxItems": 64 },
     "gates": {
