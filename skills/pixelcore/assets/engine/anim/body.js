@@ -176,6 +176,12 @@ const TAU = Math.PI * 2;
  *                                        (default false)
  * @property {number} [tilt]              px: seen from the front or the back while one foot is up, the shoulder over
  *                                        it rises and the hip over it drops (counter-tilt; default 0; 1)
+ * @property {'ball' | 'mitt'} [handShape]  'mitt': a palm along the forearm with a thumb on its front edge, and a bare
+ *                                        forearm (short sleeve) that tapers to a wrist narrower than the palm (reads as
+ *                                        a hand from about 56 px up); default 'ball', the round mass
+ * @property {'round' | 'boot'} [shoeShape]  'boot': a flat sole with square corners under the shoe, a heel at the back
+ *                                        and a lower toe (profile and three-quarter), a flat sole across from the
+ *                                        front; default 'round', the capsule
  */
 
 /**
@@ -471,6 +477,7 @@ export function createBiped(o) {
         const eu = fig.joint.eu, ev = fig.joint.ev;
         if (o.poseFolds && i === 0) { KN[0] = fig.joint.ju; KN[1] = fig.joint.jv; KN[2] = rLeg * 1.3; }
         if (mode === 'kneel' && i === 0) fig.capsule(eu, ev, eu - 0.05 * H, ev, rShoe, rShoe, P.shoeNear);
+        else if (o.shoeShape === 'boot') boot(eu, ev, p.toe, af, i ? shoeB : P.shoeNear);
         else {
           fig.capsule(eu - 0.01 * H, ev - 0.3, eu + 0.075 * H * (1 - 0.4 * p.toe), ev - 0.4 - p.toe * 0.075 * H, rShoe, rShoe * 0.9, i ? shoeB : P.shoeNear);
           if (af > 0.75) {                                          // toward the front and back the shoe is a mass across, not an ankle-wide dot
@@ -658,13 +665,40 @@ export function createBiped(o) {
     } else fig.limb(J.shU[i], J.shV[i], J.handU[i], J.handV[i], la, la * 0.96, -1, rArm, rArm * 0.9, rArm * 0.8, armP);
     J.elU[i] = fig.joint.ju; J.elV[i] = fig.joint.jv;
     const eu = fig.joint.eu, ev = fig.joint.ev, ju = fig.joint.ju, jv = fig.joint.jv;
-    if (shortSleeve) fig.capsule(ju + (eu - ju) * 0.2, jv + (ev - jv) * 0.2, eu, ev, rArm * 0.78, rArm * 0.72, handP);
+    // with the mitt hand the bare forearm tapers to a wrist narrower than the palm (the hand reads by that step)
+    const mittHand = o.handShape === 'mitt';
+    if (shortSleeve) fig.capsule(ju + (eu - ju) * 0.2, jv + (ev - jv) * 0.2, eu, ev, rArm * 0.78, rArm * (mittHand ? 0.56 : 0.72), handP);
     const dl = Math.sqrt((eu - ju) * (eu - ju) + (ev - jv) * (ev - jv)) || 1;
     // a hand is a round mass: at its lateral place it keeps its width toward the front and the back (an ellipse there
     // without `solid` is a plate seen edge-on)
     fig.solid(1);
-    fig.ellipse(eu + ((eu - ju) / dl) * rHand * 0.45, ev + ((ev - jv) / dl) * rHand * 0.45, rHand, rHand * 0.95, handP);
+    if (mittHand) mitt(eu, ev, (eu - ju) / dl, (ev - jv) / dl, handP);
+    else fig.ellipse(eu + ((eu - ju) / dl) * rHand * 0.45, ev + ((ev - jv) / dl) * rHand * 0.45, rHand, rHand * 0.95, handP);
     fig.solid(0);
+  }
+
+  /** `handShape` 'mitt': a palm along the forearm (du, dv: its unit direction) and a thumb on the palm's front edge */
+  function mitt(/** @type {number} */ eu, /** @type {number} */ ev, /** @type {number} */ du, /** @type {number} */ dv, /** @type {number} */ handP) {
+    const tilt = Math.atan2(dv, du);
+    fig.ellipse(eu + du * rHand * 0.7, ev + dv * rHand * 0.7, rHand * 0.98, rHand * 0.88, handP, tilt);
+    // the thumb on the side of the palm that faces forward (u+): the forearm's normal with u ≥ 0
+    const nu = dv > 0 ? dv : -dv, nv = dv > 0 ? -du : du;
+    fig.ellipse(eu + du * rHand * 0.3 + nu * rHand * 0.7, ev + dv * rHand * 0.3 + nv * rHand * 0.7, rHand * 0.5, rHand * 0.36, handP, tilt);
+  }
+
+  /** `shoeShape` 'boot' at the ankle (eu, ev): heel, a lower toe and a flat sole; a mass across from the front (af > 0.75) */
+  function boot(/** @type {number} */ eu, /** @type {number} */ ev, /** @type {number} */ toe, /** @type {number} */ af, /** @type {number} */ id) {
+    const heelU = eu - 0.012 * H, heelV = ev - 0.2, toeU = eu + 0.08 * H * (1 - 0.4 * toe), toeV = ev - 0.45 - toe * 0.075 * H;
+    fig.capsule(heelU, heelV, toeU, toeV, rShoe, rShoe * 0.78, id);
+    // the sole: a flat ellipse under heel and toe, its ends square the bottom corners
+    const tl = Math.atan2(toeV - heelV, toeU - heelU);
+    fig.ellipse((heelU + toeU) * 0.5, (heelV + toeV) * 0.5 - rShoe * 0.6, (toeU - heelU) * 0.5 + rShoe * 0.85, rShoe * 0.42, id, tl);
+    if (af > 0.75) {
+      fig.solid(shoeAcross / (0.085 * H));
+      fig.ellipse(eu + 0.0325 * H, ev - 0.35, 0.0425 * H, rShoe, id);
+      fig.ellipse(eu + 0.0325 * H, ev - 0.3 - rShoe * 0.6, 0.0425 * H * 1.05, rShoe * 0.45, id);
+      fig.solid(0);
+    }
   }
 
   /** a head point (a forward, b up from the head centre) after the head's tilt → Q */
