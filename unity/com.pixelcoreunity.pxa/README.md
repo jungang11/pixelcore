@@ -51,6 +51,22 @@ manifest is deactivated, never deleted. An invalid or stale manifest leaves the 
 Parallax: `PxaSceneParallax` moves each element by camera offset × (1 − parallax), snapped to whole pixels. The origin is
 the camera position at start (or `origin`). Use a Pixel Perfect Camera with Assets PPU = the manifest `ppu`.
 
+### Scene lights (spec `lights`, D-28)
+
+A manifest with `lights` / `glow` adds to the prefab (nothing changes for manifests without them):
+
+| Object | Content |
+|---|---|
+| `Lights` | `PxaSceneLights`: run-time switch (`lightsOn`, `intensityScale`, `glow` Auto / On / Off, `glowIntensity`, `light2D`), API `SetLightsOn`, `SetIntensityScale`, `Get(id)`, `SetLightOn(id, on)` |
+| `Lights/<id>` | `PxaSceneLight` at the light's scene place, moved with its band by `PxaSceneParallax`. Yours: `on`, `intensityScale`, `tint`, `flicker`, `flickerSpeed`. Lights that change over the loop get `m_ClipIntensity` / `m_ClipOn` curves in the loop clip |
+| Light2D (Point) | Only with the URP 2D Renderer; off in the prefab, on at run time when `light2D` is set (a Light2D changes every lit sprite of the scene) |
+| `<element>/glow`, `<element>/glow__<light>` | SpriteRenderer, `PXA/Sprite Glow` (additive HDR), sorting order = element × 10 + 1, off in the prefab |
+
+The prefab therefore renders exactly as baked in edit mode. Glow is shown at run time when the camera can bloom it (`glow` Auto: HDR, Post Processing, an active Bloom);
+with **Assets > Create > PXA > Glow Bloom Profile** (Bloom threshold 1.5, saved in the selected folder or the PXA
+output folder) on a Global Volume and Post Processing on the camera, only the glow px bloom. HDR on moves some colours
+by 1 unit; keep it off when you do not use the glow. Removed lights / glow are deactivated, never deleted.
+
 ## Settings and menus
 
 - Project Settings > Pixelcore for Unity (PXA): clip binding path (default empty = the Animator's own GameObject),

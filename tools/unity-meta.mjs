@@ -23,6 +23,8 @@ function importer(rel, isDir) {
   if (/\.asmdef$/.test(rel) || /\.asmref$/.test(rel)) return 'AssemblyDefinitionImporter';
   if (/\.(md|txt|json|xml|bytes|csv|yaml)$/i.test(rel)) return 'TextScriptImporter';
   if (/\.cs$/.test(rel)) return 'MonoImporter';
+  if (/\.shader$/.test(rel)) return 'ShaderImporter';
+  if (/\.mat$/.test(rel)) return 'NativeFormatImporter';
   return 'DefaultImporter';
 }
 
@@ -30,7 +32,9 @@ function importer(rel, isDir) {
 export function metaText(rel, isDir) {
   const imp = importer(rel, isDir);
   const name = imp.split('\n').pop();
-  const extra = name === 'MonoImporter' ? '  serializedVersion: 2\n  defaultReferences: []\n  executionOrder: 0\n  icon: {instanceID: 0}\n' : '';
+  const extra = name === 'MonoImporter' ? '  serializedVersion: 2\n  defaultReferences: []\n  executionOrder: 0\n  icon: {instanceID: 0}\n'
+    : name === 'ShaderImporter' ? '  defaultTextures: []\n  nonModifiableTextures: []\n'
+    : name === 'NativeFormatImporter' ? '  mainObjectFileID: 2100000\n' : '';
   return `fileFormatVersion: 2\nguid: ${guidOf(rel)}\n${imp}:\n  externalObjects: {}\n${extra}  userData: \n  assetBundleName: \n  assetBundleVariant: \n`;
 }
 

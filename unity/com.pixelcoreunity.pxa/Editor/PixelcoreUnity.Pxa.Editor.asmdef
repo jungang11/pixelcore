@@ -1,14 +1,28 @@
 {
   "name": "PixelcoreUnity.Pxa.Editor",
   "rootNamespace": "PixelcoreUnity.Pxa.Editor",
-  "references": ["Unity.2D.Sprite.Editor", "PixelcoreUnity.Pxa.Runtime"],
-  "includePlatforms": ["Editor"],
+  "references": [
+    "Unity.2D.Sprite.Editor",
+    "PixelcoreUnity.Pxa.Runtime",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Universal.2D.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
   "excludePlatforms": [],
   "allowUnsafeCode": false,
   "overrideReferences": false,
   "precompiledReferences": [],
   "autoReferenced": true,
   "defineConstraints": [],
-  "versionDefines": [],
+  "versionDefines": [
+    {
+      "name": "com.unity.render-pipelines.universal",
+      "expression": "17.0.0",
+      "define": "PXA_URP"
+    }
+  ],
   "noEngineReferences": false
 }

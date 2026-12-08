@@ -7,6 +7,10 @@ using UnityEditor.AssetImporters;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+#if PXA_URP
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+#endif
 using Object = UnityEngine.Object;
 
 namespace PixelcoreUnity.Pxa.Editor
@@ -29,6 +33,11 @@ namespace PixelcoreUnity.Pxa.Editor
         public const string ScenePrefix = "pxa.scene.";
         public const string PartPrefab = "pxa.part.prefab", PartClip = "pxa.part.loop", PartController = "pxa.part.controller";
         public const string SpriteChild = "sprite";
+        /// <summary>Scene lights (D-28): the child of the root that holds one object per light (not an element id: ids are lower case).</summary>
+        public const string LightsChild = "Lights";
+        /// <summary>Glow child of an element: "glow" (emitters of no light) or "glow__&lt;light&gt;".</summary>
+        public const string GlowChild = "glow";
+        internal const string GlowMaterialPath = "Packages/com.pixelcoreunity.pxa/Runtime/Materials/PxaSpriteGlow.mat";
         const string ClipUserDataPrefix = "pxa;scene;paths=";
 
         // ---- texture preprocess (may run in an import worker: quiet) ---------------------------------------------
@@ -101,6 +110,8 @@ namespace PixelcoreUnity.Pxa.Editor
             public string Prefab, Clip, Controller;
             public bool PrefabCreated, ClipCreated;
             public List<string> Deactivated = new List<string>();
+            public List<string> Lights = new List<string>(), Glow = new List<string>();
+            public bool Light2D;   // Light2D components are used (URP 2D Renderer)
         }
 
         /// <summary>Applies one scene manifest: textures first, then clip, controller and prefab.</summary>
@@ -168,15 +179,18 @@ namespace PixelcoreUnity.Pxa.Editor
                 string need = L.Animated ? L.Cells[0] : L.Sprite;
                 if (!sprites.ContainsKey(need)) { r.State = "waiting"; return r; }
             }
+            foreach (var g in m.Glow) if (!sprites.ContainsKey(g.Sprite)) { r.State = "waiting"; return r; }
 
-            // a static background (nothing animated): no clip, no controller, no Animator
-            bool animated = Array.Exists(m.Layers, L => L.Animated);
+            // a static background (nothing animated): no clip, no controller, no Animator. Lights that change over the
+            // loop (D-28) are animated by the loop clip too.
+            bool animated = Array.Exists(m.Layers, L => L.Animated) || (m.Lights != null && Array.Exists(m.Lights, l => l.Animated));
             r.Clip = animated ? BuildClip(m, dir, sprites, r) : null;
             var clip = r.Clip != null ? AssetDatabase.LoadAssetAtPath<AnimationClip>(r.Clip) : null;
             r.Controller = clip != null ? BuildController(m, dir, clip) : null;
             r.Prefab = BuildPrefab(m, dir, sprites, r.Controller != null ? AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(r.Controller) : null, r);
             r.State = "built";
             Debug.Log($"[PXA] {manifestPath}: scene {m.AssetId} applied ({m.Layers.Length} elements, {m.Textures.Length} textures" +
+                      (r.Lights.Count > 0 || r.Glow.Count > 0 ? $", {r.Lights.Count} lights, {r.Glow.Count} glow" + (r.Light2D ? " (Light2D)" : "") : "") +
                       (r.PrefabCreated ? ", prefab created" : "") + (r.Deactivated.Count > 0 ? $", {r.Deactivated.Count} deactivated" : "") + ").");
             LightingHint(manifestPath, m);
             return r;
@@ -242,8 +256,13 @@ namespace PixelcoreUnity.Pxa.Editor
 
         public static string BindingPath(string elementId) => elementId + "/" + SpriteChild;
 
-        /// <summary>Scene px (top-left of a sprite) → local position of the sprite child (pivot top-left, scene centred).</summary>
-        public static Vector3 LocalPosition(PxaSceneManifest m, int x, int y) =>
+        /// <summary>Transform path of a scene light from the prefab root.</summary>
+        public static string LightPath(string lightId) => LightsChild + "/" + lightId;
+
+        static bool IsLightPath(string path) => path.StartsWith(LightsChild + "/", StringComparison.Ordinal);
+
+        /// <summary>Scene px (top-left of a sprite, or a light's sub-px place) → local position (pivot top-left, scene centred).</summary>
+        public static Vector3 LocalPosition(PxaSceneManifest m, float x, float y) =>
             new Vector3((x - m.Width * 0.5f) / m.Ppu, (m.Height * 0.5f - y) / m.Ppu, 0);
 
         static string BuildClip(PxaSceneManifest m, string dir, Dictionary<string, Sprite> sprites, Report r)
@@ -261,10 +280,15 @@ namespace PixelcoreUnity.Pxa.Editor
                 foreach (var s in imp.userData.Substring(ClipUserDataPrefix.Length).Split(','))
                     if (s.Length > 0) old.Add(Uri.UnescapeDataString(s));
             foreach (var L in m.Layers) old.Add(BindingPath(L.Id));
+            if (m.Lights != null) foreach (var l in m.Lights) old.Add(LightPath(l.Id));
+            // element paths: PXA's sprite and position curves; light paths (Lights/…): only PXA's m_Clip* curves
             foreach (var b in AnimationUtility.GetObjectReferenceCurveBindings(clip))
-                if (old.Contains(b.path) && b.type == typeof(SpriteRenderer) && b.propertyName == "m_Sprite") AnimationUtility.SetObjectReferenceCurve(clip, b, null);
+                if (old.Contains(b.path) && !IsLightPath(b.path) && b.type == typeof(SpriteRenderer) && b.propertyName == "m_Sprite") AnimationUtility.SetObjectReferenceCurve(clip, b, null);
             foreach (var b in AnimationUtility.GetCurveBindings(clip))
-                if (old.Contains(b.path) && b.type == typeof(Transform) && b.propertyName.StartsWith("m_LocalPosition", StringComparison.Ordinal)) AnimationUtility.SetEditorCurve(clip, b, null);
+                if (old.Contains(b.path) && (IsLightPath(b.path)
+                        ? b.type == typeof(PxaSceneLight) && b.propertyName.StartsWith("m_Clip", StringComparison.Ordinal)
+                        : b.type == typeof(Transform) && b.propertyName.StartsWith("m_LocalPosition", StringComparison.Ordinal)))
+                    AnimationUtility.SetEditorCurve(clip, b, null);
 
             float fps = m.Fps, last = (m.Frames - 1) / fps;
             clip.frameRate = fps;
@@ -304,6 +328,30 @@ namespace PixelcoreUnity.Pxa.Editor
                 SetStepped(clip, EditorCurveBinding.FloatCurve(bp, typeof(Transform), "m_LocalPosition.x"), xs);
                 SetStepped(clip, EditorCurveBinding.FloatCurve(bp, typeof(Transform), "m_LocalPosition.y"), ys);
             }
+            // lights that change over the loop (D-28): their intensity and on / off, stepped like the sprite keys
+            if (m.Lights != null)
+                foreach (var l in m.Lights)
+                {
+                    if (!l.Animated) continue;
+                    string bp = LightPath(l.Id);
+                    var on = new List<Keyframe>();
+                    var it = new List<Keyframe>();
+                    int t = 0;
+                    bool moves = false;
+                    foreach (var run in l.Runs)
+                    {
+                        on.Add(new Keyframe(t / fps, run.On ? 1 : 0));
+                        it.Add(new Keyframe(t / fps, run.On ? run.Intensity : 0));
+                        if (run.On && (Math.Abs(run.X - l.X) > 0.01f || Math.Abs(run.Y - l.Y) > 0.01f)) moves = true;
+                        t += run.Dur;
+                    }
+                    if (on[on.Count - 1].time < last - 1e-6f) { on.Add(new Keyframe(last, on[on.Count - 1].value)); it.Add(new Keyframe(last, it[it.Count - 1].value)); }
+                    SetStepped(clip, EditorCurveBinding.FloatCurve(bp, typeof(PxaSceneLight), "m_ClipOn"), on);
+                    SetStepped(clip, EditorCurveBinding.FloatCurve(bp, typeof(PxaSceneLight), "m_ClipIntensity"), it);
+                    written.Add(bp);
+                    if (moves)
+                        PxaLog.WarnOnce("scene-light-moves|" + m.AssetId + "|" + l.Id, $"scene {m.AssetId}: light {l.Id} moves over the loop; its place is not animated (it stays where frame 0 has it).", null);
+                }
             var st = AnimationUtility.GetAnimationClipSettings(clip);
             st.loopTime = true;
             st.stopTime = m.Frames / fps;
@@ -441,10 +489,200 @@ namespace PixelcoreUnity.Pxa.Editor
                 if (old.target.gameObject.activeSelf) { old.target.gameObject.SetActive(false); r.Deactivated.Add(old.id); }
                 table.Add(new PxaSceneParallax.Layer { id = old.id, target = old.target, parallax = old.parallax });
             }
+            ReconcileLights(root, m, sprites, create, table, r);
             par.Configure(m.Ppu, table);
             if (r.Deactivated.Count > 0)
                 PxaLog.WarnOnce("scene-removed|" + m.AssetId + "|" + string.Join(",", r.Deactivated),
-                    $"scene {m.AssetId}: element(s) {string.Join(", ", r.Deactivated)} are no longer in the manifest; their objects are deactivated in the prefab (delete them when nothing needs them).", null);
+                    $"scene {m.AssetId}: element(s) or light(s) {string.Join(", ", r.Deactivated)} are no longer in the manifest; their objects are deactivated in the prefab (delete them when nothing needs them).", null);
+        }
+
+        // ---- scene lights (M5, D-28; 07 §13) -------------------------------------------------------------------
+
+        /// <summary>
+        /// Glow children of the elements and the Lights child: created when missing, updated in place, found by name.
+        /// A glow or light no longer in the manifest is deactivated (never deleted); a manifest without lights
+        /// deactivates them all (the scene as baked). Kept: your fields of PxaSceneLight / PxaSceneLights, components
+        /// and children you add, renderer materials, Light2D settings PXA does not own (PXA owns its colour,
+        /// intensity, outer radius and enabled state, off in the prefab; a Light2D you removed is not added again).
+        /// Glow renderers and Light2Ds are off in the prefab, so the prefab looks exactly as baked in edit mode.
+        /// </summary>
+        static void ReconcileLights(GameObject root, PxaSceneManifest m, Dictionary<string, Sprite> sprites, bool create, List<PxaSceneParallax.Layer> table, Report r)
+        {
+            // PXA's own objects only: the Lights child is PXA's when it holds PxaSceneLights; a glow renderer is PXA's when
+            // PxaSceneLights / a PxaSceneLight lists it or it uses the PXA glow material. Same-named objects of yours are
+            // never touched.
+            var lightsT = root.transform.Find(LightsChild);
+            var host = lightsT != null ? lightsT.GetComponent<PxaSceneLights>() : null;
+            if (lightsT != null && host == null)
+            {
+                if (m.Lights != null)
+                    PxaLog.WarnOnce("scene-lights-name|" + m.AssetId, $"scene {m.AssetId}: the prefab has a child \"{LightsChild}\" that PXA did not make; its lights and glow are not imported. Rename that child to get them.", null);
+                return;
+            }
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(GlowMaterialPath);
+            var owned = new HashSet<SpriteRenderer>();
+            if (host != null)
+            {
+                foreach (var g in host.SceneGlow) if (g != null) owned.Add(g);
+                foreach (var l in lightsT.GetComponentsInChildren<PxaSceneLight>(true)) foreach (var g in l.Glow) if (g != null) owned.Add(g);
+            }
+            bool Owned(SpriteRenderer sr) => sr != null && (owned.Contains(sr) || (mat != null && sr.sharedMaterial == mat));
+
+            var keepGlow = new HashSet<Transform>();
+            var glowById = new Dictionary<string, SpriteRenderer>(StringComparer.Ordinal);
+            if (m.Lights != null)
+            {
+                foreach (var g in m.Glow)
+                {
+                    var el = root.transform.Find(g.Of);
+                    if (el == null) continue;
+                    string name = g.Light != null ? GlowChild + "__" + g.Light : GlowChild;
+                    var t = el.Find(name);
+                    SpriteRenderer sr;
+                    if (t == null)
+                    {
+                        t = new GameObject(name).transform;
+                        t.SetParent(el, false);
+                        sr = t.gameObject.AddComponent<SpriteRenderer>();
+                        if (mat != null) sr.sharedMaterial = mat;
+                    }
+                    else if (!Owned(sr = t.GetComponent<SpriteRenderer>()))
+                    {
+                        PxaLog.WarnOnce("scene-glow-name|" + m.AssetId + "|" + g.Id, $"scene {m.AssetId}: {g.Of}/{name} is an object PXA did not make; glow {g.Id} is not imported. Rename that object to get it.", null);
+                        continue;
+                    }
+                    t.gameObject.SetActive(true);
+                    sr.enabled = false;   // PxaSceneLights shows it at run time; the prefab = the scene as baked
+                    sr.sprite = sprites[g.Sprite];
+                    var elSr = el.Find(SpriteChild)?.GetComponent<SpriteRenderer>();
+                    if (elSr != null) sr.sortingLayerID = elSr.sortingLayerID;   // follows a sorting layer you gave the element
+                    sr.sortingOrder = g.Order * 10 + 1;
+                    t.localPosition = LocalPosition(m, g.X, g.Y);
+                    t.localRotation = Quaternion.identity;
+                    t.localScale = Vector3.one;
+                    keepGlow.Add(t);
+                    glowById[g.Id] = sr;
+                    r.Glow.Add(g.Id);
+                }
+            }
+            // PXA glow that is no longer in the manifest: deactivated, never deleted
+            foreach (Transform el in root.transform)
+            {
+                if (el == lightsT) continue;
+                foreach (Transform c in el)
+                    if (!keepGlow.Contains(c) && c.gameObject.activeSelf && Owned(c.GetComponent<SpriteRenderer>()))
+                        c.gameObject.SetActive(false);
+            }
+            if (m.Lights == null)
+            {
+                if (lightsT != null && lightsT.gameObject.activeSelf)
+                {
+                    lightsT.gameObject.SetActive(false);
+                    PxaLog.WarnOnce("scene-lights-off|" + m.AssetId, $"scene {m.AssetId}: the manifest has no lights now; its {LightsChild} object and glow are deactivated in the prefab.", null);
+                }
+                return;
+            }
+            if (lightsT == null)
+            {
+                lightsT = new GameObject(LightsChild).transform;
+                lightsT.SetParent(root.transform, false);
+                lightsT.SetAsLastSibling();
+            }
+            lightsT.gameObject.SetActive(true);
+            lightsT.localPosition = Vector3.zero;
+            if (host == null) host = lightsT.gameObject.AddComponent<PxaSceneLights>();
+            bool use2D = Renderer2DActive();
+            r.Light2D = use2D;
+            var list = new List<PxaSceneLight>();
+            var keep = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var l in m.Lights)
+            {
+                keep.Add(l.Id);
+                var t = lightsT.Find(l.Id);
+                if (t == null) { t = new GameObject(l.Id).transform; t.SetParent(lightsT, false); }
+                t.gameObject.SetActive(true);
+                var pos = LocalPosition(m, l.X, l.Y);
+                t.localPosition = pos;
+                t.localRotation = Quaternion.identity;
+                t.localScale = Vector3.one;
+                var c = t.GetComponent<PxaSceneLight>();
+                if (c == null) c = t.gameObject.AddComponent<PxaSceneLight>();
+                var glow = new List<SpriteRenderer>();
+                foreach (var gid in l.Glow) if (glowById.TryGetValue(gid, out var gr)) glow.Add(gr);
+                var srgb = SrgbColor(l);
+                c.Configure(l.Id, l.Kind, l.Layer, srgb, l.Intensity, l.Radius / m.Ppu, l.Soft, l.Important, glow);
+                ConfigureLight2D(c, use2D, srgb, l.Intensity, l.Radius / m.Ppu);
+                list.Add(c);
+                table.Add(new PxaSceneParallax.Layer { id = LightPath(l.Id), target = t, parallax = new Vector2(l.ParallaxX, l.ParallaxY), rest = pos });
+                r.Lights.Add(l.Id);
+            }
+            foreach (Transform t in lightsT)
+                if (!keep.Contains(t.name) && t.GetComponent<PxaSceneLight>() != null && t.gameObject.activeSelf) { t.gameObject.SetActive(false); r.Deactivated.Add(LightPath(t.name)); }
+            var sceneGlow = new List<SpriteRenderer>();
+            foreach (var g in m.Glow) if (g.Light == null && glowById.TryGetValue(g.Id, out var gr)) sceneGlow.Add(gr);
+            host.Configure(list, sceneGlow);
+            if (!use2D && m.Lights.Length > 0) Hint2D(m);
+        }
+
+        /// <summary>sRGB colour of a light: the manifest's "#rrggbb", else its linear colour encoded.</summary>
+        static Color SrgbColor(PxaSceneLightInfo l)
+        {
+            if (l.Srgb != null && ColorUtility.TryParseHtmlString(l.Srgb, out var c)) return c;
+            return new Color(Mathf.LinearToGammaSpace(Mathf.Clamp01(l.Linear[0])), Mathf.LinearToGammaSpace(Mathf.Clamp01(l.Linear[1])), Mathf.LinearToGammaSpace(Mathf.Clamp01(l.Linear[2])), 1);
+        }
+
+        /// <summary>True when the active URP pipeline draws with the 2D Renderer (Light2D lights sprites only there).</summary>
+        internal static bool Renderer2DActive()
+        {
+#if PXA_URP
+            var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            if (urp == null) return false;
+            var so = new SerializedObject(urp);
+            var idx = so.FindProperty("m_DefaultRendererIndex");
+            var list = urp.rendererDataList;
+            int i = idx != null ? idx.intValue : 0;
+            return i >= 0 && i < list.Length && list[i] is Renderer2DData;
+#else
+            return false;
+#endif
+        }
+
+        /// <summary>Tests can force the Light2D path off / on (null = the project's renderer).</summary>
+        internal static bool? ForceRenderer2D;
+
+        static void ConfigureLight2D(PxaSceneLight c, bool use2D, Color srgb, float intensity, float radius)
+        {
+#if PXA_URP
+            if (ForceRenderer2D.HasValue) use2D = ForceRenderer2D.Value;
+            var l2 = c.GetComponent<Light2D>();
+            bool added = false;
+            if (l2 == null && use2D && !c.Light2DAdded)
+            {
+                l2 = c.gameObject.AddComponent<Light2D>();
+                l2.lightType = Light2D.LightType.Point;
+                l2.pointLightInnerRadius = 0;
+                added = true;
+            }
+            if (l2 != null)
+            {
+                l2.color = srgb;
+                l2.intensity = intensity;
+                l2.pointLightOuterRadius = Mathf.Max(0.01f, radius);
+                // off in the prefab: a Light2D changes every lit sprite of the scene (URP 2D: without a Global Light 2D,
+                // lit sprites outside the lights go dark). PxaSceneLights.light2D switches them on at run time.
+                l2.enabled = false;
+            }
+            c.SetLight2D(l2, added);
+#endif
+        }
+
+        static void Hint2D(PxaSceneManifest m)
+        {
+            const string key = "PixelcoreUnity.Pxa.SceneLights2DHint";
+            if (SessionState.GetBool(key, false)) return;
+            SessionState.SetBool(key, true);
+            Debug.Log($"[PXA] scene {m.AssetId}: the active render pipeline is not URP with the 2D Renderer, so its lights get no Light2D " +
+                      "(lit sprites would not see them). They keep their place and the glow (PXA/Sprite Glow + Bloom) works on any URP renderer.");
         }
 
         static void LightingHint(string manifestPath, PxaSceneManifest m)

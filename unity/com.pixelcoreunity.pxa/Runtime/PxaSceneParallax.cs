@@ -9,7 +9,8 @@ namespace PixelcoreUnity.Pxa
     /// movement shifts by (1 − parallax) per axis, so a layer with parallax 0.25 follows the camera by three quarters
     /// (it seems to move at a quarter of the camera speed); 1 = the world, above 1 = in front of it.
     /// The offset is measured from <see cref="origin"/> (the camera position at Start, unless <see cref="useStartAsOrigin"/>
-    /// is off) and snapped to whole scene pixels. The importer writes <see cref="Layers"/>; the other fields are yours
+    /// is off) and snapped to whole scene pixels, added to the target's rest position (zero for elements, the light's
+    /// place for scene lights). The importer writes <see cref="Layers"/>; the other fields are yours
     /// and survive regeneration. Without a camera nothing moves (the prefab then shows the scene as baked).
     /// </summary>
     [DisallowMultipleComponent]
@@ -22,6 +23,8 @@ namespace PixelcoreUnity.Pxa
             public string id;
             public Transform target;
             public Vector2 parallax;
+            [Tooltip("Local position at rest (camera at the origin). Zero for scene elements; a light's place for scene lights.")]
+            public Vector2 rest;
         }
 
         [Tooltip("Camera that drives the parallax. Empty = Camera.main.")]
@@ -82,7 +85,7 @@ namespace PixelcoreUnity.Pxa
                 var l = m_Layers[i];
                 if (l.target == null) continue;
                 var off = OffsetFor(l.parallax, c);
-                l.target.localPosition = new Vector3(off.x, off.y, l.target.localPosition.z);
+                l.target.localPosition = new Vector3(l.rest.x + off.x, l.rest.y + off.y, l.target.localPosition.z);
             }
         }
     }

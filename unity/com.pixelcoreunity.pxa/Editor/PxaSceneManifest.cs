@@ -30,6 +30,32 @@ namespace PixelcoreUnity.Pxa.Editor
         public bool Animated => Cells != null;
     }
 
+    /// <summary>Glow of a scene (D-28): the emissive px of one static element, all or those of one light.</summary>
+    public sealed class PxaSceneGlow
+    {
+        public string Id, Of, Light, Texture, Sprite;   // Light null = emitters of no light
+        public int Order, X, Y, W, H;
+    }
+
+    public sealed class PxaSceneLightRun
+    {
+        public int Dur;
+        public bool On;
+        public float Intensity, X, Y;
+    }
+
+    /// <summary>A light of a scene (D-28): where the page lit it, its band, colour, intensity, reach.</summary>
+    public sealed class PxaSceneLightInfo
+    {
+        public string Id, Kind, Layer, Srgb;   // Layer null = the play plane
+        public float X, Y, ParallaxX = 1, ParallaxY = 1, Intensity, Radius;
+        public float[] Linear;
+        public bool Soft, Important;
+        public string[] Glow = Array.Empty<string>();
+        public PxaSceneLightRun[] Runs;          // null = the same on every frame
+        public bool Animated => Runs != null;
+    }
+
     /// <summary>
     /// A parsed scene manifest <c>&lt;id&gt;.pxa.json</c> with format "pxa-scene" (05 §13.3). Textures are
     /// <c>&lt;id&gt;__&lt;element&gt;.png</c> next to it. <see cref="Errors"/> = cannot be applied.
@@ -45,6 +71,10 @@ namespace PixelcoreUnity.Pxa.Editor
         public float Ppu, Seconds;
         public PxaSceneTexture[] Textures = Array.Empty<PxaSceneTexture>();
         public PxaSceneLayer[] Layers = Array.Empty<PxaSceneLayer>();
+        /// <summary>Scene lights (D-28): null = the manifest has none (lights off for this scene).</summary>
+        public PxaSceneLightInfo[] Lights;
+        public PxaSceneGlow[] Glow = Array.Empty<PxaSceneGlow>();
+        public string Halo;
         public readonly List<string> Errors = new List<string>();
         public readonly List<string> Notes = new List<string>();
         public bool Ok => Errors.Count == 0;
@@ -263,6 +293,94 @@ namespace PixelcoreUnity.Pxa.Editor
                 Layers[i] = L;
             }
             Array.Sort(Layers, (a, c) => a.Order.CompareTo(c.Order));
+            ReadLights(root, files, ids);
+        }
+
+        void ReadLights(Dictionary<string, object> root, Dictionary<string, PxaSceneTexture> files, HashSet<string> layerIds)
+        {
+            if (!root.TryGetValue("lights", out var lv) || lv == null) return;
+            Halo = root.TryGetValue("halo", out var h) ? h as string : null;
+            var glowIds = new HashSet<string>(StringComparer.Ordinal);
+            if (root.TryGetValue("glow", out var gv) && gv != null)
+            {
+                var gl = Arr(gv, "glow");
+                Glow = new PxaSceneGlow[gl.Count];
+                for (int i = 0; i < gl.Count; i++)
+                {
+                    string at = $"glow[{i}]";
+                    var go = Obj(gl[i], at);
+                    var xy = Arr(Req(go, "at"), at + ".at", 2);
+                    var sz = Arr(Req(go, "size"), at + ".size", 2);
+                    var g = new PxaSceneGlow
+                    {
+                        Id = Str(Req(go, "id"), at + ".id"), Of = Str(Req(go, "of"), at + ".of"), Light = go.TryGetValue("light", out var gli) ? gli as string : null,
+                        Texture = Str(Req(go, "texture"), at + ".texture"), Sprite = Str(Req(go, "sprite"), at + ".sprite"), Order = Int(Req(go, "order"), at + ".order"),
+                        X = Int(xy[0], at + ".at"), Y = Int(xy[1], at + ".at"), W = Int(sz[0], at + ".size"), H = Int(sz[1], at + ".size"),
+                    };
+                    if (!glowIds.Add(g.Id)) Errors.Add($"{at}: id \"{g.Id}\" is used twice");
+                    if (g.Id.Length == 0 || g.Id.Contains("/")) Errors.Add($"{at}.id \"{g.Id}\" is not an id");
+                    if (!layerIds.Contains(g.Of)) Errors.Add($"{at}: of \"{g.Of}\" is not a layer");
+                    if (layerIds.Contains(g.Id)) Errors.Add($"{at}: id \"{g.Id}\" is also a layer id");
+                    if (!files.TryGetValue(g.Texture, out var tex) || Array.FindIndex(tex.Sprites, s => s.Name == g.Sprite) < 0) Errors.Add($"{at}: sprite {g.Sprite} is not in {g.Texture}");
+                    Glow[i] = g;
+                }
+            }
+            var ll = Arr(lv, "lights");
+            Lights = new PxaSceneLightInfo[ll.Count];
+            var lightIds = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < ll.Count; i++)
+            {
+                string at = $"lights[{i}]";
+                var lo = Obj(ll[i], at);
+                var xy = Arr(Req(lo, "at"), at + ".at", 2);
+                var col = Obj(Req(lo, "color"), at + ".color");
+                var lin = Arr(Req(col, "linear"), at + ".color.linear", 3);
+                var L = new PxaSceneLightInfo
+                {
+                    Id = Str(Req(lo, "id"), at + ".id"), Kind = Str(Req(lo, "kind"), at + ".kind"),
+                    X = (float)Num(xy[0], at + ".at"), Y = (float)Num(xy[1], at + ".at"),
+                    Layer = lo.TryGetValue("layer", out var la) ? la as string : null,
+                    Linear = new[] { (float)Num(lin[0], at), (float)Num(lin[1], at), (float)Num(lin[2], at) },
+                    Srgb = col.TryGetValue("srgb", out var sr) ? sr as string : null,
+                    Intensity = (float)Num(Req(lo, "intensity"), at + ".intensity"), Radius = (float)Num(Req(lo, "radius"), at + ".radius"),
+                    Soft = lo.TryGetValue("soft", out var so) && so is bool sb && sb, Important = lo.TryGetValue("important", out var im) && im is bool ib && ib,
+                };
+                if (lo.TryGetValue("parallax", out var pv) && pv != null) { var p = Arr(pv, at + ".parallax", 2); L.ParallaxX = (float)Num(p[0], at); L.ParallaxY = (float)Num(p[1], at); }
+                if (lo.TryGetValue("glow", out var lg) && lg != null)
+                {
+                    var a = Arr(lg, at + ".glow");
+                    L.Glow = new string[a.Count];
+                    for (int k = 0; k < a.Count; k++) { L.Glow[k] = Str(a[k], at + ".glow"); if (!glowIds.Contains(L.Glow[k])) Errors.Add($"{at}: glow {L.Glow[k]} is not listed"); }
+                }
+                if (lo.TryGetValue("frames", out var fv) && fv != null)
+                {
+                    var fl = Arr(fv, at + ".frames");
+                    L.Runs = new PxaSceneLightRun[fl.Count];
+                    int sum = 0;
+                    for (int k = 0; k < fl.Count; k++)
+                    {
+                        string fat = $"{at}.frames[{k}]";
+                        var fo = Obj(fl[k], fat);
+                        var r = new PxaSceneLightRun { Dur = Int(Req(fo, "dur"), fat + ".dur"), On = fo.TryGetValue("on", out var on) && on is bool ob && ob };
+                        if (r.On)
+                        {
+                            r.Intensity = (float)Num(Req(fo, "intensity"), fat + ".intensity");
+                            var fxy = Arr(Req(fo, "at"), fat + ".at", 2);
+                            r.X = (float)Num(fxy[0], fat); r.Y = (float)Num(fxy[1], fat);
+                        }
+                        if (r.Dur < 1) Errors.Add($"{fat}: bad dur");
+                        sum += r.Dur;
+                        L.Runs[k] = r;
+                    }
+                    if (sum != Frames) Errors.Add($"{at}: frame durations add up to {sum}, the loop has {Frames}");
+                }
+                if (!lightIds.Add(L.Id)) Errors.Add($"{at}: id \"{L.Id}\" is used twice");
+                if (L.Id.Length == 0 || L.Id.Contains("/") || L.Id.Contains(Separator)) Errors.Add($"{at}.id \"{L.Id}\" is not an id");
+                if (L.Layer != null && !layerIds.Contains(L.Layer)) Errors.Add($"{at}: layer \"{L.Layer}\" is not a layer");
+                Lights[i] = L;
+            }
+            for (int i = 0; i < Glow.Length; i++)
+                if (Glow[i].Light != null && !lightIds.Contains(Glow[i].Light)) Errors.Add($"glow[{i}]: light \"{Glow[i].Light}\" is not listed in lights");
         }
 
         static object Req(Dictionary<string, object> o, string key)
