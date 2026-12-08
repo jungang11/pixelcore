@@ -8,12 +8,23 @@
 //              `steps`: captured once per held step; otherwise every frame. Cells are deduplicated; a mover whose
 //              per-frame box is much smaller than its path gets a trimmed cell and a per-frame position
 //   influence  what a mover changes on the static layers (shadow, light), as the final colours (D-27 "over")
-//   fx         an fx item (asset.json fx): the px it changes in the final colour (default) or the added light (`add`)
+//   fx         an fx item (asset.json fx): the px it changes in the final colour (default), the added light in sRGB
+//              bytes (`add`) or in linear light (`add-linear`: exact additive blending in a Linear project, so the fx
+//              can move against what is behind it, e.g. a lamp's haze that follows the lamp, D-30)
 // Depth is the engine's depth view (grey g = 255 · (1 − z), larger = nearer); layer ids are the 'layer' view (P18).
 // Memory: frames are kept as sparse px lists, never as whole loops.
 
 /** max |Δ| over r, g, b of two RGBA px */
 const dmax = (a, i, b, j) => Math.max(Math.abs(a[i] - b[j]), Math.abs(a[i + 1] - b[j + 1]), Math.abs(a[i + 2] - b[j + 2]));
+
+// sRGB transfer (IEC 61966-2-1) for the linear added light of `add-linear` fx
+const LIN = Float64Array.from({ length: 256 }, (_, v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+/** a linear value (0…1, clamped) as an sRGB byte */
+export const srgb8 = (l) => { const c = l <= 0 ? 0 : l >= 1 ? 1 : l <= 0.0031308 ? 12.92 * l : 1.055 * l ** (1 / 2.4) - 0.055; return Math.round(c * 255); };
+/** the sRGB byte whose linear value, added in linear light to `base`, gives `final` (0 when `final` is darker) */
+export const addedLinear = (final, base) => srgb8(LIN[final] - LIN[base]);
+/** `a` added to `b` in linear light (bytes in, byte out): what a Linear project's additive blend shows */
+export const addLinear = (b, a) => srgb8(LIN[b] + LIN[a]);
 
 /** sparse frame: px indices and their RGBA (or added light) */
 function sparse(idx, data) {
@@ -109,14 +120,15 @@ export function createDecomposer(scene) {
       }
       m.frames[k] = { mov: sparse(mov, cap.final), inf: sparse(inf, cap.final) };
     },
-    /** an fx item: spec { id, z?, mode?: 'over' | 'add' } */
+    /** an fx item: spec { id, z?, mode?: 'over' | 'add' | 'add-linear' } */
     addFx(spec) { fxs.push({ spec, frames: [] }); return fxs.length - 1; },
     /** one frame of an fx item rendered over the static scene */
     addFxFrame(h, f, final) {
-      const x = fxs[h], add = x.spec.mode === 'add', idx = [];
+      const x = fxs[h], add = x.spec.mode === 'add', lin = x.spec.mode === 'add-linear', idx = [];
       for (let p = 0, i = 0; p < NPX; p++, i += 4) if (dmax(final, i, base.final, i) > 0) idx.push(p);
       const sp = sparse(idx, final);
       if (add) for (let k = 0; k < idx.length; k++) for (let c = 0; c < 3; c++) sp.rgba[k * 4 + c] = Math.max(0, final[idx[k] * 4 + c] - base.final[idx[k] * 4 + c]);
+      if (lin) for (let k = 0; k < idx.length; k++) for (let c = 0; c < 3; c++) sp.rgba[k * 4 + c] = addedLinear(final[idx[k] * 4 + c], base.final[idx[k] * 4 + c]);
       x.frames[f] = sp;
     },
     /** split, order and pack every element. Returns { elements, warnings, notes } */
@@ -219,7 +231,8 @@ export function createDecomposer(scene) {
         const u = under(fr);
         const g = x.spec.z !== undefined ? Math.round(255 * (1 - x.spec.z) * 100) / 100 : (u.top ? u.top.depth[1] + 0.25 : 255);
         const on = u.behind(g) ?? u.most;
-        elements.push({ id: x.spec.id, kind: 'fx', parallax: on ? on.parallax : [1, 1], depth: [g, g], key: g, rank: 2, blend: x.spec.mode === 'add' ? 'add' : 'over', ...c });
+        const blend = x.spec.mode === 'add' || x.spec.mode === 'add-linear' ? x.spec.mode : 'over';
+        elements.push({ id: x.spec.id, kind: 'fx', parallax: on ? on.parallax : [1, 1], depth: [g, g], key: g, rank: 2, blend, ...c });
       }
       elements.sort((a, b) => a.key - b.key || a.rank - b.rank || (a.depth[1] - b.depth[1]) || (a.id < b.id ? -1 : 1));
       if (notes.ambiguousPx) warnings.push(`${notes.ambiguousPx} static px sit at the depth of a mover and were put behind it (give the mover its own z)`);
@@ -229,8 +242,8 @@ export function createDecomposer(scene) {
 }
 
 /**
- * Recompose frame f of a decomposition: every element over (or added) in order, 8-bit sRGB, like Unity's sprite blend
- * with binary alpha. Elements carry cells and frames (static: one cell at `at`).
+ * Recompose frame f of a decomposition: every element over (or added: in sRGB bytes for `add`, in linear light for
+ * `add-linear`) in order, 8-bit sRGB, like Unity's sprite blend with binary alpha (Linear project). Elements carry cells and frames (static: one cell at `at`).
  * @returns {Uint8Array} RGBA W × H
  */
 export function recompose(elements, f, W, H, out = new Uint8Array(W * H * 4)) {
@@ -239,7 +252,7 @@ export function recompose(elements, f, W, H, out = new Uint8Array(W * H * 4)) {
     let cell, x0, y0;
     if (e.kind === 'static') { cell = e.cells[0]; [x0, y0] = e.at; }
     else { const fr = e.frames[f]; if (!fr || fr.cell < 0) continue; cell = e.cells[fr.cell]; [x0, y0] = fr.at; }
-    const add = e.blend === 'add', cw = cell.width, ch = cell.height, d = cell.data;
+    const add = e.blend === 'add', lin = e.blend === 'add-linear', cw = cell.width, ch = cell.height, d = cell.data;
     for (let y = 0; y < ch; y++) {
       const Y = y0 + y; if (Y < 0 || Y >= H) continue;
       for (let x = 0; x < cw; x++) {
@@ -247,6 +260,7 @@ export function recompose(elements, f, W, H, out = new Uint8Array(W * H * 4)) {
         const X = x0 + x; if (X < 0 || X >= W) continue;
         const o = (Y * W + X) * 4;
         if (add) { out[o] = Math.min(255, out[o] + d[s]); out[o + 1] = Math.min(255, out[o + 1] + d[s + 1]); out[o + 2] = Math.min(255, out[o + 2] + d[s + 2]); }
+        else if (lin) { out[o] = addLinear(out[o], d[s]); out[o + 1] = addLinear(out[o + 1], d[s + 1]); out[o + 2] = addLinear(out[o + 2], d[s + 2]); }
         else { out[o] = d[s]; out[o + 1] = d[s + 1]; out[o + 2] = d[s + 2]; }
         out[o + 3] = 255;
       }

@@ -14,7 +14,7 @@ Normative contract: `Docs/Project/05_DATA_CONTRACTS.md` §13 (scenes), §14 (pro
 | `module` | the page script next to `asset.json` (default `main.js`); it renders with the engine's `createApp` into `canvas#view` and leaves out the items named in the URL parameter `hide=<id,…>` |
 | `loop` `{ seconds, fps }` | loop length; seconds × fps must be whole. **Omit for a static background** (1 frame, no movers / fx, no clip in Unity) |
 | `movers[]` `{ id, steps?, parallax?, influence? }` | moving items (a Batch item or a drawn layer of the page). `steps` = held drawings per loop (must divide the frames); `influence: { min }` = a `<id>_light` sheet of the light / shadow it casts on static layers, `false` = none |
-| `fx[]` `{ id, z?, mode }` | light shafts, haze, glints: `over` (default, exact in Linear projects) or `add` |
+| `fx[]` `{ id, z?, mode, follows? }` | light shafts, haze, glints: `over` (default, exact in Linear projects) or `add`. `follows: "<light id>"` (needs `lights`): the fx belongs to that light (haze, sparks round a lamp) and moves with the light's band; mode defaults to `add-linear` (see below) |
 | `scroll` `{ x }` | the camera may pan x px in all (x/2 each side); the page must take its width from the URL parameter `width` (see `backdrop/main.js`) |
 | `scale` `{ figure }` | px height of a 1.75 m figure on the play plane; props built in this scene's light check their `height` against it |
 | `lights` `true` or `{ halo, glow, reach }` | opt-in scene lights for Unity (see *Scene lights* below). Off = the manifest has no `lights` / `glow`, byte for byte as before |
@@ -49,6 +49,15 @@ layers and their PNGs stay byte for byte the same:
 look). `runtime` bakes with the engine bloom and light breath off and passes `halo=runtime` to the page (a page may
 then leave out its painted halos), so that Unity's Bloom draws the halos instead. `build/<id>.lights.png` shows
 frame 0 dimmed, the glow px at full colour and a cross + dotted ring per light.
+
+**fx that follow a light (`follows`, D-30).** By default an fx takes the parallax of the static element right behind
+its px (E-66) and `over` bakes its final colours, background included, so it must move with that background. An fx
+that belongs to a light (the lamp's haze and sparks, a door's spill) would then drift off the light when a camera moves
+in Unity. `"follows": "lamp"` gives the fx the light's `parallax` (manifest `light: "lamp"`) and stores the light
+it adds instead of final colours: blend `add-linear`, each channel `srgb8(linear(final) − linear(behind))`, drawn in
+Unity by an additive material that is exact in a Linear project and right over any background. With a camera that
+moves, use `halo: "runtime"` too (a baked halo stays on the far bands). An `over` fx with `follows` is allowed
+but warned (its baked background moves with the light). Scenes without `follows` build byte for byte as before.
 
 ## Prop `assets/<id>/asset.json` (`"type": "prop"`)
 

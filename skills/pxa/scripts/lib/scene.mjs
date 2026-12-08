@@ -67,7 +67,8 @@ export function loadScene(ws, id) {
   const still = !a.loop, loop = a.loop ?? { seconds: 0, fps: 1 };
   const N = still ? 1 : Math.round(loop.seconds * loop.fps);
   if (!still && Math.abs(N - loop.seconds * loop.fps) > 1e-9) E('loop', `seconds × fps must be a whole number of frames (${loop.seconds} × ${loop.fps})`);
-  const movers = a.movers ?? [], fx = a.fx ?? [], seen = new Set();
+  // an fx that follows a light (D-30) is added light in linear unless its mode says otherwise
+  const movers = a.movers ?? [], fx = (a.fx ?? []).map((x) => (x.follows && !x.mode ? { ...x, mode: 'add-linear' } : x)), seen = new Set();
   if (still && (movers.length || fx.length)) E('loop', 'a scene without a loop is a static background: movers and fx need a loop');
   for (const [k, list] of [['movers', movers], ['fx', fx]]) {
     list.forEach((x, i) => {
@@ -75,6 +76,7 @@ export function loadScene(ws, id) {
       seen.add(x.id);
       if (k === 'movers' && x.steps !== undefined && N % x.steps) E(`${k}[${i}].steps`, `${x.steps} does not divide the ${N} loop frames (equal holds)`);
       if (k === 'movers' && seen.has(`${x.id}_light`)) E(`${k}[${i}].id`, `"${x.id}_light" is the name of its influence element`);
+      if (k === 'fx' && x.follows && !a.lights) E(`${k}[${i}].follows`, `"${x.follows}" is a scene light: turn on "lights" (its band is only known then)`);
     });
   }
   // the page and the files it loads must be deterministic (05 §4.5): the same banned calls as a custom module
@@ -101,6 +103,24 @@ export function loadScene(ws, id) {
     // what props built in this scene's light depend on: the spec without `lights` (export-only; the bake is the same)
     lightHash: jsonHash({ asset: stripNotes(withoutLights(a)), files, defaults: { padding, ppu } }),
   };
+}
+
+/**
+ * fx that belong to a light (spec `follows`, D-30) move with the light's band, not with the layer behind them: a lamp's
+ * haze or sparks stay on the lamp when the camera moves. An `over` fx carries the px behind it, so it should be added
+ * light (`add-linear`, the default for a following fx).
+ */
+export function followLights(model, dec) {
+  for (const x of model.fx) {
+    if (!x.follows) continue;
+    const l = (dec.lights ?? []).find((q) => q.id === x.follows);
+    if (!l) throw new PxaError(`fx ${x.id}: follows "${x.follows}", but the scene has no light with that id (lights: ${(dec.lights ?? []).map((q) => q.id).join(', ') || 'none'})`, EXIT.USAGE);
+    const e = dec.elements.find((q) => q.id === x.id && q.kind === 'fx');
+    if (!e) continue;   // empty fx: already warned
+    e.parallax = [...l.parallax];
+    e.light = l.id;
+    if (e.blend === 'over') dec.warnings.push(`fx ${x.id}: follows ${l.id} but is "over": it carries the px behind it, which then move against the layer (use mode "add-linear")`);
+  }
 }
 
 /** the scene spec without its `lights` key (same object when there is none) */
@@ -261,6 +281,7 @@ export async function captureScene(ws, model, png, log = () => {}) {
       }
       meas.scrollCover = scrollCover(dec.elements, W, H, VW, sx);
     }
+    if (LT) followLights(model, dec);   // after the scroll crop: a light whose band was dropped is on the play plane
     t.verify = now();
     return { dec, meas, info, layers, check, t, gpu: s.gpu, captures: s.captures, loads: s.loads };
   } finally {
@@ -278,9 +299,11 @@ export function sceneGates(model, cap, packed) {
   const R = meas.recompose, lim = model.gates.maxRecomposeError;
   g('recompose', 'T1', R.pctDifferMean <= lim, { pctDiffer: pct(R.pctDifferMean), pctDifferMax: pct(R.pctDifferMax), pctOver8: pct(R.pctOver8Mean), maxAbs: R.maxAbs, limit: lim,
     ...(R.pctDifferMean > lim ? { first: `recomposed frames differ from the full render in ${pct(R.pctDifferMean)} % px (limit ${lim} %; worst frame ${R.worstFrame})`, fix: 'list every moving item in movers / fx, give each element its own z, check the influence min' } : {}) });
-  // palette: every output colour is one of the page palette's (over = the final snapped colours)
+  // palette: every output colour is one of the page palette's (over = the final snapped colours). Added-light textures
+  // (fx `add` / `add-linear`) hold light, not colours: left out
   const allowed = new Set(cap.info.palette ?? []), used = new Set(), foreign = new Set();
-  for (const f of packed.files) for (let i = 0; i < f.data.length; i += 4) if (f.data[i + 3]) { const c = (f.data[i] << 16) | (f.data[i + 1] << 8) | f.data[i + 2]; used.add(c); if (cap.info.palette && !allowed.has(c) && !model.fx.some((x) => x.mode === 'add')) foreign.add(c); }
+  const added = new Set(packed.manifest.layers.filter((L) => L.blend === 'add' || L.blend === 'add-linear').map((L) => L.texture));
+  for (const f of packed.files) if (!added.has(f.file)) for (let i = 0; i < f.data.length; i += 4) if (f.data[i + 3]) { const c = (f.data[i] << 16) | (f.data[i + 1] << 8) | f.data[i + 2]; used.add(c); if (cap.info.palette && !allowed.has(c)) foreign.add(c); }
   g('palette', 'T0', used.size <= 256 && foreign.size === 0, { colors: used.size, budget: 256, ...(cap.info.palette ? {} : { level: 'warn', note: 'the page has no registered palette: not checked' }),
     ...(used.size > 256 ? { first: `${used.size} colours > 256` } : foreign.size ? { first: `${foreign.size} colour(s) outside the page palette`, fix: 'an unsnapped colour (UI or a pass after the grade?)' } : {}) });
   const big = packed.files.filter((f) => Math.max(f.width, f.height) > model.maxTextureSize);

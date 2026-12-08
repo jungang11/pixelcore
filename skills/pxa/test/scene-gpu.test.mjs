@@ -194,6 +194,8 @@ test('pxa build of the example scene with lights (5 fps): lights, glow = emissiv
       const f = path.join(d, 'assets/harbour/asset.json'), a = readJSON(f);
       a.loop.fps = 5;
       a.lights = lights;
+      // without lights an fx cannot follow one (D-30): the haze then sits on the layer behind it
+      if (lights === undefined) for (const x of a.fx) { delete x.follows; delete x.mode; }
       writeJSON(f, a);
     });
     const r = cli(['build', 'harbour', '-C', ws, '--json']);
@@ -230,13 +232,22 @@ test('pxa build of the example scene with lights (5 fps): lights, glow = emissiv
     assert.equal(n, g.px, g.id);
   }
   assert.ok(fs.existsSync(path.join(ws, 'build/harbour.lights.png')), 'the lights preview');
-  // the layers are those of the build without lights (glow and lights are extra sections only)
+  // an fx that follows a light (D-30): the lamp's haze is added light in linear on the lamp's band
+  const haze = m.layers.find((L) => L.id === 'haze');
+  assert.equal(haze.blend, 'add-linear');
+  assert.equal(haze.light, 'lamp');
+  assert.deepEqual(haze.parallax, lamp.parallax);
+  // the other layers are those of the build without lights (glow and lights are extra sections only)
   const { ws: ws0, r: r0 } = build(undefined);
   assert.equal(r0.code, 0);
   const m0 = readJSON(path.join(ws0, 'build/out/harbour/harbour.pxa.json'));
-  assert.deepEqual(m.layers, m0.layers);
+  const haze0 = m0.layers.find((L) => L.id === 'haze');
+  assert.equal(haze0.blend, 'over');
+  assert.equal(haze0.light, undefined);
+  assert.notDeepEqual(haze0.parallax, lamp.parallax, 'without follows the haze takes the layer behind it (E-66)');
+  assert.deepEqual(m.layers.filter((L) => L.id !== 'haze'), m0.layers.filter((L) => L.id !== 'haze'));
   assert.equal(m0.lights, undefined);
-  for (const tx of m0.textures) assert.ok(fs.readFileSync(path.join(out, tx.file)).equals(fs.readFileSync(path.join(ws0, 'build/out/harbour', tx.file))), tx.file);
+  for (const tx of m0.textures) if (tx.file !== haze0.texture) assert.ok(fs.readFileSync(path.join(out, tx.file)).equals(fs.readFileSync(path.join(ws0, 'build/out/harbour', tx.file))), tx.file);
   // halo runtime: the engine bloom / breath are off while baking, the manifest says so
   const { ws: ws2, r: r2 } = build({ halo: 'runtime' });
   assert.equal(r2.code, 0, JSON.stringify(r2.json().results[0].gates.filter((g) => !g.ok)));

@@ -65,6 +65,7 @@ export function makeSceneManifest(model, elements, o) {
       sprites = p.rects.map((rect, k) => { const name = `${id}__${e.id}__${k}`; return { name, id: spriteId(id, name), rect, pivot: [0, 0] }; });
       entry = { ...base, cells: sprites.map((s) => s.name), size: [...e.size], frames: runsOf(e.frames) };
       if (e.follows) entry.follows = e.follows;
+      if (e.light) entry.light = e.light;   // an fx that belongs to a scene light (D-30)
     }
     const bytes = o.encodePNG({ width: img.width, height: img.height, data: img.data }, { alpha: true });
     files.push({ file, bytes, width: img.width, height: img.height, data: img.data });
@@ -144,6 +145,8 @@ export function sceneManifestProblems(m) {
     if (sum !== m.loop.frames) P.push(`layer ${L.id}: frame durations add up to ${sum}, the loop has ${m.loop.frames}`);
     for (const fr of L.frames) if (fr.cell < -1 || fr.cell >= L.cells.length || !Number.isInteger(fr.dur) || fr.dur < 1) { P.push(`layer ${L.id}: bad frame ${JSON.stringify(fr)}`); break; }
     if (L.follows !== undefined && !(m.layers ?? []).some((x) => x.id === L.follows && x.kind === 'mover')) P.push(`layer ${L.id}: follows unknown mover ${L.follows}`);
+    if (L.light !== undefined && (L.kind !== 'fx' || !(m.lights ?? []).some((l) => l.id === L.light))) P.push(`layer ${L.id}: light ${L.light} must be an fx's light in lights[]`);
+    if (!['over', 'add', 'add-linear'].includes(L.blend ?? 'over')) P.push(`layer ${L.id}: blend "${L.blend}" is not over, add or add-linear`);
   }
   // scene lights (D-28)
   const glowIds = new Set();

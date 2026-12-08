@@ -84,7 +84,8 @@
       "properties": {
         "id": { "$ref": "#/$defs/id", "description": "the page's hide= id of the item" },
         "z": { "type": "number", "minimum": 0, "maximum": 1, "description": "the fx style's z (fx write no depth): orders it among the layers; default above the nearest static layer it changes" },
-        "mode": { "enum": ["over", "add"], "default": "over", "description": "over: the final colours (D-27, exact in any colour space); add: the added light (Gamma projects or an additive shader)" },
+        "mode": { "enum": ["over", "add", "add-linear"], "default": "over", "description": "over: the final colours (D-27, exact in any colour space; moves with the layer behind it); add: the added light in sRGB bytes (Gamma projects); add-linear: the added light in linear light (exact additive blend in a Linear project, may move against the layer behind it). Default add-linear when follows is set" },
+        "follows": { "$ref": "#/$defs/id", "description": "a scene light id (needs lights): the fx belongs to that light (a lamp's haze, sparks) and takes the parallax of the light's band instead of the layer behind it (D-30)" },
         "notes": { "type": "string" }
       }
     }

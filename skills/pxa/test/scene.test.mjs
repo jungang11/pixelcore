@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { tmpDir, writeJSON } from './helpers.mjs';
-import { loadScene, planSceneWrite, sceneGates, isSceneAsset } from '../scripts/lib/scene.mjs';
-import { createDecomposer, recompose, compareFrames, cellsOf, scrollWindow, scrollMargin, cropForScroll, scrollCover, scrollSteps, roundEven } from '../scripts/lib/scene-decompose.mjs';
+import { loadScene, planSceneWrite, sceneGates, isSceneAsset, followLights } from '../scripts/lib/scene.mjs';
+import { createDecomposer, recompose, compareFrames, addedLinear, addLinear, srgb8, cellsOf, scrollWindow, scrollMargin, cropForScroll, scrollCover, scrollSteps, roundEven } from '../scripts/lib/scene-decompose.mjs';
 import { recomposeView } from '../scripts/lib/scene-preview.mjs';
 import { makeSceneManifest, verifySceneIntegrity, sceneManifestProblems, packCells, runsOf } from '../scripts/lib/scene-pack.mjs';
 import { serveScene, INDEX_HTML, indexHtml } from '../scripts/lib/scene-capture.mjs';
@@ -78,6 +78,36 @@ test('decomposition: static layers split around a mover, mover, influence, fx; r
     const c = compareFrames(rc, want);
     assert.equal(c.pctDiffer, 0, `frame ${f} recomposes exactly`);
   }
+});
+
+test('fx that follows a light (D-30): added light in linear, the light parallax, recomposed within one byte', () => {
+  // a soft warm haze added in linear light over the back (A) and the mid (C) layers: x 2..13, rows 2..9
+  const haze = (o) => { for (let y = 2; y < 10; y++) for (let x = 2; x < 14; x++) { const i = (y * W + x) * 4; for (let c = 0; c < 3; c++) o.final[i + c] = addLinear(o.final[i + c], [60, 40, 20][c]); } return o; };
+  const D = createDecomposer({ W, H, N, layers: LAYERS });
+  D.setBase(scene());
+  const x = D.addFx({ id: 'haze', mode: 'add-linear' });
+  for (let f = 0; f < N; f++) D.addFxFrame(x, f, haze(scene()).final);
+  const dec = D.finish();
+  const e = dec.elements.find((q) => q.id === 'haze');
+  assert.equal(e.blend, 'add-linear');
+  assert.deepEqual(e.parallax, [0.75, 0.75], 'without follows: the nearest layer behind it (mid)');
+  for (let f = 0; f < N; f++) {
+    const c = compareFrames(recompose(dec.elements, f, W, H), haze(scene()).final);
+    assert.ok(c.max <= 1, `frame ${f}: within one byte (max ${c.max})`);
+  }
+  // the same added light over another background: what a Linear project's additive blend shows there
+  assert.equal(addLinear(0, addedLinear(addLinear(0, 60), 0)), addLinear(0, 60));
+  assert.equal(addedLinear(10, 200), 0, 'darker: nothing added');
+  assert.equal(srgb8(0.5), 188);
+  // follows: the fx takes the light's band; a missing light is an error; an over fx that follows warns
+  const model = { fx: [{ id: 'haze', follows: 'lamp', mode: 'add-linear' }] };
+  followLights(model, { ...dec, lights: [{ id: 'lamp', parallax: [1, 1] }] });
+  assert.deepEqual(e.parallax, [1, 1]);
+  assert.equal(e.light, 'lamp');
+  assert.throws(() => followLights(model, { ...dec, lights: [{ id: 'door', parallax: [1, 1] }] }), (err) => err.code === EXIT.USAGE && /no light with that id/.test(err.message));
+  const over = { elements: [{ id: 'haze', kind: 'fx', blend: 'over', parallax: [0.5, 0.5] }], lights: [{ id: 'lamp', parallax: [1, 1] }], warnings: [] };
+  followLights(model, over);
+  assert.match(over.warnings[0], /carries the px behind it/);
 });
 
 test('cells: deduplicated, fixed rectangle or trimmed with per-frame positions, hidden frames', () => {
@@ -208,6 +238,10 @@ test('scene spec: schema, ids, steps, module, banned calls; source hash ignores 
   bad(SPEC, { 'other.js': '' }, /main\.js not found/);
   bad(SPEC, { 'main.js': 'const r = Math.random();\n' }, /not allowed in a scene page/);
   bad({ ...SPEC, size: [8, 8] }, undefined, /schema/);
+  // an fx that follows a light needs the scene lights; it is added light in linear unless its mode says otherwise
+  bad({ ...SPEC, fx: [{ id: 'mist', follows: 'lamp' }] }, undefined, /turn on "lights"/);
+  const lit = loadScene(sceneWs({ ...SPEC, lights: true, fx: [{ id: 'mist', follows: 'lamp' }, { id: 'rain' }] }), 'yard');
+  assert.deepEqual(lit.fx.map((x) => x.mode), ['add-linear', undefined]);
 });
 
 test('scene server: index page, scene files, pinned engine, nothing outside', async () => {
