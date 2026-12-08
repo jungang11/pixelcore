@@ -2,6 +2,13 @@
 
 새 항목을 위에 추가한다. 날짜는 절대 날짜로 쓴다.
 
+## 2026-12-08 (29) — fore 상자를 나무 상자로 (사용자 피드백)
+
+- 사용자 결정 (2026-12-08): (28)의 안개 세기·fore 기둥 색·바퀴 받침·볼라드 자리는 그대로. fore 상자는 대각 반짝임 선 때문에 유리 진열장처럼 보임 → 나무 상자로
+- harbour `paintFore` 상자: 대각 밝은 선(WOOD[2] 점) 제거. 판 면 WOOD[1] (전 WOOD[0]), 판 이음 WOOD[0] (전 남색 HEAD[0]), 판을 따라 옅은 결(WOOD[0] 점, 해시), 뚜껑 WOOD[2] + 위 WOOD[3] 테, 모서리 각목 WOOD[2] + 위 끝 나뭇결(WOOD[1]), 대각 버팀 = 각목과 같은 WOOD[2] 4 px 널 + 아래 그림자 WOOD[0], 램프 쪽 오른쪽 테 WOOD[3]. 기존 팔레트 항목만
+- 미리보기 `spikes/m6/previews/playground_layout_fore_crates_wood.png` (Playground 왼쪽 끝, ×3, 왼쪽 = 전 / 오른쪽 = 후)
+- 검증: Unity 워크스페이스 harbour·소품 게이트 10/10, 재조립 평균 0.877 %, GPU 포함 scene·scene-lights·prop·incremental 39/39, EditMode 113/113, 플레이 Console 오류·경고 0, 왼쪽 끝 글로우 끈 프레임 4×4 블록 불균일 0.327 % (전과 같음, 주인공), check-public PASS. 씬은 검증 훅 없이 다시 빌드
+
 ## 2026-12-08 (28) — harbour·Playground 배치 다듬기 (사용자 "배경은 아주 좋다, 위치가 안 맞는 부분 조정", D-31)
 
 - 화면 점검: 480×270 ×4 추적 카메라 왼쪽 끝 / 가운데 / 오른쪽 끝 + 걷기·달리기 투어 (검증 훅 `PlaygroundShots`), harbour 설계 화면 640×360. 원칙 "조정하되 다시 디자인하지 않는다"
