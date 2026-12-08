@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "village_gate",
+  "type": "scene",
+  "size": [640, 360],
+  "module": "main.js",
+  "scroll": { "x": 1000 },
+  "scale": { "figure": 64, "notes": "a standing adult on the road is 64 px (2 units at ppu 32), as in village_square and village_market; the gate's opening about 116 px wide and 118 px high, palisade logs 70-96 px, barrels 26 px" },
+  "lights": { "halo": "runtime", "notes": "torch_gate_l / torch_gate_r (the torches on the two gate posts) and torch_tower (the watchtower's platform): small warm point lights + the glow of their flames (orange-yellow, only a small pale centre). Halo runtime (D-30): no engine bloom in the bake; the glow + Unity Bloom draw the halo on the light's own band. Small and steady in the bake, so a runtime flicker (PxaSceneLight flicker) stays on the flame" },
+  "notes": "RPG village map 3 (the village edge and gate, cool overcast damp day). Static wide background, no loop. Same frame as village_square / village_market: scroll x 1000, bake width 1742, play layer 1642 px (map x 0 = bake x 50), the same six layers and parallax (sky 0.05, far 0.25, hills 0.4375, village 0.6875, surface 1, fore 1.1), the road band y 306-340 (building feet on y 300). Layout in map x: 0 = the road from the market (open, the way back to map 2), 14-134 a log cabin (lit window), 150-280 a stone-and-plank house and its woodshed, 356-822 the palisade behind the road (a hay cart, barrels and spears, a notice board with blank sheets), 650-738 the watchtower, 826-954 the gateway (post centres; the opening about 832-948, both leaves swung back against the wall), 958-1045 a short stretch of palisade ending in the corner post (the knight stands about 1020, just outside), 1092 a milestone, 1120-1332 the mossy arch bridge over the stream behind the road (a culvert takes the stream under the road), the mage about 1390 on the open road, 1400-1642 spruce forest; the right end is open, the road runs on into the forest. Lights in map x: torch_tower 741, torch_gate_l 817, torch_gate_r 964."
+}
