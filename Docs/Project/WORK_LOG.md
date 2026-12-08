@@ -2,6 +2,22 @@
 
 새 항목을 위에 추가한다. 날짜는 절대 날짜로 쓴다.
 
+## 2026-12-08 (25) — M6a 플레이그라운드: hero64가 항구를 걷는 플레이 가능한 씬
+
+- Unity 테스트 프로젝트 워크스페이스: `pxa engine status` → 17개 전부 같은 픽셀, `engine update --accept`로 `0.2.0+pxa.9` 재고정. `seaside_hd`·`hero64` 추가 후 `build --all` 18/18 (hero64 게이트 13/13, Q 전부 통과). harbour는 빛 3·글로우 3 그대로
+- 넓은 harbour 스크롤 굽기는 안 함: harbour 페이지가 640×360에 고정 배치라 다시 배치해야 함. 카메라 = 장면 크기 (640×360 ×3 = 1920×1080, 이동 없음)
+- 패키지 런타임 `PxaCharacterMotion` (순수 규칙: 8방향 → 보기·좌우 반전, 걸음, 속도·재생 속도, 걷는 영역 clamp·가장자리에서 서기, 카메라 clamp·스냅, 정렬 순서, 접지 위상 매핑·발걸음 교차) + EditMode 테스트
+- 샘플 `Samples~/Playground` (package.json `samples`): `PxaPlayerController` (Rigidbody2D, Input System/레거시, 걷기 1.25 u/s·달리기 4 u/s = 시트 측정, 깊이 × 0.7, 6 s 뒤 카메라 보기, 스프라이트 자식 픽셀 스냅), `PxaCharacterAnimation` (생성 clip을 참조만, PlayableGraph, 걷기 ↔ 달리기 위상 유지, flipX, 발걸음 이벤트), `PxaYSort`, `PxaFollowCamera`, `PxaBlobShadow`, `PxaFootDust`, 에디터 메뉴 PXA > Playground (Create / Rebuild). `tools/unity-meta.mjs`가 `Samples~/<샘플>/` 안에도 고정 .meta를 씀
+- 씬 `Assets/__PxaDemo__/Playground.unity` (메뉴로 생성): Actors SortingGroup 175 (부두 160·바퀴 빛 170 위, fore 180 아래), 소품 3개는 `light.at` 위치에 footprint 콜라이더, HDR + Glow Bloom 볼륨 (D-27/D-28), Light2D는 이 씬 인스턴스에서만 켬 (`light2DScale` 0.6) + Global Light 2D (#9C8FB5, 0.9)
+- 주인공 조명: Sprite-Lit. 같은 프레임 A/B에서 다른 픽셀은 주인공 영역뿐(장면·소품 0 px 차이), lit이 황혼 장면에 녹아들고 unlit은 스티커처럼 떠 보여 lit 유지 (`litHero` 끄면 원본 색)
+- 플레이 확인 (1920×1080 카메라 렌더, 검증 훅 `Assets/__PxaDemo__/PlaygroundShots.cs`): 3×3 블록 불균일 0 % (픽셀 정확; 앞선 0.02–0.04 %는 Game view의 Light2D 아이콘), 볼라드 뒤 y 288은 가려지고 앞 y 314는 앞에 그려짐, fore가 왼쪽 끝 주인공 등을 가림, 후면 걷기·카메라 보기 정상. 접지 발 이동 걷기 평균 0.07 px/프레임 (±1), 달리기 정상 구간 −0.25 px/프레임 (전환 프레임 제외)
+- 화면 비평으로 고친 것: 걷는 영역 왼쪽 20 → 96 px (기둥 뒤로 사라짐), 오른쪽 620 → 612 (화면 밖), 달리기 3.85 → 4 u/s, 그림자 28×6 → 30×8·알파 0.6/0.3 (prop 그림자와 같게), 가장자리에서 제자리 걷기 → 서기
+- 480×270 ×4 추적 카메라 옵션 시험: 픽셀은 정확하지만 harbour의 가로등 후광·안개가 다른 패럴랙스 대역에 있어 카메라가 움직이면 가로등과 어긋남 → 기본값 아님 (스크롤 굽기 장면 필요)
+- 독립 검토 (읽기 전용 에이전트, high 0 · medium 4 · low 8) 반영: Pixel Perfect Camera crop `Windowbox` (정수배가 아닌 창에서 장면 밖이 보이던 문제), 소품에 막히면 제자리 걷기 대신 서기 (`PxaCharacterMotion.Blocked`/`WithoutBlocked` + 테스트, 물리 스텝의 실제 이동으로 판정; 발 콜라이더를 capsule → box로 바꿔 둥근 끝이 소품을 돌아 미끄러지지 않게), 같은 이름 clip 중복 시 예외 대신 경고, 먼지 pivot 정수 px, URP 없을 때 재질 null 방지, 입력 백엔드 없을 때 경고, 사용자 AnimatorController 무시 경고, 두 걸음이 clip을 공유할 때 contact. 남김: `PxaYSort`([ExecuteAlways])가 편집 모드에서 프리팹 인스턴스 override를 만듦, 추적 카메라 모드의 ±1 px 상대 떨림, 발걸음 판정 엣지 (한 프레임에 두 contact, 정지 출발 첫 걸음), package.json에 physics2d 모듈 의존성 미표기
+- 검증: EditMode 111/111 (기존 95 + 새 `PxaCharacterMotionTests` 16 케이스), 플레이 투어 19장 3×3 블록 불균일 0 % (Light2D 아이콘 숨김 뒤), 480×270 4×4 블록 0 %, 볼라드 앞뒤·fore 가림·후면·카메라 보기·소품에 막혀 서기(`Idle`) 확인, Console(필터 없이) 오류·경고 0 (MCP 브리지 로그만), `unity-meta --check` PASS, `check-public` PASS, `repo.test` 9/9
+- 미리보기 `spikes/m6/previews/`: `playground_idle_lamp`, `playground_bollard_behind_front`, `playground_run`, `playground_hero_lit_vs_unlit` (모두 1920×1080 카메라 렌더 또는 그 crop)
+- gap: PlayMode 자동 테스트 없음 (검증 훅 `Assets/__PxaDemo__/PlaygroundShots.cs`는 테스트 프로젝트에만, 씬에서는 제거), 주인공 그림자는 런타임 타원 (pxa 생성 아님), 유지되는 걷기 프레임 안에서 접지 발이 최대 약 3 px 미끄러졌다 프레임 전환에 되돌아옴 (프레임 고정 이동 옵션 미구현), 프로젝트 `runInBackground` 꺼짐 (Editor 비포커스 시 Play 정지; 훅에서만 런타임으로 켬), 실제 키보드·게임패드 수동 조작 미확인 (scripted 입력으로만 확인)
+
 ## 2026-12-08 (24) — hd 주인공 다듬기 1회 (사용자 결정 "옵션 1", `14` §15.1)
 
 - 눈: 윗눈꺼풀 선 + 그 아래 4행의 열린 눈(흰자·동공·하이라이트), 눈썹은 피부 한 행 위, 깜박임에도 눈썹 유지. hd 프리셋 `fringe` 0.26 (눈썹 자리)
