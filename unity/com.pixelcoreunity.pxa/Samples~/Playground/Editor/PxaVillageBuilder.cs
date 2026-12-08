@@ -70,7 +70,7 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
             {
                 new MapDef
                 {
-                    sceneId = "village_square", right = "village_market", startU = 0.06f,
+                    sceneId = "village_square", right = "village_market", startU = 0.093f, walkBandPx = new Vector2(308, 340),   // the road; start at the cottage door (map x 165)
                     ambient = new Color32(0xc4, 0xd2, 0xe6, 0xff), ambientIntensity = 1f,
                     npcs = new[] { new NpcDef("elder", 0.48f, 0.3f), new NpcDef("child", 0.56f, 0.7f, PxaView.Side, true), new NpcDef("villager", 0.8f, 0.35f) },
                 },
