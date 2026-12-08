@@ -246,7 +246,7 @@ P1–P6 합계 약 60–70줄, 한 파일(`body.js`) 안. 프로토타입은 모
 | 항목 | 내용 |
 |---|---|
 | tier `hd` | `spec.mjs` 프리셋: hi 체형 그대로 + H 64, eyes 3×4 + glint, handSize 1.2 (§15.1: 1.35, fringe 0.26), handTone 2, walkBob 3, `handShape: "mitt"`, `shoeShape: "boot"` (normal 비율 H 70, eyeH 3). 스타일 기본: `base` 램프 4단(hue-shift), 외곽선 selective. hi와 같은 걷기 끄덕임·2차 모션(끄덕임 진폭 0.03, hi 0.015: 4단 램프는 같은 각도에서 톤이 덜 바뀜, Q13) |
-| upstream P22 | `body.js` `handShape` 'mitt' (팔 방향으로 놓인 손바닥 + 앞쪽 엄지, 맨 팔뚝이 손목으로 가늘어짐), `shoeShape` 'boot' (뒤꿈치, 낮은 앞코, 모서리가 각진 평평한 밑창; 정면에서는 밑창이 넓게). 기본값이면 출력 동일 (`defaults.test`). 커밋 `70e6046`, 고정 엔진 `0.2.0+pxa.9` |
+| upstream P22 | `body.js` `handShape` 'mitt' (팔 방향으로 놓인 손바닥 + 앞쪽 엄지, 맨 팔뚝이 손목으로 가늘어짐), `shoeShape` 'boot' (뒤꿈치, 낮은 앞코, 모서리가 각진 평평한 밑창; 정면에서는 밑창이 넓게). 기본값이면 출력 동일 (`defaults.test`). 커밋 `41057dd`, 고정 엔진 `0.2.0+pxa.9` |
 | 디테일 패스 | `skills/pxa/scripts/lib/detail.mjs` (hd만, `R.build()` 뒤 그리드 재톤 → 표시 목록 재생성, 엔진 변경 없음, 모든 색은 스타일 램프 단계). 눈(속눈썹 줄·홍채·동공·흰자·하이라이트), 눈썹, 코 그림자·코끝, 입, 귀(측면), 머리 뭉치 틈(4단 램프에서는 밝은 줄 없음), V 칼라, 벨트(0.12 H 무늬 띠를 몇 px로 줄이고 그 열의 옷 톤으로 되돌림)·버클(정면·후면만), 압박 주름, 금속 판·리벳·광택, 소매 끝, 손목 선·손가락 틈(팔 경계에서 잰 거리로 손을 찾음), 무릎 주름·바지 밑단, 밑창·앞코·끈, 모서리 AA, 스스로 만든 외톨이 px 되돌림. 의도한 1 px 강조 수를 프레임마다 보고 (`frame.accents`, Q5) |
 | 품질 기준 | hd만: Q3 눈·Q4 손 덩어리·Q11 bob의 px 크기를 기준 높이 48 px에 대한 비율로 (round(px × H / 48), 최소 1; 64 px에서 눈·손 3×3, bob 1–4). hi·lo·legacy는 어느 키에서나 표의 px 그대로 (회귀 비교: 예제 9개의 리포트 quality·gates·manifest(엔진 버전 제외) 동일). hd: Q6 3–4단, Q5는 디테일 패스가 의도한 1 px 강조(눈 하이라이트·리벳·코끝) 비율만큼 허용하되 상한 0.5 %, palette 게이트는 피격 섬광 색을 따로 셈(`flash`) |
 | 예제 | `examples/sd-hero/styles/seaside_hd.json` (seaside와 같은 base 색, 4단, gold 3단), `assets/hero64` (hero와 같은 몸·램프·무기·애니메이션, 셀 108×108, pivot 48,105). clip 이름·프레임 수가 hero와 같아 hero를 나중에 hd로 옮겨도 스프라이트 이름 유지 |
