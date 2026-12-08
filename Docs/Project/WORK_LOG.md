@@ -2,6 +2,18 @@
 
 새 항목을 위에 추가한다. 날짜는 절대 날짜로 쓴다.
 
+## 2026-12-08 (34) — M6c RPG 시작 마을 1부: 시안, 맵 1 (아침 광장), 마을 NPC 4명, Unity 맵 이동 · NPC
+
+- 요청 (사용자, 2026-12-08): 용사의 모험 RPG 초입 마을. 시안 이미지 → 그 시안대로 넓은 도트 배경 약 3맵 + 맵 이동 + 서 있는 NPC, 한 세계로 일관되게
+- 시안 도구: Gemini CLI 개인 로그인은 종료됨 ("This client is no longer supported for Gemini Code Assist for individuals", 0.72.1에서 확인) → Antigravity CLI `agy` (구글 로그인, API 키 없음) headless `-p`로 image-generator 사용. 이미지 한도 약 6장 뒤 429 (약 4시간 40분 뒤 풀림). 시안은 테스트 프로젝트 `ArtSource/concepts/village/` (저장소 밖)
+- 첫 6장이 서로 비슷함 (사용자 지적: 같은 시간대 · 화풍을 모든 장에 강제했고 첫 장을 참고 이미지로 따라 함) → 맵마다 시간대 · 색 · 분위기를 다르게, 장마다 빈 폴더에서 생성, 테두리 나무 · 울타리 틀 금지. 고른 것: 맵 1 이른 아침 (푸른 안개, 파스텔), 맵 2 늦은 오후 시장 (주황 차양). 맵 3 (출구)은 한도가 풀린 뒤 생성
+- 맵 1 `examples/scenes/assets/village_square` (b31daf5): 정적 스크롤 장면, view 640×360 + `scroll.x` 1000 (bake 1742, 걷는 면 1640 px ≈ 480 카메라 3.4화면), 층 sky 0.05 · far 0.25 · hills 0.4375 · village 0.6875 · surface 1 · fore 1.1, `scale.figure` 64. 왼쪽부터 주인공 집 (문 = 시작점, map x 165) · 텃밭 · 고목 · 우물 · 광장 · 이웃집 · 종탑 교회 · 이정표, 오른쪽 끝 길이 열림 (맵 2로). 게이트 11/11, recompose 0.000 %, 팔레트 153/256. plan.json 없음 (배치 편집기 대상 아님, 배치 상수는 main.js). 미리보기 `spikes/m6/previews/village_square_*.png`
+- 마을 NPC (0dc741f): elder (58 px, 로브 + 코트 · 흰 수염 · 지팡이 = `weapon` wood), child (47 px), blacksmith (65 px, 가죽 앞치마 · 수염), innkeeper (58 px, 종 모양 드레스 · linen 앞치마 · 모자). hd, 셀 108 · pivot 48,105, idle 4 · walk 12, front/side/back. pxa `detail.mjs`에 `beard` 역할 (`beardLen`)과 `over` 앞판 천 음영, `spec.mjs` 경고 2개. 기존 에셋 출력 바이트 동일 (golden), Q9 실루엣 최대 0.815. 미리보기 `spikes/m6/previews/npc_village_*.png`
+- Unity (801318a, f2a61f4): 패키지 `PxaMapRules` (출구 영역 · 무장 규칙 · 걷는 면 폭 · px→world · NPC 알아채기 타원 · 바라보는 방향) + EditMode 7개. 샘플 `PxaMap` (걷는 영역 · 카메라 범위 · spawn · exit), `PxaMapSwitcher` (출구 → 페이드 → 맵 교체 → spawn · 방향 → 카메라 즉시 이동 → 페이드 인, 도착한 맵의 출구는 밖에 한 번 선 뒤 무장), `PxaNpc` (idle, 가까우면 옆으로 돌아봄, 떠나면 1.5 s 뒤 원래 방향), `PxaPlayerController.Face`, 메뉴 PXA > Playground > Create/Rebuild Village Scene (`Assets/__PxaDemo__/Village.unity`, 한 Unity 씬에 맵 전부, 하나만 켬 → Build Settings 변경 없음, 맵마다 Global Light 2D 색, 없는 맵 · 캐릭터는 경고 후 건너뜀)
+- 실측: harbour + backdrop 임시 마을 (`Assets/__PxaDemo__/Editor/VillageCheck.cs` · `VillageTour.cs`, 추적 안 함): 오른쪽 끝 → backdrop 왼쪽 spawn (x −13.25 = 걷는 영역 + 40 px), 되돌아가면 harbour 오른쪽 spawn (8.00), 도착 직후 되튕김 없음, villager가 주인공 쪽을 봄. 두 Global Light 동시 켜짐 경고 → 다른 맵을 먼저 끄도록 고침, 이후 Console 0. 실제 맵 1 + NPC 3명 (elder · child · villager): 주인공이 집 문 앞에서 시작, elder가 돌아봄 (`spikes/m6/previews/village_square_unity_npcs.png`)
+- 검증: EditMode 136/136, Node 147/147 (NPC 작업 브랜치), 장면 관련 42개 · check-public PASS (맵 1 작업 브랜치)
+- gap: 맵 2 · 3 아직 없음 (맵 1 출구 0개). 맵 1: 480 카메라에서 첨탑 끝이 잘림 (시안의 높은 탑을 택함), 중경 집들이 균일, 안개가 시안보다 옅음. elder 굽은 자세 없음, 지팡이는 짧음, innkeeper 치마가 망토처럼도 읽힘. PlayMode 자동 테스트 없음 (검증 메뉴로만)
+
 ## 2026-12-08 (33) — F20 장면 배치 편집기 (PXA > Scene Layout Editor), hero64 재빌드 확인
 
 - 먼저 hero64 (`seaside_hd` 입력 변경) 워크스페이스 재빌드: png 바이트 동일, manifest integrity만 갱신. GUID 17 · fileID 111 유지 (잃음 0), Playground.unity GUID 참조 61개 중 없는 것 0, 재임포트 뒤 Console 0
