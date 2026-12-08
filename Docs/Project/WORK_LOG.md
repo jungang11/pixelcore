@@ -2,6 +2,31 @@
 
 새 항목을 위에 추가한다. 날짜는 절대 날짜로 쓴다.
 
+## 2026-12-08 (26) — M6b 추적 카메라 기본값, 빛을 따르는 fx (D-30), 떨림·발 미끄러짐 수정
+
+- 사용자 피드백 (2026-12-08): 480×270 ×4 추적 카메라가 좋다, 가로등 후광이 카메라 이동 때 램프에서 떨어진다 → 추적 카메라를 기본으로 하고 원인에서 고친다 (D-30, `09`)
+- 원인: harbour 후광은 엔진 bloom으로 sky·sea 밴드(parallax 0.05·0.4375)에 구워졌고, 램프 안개·불티 fx `haze`는 E-66으로 sea 밴드(0.4375), 램프는 surface_front(1)
+- pxa: 스펙 fx `follows: "<빛 id>"` (opt-in, `lights` 필요). 그 fx는 빛의 parallax(manifest `light`)를 쓰고 기본 모드 `add-linear` = `srgb8(lin(최종) − lin(뒤))`를 저장, 재조립 `srgb8(lin(뒤) + lin(a))` (Unity Linear 가산과 같음). `over`와 함께면 경고, 없는 빛은 사용 오류, scene-pack 검사(`light`는 lights[]에, blend 3종). 쓰지 않는 장면은 코드 경로가 그대로(기본 출력 바이트 동일). 계약 `05` §13.1·§13.6·E-66·E-81, `scenes-props.md`
+- harbour 예제: `lights.halo: "runtime"`, `haze` `follows: "lamp"` → haze parallax [1, 1], blend add-linear. 게이트 10/10, 재조립 평균 1.04 % / 최대 1.08 %
+- Unity 패키지: `Runtime/Materials/PxaSpriteAdd.mat` (PXA/Sprite Glow, `_Intensity` 1), Import가 add-linear 요소에 배정(사용자 재질은 유지, over로 돌아가면 unlit로), Gamma 프로젝트 경고. `PxaCharacterMotion.SnapFollow` (스냅한 목표 − 스냅한 차이). package.json에 `com.unity.modules.physics2d`
+- 샘플: `PxaFollowCamera`가 SnapFollow 뒤 clamp·스냅, 기본 view 480×270. `PxaPlayerController.frameLocked` (기본 켬): 스프라이트가 애니메이션 프레임이 바뀔 때만 몸을 따라잡음. `PxaYSort`는 플레이 모드만 (`ExecuteAlways` 제거, 빌더가 시작 순서를 씀 → 편집 모드·프리팹 override 없음). 주인공 조명은 Playground 선택, 패키지 기본은 끔 (D-28)
+- 측정 (1920×1080 Game view 최종 이미지, 검증 훅 `PlaygroundShots`, 전 = 이전 카메라·연속 이동·구운 후광):
+
+| 항목 | 전 | 후 |
+|---|---|---|
+| 후광 중심 − 램프 유리 x (왼쪽 끝 / 가운데 / 오른쪽 끝, game px) | −57.9 / 0.5 / 50.1 | 0.0 / 0.6 / −0.3 (y는 −2.2..−3.2 일정: 글로우가 램프 갓까지 포함) |
+| 연속 이동 중 주인공 화면 x 반전 (걷기 / 달리기) | 128 / 142 (화면 x 6..8, 22..27) | 0 / 0 (frameLocked 끔) |
+| 프레임 안 발 미끄러짐 (걷기 / 달리기, 평균 / 최대 px) | 3.13 / 4.0, 9.18 / 10.0 | 0 / 0, 0 / 0 (frameLocked) |
+| 프레임 사이 발 이동 평균 \|.\| (걷기 / 달리기) | 0.43 / 1.08 | 0.46 / 0.97 |
+
+- frameLocked 대가: 카메라가 매끄럽게 움직이는 동안 주인공은 프레임마다 한 걸음씩 나아가므로 화면 x가 톱니(걷기 3..8, 반전 76 / 155 단계) — 발이 땅에 붙는 고전 방식. Playground 기본 켬, 끄면 화면 고정·발 미끄러짐
+- 서브픽셀: 4×4 블록 불균일 = 글로우 끈 프레임 0.27–0.44 %, 전부 주인공(Light2D 감쇠가 화면 px마다 계산, 차이 ≤ 2 단위, 허용 2에서 0 %), 글로우 켠 프레임은 Bloom 주변 추가 (1.0–1.3 %). 지오메트리는 정수 px
+- 독립 검토 (읽기 전용 에이전트, high 0 · medium 4 · low 8 · nit 3) 반영: palette 게이트가 add fx 하나로 장면 전체를 건너뛰던 것을 가산 텍스처만 빼게 (harbour 정적 레이어 다시 검사), add-linear → over 되돌리기를 URP 없는 프로젝트에서도, 사용자 재질이 가산이 아니거나 PxaSpriteAdd가 없으면 경고, `followLights`를 스크롤 자르기 뒤로, manifest 검사 blend 기본 over·`light`는 fx만, "Use Unlit Sprite Material" 메뉴가 PXA 가산 재질을 건너뜀, 테스트 Linear 가정·SnapFollow 테스트를 변하는 lag·음수 좌표로, 카메라 offset을 따로 스냅. 남김: frameLocked 톱니(문서화, 결정 대기), Unity가 manifest `light`로 fx를 빛 켜기/끄기에 묶지 않음(후속), 순간이동 뒤 카메라는 `SnapToTarget` 호출 필요(문서화), 발 먼지 위치(접지 프레임이 바뀌는 순간 잠금 위치 = 몸 위치라 차이 없음)
+- 검증: EditMode 112/112 (add-linear 재질 테스트, SnapFollow 테스트), Node scene·scene-lights·schema·pack 30/30, repo·pack·cli 26/26, GPU scene 5개 (첫 실행 4/5: lights 테스트가 follows 이전 가정 → 갱신 뒤 harbour 2개 다시 실행 2/2; lights 테스트는 follows 반영: haze만 add-linear·lamp parallax, 나머지 레이어·PNG는 lights 없는 빌드와 같음), check-public PASS, unity-meta PASS, Console(플레이 투어·검토 반영 뒤 플레이) 오류·경고 0, 소품 막힘(배럴) 확인
+- 미리보기 `spikes/m6/previews/`: `playground_halo_before_after` (위 = 전, 아래 = 후; 왼쪽 끝 / 가운데 / 오른쪽 끝 램프 crop), `playground_follow_camera_limits`, `playground_follow_walk_past_lamp`, `playground_follow_run`
+- 부수 효과: Unity 테스트 프로젝트 `Packages/packages-lock.json`의 우리 패키지 dependencies에 physics2d가 자동 추가 (manifest는 그대로, 모듈은 이미 켜져 있음)
+- gap: `light.from: "harbour"` 소품은 lightHash가 lights를 빼므로 다시 빌드되지 않음(엔진 bloom으로 구운 그대로), harbour를 쓰는 다른 데모 씬은 이제 후광을 글로우 + Bloom에 의존 (Bloom 없으면 후광 없음), 왼쪽 끝에서 `fore`(parallax 1.1)가 8 px 안쪽으로 밀려 그 뒤 장면이 보임 (빈 곳은 아님), PlayMode 자동 테스트 없음
+
 ## 2026-12-08 (25) — M6a 플레이그라운드: hero64가 항구를 걷는 플레이 가능한 씬
 
 - Unity 테스트 프로젝트 워크스페이스: `pxa engine status` → 17개 전부 같은 픽셀, `engine update --accept`로 `0.2.0+pxa.9` 재고정. `seaside_hd`·`hero64` 추가 후 `build --all` 18/18 (hero64 게이트 13/13, Q 전부 통과). harbour는 빛 3·글로우 3 그대로

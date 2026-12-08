@@ -441,7 +441,7 @@ export function paint(ctx, P, spec) { /* bakeScene stage 안에서 레이어 P�
 | `loop` {seconds, fps} | 루프 길이. N = seconds × fps 프레임, t = T가 t = 0과 같아야 한다 (seam 게이트). 생략 = 정적 배경 (§13.4) |
 | `ppu`, `padding` | Unity PPU, 시트 셀 사이 px |
 | `movers[]` {id, steps?, parallax?, influence?, notes?} | 움직이는 물체(장면의 batch / 그린 레이어 이름). `steps` = 루프당 다른 그림 수, `influence` {min} = 정적 레이어에 주는 빛·그림자 변화 시트(|Δ| ≥ min), false = 없음 |
-| `fx[]` {id, z, mode over\|add, notes?} | 빛줄기·안개 같은 효과. 켜고 끈 차분으로 뽑는다. 기본 `over` (D-27) |
+| `fx[]` {id, z, mode over\|add\|add-linear, follows?, notes?} | 빛줄기·안개 같은 효과. 켜고 끈 차분으로 뽑는다. 기본 `over` (D-27). `follows` = 빛 id (`lights` 필요): 빛의 밴드를 따르고 기본 모드 `add-linear` (E-81, D-30) |
 | `gates` {maxRecomposeError, maxMemoryMB} | 기본 2 % / 64 MB |
 | `scroll` {x} | 스크롤 장면: 카메라가 시작점에서 좌우로 x/2씩, 모두 x px(플레이 레이어 px) 움직인다 (§13.5) |
 | `scale` {figure} | 놀이면에 선 1.75 m 사람의 px 높이. 이 장면의 빛으로 굽는 소품(`light.from`)의 `height`를 검사한다 (§14.4, E-80) |
@@ -456,7 +456,7 @@ export function paint(ctx, P, spec) { /* bakeScene stage 안에서 레이어 P�
 | `format` | `"pxa-scene"` (시트 manifest와 구분) |
 | `generator`, `asset` {id, type "scene", sourceHash}, `lighting` "baked", `size`, `ppu`, `loop` {seconds, fps, frames} | 시트와 같은 뜻 |
 | `textures[]` | {file, width, height, filter "point", alpha "binary", sha256, pixels, sprites[{name, id, rect, pivot [0,0]}]}. 스프라이트 id = md5(`pxa/<scene>/<name>`) |
-| `layers[]` (그리는 순서) | {id, kind static\|mover\|influence\|fx, order, texture, parallax [x,y] (소수 4자리), depth [lo,hi] (depth 바이트), blend over\|add}. static: `sprite`, `at`, `size`. 나머지: `cells[]`, `size`, `frames[{cell, dur, at}]` (cell −1 = 안 보임, dur 합 = loop.frames), influence는 `follows` |
+| `layers[]` (그리는 순서) | {id, kind static\|mover\|influence\|fx, order, texture, parallax [x,y] (소수 4자리), depth [lo,hi] (depth 바이트), blend over\|add\|add-linear, light? (fx가 따르는 빛 id, E-81)}. static: `sprite`, `at`, `size`. 나머지: `cells[]`, `size`, `frames[{cell, dur, at}]` (cell −1 = 안 보임, dur 합 = loop.frames), influence는 `follows` |
 | `palette`, `integrity` | 시트와 같은 규칙 (§5, E-04) |
 
 이름: 정적 레이어는 엔진 레이어 이름, 이동체 앞뒤로 갈라진 정적 레이어는 `_back` / `_front`, 이동체·fx는 스펙 id,
@@ -477,7 +477,7 @@ E-57~E-59는 다른 작업용으로 비워 둔다.
 | E-63 | fx는 over(최종 색 알파), 빛 변화 시트도 over | D-27. Linear 프로젝트에서 add·multiply는 8 % 틀어진다 | add / multiply |
 | E-64 | 셀은 고정 사각형, 합친 상자가 가장 큰 프레임 상자의 4배를 넘으면 프레임별로 자르고 위치를 `at`으로. 같은 셀은 해시로 합친다 | 메모리 (갈매기, 연기) | 항상 전체 크기 |
 | E-65 | 정렬 키 = depth lo, 동률이면 static < mover < fx < influence | 엔진 합성 순서와 같게 | 스펙 순서 |
-| E-66 | fx·influence의 parallax = 그 px 아래 가장 가까운 정적 요소. batch 이동체는 [1,1], 그린 레이어 이동체는 레이어 값 | 엔진이 fx에 parallax를 주지 않는다 | 스펙 필수 |
+| E-66 | fx·influence의 parallax = 그 px 아래 가장 가까운 정적 요소 (예외: `follows` fx는 그 빛의 parallax, E-81). batch 이동체는 [1,1], 그린 레이어 이동체는 레이어 값 | 엔진이 fx에 parallax를 주지 않는다 | 스펙 필수 |
 | E-67 | Unity: 텍스처마다 합성 시트 manifest로 `PxaTextureImport` 재사용, 프리팹은 root → 요소 → `sprite`, clip 하나 + controller 하나, 이름으로 찾아 제자리 갱신, 사라진 요소는 비활성 | 시트와 같은 ID 규칙, 사용자가 붙인 것 보존 | 요소마다 clip |
 | E-68 | 패럴랙스는 런타임 컴포넌트 `PxaSceneParallax` (오프셋 = 카메라 이동 × (1 − p), 1/ppu 스냅) | 데이터만으로는 움직일 수 없다. 패키지의 유일한 런타임 코드 | 사용자 스크립트에 맡김 |
 | E-69 | createStates `runReach` (tier 달리기 다리 뻗음), `upright` 측면 걷기 어깨를 척추 쪽으로, `poseFolds` 무릎 빛. upstream P21, opt-in | 3차 리뷰: 달리기 다리 덜 펴짐, 걷기 중간 프레임 몸통 굽어 보임, merchant Q6 | 웅크림만 줄이기(효과 작음), Q6 기준 완화(거부) |
@@ -492,6 +492,7 @@ E-57~E-59는 다른 작업용으로 비워 둔다.
 | E-78 | 장면에 놓을 소품은 그 장면의 빛으로 굽는다 (`light.from`): 장면 페이지에서 LightEnv(설정한 값, 엔진 기본값 제외)·팔레트·프레임 조명을 읽고, 소품 페이지가 장면 전체 프레임을 렌더해 셀을 `light.at` 자리에서 잘라 낸다. 외곽선 없음, ppu = 장면 | 같은 빛·팔레트·톤 곡선·단위 k라야 장면 안에서 떠 보이지 않는다. 셀 크기 프레임에서는 같은 빛도 1.7배 밝았다 (점광 감쇠·solid 차이) | 스타일 key에 장면 값을 손으로 맞추기, 장면 페이지에 소품 주입 |
 | E-79 | 접지 그림자 = 발 밑 타원(바닥 너비 × spread, 높이 0.3배), 팔레트에서 가장 어두운 색, 알파 2단(안 alpha, 테두리 alpha/2), over (D-27). `sprite`(시트에 `<id>__shadow` 스프라이트 하나, clip 없음, Unity에서 소품 아래로 정렬) 또는 `baked`(모든 프레임의 빈 px에) | over는 Unity Linear에서 Node와 같은 값. 같은 셀·pivot이라 자식 오브젝트를 겹치기만 하면 된다 | multiply 스프라이트, 그림자 없는 소품 |
 | E-80 | 크기 힌트: 장면 `scale.figure` = 놀이면에 선 1.75 m 사람의 px 높이, 소품 `height`(m) → 기대 px = figure × height / 1.75. 게이트 `scale`(T1) ±12 % | "작아 보인다"를 숫자로 고정. 사람 높이는 캐릭터 셀(80 px, 그림 약 64 px)과 맞춘다 | ppu만 맞추기 (px 크기는 같아도 비율은 못 잡는다) |
+| E-81 | fx `follows: "<빛 id>"` (opt-in, `lights` 필요): parallax = 그 빛의 parallax, manifest `light`, 기본 blend `add-linear` = 채널마다 `srgb8(lin(최종) − lin(뒤))` (뒤 = 그 fx를 끈 프레임), 재조립 `srgb8(lin(뒤) + lin(a))`. palette 게이트에서 빠짐 (add와 같음). 없는 빛 id는 사용 오류, `over`와 함께면 경고 | 빛에 속한 효과(램프 안개·불티)가 카메라 이동 때 빛과 함께 움직여야 한다. over는 배경까지 구워 배경과 함께만 움직일 수 있다 (D-30) | 빛 밴드로 over (구운 배경이 끌려감), 감마 add (Linear에서 8 % 틀림) |
 
 ### 13.4 정적 배경 (M3 2부, 2026-12-07)
 
@@ -555,6 +556,11 @@ manifest 추가 필드 (schema 1 그대로, 파서는 모르는 키를 무시: `
 surface_back__glow__door 40, surface_front__glow__lamp 224 (window의 유리는 물레방아 집 벽 뒤라 글로우 없음).
 workshop = 빛 8개, 글로우 12,552 px (뒤에서 비친 시계판 surface_1 12,280 px 포함: 엔진이 발광으로 칠한 면이다).
 미리보기 `build/<id>.lights.png` = 프레임 0을 1/3 밝기로, 보이는 글로우 px는 원래 색으로, 빛마다 십자 + 반경/8 점선 원.
+
+빛을 따르는 fx (D-30, E-81): fx에 `follows: "<빛 id>"`를 주면 그 fx의 parallax는 빛의 것, manifest 요소에 `light`, blend
+`add-linear`. Unity는 `PxaSpriteAdd.mat`(가산, `_Intensity` 1, 글로우로 치지 않음)로 그린다. harbour: `halo: "runtime"` + `haze` fx
+`follows: "lamp"` → haze parallax [1, 1] (전에는 E-66으로 sea 밴드 0.4375), 재조립 평균 1.04 % / 최대 1.08 % (게이트 통과).
+480 × 270 추적 카메라에서 후광 중심 − 램프 유리 = x 0.0 / 0.6 / −0.3 px (왼쪽 끝 / 가운데 / 오른쪽 끝; 전: −57.9 / 0.5 / 50.1 px).
 
 ## 14. 소품 계약 `prop` (M3 2부, 2026-12-07)
 
