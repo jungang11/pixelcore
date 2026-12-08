@@ -2,6 +2,17 @@
 
 새 항목을 위에 추가한다. 날짜는 절대 날짜로 쓴다.
 
+## 2026-12-08 (22) — M5a 마무리: 재생성 회귀 실행, D-28 남은 결정 기록
+
+- `tools/unity-regress.mjs --assets hero,backdrop` (scratch = OS 임시 폴더 기본값, M5a 코드 포함): **PASS** 117.7 s
+  (복사 7.6 · Baseline 52.3 · 빌드 8.4 · Verify 49.0). 스프라이트 1,998개 fileID 유지 (0 사라짐), 생성 에셋 190개 GUID 유지,
+  참조 5,799개 중 깨진 것 0. 재빌드 "up to date" 0.4 s
+- `--negative` 대조 실행: Verify가 의도대로 실패 (18 스프라이트 사라짐, 참조 49개 깨짐) → 실행기 PASS 114.2 s
+- `--assets ...,harbour`는 실행기가 거부 (회귀가 장면을 `scroll.x`로 바꾸는데 harbour는 scroll 없음). harbour 빛 객체의
+  재빌드 안정성은 EditMode 테스트(빛 9개)로만 확인 → gap
+- D-28 남은 결정 (사용자, 2026-12-08, 다른 세션에서 전달): Light2D 기본 끔 유지, 글로우 값 유지, workshop 시계판 발광 유지
+- 남은 gap: `cli.test` "init → new → build"가 GPU 포함 병렬 실행에서 1회 실패한 원인 미확인 (단독 통과)
+
 ## 2026-12-08 (21) — M5a 장면 빛: 빛 위치·글로우 export, Unity 런타임 빛·글로우 (D-28, `05` §13.6, `07` §13)
 
 - 사용자 선택 B (2026-12-08): 빛 위치를 내보내 Unity가 런타임 빛과 글로우 전용 레이어를 자동 배치
