@@ -45,6 +45,15 @@ export function expected(root = ROOT) {
   if (!fs.existsSync(unity)) return out;
   const walk = (dir) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+      // package samples (<package>/Samples~/<sample>/…): Unity copies a sample's contents into Assets on import, so
+      // they carry fixed .meta files too (stable script GUIDs for scenes made with them); Samples~ and the sample
+      // folder itself are not copied and get none
+      if (e.isDirectory() && e.name === 'Samples~' && path.dirname(dir) === unity) {
+        const samples = path.join(dir, e.name);
+        for (const s of fs.readdirSync(samples, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1)))
+          if (s.isDirectory() && !s.name.startsWith('.')) walk(path.join(samples, s.name));
+        continue;
+      }
       if (e.name.startsWith('.') || e.name.endsWith('.meta') || e.name.endsWith('~')) continue;   // Unity skips these too
       const abs = path.join(dir, e.name), rel = path.relative(root, abs).split(path.sep).join('/');
       out.push({ rel, meta: abs + '.meta', text: metaText(rel, e.isDirectory()) });

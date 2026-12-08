@@ -6,6 +6,13 @@
   "unity": "6000.3",
   "license": "MIT",
   "keywords": ["pixel art", "sprites", "2d", "importer"],
+  "samples": [
+    {
+      "displayName": "Playground",
+      "description": "A playable scene built from PXA outputs: walk a character (idle / walk / run, front / side / back) over a PXA scene with depth sorting, contact shadow, foot dust, pixel-perfect follow camera, scene lights on the character and glow bloom. Menu PXA > Playground > Create Playground Scene (defaults: scene harbour, character hero64, props barrel / crate / bollard).",
+      "path": "Samples~/Playground"
+    }
+  ],
   "dependencies": {
     "com.unity.2d.sprite": "1.0.0",
     "com.unity.modules.animation": "1.0.0",
