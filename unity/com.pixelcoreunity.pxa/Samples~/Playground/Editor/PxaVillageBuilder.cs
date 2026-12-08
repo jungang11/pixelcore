@@ -52,6 +52,8 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
             public int actorsOrder = -1;
             public Color ambient = Color.white;
             public float ambientIntensity = 1;
+            [Tooltip("The scene lights' glow (HDR, made into a halo by Bloom); negative = the PxaSceneLights default.")]
+            public float glowIntensity = -1;
             public NpcDef[] npcs = Array.Empty<NpcDef>();
         }
 
@@ -77,7 +79,7 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
                 new MapDef
                 {
                     sceneId = "village_market", left = "village_square", right = "village_gate", walkBandPx = new Vector2(308, 340),
-                    ambient = new Color32(0xf0, 0xcf, 0xa8, 0xff), ambientIntensity = 1f,
+                    ambient = new Color32(0xf0, 0xcf, 0xa8, 0xff), ambientIntensity = 1f, glowIntensity = 1.6f,   // daylight: a soft forge glow, not a white bloom
                     npcs = new[] { new NpcDef("blacksmith", 0.2f, 0.3f, PxaView.Side), new NpcDef("merchant", 0.5f, 0.3f), new NpcDef("innkeeper", 0.78f, 0.35f) },
                 },
                 new MapDef
@@ -192,6 +194,7 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
                     lights.light2D = true;
                     lights.light2DScale = cfg.light2DScale;
                     lights.targetCamera = cam;
+                    if (def.glowIntensity >= 0) lights.glowIntensity = def.glowIntensity;
                     PrefabUtility.RecordPrefabInstancePropertyModifications(lights);
                 }
 #if PXA_URP

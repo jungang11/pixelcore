@@ -92,7 +92,14 @@ namespace PixelcoreUnity.Pxa.Samples
             if (m_Body.interpolation == RigidbodyInterpolation2D.None) m_Body.interpolation = RigidbodyInterpolation2D.Interpolate;
             if (visual == null && character != null) visual = character.transform;
             m_LastPosition = m_Body.position;
+            // no friction: pressed against a standing character or a prop while sidestepping, friction holds the feet
+            // in place (the default material) and the character can stick on the corner
+            if (s_NoFriction == null) s_NoFriction = new PhysicsMaterial2D("PxaNoFriction") { friction = 0, bounciness = 0 };
+            foreach (var c in GetComponents<Collider2D>())
+                if (c.sharedMaterial == null) c.sharedMaterial = s_NoFriction;
         }
+
+        static PhysicsMaterial2D s_NoFriction;
 
         void Update()
         {
