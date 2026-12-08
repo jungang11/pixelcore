@@ -10,8 +10,10 @@ namespace PixelcoreUnity.Pxa.Samples
     /// directions, depth foreshortened), Shift to run. Keys: WASD or the arrows; a gamepad's left stick / d-pad and
     /// west button or right trigger. Uses the Input System when the project has it active, else the legacy Input Manager.
     ///
-    /// Speeds come from the sheet: a walk or run clip played at rate 1 moves the planted foot <see cref="walkSpeed"/> /
-    /// <see cref="runSpeed"/> per second, so the feet do not slide in profile. The body (Rigidbody2D, no gravity) moves
+    /// Speeds: a walk or run clip played at rate 1 moves the planted foot <see cref="walkClipSpeed"/> /
+    /// <see cref="runClipSpeed"/> per second (measured from the sheet). The character moves at <see cref="walkSpeed"/> /
+    /// <see cref="runSpeed"/>; with <see cref="matchAnimationSpeed"/> the clip plays faster or slower by the same factor,
+    /// so the stride per cycle stays matched and the feet do not slide more. The body (Rigidbody2D, no gravity) moves
     /// in float; <see cref="visual"/> (the SpriteRenderer child) is snapped to whole scene pixels every frame, so the
     /// hero and the pixel-snapped scene never drift against each other by a fraction of a pixel.
     /// </summary>
@@ -26,19 +28,29 @@ namespace PixelcoreUnity.Pxa.Samples
         [Tooltip("Pixels per unit of the scene and the sheet (the pixel grid to snap to).")]
         public float pixelsPerUnit = 32;
 
-        [Header("Speeds (units per second at clip rate 1)")]
-        [Tooltip("Walk: the planted foot of the side walk clip moves this fast (hero64: 3.33 px per frame × 12 fps = 40 px/s).")]
-        public float walkSpeed = 1.25f;
-        [Tooltip("Run: the planted foot of the side run clip (hero64: about 9.8 px per frame × 13 fps ≈ 128 px/s, measured in play mode).")]
+        [Header("Speeds (units per second)")]
+        [Tooltip("Walk speed. Playground: 1.75 (1.4 × the drawn 1.25, user choice 2026-12-08: the walk felt slow); the walk clip " +
+                 "then plays 1.4 × faster (cycle 0.71 s instead of 1.0 s) when Match Animation Speed is on.")]
+        public float walkSpeed = 1.75f;
+        [Tooltip("Run speed (hero64: the drawn run speed, so the run clip plays at rate 1).")]
         public float runSpeed = 4f;
+        [Tooltip("The speed the walk clip was drawn for: its planted foot moves this fast at clip rate 1 (hero64 side walk: " +
+                 "3.33 px per frame × 12 fps = 40 px/s = 1.25 u/s at 32 ppu).")]
+        public float walkClipSpeed = 1.25f;
+        [Tooltip("The speed the run clip was drawn for (hero64: about 9.8 px per frame × 13 fps ≈ 128 px/s = 4 u/s, measured in play mode).")]
+        public float runClipSpeed = 4f;
+        [Tooltip("Play the clips at speed / clip speed (walk 1.75 / 1.25 = 1.4×), so the stride per cycle matches the movement " +
+                 "and the feet do not slide more at other speeds. Off: the clips play at rate 1 whatever the speed.")]
+        public bool matchAnimationSpeed = true;
         [Tooltip("Speed into the picture relative to sideways (the ground plane is foreshortened).")]
         [Range(0.2f, 1)] public float depthScale = 0.7f;
         [Range(0, 0.5f)] public float deadZone = 0.15f;
 
         [Tooltip("Frame-locked: while an animation frame is held the sprite stays where it was when the frame began and moves on " +
                  "with the next frame, so the planted foot does not creep over the ground (the body, collider and camera still move " +
-                 "smoothly). Off: the sprite follows the body every frame.")]
-        public bool frameLocked = true;
+                 "smoothly; on screen the character steps forward once per frame while the camera glides). Off (default, user " +
+                 "choice 2026-12-08): the sprite follows the body every frame.")]
+        public bool frameLocked;
 
         [Header("Ground")]
         [Tooltip("Where the feet may go (world units).")]
@@ -113,8 +125,9 @@ namespace PixelcoreUnity.Pxa.Samples
             else m_Still = 0;
             if (character != null)
             {
-                float clipSpeed = Gait == PxaGait.Run ? runSpeed : walkSpeed;
-                character.Play(Gait, View, FacesLeft, PxaCharacterMotion.PlaybackRate(View, Velocity, clipSpeed, depthScale));
+                float clipSpeed = Gait == PxaGait.Run ? runClipSpeed : walkClipSpeed;
+                float rate = matchAnimationSpeed ? PxaCharacterMotion.PlaybackRate(View, Velocity, clipSpeed, depthScale) : 1;
+                character.Play(Gait, View, FacesLeft, rate);
             }
         }
 

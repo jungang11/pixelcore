@@ -45,7 +45,7 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
                      "\"runtime\" and its light fx following their lights (D-30), else halos and haze drift off their lamps.")]
             public Vector2Int viewPixels = new Vector2Int(480, 270);
             [Tooltip("The hero's sprite keeps its place while an animation frame is held (no foot creep), see PxaPlayerController.frameLocked.")]
-            public bool frameLocked = true;
+            public bool frameLocked;
         }
 
         [MenuItem("PXA/Playground/Create Playground Scene", false, 100)]
