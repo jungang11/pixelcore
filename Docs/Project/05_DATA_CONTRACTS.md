@@ -546,7 +546,8 @@ manifest 추가 필드 (schema 1 그대로, 파서는 모르는 키를 무시: `
 발광) / `<요소>__glow__<빛>`. 글로우는 `layers[]`가 아닌 따로 된 `glow[]`라서 요소 order와 Unity sortingOrder가 바뀌지
 않는다. 스크롤 장면은 글로우도 정적 요소와 같은 창으로 자른다 (px는 다시 세고, 남은 px가 없거나 요소가 빠진 글로우는
 버린다. 밴드 요소가 빠진 빛은 놀이면으로). 값이 없거나 숫자가 아닌 세기·반경은 엔진 기본값(세기 1, 반경 64 × min(W, H)/360).
-`lights`는 이 장면의 빛으로 굽는 소품의 해시(`lightHash`)에서 빠진다: 켜고 꺼도 소품은 다시 빌드되지 않는다.
+`lights`는 이 장면의 빛으로 굽는 소품의 해시(`lightHash`)에서 빠진다: 켜고 꺼도 소품은 다시 빌드되지 않는다. 단 `halo: "runtime"`
+장면의 소품은 bloom 끔(`bloom.enabled` false)으로 굽고 해시에 그 표시가 붙어, halo를 바꾸면 다시 빌드된다 (D-31 (4)).
 
 `halo`: `baked` = 엔진 bloom·후광을 레이어에 그대로 굽는다 (Unity 글로우 끔 = 지금 모습 그대로).
 `runtime` = `env` {bloom.enabled false, lights.breath 0}으로 굽고 페이지에 URL 인자 `halo=runtime`을 넘긴다 (페이지가

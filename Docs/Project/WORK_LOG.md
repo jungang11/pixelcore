@@ -2,6 +2,30 @@
 
 새 항목을 위에 추가한다. 날짜는 절대 날짜로 쓴다.
 
+## 2026-12-08 (28) — harbour·Playground 배치 다듬기 (사용자 "배경은 아주 좋다, 위치가 안 맞는 부분 조정", D-31)
+
+- 화면 점검: 480×270 ×4 추적 카메라 왼쪽 끝 / 가운데 / 오른쪽 끝 + 걷기·달리기 투어 (검증 훅 `PlaygroundShots`), harbour 설계 화면 640×360. 원칙 "조정하되 다시 디자인하지 않는다"
+- 고친 것 (전 → 후, 미리보기 `spikes/m6/previews/`, 왼쪽 = 전 / 오른쪽 = 후):
+
+| 항목 | 무엇이 틀렸나 | 바꾼 것 | 미리보기 |
+|---|---|---|---|
+| 세로 위치 | 카메라가 장면 아래 끝(y 225)에 쉬는데 parallax 기준점은 장면 가운데(0,0) → 집 14 px·바다 25·먼 산 34·하늘 43 px 가라앉고 fore 아래 약 5 px 틈 | 빌더: parallax origin = (0, 카메라 시작 높이) | `playground_layout_vertical_rest` (위 = 전) |
+| 램프 안개 | 기둥 오른쪽 약 5 px에 단단한 세로 기둥(두 번째 가로등처럼 보임) | plume 짧은 원뿔 (갓 아래 4 → 64 px, 반지름 6 → 26, fade 1, 3단계·디더 0.6) | `playground_layout_haze` |
+| fore (parallax 1.1) | 기둥·상자가 #000 가까운 평면 사각형, 왼쪽 끝에서 8 px 안쪽으로 밀림 | 기존 팔레트 항목만으로: 기둥(HEAD 결·쇠띠 3개·램프 쪽 끊긴 WOOD 테), 상자 3개(널 이음·뚜껑·모서리 각목·대각 버팀). 런타임 `PxaForegroundEdges` + `PxaSceneParallax.ShiftRest`: 가장자리에 닿는 앞 레이어는 그쪽 카메라 끝에서 구운 자리 | `playground_layout_fore_left_limit` |
+| 바퀴 옆 "빵" | 장면에 그린 볼라드(282, 287): 콜라이더 없음(통과), 그림자 방향이 소품과 다름 | main.js에서 제거, 볼라드 소품을 그 자리(`light.at` [284, 290])로 — 방앗간 벽 앞(470, 296)에서는 밝은 벽에 묻혀 주황으로 보였음 | `playground_layout_bollard` |
+| 소품 빛 | `light.from` 소품이 halo runtime 장면에서도 엔진 bloom으로 구워질 수 있음, halo 변경에 다시 빌드 안 됨 | prop.mjs: halo runtime 장면이면 bloom·breath 끔 + `halo=runtime`, sourceHash에 표시. 배럴·상자·볼라드 다시 굽기: 같은 자리에서 0 px 차이(소품 페이지에 bloom이 효과 없었음), 볼라드는 새 자리 빛 | — |
+| 물레방아 | 바퀴 축을 받치는 것이 없음 | 축 보(허브 → 방앗간 벽, WOOD 널), 수로에 선 기둥 2개 + 가로 버팀, 벽 베어링 판 (바퀴 뒤 z, occ 0) | `playground_layout_wheel_support` |
+| 등대 | 곶 윤곽 위로 3–7 px 떠 있음 | plan.json 등대 h 0.09 → 0.112 | `harbour_layout_lighthouse` (설계 화면 ×5; Playground에서는 모든 카메라 위치에서 화면 밖) |
+
+- 괜찮아서 둔 것: 굴뚝 연기 ↔ 굴뚝(같은 mid 밴드), 등대 불 ↔ 등대(같은 far 밴드), 가로등 밑동은 부두 갓돌 위, 방앗간 문 아래 = 부두 면, 집 밑 ↔ 부두 뒤 끝(세로 수정 뒤 맞음), 위 보·갈고리(Playground에서 안 보임)
+- 사용자 미적 판단: 안개 원뿔의 세기(지금 은은함), fore 기둥 색(HEAD 남보라 계열), 바퀴 받침 모양, 볼라드 새 자리, 가운데 카메라에서 fore가 8 px 더 일찍 빠짐(D-31 (2) 대가)
+- harbour 빌드: 게이트 통과, 재조립 평균 0.877 % (전 1.04 %), 설계 화면 frame 0에서 고친 곳 밖은 0 px 차이 (전역 팔레트 스냅이 배경을 바꾸지 않음; 쓰인 색 130 → 135: 새로 쓰인 11색·안 쓰이게 된 6색은 고친 곳의 음영 단계)
+- 서브픽셀: 4×4 블록 불균일 글로우 끈 프레임 0.27 / 0.33 / 0.44 % (전과 같은 값, 전부 Light2D 받는 주인공, 허용 8에서 0 %), 글로우 켠 프레임 6.2–7.3 % (전 7.4–8.1 %, Bloom 주변)
+- 독립 검토 (읽기 전용 에이전트, high 0 · medium 4 · low 6 · nit 6) 반영: `PxaForegroundEdges` 실행 순서(`DefaultExecutionOrder(10)`, useStartAsOrigin 뒤), 카메라 끝을 follow와 같은 clamp·스냅으로 계산하고 움직일 수 없는 축은 건너뜀, "sprite" 자식(글로우·꺼진 렌더러 제외) bounds에서 이미 적용된 오프셋을 빼고 판정, 같은 밴드의 장면 빛도 함께 이동, `ShiftRest` 설명(플레이 모드용, 재임포트가 표를 바꿈), 05 `lightHash` 문장(halo runtime은 다시 빌드), scenes-props 문구, 안 쓰는 `inkPost` import, haze notes, halo 소품 테스트(`prop.test`), ShiftRest 테스트가 "끝에서 구운 자리"를 직접 확인. 반영 뒤 투어 다시 찍음: 모든 프레임 이전 투어와 0 px 차이
+- (26)의 gap "`light.from` 소품이 halo 변경에 다시 빌드되지 않음" 해소 (D-31 (4))
+- 검증: EditMode 113/113 (새 `Parallax_ShiftRest_MovesOneLayerOnly`), Node 전체 142/142, GPU scene·prop·incremental·scene-lights 30/30 + prop 9/9 (CHROME, PX_GPU=vulkan), Unity 워크스페이스 harbour·barrel·crate·bollard 게이트 10/10씩, 플레이 Console 오류·경고 0 (EditMode 음성 테스트의 예상 경고만), check-public·unity-meta PASS. 장면 골든: harbour는 해시 골든이 없음 (GPU 테스트가 게이트·manifest·변경 없는 재빌드를 검사), 다른 예제 출력 변화 없음. 씬은 검증 훅 없이 다시 빌드
+- gap: 등대는 Playground 어느 카메라 위치에서도 화면 밖이라 설계 화면으로만 확인, PlayMode 자동 테스트 없음 (투어는 `Assets/__PxaDemo__/PlaygroundShots.cs`, 저장소 밖), `PxaForegroundEdges`는 샘플이라 패키지 EditMode 테스트로 컴파일·검사되지 않음 (Unity 프로젝트에서 컴파일·플레이 확인)
+
 ## 2026-12-08 (27) — Playground 걷기 속도 1.4배, frameLocked 기본 끔 (사용자 결정)
 
 - 사용자 플레이 피드백 (2026-12-08): "아주 좋다, 걷기가 느리다", frameLocked는 끔 선호 → 샘플·씬 기본 `frameLocked` 끔 (옵션 유지), D-30 (4)·(6)
