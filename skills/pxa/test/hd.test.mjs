@@ -138,3 +138,72 @@ test('hero64 (tier hd): every gate and Q1–Q13 pass, the hurt flash is counted 
   assert.deepEqual(r.model.rows.map((x) => x.clip), hero.rows.map((x) => x.clip), 'same clips, so hero can move to hd keeping its sprite names');
   assert.deepEqual(r.model.rows.map((x) => x.anim.frames), hero.rows.map((x) => x.anim.frames), 'same frame counts');
 });
+
+test('hd polish (2026-12-08): open eyes under a lid line, brows clear of the lid, a banded side torso, shaded hands, big hair shapes', async () => {
+  E ??= await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/assets/engine/pixelcore.js')).href);
+  const model = loadAsset(loadWorkspace(exampleWorkspace()), 'hero64');
+  const outline = parseInt(model.style.outline.slice(1), 16);
+  const hairCols = new Set();
+  const rig = (view) => { const R = standingRig(E, model, view), G = R.fig.G; return { R, G, col: (x, y) => (G.part[y * G.w + x] ? R.fig.colors[G.tone[y * G.w + x]] : -1) }; };
+  // front: the lid line on the engine eye box's top row, the open eye under it (a white, a glint, a pupil), no dark
+  // brow or lash on the row over the lid
+  {
+    const { R, G, col } = rig('front');
+    const hid = R.part.hair;
+    for (let k = 0; k < R.fig.info.steps[hid]; k++) hairCols.add(R.fig.colors[R.fig.info.key0[hid] + k]);
+    let eyes = 0;
+    for (const [e, side] of [[R.eye, -R.fig.facing], [R.eyeFar, R.fig.facing]]) {
+      if (!e.on) continue;
+      eyes++;
+      const ex = (side > 0 ? e.x - (e.w - 1) : e.x) + G.ox, lid = e.y + G.oy;
+      const lidRow = Array.from({ length: e.w }, (_, x) => col(ex + x, lid)), box = [];
+      for (let y = 1; y <= e.h; y++) for (let x = 0; x < e.w; x++) box.push(col(ex + x, lid + y));
+      assert.ok(lidRow.every((c) => c === outline), 'the lid line');
+      const light = box.filter((c) => ((c >> 16) & 255) > 0xd8 && ((c >> 8) & 255) > 0xd8 && (c & 255) > 0xc8).length;
+      assert.ok(light >= 3, `an eye white and a glint (${light} light px)`);
+      assert.ok(box.filter((c) => c === outline).length >= 2, 'a pupil');
+      const lidUp = Array.from({ length: e.w }, (_, x) => col(ex + x, lid - 1));
+      assert.ok(lidUp.every((c) => c !== outline && !hairCols.has(c)), 'nothing dark (lash, brow) presses on the lid');
+      const brow = Array.from({ length: e.w }, (_, x) => col(ex + x, lid - 2)).filter((c) => hairCols.has(c)).length;
+      assert.ok(brow >= 2, `a brow two rows over the lid (${brow} px)`);
+    }
+    assert.equal(eyes, 2);
+  }
+  // side: the torso's two light steps hug the lit edge (a narrow band, not the broad lit plane the engine draws)
+  {
+    const { R, G } = rig('side');
+    const id = R.part.body, k0 = R.fig.info.key0[id], n = R.fig.info.steps[id], litX = (model.style.light ?? [-0.55, -0.83])[0] < 0 ? -1 : 1;
+    let lit = 0, near = 0;
+    for (let y = 0; y < G.h; y++) {
+      const row = [];
+      for (let x = 0; x < G.w; x++) if (G.part[y * G.w + x] === id && G.tone[y * G.w + x] !== 1) row.push(x);
+      if (row.length < 5) continue;
+      const edge = litX < 0 ? row[0] : row[row.length - 1];
+      for (const x of row) if (G.tone[y * G.w + x] - k0 >= n - 2) { lit++; if (Math.abs(x - edge) <= 3) near++; }
+    }
+    assert.ok(lit > 10 && near / lit >= 0.8, `the side torso's light within 3 px of its lit edge: ${near} of ${lit}`);
+  }
+  // hands (the near hand, front and side): the top step is the thumb and knuckles, not the whole hand, and the darkest
+  // step (the crease, the gap, the palm away from the light, the finger tips) is there
+  for (const view of ['front', 'side']) {
+    const { R, G } = rig(view);
+    const id = R.part.handNear, k0 = R.fig.info.key0[id], n = R.fig.info.steps[id], cnt = new Array(n).fill(0);
+    for (let i = 0; i < G.w * G.h; i++) if (G.part[i] === id && G.tone[i] !== 1) { const k = G.tone[i] - k0; if (k >= 0 && k < n) cnt[k]++; }
+    const tot = cnt.reduce((a, b) => a + b, 0);
+    assert.ok(tot > 40 && cnt[n - 1] / tot < 0.5, `${view}: the hand's top step ${cnt[n - 1]} of ${tot}`);
+    assert.ok(cnt[0] / tot >= 0.08, `${view}: the hand's darkest step ${cnt[0]} of ${tot}`);
+  }
+  // hair: no patch of one tone of 1–2 px inside the hair (a corner anti-alias px on the rim, between two outline cells,
+  // is meant)
+  for (const view of ['front', 'side', 'back']) {
+    const { R, G } = rig(view), id = R.part.hair, W = G.w, seen = new Uint8Array(W * G.h);
+    const inside = (i) => G.part[i] === id && G.tone[i] !== 1 && G.part[i - 1] && G.part[i + 1] && G.part[i - W] && G.part[i + W];
+    const aa = (i) => [-1, 1, -W, W].filter((d) => G.part[i + d] && G.tone[i + d] === 1).length >= 2;
+    for (let i0 = 0; i0 < W * G.h; i0++) {
+      if (seen[i0] || !inside(i0)) continue;
+      const comp = [i0]; seen[i0] = 1;
+      for (let c = 0; c < comp.length; c++) for (const d of [-1, 1, -W, W]) { const j = comp[c] + d; if (!seen[j] && inside(j) && G.tone[j] === G.tone[i0]) { seen[j] = 1; comp.push(j); } }
+      assert.ok(comp.length > 2 || (comp.length === 1 && aa(i0)), `${view}: a ${comp.length} px hair patch at ${i0 % W},${(i0 / W) | 0}`);
+    }
+  }
+});

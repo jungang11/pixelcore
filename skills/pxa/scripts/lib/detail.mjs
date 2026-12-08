@@ -3,10 +3,12 @@
 // and the other tiers render byte for byte as before. Every colour it adds is a step of a style ramp (palette gate).
 // Sizes scale with H / 48 (the hi tier's base height).
 //
-// Features: eyes (lash, iris, pupil, white, glint), brows, nose and mouth hints, ear (profile); hair strand clusters
-// with a sheen band; a V collar; belt buckle and belt edge; sleeve cuffs; knee creases and trouser hems; shoe soles and
-// toe caps; finger and thumb lines; plate lames, rivets and a specular glint on a metal top; corner anti-aliasing on
-// the silhouette; a clean-up of lone px the pass made.
+// Features: open eyes under a lid line (iris, pupil, white, glint), brows, nose and mouth hints, ear (profile); hair
+// strand clusters and a clean-up of 1–2 px hair patches; a V collar; a form turn on the side / back torso (light edge,
+// body tone, shadow beside the arm, the underside over the belt); belt buckle and belt edge; sleeve cuffs; knee creases
+// and trouser hems; shoe soles and toe caps; hands (thumb and crease, knuckles, finger gap, darker palm) and a fist
+// closed over a weapon's hilt; plate lames, rivets and a specular glint on a metal top; corner anti-aliasing on the
+// silhouette; a clean-up of lone px the pass made.
 
 const A = new Float64Array(2);
 
@@ -49,7 +51,8 @@ export function applyDetail(R, ctx) {
     const [hx, hy] = toGrid(J.headU, J.headV), hr = J.headR;
     // clumps: angular sectors round a crown above and behind the head centre; a 1 px dark line between clumps (in px,
     // so it stays one unbroken line), a 2 px light streak down the middle of each clump on the lit side
-    const n = Math.max(5, Math.round(3 + 3 * s)), mid = Math.min(nSt[hairId] - 1, 2), sec = (2 * Math.PI) / n;
+    // (a few big clumps: 5 at 64 px; the gaps only on the lit hair, where they read; the shadow side stays one mass)
+    const n = Math.max(4, Math.round(2 + 2.2 * s)), mid = Math.min(nSt[hairId] - 1, 2), sec = (2 * Math.PI) / n;
     const [cxw, cyw] = toGrid(J.headU - J.headR * 0.25, J.headV + J.headR * 0.35);
     for (let y = bb[1]; y <= bb[3]; y++) for (let x = bb[0]; x <= bb[2]; x++) {
       const i = y * W + x;
@@ -62,10 +65,41 @@ export function applyDetail(R, ctx) {
       const dEdge = Math.min(f, 1 - f) * sec * rp, dMid = Math.abs(f - 0.5) * sec * rp;
       // 4-step ramps (hd): only the gaps, on lit hair (a light streak there jumps to the near-white top step)
       const lit = (x + 0.5 - hx) * light[0] + (y + 0.5 - hy) * light[1] > -0.1 * hr;
-      if (dEdge < 0.55 && rp > hr * 0.45 && k > 0) setStep(i, hairId, k - 1, 1);
+      if (lit && dEdge < 0.55 && rp > hr * 0.45 && k > 0) setStep(i, hairId, k - 1, 1);
       else if (nSt[hairId] >= 5 && lit && dMid < 1.0 && r > 0.45 && r < 0.9) setStep(i, hairId, Math.max(k, mid) + 1, 1);
     }
   }
+  // cluster clean-up: a patch of one tone of 1–2 px inside the hair takes its neighbours' most common tone, so the
+  // hair reads as a few big shapes (the engine's tufts on the silhouette are outline cells and stay). Run after the
+  // clumps and again after the lone-px clean-up (which can split a patch); the corner AA's 1 px steps on the rim are
+  // wanted and stay. Each merge removes a component, so the loop ends.
+  const aaCell = new Uint8Array(W * Hh);
+  function hairClean() {
+    while (hairCleanOnce());
+  }
+  function hairCleanOnce() {
+    if (hairId <= 0) return false;
+    let changed = false;
+    const seen = new Uint8Array(W * Hh);
+    for (let y = bb[1]; y <= bb[3]; y++) for (let x = bb[0]; x <= bb[2]; x++) {
+      const i0 = y * W + x;
+      if (seen[i0] || part[i0] !== hairId || !inside(i0)) continue;
+      const t0 = tone[i0], comp = [i0];
+      seen[i0] = 1;
+      for (let c = 0; c < comp.length; c++) for (const d of [-1, 1, -W, W]) {
+        const j = comp[c] + d;
+        if (!seen[j] && part[j] === hairId && tone[j] === t0 && inside(j)) { seen[j] = 1; comp.push(j); }
+      }
+      if (comp.length > 2 || comp.some((i) => aaCell[i])) continue;
+      const cnt = new Map();
+      for (const i of comp) for (const d of [-1, 1, -W, W]) { const j = i + d; if (part[j] === hairId && inside(j) && tone[j] !== t0) cnt.set(tone[j], (cnt.get(tone[j]) ?? 0) + 1); }
+      let best = -1, bn = 0;
+      for (const [t, c] of cnt) if (c > bn || (c === bn && t < best)) { bn = c; best = t; }
+      if (best >= 0) { changed = true; for (const i of comp) { tone[i] = best; mark[i] = Math.max(mark[i], 1); } }
+    }
+    return changed;
+  }
+  hairClean();
 
   // ---------------------------------------------------------------- face: eyes, brows, nose, mouth, ear
   const FM = R.faceMarks;
@@ -79,32 +113,46 @@ export function applyDetail(R, ctx) {
     const baseFace = (() => { let best = -1, n = 0; const cnt = new Map(); for (let y = bb[1]; y <= bb[3]; y++) for (let x = bb[0]; x <= bb[2]; x++) { const i = y * W + x; if (part[i] === faceId && tone[i] !== 1) cnt.set(tone[i], (cnt.get(tone[i]) ?? 0) + 1); } for (const [t, c] of cnt) if (c > n) { n = c; best = t; } return best >= 0 ? best - key0[faceId] : 3; })();
     const onSkin = (x, y) => has(idx(x, y), skinIds);
     for (const { e, side, left } of eyes) {
-      const ex = left + G.ox, ey = e.y + G.oy, w = e.w, h = e.h;
-      // brow: a gap row, then the hair's dark step, one px wider than the eye, its outer end one px lower (blinks too)
-      const bc = hair ? hair[Math.min(1, hair.length - 1)] : outline, by = ey - Math.max(2, Math.round(1.6 * s));
-      const bw = w + (s >= 1.3 ? 1 : 0), bx = side > 0 ? ex : ex - (bw - w);
-      for (let x = 0; x < bw; x++) {
-        const outer = side > 0 ? x === bw - 1 : x === 0, yy = by + (outer && s >= 1.3 ? 1 : 0);
-        if (onSkin(bx + x, yy)) setCol(idx(bx + x, yy), bc);
-        if (s >= 1.9 && !outer && x > 0 && x < bw - 1 && onSkin(bx + x, yy - 1)) setCol(idx(bx + x, yy - 1), bc);   // a thicker middle at 96
+      // the eye drawn one row under the engine's box: the lid on the box's top row, the open eye (h rows) under it
+      const ex = left + G.ox, ey = e.y + G.oy + 1, w = e.w, h = e.h;
+      // the white sits on the side away from the nose (front: outward; profile: behind); the outer corner is that side
+      const wcol = profile ? (facing > 0 ? 0 : w - 1) : (side > 0 ? w - 1 : 0), outerX = wcol === 0 ? ex - 1 : ex + w;
+      // the upper lid is a line over the drawn eye, so all h rows show (an open eye): the white, the iris, the glint
+      const lid = ey - 1;
+      // brow: the hair's dark step two rows over the lid (a skin row between: it does not press on the eye; under the
+      // fringe it is not drawn), one px wider than the eye toward the outer corner (blinks too)
+      const bc = hair ? hair[Math.min(1, hair.length - 1)] : outline, by = lid - 2;
+      for (let x = -1; x <= w; x++) {
+        const xx = ex + x;
+        if ((x === -1 && outerX !== ex - 1) || (x === w && outerX !== ex + w)) continue;
+        if (onSkin(xx, by)) setCol(idx(xx, by), bc);
       }
-      if (R.pose.blink) { for (let x = 0; x < w; x++) if (onSkin(ex + x, ey + h - 1)) setCol(idx(ex + x, ey + h - 1), outline); continue; }
-      // the white sits on the side away from the nose (front: outward; profile: behind)
-      const wcol = profile ? (facing > 0 ? 0 : w - 1) : (side > 0 ? w - 1 : 0);
+      if (R.pose.blink) {
+        // closed: the lid line across the lower half of the eye, its outer end one px up (the lash corner)
+        for (let x = 0; x < w; x++) if (onSkin(ex + x, ey + h - 2)) setCol(idx(ex + x, ey + h - 2), outline);
+        if (onSkin(outerX, ey + h - 3)) setCol(idx(outerX, ey + h - 3), outline);
+        continue;
+      }
+      for (let x = 0; x < w; x++) if (onSkin(ex + x, lid)) setCol(idx(ex + x, lid), outline);
+      if (onSkin(outerX, ey)) setCol(idx(outerX, ey), outline);                 // the lash corner, one px lower
+      // iris columns (all but the white): a dark top under the lid, a pupil, a lighter bottom; the glint on the iris
+      // column next to the nose, one row under the lid
+      const irisCols = [], hasWhite = w >= 3;
+      for (let x = 0; x < w; x++) if (!hasWhite || x !== wcol) irisCols.push(x);
+      const cIn = wcol === 0 ? irisCols[irisCols.length - 1] : irisCols[0];
+      const glint = w >= 2 && h >= 3;
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
         const i = idx(ex + x, ey + y);
         if (!onSkin(ex + x, ey + y)) continue;
-        if (y === 0) setCol(i, outline);                                         // the lash line
-        else if (x === wcol && w >= 3) setCol(i, y === h - 1 ? sk(baseFace - 1) : white);
-        else setCol(i, y === h - 1 ? irisD : y >= Math.ceil(h / 2) && x !== wcol ? outline : iris);   // iris over a dark pupil
+        if (hasWhite && x === wcol) { setCol(i, y === h - 1 ? sk(baseFace - 1) : white); continue; }
+        if (y === 0) setCol(i, irisD);
+        else if (y === h - 1) setCol(i, iris);
+        else if (glint && x === cIn && y === 1) setCol(i, white, 3);
+        else setCol(i, outline);                                                // the pupil
       }
-      // the lash runs one px past the outer corner (front, from 64 px)
-      if (s >= 1.3 && !profile) { const xo = side > 0 ? ex + w : ex - 1; if (onSkin(xo, ey + 1)) setCol(idx(xo, ey + 1), outline); }
-      // glint: the iris corner toward the light, inside the eye (an eye the engine narrowed to 1 px has none)
-      const gx = ex + (litX < 0 ? (wcol === 0 ? 1 : 0) : (wcol === w - 1 ? w - 2 : w - 1)), gy = ey + 1;
-      if (w >= 2 && h >= 2 && gx >= ex && gx < ex + w && onSkin(gx, gy)) { setCol(idx(gx, gy), white, 3); if (FM.n < 8) { FM.x[FM.n] = gx - G.ox; FM.y[FM.n] = gy - G.oy; FM.w[FM.n] = 1; FM.h[FM.n] = 1; FM.c[FM.n] = white; FM.n++; } }
+      if (glint && onSkin(ex + cIn, ey + 1) && FM.n < 8) { FM.x[FM.n] = ex + cIn - G.ox; FM.y[FM.n] = ey + 1 - G.oy; FM.w[FM.n] = 1; FM.h[FM.n] = 1; FM.c[FM.n] = white; FM.n++; }
     }
-    const eyeBot = Math.max(...eyes.map(({ e }) => e.y + e.h)) + G.oy;
+    const eyeBot = Math.max(...eyes.map(({ e }) => e.y + e.h)) + G.oy + 1;
     if (!profile) {
       // front: nose (a shadow column on the side away from the light, a dark tip), mouth (a line with a lit lower lip)
       const cx = Math.round(eyes.reduce((a, { e, left }) => a + left + e.w / 2, 0) / eyes.length + G.ox - 0.5);
@@ -142,15 +190,70 @@ export function applyDetail(R, ctx) {
 
   // ---------------------------------------------------------------- torso: V collar, belt, folds, metal
   const bodyId = id('body'), metal = o.topFinish === 'metal';
+  const armIdsAll = ['armNear', 'armFar', 'armMid', 'handNear', 'handFar', 'handMid'].map(id).filter((x) => x > 0);
+  const armFront = ['armNear', 'armMid', 'handNear', 'handMid'].map(id).filter((x) => x > 0);   // drawn over the torso
   const H0 = H, hipV0 = (H0 - 2 * J.headR) * (o.legLen ?? 0.47) + 0.5, hemV = Math.max(0.5, (o.hem ?? 0.36) * H0);
   const waistV = Math.max(hipV0 + 0.04 * H0, hemV + 0.02 * H0);
   // a standing torso point → the posed one (body.js up(): the drop by the hips and bob, the bow), found from the posed
   // neck (J.neck = up(0.01 H, shoulders + breath)), so the belt rows follow the walk bob, the crouch and the breath
   const brth = o.smooth === true ? R.pose.breath * 0.5 : Math.round(R.pose.breath * 0.5 + 0.25);
   const neckRest = [0.01 * H0, H0 - 2 * J.headR - 0.01 * H0 + brth], cb = Math.cos(J.bow ?? 0), sb = Math.sin(J.bow ?? 0);
-  const torso = (u, v) => { const du = u - neckRest[0], dv = v - neckRest[1]; return toGrid(J.neckU + du * cb + dv * sb, J.neckV - du * sb + dv * cb); };
+  const torsoF = (u, v) => { const du = u - neckRest[0], dv = v - neckRest[1]; R.at(J.neckU + du * cb + dv * sb, J.neckV - du * sb + dv * cb, A); return [A[0] + G.ox, A[1] + G.oy]; };
+  const torso = (u, v) => torsoF(u, v).map(Math.round);
+  // the signed px distance of a grid cell below the waist line (across the torso's up axis, so a bowed run torso has a
+  // slanted belt): < 0 above it
+  const [bx0, by0] = torsoF(0, waistV), [bx1, by1] = torsoF(0, waistV + 5), bl = Math.hypot(bx0 - bx1, by0 - by1) || 1;
+  const belowWaist = (x, y) => ((x - bx0) * (bx0 - bx1) + (y - by0) * (by0 - by1)) / bl;
+  let formed = false;                                // the torso form pass re-toned the cloth rows (side and back)
   if (bodyId > 0) {
     const [nx, ny] = toGrid(J.neckU, J.neckV);
+    // form turn (side and back; cloth): the torso is a barrel lit from the light side, so each row gets bands across
+    // its width instead of the engine's broad lit plane: a narrow light edge (up to 3 px a third of the way down the
+    // chest, 1 px toward the waist), the body tone, a 2 px shadow band on the far side where that side is the
+    // silhouette, 2 px beside an arm; the shoulder top catches the light, the row over the belt is the dark underside.
+    // Steps (4-step ramps; fewer steps clamp): the tone one under the top is the light (the top step stays for the
+    // sleeves' highlights), one under that the body tone, the darkest the shadow. Thin vertical dark lines the engine drew (seams, folds:
+    // darker than both side neighbours) stay one step under the band. The belt's own rows (beltKeep) are the belt pass's.
+    const beltKeep = Math.round(2 + s) >> 1;
+    formed = !metal && !(endOn && front > 0);
+    if (formed) {
+      const n = nSt[bodyId], beltY = o.belt ? torso(0, waistV)[1] : null;
+      const kL = Math.max(0, n - 2), kM = Math.max(0, n - 3), kS = Math.max(0, n - 4);
+      let yTop = Infinity, yBot = -Infinity;
+      for (let y = bb[1]; y <= bb[3]; y++) for (let x = bb[0]; x <= bb[2]; x++) if (part[y * W + x] === bodyId) { if (y < yTop) yTop = y; if (y > yBot) yBot = y; }
+      const chestBot = beltY !== null ? beltY - beltKeep - 1 : yBot;
+      const onBelt = (x, y) => beltY !== null && Math.abs(belowWaist(x, y)) <= beltKeep + 0.5;
+      for (let y = yTop; y <= yBot; y++) {
+        let xa = Infinity, xb = -Infinity;
+        for (let x = bb[0]; x <= bb[2]; x++) if (part[y * W + x] === bodyId) { if (x < xa) xa = x; if (x > xb) xb = x; }
+        if (xb - xa < 4) continue;
+        const chest = beltY === null || belowWaist((xa + xb) / 2, y) < 0, z0 = chest ? yTop : chestBot + 2 * beltKeep + 2, z1 = chest ? chestBot : yBot;
+        const v = z1 > z0 ? (y - z0) / (z1 - z0) : 0;
+        // the lit and far edges of the row's cloth (inside cells); the far one counts only on the silhouette
+        let ia = Infinity, ib = -Infinity;
+        for (let x = xa; x <= xb; x++) if (part[y * W + x] === bodyId && inside(y * W + x)) { if (x < ia) ia = x; if (x > ib) ib = x; }
+        if (ib - ia < 3) continue;
+        const litE = litX < 0 ? ia : ib, farE = litX < 0 ? ib : ia, farOpen = !armIdsAll.includes(part[y * W + farE - litX]) && !armIdsAll.includes(part[y * W + farE - 2 * litX]);
+        // the light band follows the barrel: widest a third of the way down the chest, a sliver at the waist
+        // (none where an arm covers the lit edge: the band would land mid-torso beside the arm)
+        const litOpen = !armFront.includes(part[y * W + litE + litX]) && !armFront.includes(part[y * W + litE + 2 * litX]);
+        const lw = !litOpen ? 0 : chest ? Math.max(1, Math.round(3.4 * Math.sqrt(Math.max(0, 1 - ((v - 0.3) / 0.75) ** 2)))) : v < 0.4 ? 2 : 1;
+        const sw = chest ? 2 : 1;                                                 // the shadow band toward the arm / far side
+        const nearArm = (x) => { for (let k = 1; k <= sw; k++) if (armIdsAll.includes(part[y * W + x - k * litX])) return true; return false; };
+        for (let x = xa; x <= xb; x++) {
+          const i = y * W + x;
+          if (part[i] !== bodyId || !inside(i) || onBelt(x, y)) continue;
+          const dL = Math.abs(x - litE), dF = Math.abs(x - farE), bw = beltY === null ? -99 : belowWaist(x, y);
+          // (an arm on the lit side casts a 1 px shadow on the cloth beside it as well)
+          let k = dL < lw ? kL : (farOpen && dF < sw) || nearArm(x) || armIdsAll.includes(part[i + litX]) ? kS : kM;
+          if (chest && y - yTop <= 1 && dL < (ib - ia) / 2) k = dL < 2 ? n - 1 : kL;   // the shoulder top, its lit corner
+          if (bw < -(beltKeep + 0.5) && bw >= -(beltKeep + 1.5) && dF < (ib - ia) / 2) k = kS;   // the underside over the belt (far half)
+          const o0 = orig[i], lighter = (j) => part[j] === bodyId && orig[j] !== 1 && orig[j] > o0;
+          if (lighter(i - 1) && lighter(i + 1)) k -= 1;
+          setStep(i, bodyId, k, 1);
+        }
+      }
+    }
     // V collar (front): skin in a V under the neck, a dark rim along it, a lit fold on the light side
     if (!metal && front > 0.5 && skin) {
       const depth = Math.round(3.2 * s);
@@ -171,7 +274,8 @@ export function applyDetail(R, ctx) {
       const y0 = wy - half, y1 = wy + half;
       let fxMin = Infinity, fxMax = -Infinity;
       for (let x = bb[0]; x <= bb[2]; x++) { const i = idx(x, wy); if (i >= 0 && part[i] === bodyId && tone[i] !== 1) { if (x < fxMin) fxMin = x; if (x > fxMax) fxMax = x; } }
-      // a belt is a few px whatever the height: rows of the 0.12 H band beyond them get the cloth back (+2 steps)
+      // a belt is a few px whatever the height: rows of the 0.12 H band beyond them get the cloth back (+2 steps; the
+      // form pass already re-toned them in the side and back views)
       const keep = Math.round(2 + s) >> 1;
       // (the cloth tone of that column just above or below the band: with 4-step ramps the band's −2 is clamped, so
       // adding 2 back would come out lighter than the cloth)
@@ -179,10 +283,11 @@ export function applyDetail(R, ctx) {
         const j = y < wy ? idx(x, y0 - 1) : idx(x, y1 + 1);
         return j >= 0 && part[j] === bodyId && tone[j] !== 1 ? tone[j] - key0[bodyId] : orig[idx(x, y)] - key0[bodyId] + 2;
       };
-      for (let y = y0; y <= y1; y++) if (Math.abs(y - wy) > keep) for (let x = fxMin; x <= fxMax; x++) {
+      if (!formed) for (let y = y0; y <= y1; y++) if (Math.abs(y - wy) > keep) for (let x = fxMin; x <= fxMax; x++) {
         const i = idx(x, y); if (i >= 0 && part[i] === bodyId && inside(i)) setStep(i, bodyId, cloth(x, y), 2);
       }
-      for (let x = fxMin; x <= fxMax; x++) { const i = idx(x, wy - keep); if (i >= 0 && part[i] === bodyId && inside(i)) shift(i, bodyId, 1); }
+      // the belt's lit top edge (front: over the cloth's own shading; side and back: the form pass's underside instead)
+      if (!formed) for (let x = fxMin; x <= fxMax; x++) { const i = idx(x, wy - keep); if (i >= 0 && part[i] === bodyId && inside(i)) shift(i, bodyId, 1); }
       const gold = RA.gold ?? RA.steel;
       // the buckle from the front only: in profile the hanging arm covers the front of the waist
       if (gold && fxMin < Infinity && endOn && front > 0) {
@@ -205,7 +310,8 @@ export function applyDetail(R, ctx) {
         const cx = nx + Math.round(dx * H0), cy = wy - Math.round(dy * s);
         for (let k = -1; k <= 1; k++) {
           const i = idx(cx + k, cy + (k === 1 ? 1 : 0));
-          if (i >= 0 && part[i] === bodyId && inside(i)) { shift(i, bodyId, -1); const j = i - W; if (part[j] === bodyId && inside(j)) setStep(j, bodyId, orig[j] - key0[bodyId] + 1, 1); }
+          // (side and back: the lit px is one step over the form band, at most its light step, so the band stays)
+          if (i >= 0 && part[i] === bodyId && inside(i)) { shift(i, bodyId, -1); const j = i - W; if (part[j] === bodyId && inside(j)) setStep(j, bodyId, formed ? Math.min(stepOf(j) + 1, nSt[bodyId] - 2) : orig[j] - key0[bodyId] + 1, 1); }
         }
       }
     }
@@ -238,7 +344,7 @@ export function applyDetail(R, ctx) {
   }
   // the hand part is the forearm skin (short sleeve) and the hand: each cell's distance from the sleeve, walked inside
   // the part, runs down the limb; the hand is the last 2 rHand of it. A wrist line across it, finger gaps in the palm.
-  const rH = 0.05 * H0 * (o.handSize ?? o.limbs ?? 1);
+  const rH = 0.05 * H0 * (o.handSize ?? o.limbs ?? 1), nxBody = toGrid(J.neckU, J.neckV)[0];
   for (const hid of handIds) {
     const dist = new Map(), q = [];
     for (let y = bb[1]; y <= bb[3]; y++) for (let x = bb[0]; x <= bb[2]; x++) {
@@ -259,18 +365,54 @@ export function applyDetail(R, ctx) {
       if (dd === Math.max(0, wristD)) { wx += x; wy += y; wn++; }
       if (dd >= dmax - 1) { tx += x; ty += y; tn++; }
     }
-    if (!wn || !tn) continue;
+    if (!wn || !tn || wristD < 1) continue;
     wx /= wn; wy /= wn; tx /= tn; ty /= tn;
-    const len = Math.hypot(tx - wx, ty - wy) || 1, nx = -(ty - wy) / len, ny = (tx - wx) / len;
-    let hw = 0;
-    const palm = [...dist].filter(([, dd]) => dd > Math.max(0, wristD) + rH * 0.8);
-    for (const [i] of palm) hw = Math.max(hw, Math.abs((i % W - tx) * nx + (((i / W) | 0) - ty) * ny));
-    if (hw < 2) continue;
-    const gaps = endOn ? [-0.4, 0.3] : [0];
-    for (const [i, dd] of palm) {
-      if (!inside(i) || dd >= dmax) continue;
-      const lat = (i % W - tx) * nx + (((i / W) | 0) - ty) * ny;
-      if (gaps.some((g) => Math.abs(lat - g * hw) < 0.5)) shift(i, hid, -1, 2);
+    // hand coordinates: a = 0 at the wrist … 1 at the finger tips (the walked distance), lat across the hand with lat > 0
+    // on the thumb side: forward in profile (up when the hand itself points forward), toward the body's middle from
+    // the front and the back
+    const len = Math.hypot(tx - wx, ty - wy) || 1;
+    let nx = -(ty - wy) / len, ny = (tx - wx) / len;
+    const hand = [...dist].filter(([, dd]) => dd > wristD), span = Math.max(1, dmax - wristD);
+    if (hand.length < 10) continue;
+    const hcx = hand.reduce((acc, [i]) => acc + (i % W), 0) / hand.length;
+    let td = endOn ? [Math.sign(nxBody - hcx) || 1, 0] : [facing, 0];
+    if (!endOn && Math.abs(td[0] * nx + td[1] * ny) < 0.35) td = [0, -1];
+    if (td[0] * nx + td[1] * ny < 0) { nx = -nx; ny = -ny; }
+    const latOf = (i) => (i % W - tx) * nx + (((i / W) | 0) - ty) * ny;
+    let latMin = Infinity, latMax = -Infinity;
+    for (const [i] of hand) { const l = latOf(i); if (l < latMin) latMin = l; if (l > latMax) latMax = l; }
+    if (latMax - latMin < 3.5) continue;
+    const litSide = nx * light[0] + ny * light[1] >= 0 ? 1 : -1;          // +1: the thumb side faces the light
+    const latMid = (latMin + latMax) / 2, knuckleD = wristD + Math.max(2, Math.round(span * 0.5));
+    const fingersHi = latMax - 2.6, gapLat = (latMin + fingersHi) / 2;
+    // the hand sits one step under the (handTone-lit) forearm, so the thumb and the knuckle row can keep the light
+    for (const [i, dd] of hand) {
+      if (!inside(i)) continue;
+      const a = (dd - wristD) / span, lat = latOf(i);
+      // the thumb: the outer 2 px on its side, from just past the wrist to the knuckles, cut off by a dark crease
+      // (on the side away from the light it is the hand tone, still a step over the crease and the palm beside it)
+      if (lat > latMax - 1.6 && a > 0.1 && a < 0.7) { if (litSide < 0) shift(i, hid, -1, 2); continue; }
+      if (lat > fingersHi && lat <= latMax - 1.6 && a > 0.1 && a < 0.65) { shift(i, hid, -2, 2); continue; }
+      if (dd >= dmax) { shift(i, hid, -2, 2); continue; }                    // the finger tips' underside
+      if (dd === knuckleD && lat < fingersHi) continue;                       // the knuckle row keeps the light
+      if (dd > knuckleD && Math.abs(lat - gapLat) < 0.5) { shift(i, hid, -2, 2); continue; }   // between the fingers
+      shift(i, hid, (lat - latMid) * litSide < -0.5 ? -2 : -1, 2);           // the palm side away from the light: darker
+    }
+  }
+  // the grip: the fingers close over the hilt (and the blade's root running through the fist): a weapon cell with at
+  // least half of its 8 neighbours in one hand (its outline included) becomes a finger in the hand's shade step; two
+  // rounds, so a 2 px wide hilt is covered; the weapon shows where it leaves the fist
+  const gripIds = ['hilt', 'blade'].map(id).filter((x) => x > 0);
+  if (gripIds.length) {
+    const N8 = [-1, 1, -W, W, -W - 1, -W + 1, W - 1, W + 1];
+    for (let round = 0; round < 2; round++) {
+      const wrap = [];
+      for (let y = bb[1]; y <= bb[3]; y++) for (let x = bb[0]; x <= bb[2]; x++) {
+        const i = y * W + x;
+        if (!gripIds.includes(part[i])) continue;
+        for (const h of handIds) { let c = 0; for (const d of N8) if (part[i + d] === h) c++; if (c >= 4) { wrap.push([i, h]); break; } }
+      }
+      for (const [i, h] of wrap) { part[i] = h; tone[i] = key0[h] + Math.min(1, nSt[h] - 1); mark[i] = 2; }
     }
   }
 
@@ -323,6 +465,7 @@ export function applyDetail(R, ctx) {
 
   // ---------------------------------------------------------------- silhouette corner AA (curved parts)
   const aaIds = [...skinIds, hairId, ...handIds, ...shoeIds, id('hat')].filter((x) => x > 0);
+  aaCell.fill(0);
   for (let y = bb[1]; y <= bb[3]; y++) for (let x = bb[0]; x <= bb[2]; x++) {
     const i = y * W + x;
     if (!aaIds.includes(part[i]) || tone[i] === 1 || mark[i] >= 2) continue;
@@ -330,7 +473,7 @@ export function applyDetail(R, ctx) {
     // an inside cell in the elbow of a 1 px staircase: two orthogonal outline neighbours that meet at a corner
     const u = ol(i - W), d = ol(i + W), l = ol(i - 1), r = ol(i + 1);
     const corner = (u && l && !d && !r && !part[i - W - 1]) || (u && r && !d && !l && !part[i - W + 1]) || (d && l && !u && !r && !part[i + W - 1]) || (d && r && !u && !l && !part[i + W + 1]);
-    if (corner) shift(i, part[i], -1);
+    if (corner) { shift(i, part[i], -1); aaCell[i] = 1; }
   }
 
   // ---------------------------------------------------------------- clean-up: soft marks that became lone px go back
@@ -342,6 +485,7 @@ export function applyDetail(R, ctx) {
     for (const d of [-1, 1, -W, W, -W - 1, -W + 1, W - 1, W + 1]) if (part[i + d] && colors[tone[i + d]] === c) { same = true; break; }
     if (!same) tone[i] = orig[i];
   }
+  hairClean();
   // the intended 1 px accents left (eye glints, rivets, the nose tip): accent cells with no equal 8-neighbour (Q5 allows
   // them up to a cap; other kept marks that end up alone count as noise)
   let accents = 0;

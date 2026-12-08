@@ -9,6 +9,9 @@
   allows the detail pass's intended 1 px accents (at most 0.5 %), hd's palette gate counts the hit flash apart,
   `walkBob` up to 4. Example `assets/hero64` on `styles/seaside_hd` (the hero's clips and frame counts). Existing
   outputs: pixels unchanged (golden), manifests differ only in the engine version / hash.
+- hd polish (`Docs/Project/14` §15.1): open eyes under a lid line with the brows clear of it (preset fringe 0.26),
+  a banded side / back torso, hands with a thumb, knuckles and a darker palm closed over the hilt (preset handSize
+  1.35), fewer and bigger hair clumps.
 
 - M4 iteration: incremental builds (an asset whose inputs and outputs did not change since its last successful build is
   skipped, status `up to date`; record in `.pxa/cache/build/<id>.json`, no manifest change), `build --rebuild`,

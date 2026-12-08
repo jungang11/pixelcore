@@ -21,13 +21,13 @@
       "integrity": "sha256:654fea488fa988a8306a67c35f4766109b41b54421b4481a5e60dfb347bd0e61"
     },
     "hero64": {
-      "pixels": "sha256:f3e3497366a3466ca6b9128b71f14df6ae0f46bfe7e8e9788f0353175db5f5c6",
+      "pixels": "sha256:e2b5fde679a44bc816cd3ef1cf02032d3a6ee6ccd12c1a4aa7d6bc58ad7adc27",
       "size": [
         1309,
         1636
       ],
       "sprites": 111,
-      "integrity": "sha256:4b5419e61b387c93aa631a5847d154ac622ebfcc6a31553aa88a9a14f2f28edc"
+      "integrity": "sha256:fc6bbbd274899a732037b008055dad062b914d2b4e85ea9fb7b2b4c733cfc775"
     },
     "knight": {
       "pixels": "sha256:9d2e2817d05245395785c276ae18ee2097993c311863a0ea5e6e4e2cd83579df",

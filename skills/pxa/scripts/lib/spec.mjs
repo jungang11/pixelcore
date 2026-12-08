@@ -29,7 +29,7 @@ const HI_BIPED = {
 };
 const TIER_BIPED = {
   hi: HI_BIPED,
-  hd: { ...HI_BIPED, H: 64, handSize: 1.2, handTone: 2, eyeW: 3, eyeH: 4, walkBob: 3, handShape: 'mitt', shoeShape: 'boot' },
+  hd: { ...HI_BIPED, H: 64, fringe: 0.26, handSize: 1.35, handTone: 2, eyeW: 3, eyeH: 4, walkBob: 3, handShape: 'mitt', shoeShape: 'boot' },
   lo: {
     H: 28, sleeve: 'short', hairLen: 0, folds: 0, face: { flat: true, white: false, mouth: false }, arms: 0.8, taper: 0.12, chestH: 1.3,
     limbs: 1.45, handSize: 1.5, handTone: 2, persp: 0.4, fringe: 0.34, capScale: 1.08, tufts: true, hairSides: true, eyeW: 1, eyeH: 2,
