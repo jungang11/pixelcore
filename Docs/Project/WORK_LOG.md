@@ -2,7 +2,25 @@
 
 새 항목을 위에 추가한다. 날짜는 절대 날짜로 쓴다.
 
-## 2026-12-08 (31) — 기사 판금 갑옷, 마을 여성 앞치마 (`14` §15.3)
+## 2026-12-08 (32) — Unity: hd 로스터 재생성, 참조 안정성 실측, 쇼케이스 다시 만들기
+
+- 대상: knight·mage·villager·merchant (tier hd 전환, 144e35e). Unity 테스트 프로젝트 워크스페이스에 `styles/seaside_hd.json` (`detail`, `armor`, `linen`)·4개 `asset.json`을 저장소 예제와 같게 맞추고 `pxa build` → 4개 `updated`, 게이트 13/13씩. 셀 88×84 → 118×112 (knight), 80×80 → 108×108 (나머지), pivot ×4/3
+- 빌드 전 기록 → 재임포트 뒤 비교 (meta·씬·controller 전수 스캔):
+
+| 항목 | 전 | 후 |
+|---|---|---|
+| 에셋 파일 GUID (png·manifest·clip 15개씩) | 68 | 68 유지, 잃음 0 |
+| 스프라이트 fileID (`nameFileIdTable`) | 399 (knight 102, 나머지 99) | 399 유지, 잃음 0, 새 스프라이트 0 |
+| spriteID + internalID | 399 | 399 유지 |
+| 이 4개를 참조하는 파일 | Showcase.unity (60) + 쇼케이스 controller 60개 | 같은 참조 집합 (쇼케이스 재생성 뒤에도), 풀리지 않는 참조 0 / 519 |
+| Showcase.unity 없는 GUID | 0 | 0 |
+
+- 다른 씬(Playground·Harbour·S2 등)은 이 4개를 참조하지 않음. 발 위치: idle·walk·run 프레임의 가장 낮은 불투명 행 − pivot 행 분포가 hero64와 같음 (−1 / 0, 음수는 달리기 공중 프레임)
+- 쇼케이스 (PXA > Create Showcase Scene, 저장): 15 시트 127 clip은 회색 + 어두운 블록으로는 1920×1080에 1x가 안 됨 (축소 표시) → `PxaShowcase`: 1x가 안 되면 어두운 대비 블록을 빼고 회색 격자만으로 정수 배율을 찾음 (`Report.DarkOmitted`, 로그에 적음; 축소 로그에 배율 표시). 결과 5 셀/줄 · 3 열 · **1x**, 잘린 것 없음. 미리보기 `spikes/m6/previews/showcase_hd_roster.png` (1920×1080 Game view, Play)
+- 검증: EditMode 114/114 (새 `Build_LeavesTheDarkBlockOut_WhenOnlyTheGreyGridFitsAt1x`), 재임포트·쇼케이스 생성·Play Console 오류·경고 0 (EditMode 음성 테스트의 예상 경고만), check-public·unity-meta PASS
+- gap: hero64도 `seaside_hd`를 쓰므로 워크스페이스에서 입력이 바뀜 (저장소 골든은 픽셀 같음, integrity만) — Playground를 그대로 두라는 지시로 다시 빌드하지 않음. 쇼케이스 1x는 1920×1080에서 작게 보임 (자세히 보려면 PXA > Showcase Zoom 2x). 어두운 배경 대비 확인은 빠짐 (Game view가 더 크면 돌아옴)
+
+ — 기사 판금 갑옷, 마을 여성 앞치마 (`14` §15.3)
 
 - 검토 (2026-12-08): knight가 4×·부두에서 회색 후드티로 읽힘 → 금속으로 읽히게, villager에 앞치마. main 병합은 조정자가 (이 브랜치에서 커밋만)
 - `seaside_hd`에 명시 4키 `armor` 램프(차가운 그늘 · 중간 · 밝은 판 · 따뜻한 반사광)와 `linen`. 새 biped ramp 역할 `hands`(건틀릿) · `greaves`(정강이 판) · `apron` — tier hd 디테일 패스 전용, 다른 tier는 경고
