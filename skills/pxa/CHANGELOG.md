@@ -17,7 +17,12 @@
   breastplate with a ridge, a belt over it and faulds (no wide dark reflection band), cylinder-shaded metal sleeves, a
   helmet rim and glint (hair over a helmet takes its colour and still counts for Q1), a pointy hat's band, a hat's shadow on the forehead, a belly shaded as a
   ball, a skirt's hem trim. New style field `detail` (`white`, `accent`): the detail pass's own colours are named; a
-  tier hd style without them warns, a style of another tier with them warns that it is ignored. Q9 now compares the five hd humanoids.
+  tier hd style without them warns, a style of another tier with them warns that it is ignored.
+- hd armour and apron (`Docs/Project/14` §15.3): new biped ramp roles for tier hd, `hands` (gauntlets), `greaves` and
+  `apron`; `seaside_hd` gains an explicit 4-key `armor` ramp (cool shadow, mid, lit, warm specular) and `linen`. The
+  knight wears `armor` with pauldrons (a dome cut off by a dark line), rims on the breastplate, cuffs, gauntlets,
+  greaves and a helmet shaded as a sphere with a ridge, a grooved rim and a 2 px specular fixed to the head joint (no
+  shimmer); the villager wears an apron (panel, waist band, bow and tails). Q9 now compares the five hd humanoids.
 
 - M4 iteration: incremental builds (an asset whose inputs and outputs did not change since its last successful build is
   skipped, status `up to date`; record in `.pxa/cache/build/<id>.json`, no manifest change), `build --rebuild`,

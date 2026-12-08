@@ -5,7 +5,7 @@ import { register } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { parseHex } from './util.mjs';
 import { outlineIndex, recolourOutline } from './color.mjs';
-import { applyDetail } from './detail.mjs';
+import { applyDetail, detailColors } from './detail.mjs';
 import { hiFamily } from './spec.mjs';
 
 /** style ramps → engine ramps (0xRRGGBB arrays; generated `base` ramps as they are), memoised per engine module */
@@ -196,6 +196,7 @@ function makeRig(E, model, mod) {
     // tier hd (D-29): the detail pass re-tones every built grid before it is drawn; other tiers draw what they drew
     if (style.tier === 'hd') {
       const ctx = { ramps: RA, body, style, outline };
+      detailColors(R, ctx);
       R.detail = () => applyDetail(R, ctx);
       return { R, draw: (t, x, y) => { R.build(); R.detail(); R.draw(t, x, y - 1); } };
     }

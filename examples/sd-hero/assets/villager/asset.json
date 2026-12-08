@@ -38,7 +38,8 @@
       "hair": "hair_red",
       "top": "dress",
       "legs": "skin",
-      "shoes": "leather"
+      "shoes": "leather",
+      "apron": "linen"
     }
   },
   "animations": [
@@ -232,5 +233,5 @@
       }
     }
   ],
-  "notes": "Villager woman (tier hd, 64 px): slim build, a dress with a flared, trimmed hem, tied hair (ponytail) that trails one frame late."
+  "notes": "Villager woman (tier hd, 64 px): slim build, a dress with a flared, trimmed hem under a linen apron tied at the waist, tied hair (ponytail) that trails one frame late."
 }

@@ -10,9 +10,9 @@ kept for the regression asset).
 |---|---|---|
 | `hero` | seaside | adventurer with a sword: fringe and tufts, belted tunic; idle 6, walk 8, run 8, attack 6 (blade beside the face from the front), hurt 4; front / side / back |
 | `hero64` | seaside_hd | the hero at about 64 px: same body, ramps, weapon and clips as `hero` |
-| `knight` | seaside_hd | armoured knight (about 72 px): broad build, breastplate and faulds, metal sleeves, helmet with cheek and nose guards, sword |
+| `knight` | seaside_hd | armoured knight (about 72 px): broad build, plate armour in the `armor` ramp (breastplate with a ridge, pauldrons, belt and faulds, gauntlets, greaves), helmet with a ridge, a grooved rim, cheek and nose guards, sword |
 | `mage` | seaside_hd | robed mage: slim, long robe (`skirt`) with a hem trim, pointed hat with a band, long white hair, staff cast |
-| `villager` | seaside_hd | villager woman (about 60 px): slim, dress with a hem trim, ponytail, punch |
+| `villager` | seaside_hd | villager woman (about 60 px): slim, dress with a hem trim under a `linen` apron tied at the waist, ponytail, punch |
 | `merchant` | seaside_hd | sturdy merchant (about 59 px): broad build with a round belly, cap with a visor, punch |
 | `farmer` | farm | tier lo villager: 28 px, idle 4, walk 6, run 6, attack 4, hurt 2, three views |
 | `wolf` | seaside | quadruped enemy (side view): idle, walk, lunge attack, hurt |

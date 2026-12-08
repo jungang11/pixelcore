@@ -47,6 +47,18 @@
     "steel": {
       "base": "#98a0ae"
     },
+    "armor": {
+      "keys": [
+        "#2c3048",
+        "#5a6680",
+        "#a3b0c2",
+        "#f4ecd4"
+      ],
+      "steps": 4
+    },
+    "linen": {
+      "base": "#cdc6b2"
+    },
     "mail": {
       "base": "#5a5e6c"
     },

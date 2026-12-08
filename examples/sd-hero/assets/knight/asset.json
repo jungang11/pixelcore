@@ -37,10 +37,12 @@
     "ramps": {
       "skin": "skin",
       "hair": "hair_black",
-      "top": "steel",
+      "top": "armor",
       "legs": "trousers",
-      "shoes": "steel",
-      "hat": "steel"
+      "shoes": "armor",
+      "hat": "armor",
+      "hands": "armor",
+      "greaves": "armor"
     },
     "weapon": {
       "ramp": "steel",
@@ -270,5 +272,5 @@
       }
     }
   ],
-  "notes": "Armoured knight (tier hd, 64 px): a metal-finish plate top and sleeves (a breastplate with a centre ridge, a belt, faulds with rivets), a helmet with a nose guard, broad build."
+  "notes": "Armoured knight (tier hd, 64 px): plate armour in the armour ramp (a breastplate with a centre ridge, pauldrons, a belt, faulds with rivets, gauntlets, greaves, boots), a helmet with a ridge, a grooved rim and a nose guard, broad build."
 }

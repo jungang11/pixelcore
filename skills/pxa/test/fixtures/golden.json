@@ -27,16 +27,16 @@
         1636
       ],
       "sprites": 111,
-      "integrity": "sha256:9c7c346678614d34826479f5d97f53b5fde795d01d906900a4306ec7c8e738e7"
+      "integrity": "sha256:7973b106fe8601daa5c38ca6804379da49c245037579ffd33149eac320c1591c"
     },
     "knight": {
-      "pixels": "sha256:dd23e2710924955c2a9d27b824cae106805938aff1e3d6bd8e42575a2397a583",
+      "pixels": "sha256:f0dd7e528e86408faf64a1f39032b4a6c231fbe75c5d9a796c5e9816b3de88c0",
       "size": [
         1429,
         1696
       ],
       "sprites": 102,
-      "integrity": "sha256:ac129ce10f48f17179e7a4a5d448cf55628359c4454d473a7da71da7a454aa1a"
+      "integrity": "sha256:ca89abf324e5f56f5dbe9ac197b2d5c65d3c5e3144f7a04a25e61b4b8cfcd4e5"
     },
     "legacy": {
       "pixels": "sha256:0c127887b7c25e23d2b6a935c89bfa1f580dccc1bb664fa78d54864da848dd22",
@@ -54,7 +54,7 @@
         1636
       ],
       "sprites": 99,
-      "integrity": "sha256:5ebbf84ba80fd84ae4872237782af23f566107bcb1abf7a12b64d733f31fc418"
+      "integrity": "sha256:9c60453d4e5600f92242b6f3c829be2cd8b2ad5c51442221bf6a93a982199308"
     },
     "merchant": {
       "pixels": "sha256:713122a458ade35f52457beb9d67cc6349932a408500906d7bdc3f4d422383ae",
@@ -63,7 +63,7 @@
         1636
       ],
       "sprites": 99,
-      "integrity": "sha256:151f8ac21b9a4eee5ccc7c9439af233a513376b3aceb89a1e570dee559ae6fab"
+      "integrity": "sha256:529cbcd4251a4bf33401b85e06b829dcaf0a47332293fbbb171b1f8ae64e34b3"
     },
     "toad": {
       "pixels": "sha256:d923fc6194dabcca24610e6520477d97b0d99a61922bbf841cf9a6e4769a2223",
@@ -75,13 +75,13 @@
       "integrity": "sha256:50c669d9953a9945bc4f834714065ab39e59b04018ff3fc09b653042b21e6f50"
     },
     "villager": {
-      "pixels": "sha256:5071e913cda2523c735dac11e24c5a1f7937145e5ecba921e8f0bf96e95b299a",
+      "pixels": "sha256:8b888caa830efaf443a4f55286a69930178e5a119c117d117f8bcce80e410216",
       "size": [
         1309,
         1636
       ],
       "sprites": 99,
-      "integrity": "sha256:96beea98cb1d978ea1b24bfc84d2ff626518b66c7785f54ab4273044871208a7"
+      "integrity": "sha256:17a642a15b2b006364923952579861e724c5a6ac6eb9dd4194883af4f681f612"
     },
     "wolf": {
       "pixels": "sha256:d7530fa6b96e6da4a58a49b4247ae815a511fda951cb76d0b684845e89427346",

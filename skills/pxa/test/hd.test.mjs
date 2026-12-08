@@ -9,7 +9,7 @@ import { loadWorkspace, loadAsset, loadStyle, presetFor, TIER_STYLE, hiFamily } 
 import { barOf, barPx, legShare } from '../scripts/lib/quality.mjs';
 import { measureMotion } from '../scripts/lib/motion.mjs';
 import { renderAsset } from '../scripts/lib/build.mjs';
-import { standingRig } from '../scripts/lib/render.mjs';
+import { standingRig, rampsOf } from '../scripts/lib/render.mjs';
 import fs from 'node:fs';
 import { REPO, exampleWorkspace, readJSON, writeJSON } from './helpers.mjs';
 
@@ -263,7 +263,7 @@ test('hd roster (14 §15.2): knight plates without the dark smear, a helmet over
     // for Q1 (the height counts it: hat skipped, hair kept)
     for (const view of ['front', 'side', 'back']) {
       const k = rig('knight', view), G = k.G, hat = k.R.part.hat, hair = k.R.part.hair, cols = k.R.fig.colors;
-      const hatC = new Set(k.model.style.ramps[k.model.body.ramps.hat].colors);
+      const hatC = new Set(rampsOf(E, k.model.style)[k.model.body.ramps.hat].map((c) => c & 0xffffff));
       for (let x = 0; x < G.w; x++) {
         let yh = -1;
         for (let y = 0; y < G.h; y++) if (G.part[y * G.w + x] === hat) { yh = y; break; }
@@ -326,5 +326,115 @@ test('hd roster (14 §15.2): knight plates without the dark smear, a helmet over
     let dark = 0;
     for (const [y, ks] of belted) { const a = ks.reduce((p, q) => p + q, 0) / ks.length, b0 = plain.get(y); if (b0 && a <= b0.reduce((p, q) => p + q, 0) / b0.length - 0.8) dark++; }
     assert.ok(dark >= 2, `merchant + belt: ${dark} rows of the belt band darker than the belly`);
+  }
+});
+
+test('hd armour and apron (14 §15.3): an armour ramp with clear steps, plate breaks, gauntlets, greaves, a rimmed helmet with a steady specular, the villager apron', async () => {
+  E ??= await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/assets/engine/pixelcore.js')).href);
+  const W = exampleWorkspace(), S = loadWorkspace(W);
+  const knight = loadAsset(S, 'knight'), RA = rampsOf(E, knight.style), ar = RA[knight.body.ramps.top].map((c) => c & 0xffffff);
+  // the ramp: 4 steps, each clearly lighter than the one under it; cool (blue over red) in the shadow, warm at the top
+  const ch = (c) => [(c >> 16) & 255, (c >> 8) & 255, c & 255], luma = (c) => { const [r, g, b] = ch(c); return (0.3 * r + 0.59 * g + 0.11 * b) / 255; };
+  assert.equal(ar.length, 4);
+  for (let k = 1; k < 4; k++) assert.ok(luma(ar[k]) - luma(ar[k - 1]) >= 0.12, `armour step ${k}: ${luma(ar[k - 1]).toFixed(2)} → ${luma(ar[k]).toFixed(2)}`);
+  assert.ok(ch(ar[0])[2] > ch(ar[0])[0] && ch(ar[3])[0] > ch(ar[3])[2], 'cool shadow, warm specular');
+  const AR = new Set(ar);
+  const rig = (id, view) => { const model = loadAsset(S, id), R = standingRig(E, model, view), G = R.fig.G; return { model, R, G, col: (i) => R.fig.colors[G.tone[i]] & 0xffffff }; };
+  for (const view of ['front', 'side', 'back']) {
+    const { R, G, col } = rig('knight', view), P = R.part, cells = (p) => { const out = []; for (let i = 0; i < G.w * G.h; i++) if (G.part[i] === p && G.tone[i] !== 1) out.push(i); return out; };
+    // gauntlets: the near hand in the armour ramp
+    assert.ok(cells(P.handNear).every((i) => AR.has(col(i))), `knight ${view}: the hand is a gauntlet`);
+    // greaves: armour px on the lower near leg
+    assert.ok(cells(P.legNear).filter((i) => AR.has(col(i))).length >= 10, `knight ${view}: greaves`);
+    // the pauldron: a row of the near arm's upper half that is the darkest step across (the break under the pauldron)
+    const arm = cells(P.armNear), ys = arm.map((i) => (i / G.w) | 0), y0 = Math.min(...ys), y1 = Math.max(...ys), rows = new Map();
+    for (const i of arm) { const y = (i / G.w) | 0; if (y > y0 + (y1 - y0) * 0.6) continue; const r = rows.get(y) ?? [0, 0]; r[0]++; if (col(i) === ar[0]) r[1]++; rows.set(y, r); }
+    assert.ok([...rows.values()].some(([nAll, nDark]) => nAll >= 3 && nDark >= nAll * 0.6), `knight ${view}: a dark break under the pauldron`);
+    // the helmet: dark rows across it (the groove and the rim's underside), 1–4 px of the specular step
+    const hat = cells(P.hat), hr = new Map();
+    for (const i of hat) { const y = (i / G.w) | 0, r = hr.get(y) ?? [0, 0]; r[0]++; if (col(i) === ar[0]) r[1]++; hr.set(y, r); }
+    assert.ok([...hr.values()].filter(([nAll, nDark]) => nAll >= 6 && nDark >= nAll * 0.7).length >= 2, `knight ${view}: the helmet's groove and rim`);
+    const sp = hat.filter((i) => col(i) === ar[3]).length;
+    assert.ok(sp >= 1 && sp <= 4, `knight ${view}: ${sp} px of helmet specular`);
+  }
+  // the helmet's specular rides with the head: in every idle and walk frame (front and side) it sits at the same place
+  // relative to the top-left of the head band (± 1 px), so it does not shimmer
+  const r = await renderAsset(S, 'knight'), [cw] = r.model.cell, spec = ar[3];
+  for (const [ri, row] of r.model.rows.entries()) {
+    if (!['idle', 'walk'].includes(row.anim.name) || row.view === 'back') continue;
+    const offs = r.rows[ri].frames.map((f) => {
+      const d = f.data, px = (x, y) => { const k = (y * cw + x) * 4; return d[k + 3] ? (d[k] << 16) | (d[k + 1] << 8) | d[k + 2] : -1; };
+      let top = -1; for (let y = 0; top < 0 && y < d.length / 4 / cw; y++) for (let x = 0; x < cw; x++) if (px(x, y) >= 0) { top = y; break; }
+      let left = cw; const sps = [];
+      for (let y = top; y < top + 12; y++) for (let x = 0; x < cw; x++) { const c = px(x, y); if (c < 0) continue; if (x < left) left = x; if (c === spec) sps.push([x, y]); }
+      assert.ok(sps.length >= 1 && sps.length <= 4, `${row.anim.name} ${row.view}: ${sps.length} specular px on the helmet`);
+      return [sps[0][0] - left, sps[0][1] - top];
+    });
+    for (const k of [0, 1]) { const v = offs.map((o) => o[k]); assert.ok(Math.max(...v) - Math.min(...v) <= 1, `${row.anim.name} ${row.view}: the helmet specular moves ${Math.max(...v) - Math.min(...v)} px`); }
+  }
+  // the villager's apron: linen px on the body from every view, the band at the waist, the bow from the back
+  for (const view of ['front', 'side', 'back']) {
+    const { model, R, G, col } = rig('villager', view), LN = new Set(rampsOf(E, model.style)[model.body.ramps.apron].map((c) => c & 0xffffff));
+    let n = 0; for (let i = 0; i < G.w * G.h; i++) if (G.part[i] === R.part.body && LN.has(col(i))) n++;
+    assert.ok(n >= (view === 'back' ? 20 : 60), `villager ${view}: ${n} px of apron`);
+  }
+  // the roles are the hd detail pass's: at another tier a warning
+  const f = path.join(W, 'assets/hero/asset.json'), a = readJSON(f);
+  writeJSON(f, { ...a, body: { ...a.body, ramps: { ...a.body.ramps, apron: 'leather', hands: 'leather', greaves: 'leather' } } });
+  const hw = loadAsset(loadWorkspace(W), 'hero').warnings;
+  for (const r of ['apron', 'hands', 'greaves']) assert.ok(hw.some((w) => new RegExp(`body\\.ramps\\.${r}: drawn by the tier hd detail pass only`).test(w)), r);
+  // at tier hd: gauntlets need a ramp of the skin's length, an apron a cloth top
+  const fk = path.join(W, 'assets/knight/asset.json'), k = readJSON(fk);
+  writeJSON(fk, { ...k, body: { ...k.body, ramps: { ...k.body.ramps, hands: 'gold', apron: 'linen' } } });
+  const kw = loadAsset(loadWorkspace(W), 'knight').warnings.join('\n');
+  assert.match(kw, /body\.ramps\.hands: ramp "gold" has 3 steps, the skin ramp 4: no gauntlets are drawn/);
+  assert.match(kw, /body\.ramps\.apron with a metal top: no apron is drawn/);
+  fs.rmSync(W, { recursive: true, force: true });
+});
+
+test('hd armour and apron in motion (14 §15.3): gauntlets keep their steps, guards lit on the light side, greaves and apron in every walk and run frame', async () => {
+  E ??= await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/assets/engine/pixelcore.js')).href);
+  const S = loadWorkspace(exampleWorkspace());
+  const knight = loadAsset(S, 'knight'), RA = rampsOf(E, knight.style), ar = RA[knight.body.ramps.top].map((c) => c & 0xffffff);
+  const AR = new Set(ar), TR = new Set(RA[knight.body.ramps.legs].map((c) => c & 0xffffff));
+  for (const view of ['front', 'side']) {
+    const R = standingRig(E, knight, view), G = R.fig.G, col = (i) => R.fig.colors[G.tone[i]] & 0xffffff;
+    // gauntlets: at least 3 armour tones on the near hand, the darkest under half of it, no specular; a pauldron's
+    // specular at most 2 px
+    const hand = []; for (let i = 0; i < G.w * G.h; i++) if (G.part[i] === R.part.handNear && G.tone[i] !== 1) hand.push(col(i));
+    assert.ok(new Set(hand).size >= 3 && hand.filter((c) => c === ar[0]).length < hand.length * 0.5 && !hand.includes(ar[3]), `knight ${view}: gauntlet tones`);
+    let sp = 0; for (let i = 0; i < G.w * G.h; i++) if (G.part[i] === R.part.armNear && col(i) === ar[3]) sp++;
+    assert.ok(sp <= 2, `knight ${view}: ${sp} px of pauldron specular`);
+    // the helmet's guards under the rim: each run of guard px is lit at its end toward the light (style light from the left)
+    if (view === 'front') {
+      const hat = R.part.hat, step = (i) => ar.indexOf(col(i));
+      let runs = 0;
+      for (let y = 0; y < G.h; y++) {
+        const xs = []; for (let x = 0; x < G.w; x++) { const i = y * G.w + x; if (G.part[i] === hat && G.tone[i] !== 1) xs.push(x); }
+        if (!xs.length || xs.length > 8) continue;                  // the dome's rows are wide; the guards' short
+        for (let k = 0; k < xs.length;) { let e = k; while (e + 1 < xs.length && xs[e + 1] === xs[e] + 1) e++; if (e > k) { runs++; assert.ok(step(y * G.w + xs[k]) >= step(y * G.w + xs[e]), `guard row ${y}: lit end on the light side`); } k = e + 1; }
+      }
+      assert.ok(runs >= 2, `knight front: ${runs} guard runs checked`);
+    }
+  }
+  // in every walk and run frame (front, side, back): the shins are armour, not trousers (the lowest part of the
+  // figure: 15 % of its height), and the villager's apron does not drop out (at least 55 % of the row's most: a swung arm hides part of it)
+  const r = await renderAsset(S, 'knight'), [cw, chh] = r.model.cell;
+  for (const [ri, row] of r.model.rows.entries()) {
+    if (!['walk', 'run'].includes(row.anim.name)) continue;
+    for (const [fi, f] of r.rows[ri].frames.entries()) {
+      const d = f.data, ys = [];
+      for (let y = 0; y < chh; y++) for (let x = 0; x < cw; x++) if (d[(y * cw + x) * 4 + 3]) { ys.push(y); break; }
+      const top = ys[0], bot = ys[ys.length - 1], y0 = Math.round(bot - (bot - top) * 0.15);
+      let a = 0, t = 0;
+      for (let y = y0; y <= bot; y++) for (let x = 0; x < cw; x++) { const k = (y * cw + x) * 4; if (!d[k + 3]) continue; const c = (d[k] << 16) | (d[k + 1] << 8) | d[k + 2]; if (AR.has(c)) a++; else if (TR.has(c)) t++; }
+      assert.ok(t <= 0.1 * (a + t), `knight ${row.anim.name} ${row.view} ${fi}: shins ${t} trousers px vs ${a} armour`);
+    }
+  }
+  const v = await renderAsset(S, 'villager'), LN = new Set(rampsOf(E, v.model.style)[v.model.body.ramps.apron].map((c) => c & 0xffffff));
+  for (const [ri, row] of v.model.rows.entries()) {
+    if (!['walk', 'run', 'idle'].includes(row.anim.name)) continue;
+    const n = v.rows[ri].frames.map((f) => { let c = 0; for (let k = 0; k < f.data.length; k += 4) if (f.data[k + 3] && LN.has((f.data[k] << 16) | (f.data[k + 1] << 8) | f.data[k + 2])) c++; return c; });
+    assert.ok(Math.min(...n) >= 0.55 * Math.max(...n), `villager ${row.anim.name} ${row.view}: apron px per frame ${n.join(' ')}`);
   }
 });

@@ -126,7 +126,8 @@ const OPTIONS = {
 };
 /** ramp roles per plan: [required, optional] */
 const ROLES = {
-  biped: [['skin', 'top'], ['legs', 'shoes', 'hair', 'over', 'hat']],
+  // (hands, greaves, apron: drawn by the tier hd detail pass only, 14 §15.3)
+  biped: [['skin', 'top'], ['legs', 'shoes', 'hair', 'over', 'hat', 'hands', 'greaves', 'apron']],
   quadruped: [['coat'], ['belly', 'dark']],
   tiny: [['skin', 'top', 'legs'], ['hair', 'carry']],
   plan: [[], []],
@@ -443,6 +444,12 @@ export function loadAsset(ws, id) {
   if (plan === 'biped' && style.tier === 'hd') {
     if (given.brow) W('body.options.brow with tier hd: the detail pass draws the brows; the engine brow is drawn over them');
     if (given.face === false) W('body.options.face false with tier hd: the eyes are filled with the outline over the detailed eyes');
+  }
+  if (plan === 'biped' && style.tier !== 'hd') for (const r of ['hands', 'greaves', 'apron']) if (ramps[r]) W(`body.ramps.${r}: drawn by the tier hd detail pass only; ignored at tier ${style.tier ?? 'legacy'}`);
+  if (plan === 'biped' && style.tier === 'hd') {
+    const st = (r) => style.ramps[ramps[r]]?.steps;
+    if (ramps.hands && st('hands') !== st('skin')) W(`body.ramps.hands: ramp "${ramps.hands}" has ${st('hands')} steps, the skin ramp ${st('skin')}: no gauntlets are drawn (give a ramp of the skin's length)`);
+    if (ramps.apron && options.topFinish === 'metal') W('body.ramps.apron with a metal top: no apron is drawn');
   }
   if (plan === 'biped' && (options.hairLen ?? 0) > 0 && !options.hairSides && views.some((v) => v === 'front' || v === 'threeQuarter')) {
     warnings.push('body.options.hairLen > 0 with a front view: hair below the jaw is drawn over the face from the front (S0)');
