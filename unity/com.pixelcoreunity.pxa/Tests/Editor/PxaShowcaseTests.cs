@@ -190,6 +190,26 @@ namespace PixelcoreUnity.Pxa.Editor.Tests
             return new Rect(p.x - halfW, p.y - halfH, 2 * halfW, 2 * halfH);
         }
 
+        [Test]
+        public void Build_LeavesTheDarkBlockOut_WhenOnlyTheGreyGridFitsAt1x()
+        {
+            var sheets = new List<string> { m_Png };
+            // the grey grid alone, planned for a very wide view: one line of cells; a view exactly that size at 1x
+            // has no room for a second (dark) copy below or beside it
+            var grey = PxaShowcase.Build(m_Scene, sheets, Gen, false, new Vector2(1e6f, 1e4f));
+            var px = grey.Layout.Size * grey.ReferencePpu * 1.04f + Vector2.one * 3;
+            var view = new Vector2(Mathf.Ceil(px.x), Mathf.Ceil(px.y));
+            var r = PxaShowcase.Build(m_Scene, sheets, Gen, true, view);
+            Assert.IsTrue(r.DarkOmitted, $"{r.Layout} in {view}");
+            Assert.GreaterOrEqual(r.Layout.Zoom, 1, r.Layout.ToString());
+            Assert.IsNull(r.Root.transform.Find(PxaShowcase.DarkBlockName), "no dark block");
+            Assert.IsNotNull(r.Root.transform.Find(PxaShowcase.GreyBlockName));
+            // with room for both, the dark block stays
+            var both = PxaShowcase.Build(m_Scene, sheets, Gen, true, view * 3);
+            Assert.IsFalse(both.DarkOmitted);
+            Assert.IsNotNull(both.Root.transform.Find(PxaShowcase.DarkBlockName));
+        }
+
         [TestCase(1920, 1080, 1)]
         [TestCase(1920, 1200, 1)]
         [TestCase(1080, 1920, 1)]

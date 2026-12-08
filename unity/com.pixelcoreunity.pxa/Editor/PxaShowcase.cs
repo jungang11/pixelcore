@@ -51,6 +51,8 @@ namespace PixelcoreUnity.Pxa.Editor
             public Camera Camera;
             public int Sheets, Clips, Cells, SkippedSheets, MissingClips;
             public bool PixelPerfect;
+            /// <summary>The dark block was asked for but left out: with it nothing fits the view at 1x, without it the grid does.</summary>
+            public bool DarkOmitted;
             public float ReferencePpu;
             /// <summary>The chosen layout and the integer zoom it gets in <see cref="View"/> (0 = does not fit at 1x).</summary>
             public Layout Layout;
@@ -122,7 +124,8 @@ namespace PixelcoreUnity.Pxa.Editor
             Debug.Log(r.Sheets == 0
                 ? $"[PXA] Showcase: no PXA sheets found. Saved an empty showcase to {scenePath}."
                 : $"[PXA] Showcase: {r.Sheets} sheet(s), {r.Clips} clip(s) in {scenePath}; {r.Layout} for a {r.View.x:0}x{r.View.y:0} Game view." +
-                  (r.Layout.Zoom == 0 ? " Too large for 1x: shown scaled down (not pixel perfect)." : "") +
+                  (r.Layout.Zoom == 0 ? $" Too large for 1x: shown scaled down to {r.Layout.Scale:0.##}x (not pixel perfect)." : "") +
+                  (r.DarkOmitted ? " The dark contrast block is left out (with it the grid does not fit at 1x)." : "") +
                   " Press Play to animate." +
                   (r.MissingClips > 0 ? $" {r.MissingClips} clip(s) not found (reimport the sheet)." : "") +
                   (r.SkippedSheets > 0 ? $" {r.SkippedSheets} sheet(s) skipped (invalid manifest)." : ""));
@@ -176,6 +179,12 @@ namespace PixelcoreUnity.Pxa.Editor
 
             r.View = view ?? ViewSize(null);
             r.Layout = PlanLayout(rows, headingW, refPpu, hasDark, r.View);
+            if (hasDark && r.Layout.Zoom == 0)
+            {
+                // pixel-exact first: the contrast copy goes when only the grey grid fits at an integer zoom
+                var alone = PlanLayout(rows, headingW, refPpu, false, r.View);
+                if (alone.Zoom >= 1) { r.Layout = alone; hasDark = false; r.DarkOmitted = true; }
+            }
 
             var root = new GameObject(RootName);
             SceneManager.MoveGameObjectToScene(root, scene);
