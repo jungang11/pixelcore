@@ -147,7 +147,7 @@ M0 기반 정리 ─► M1 CPU 캐릭터 파이프라인 ─► M2 Unity Import 
 | F17 배경 레이어 분리 | 레이어 단독 렌더 방법 검증 (다른 레이어 비활성 또는 레이어별 bake) |
 | F18 Sprite Atlas, F19 AnimatorController | 기존 에셋을 덮어쓰지 않는 생성 규칙 |
 | F20 Editor 창 | Node 경로 설정, 비동기 프로세스 실행, 결과 표시 |
-| F20 장면 배치 편집기 (계획, 2026-12-08 사용자 결정; 대기열에서 캐릭터 로스터 적용·harbour 배치 수정 다음) | Unity Scene 뷰 핸들로 구운 장면 오브젝트(plan.json shape/region: 가로등, 방앗간, 바퀴, 집, fore 기둥 등)를 옮기고 크기를 바꾸면 정규화 박스를 pxa 워크스페이스의 그 장면 plan.json에 다시 쓰고 증분 `pxa build <scene>` + 재임포트를 실행한다. 빛·그림자는 다시 빌드할 때 다시 계산. 목표: AI 없이 배치 편집. 모양·재질·새 오브젝트는 계속 장면 스크립트(AI 보조)로. 위험: plan.json 박스와 main.js 좌표의 대응(스크립트가 박스를 쓰는 요소만 편집 가능), 장면 렌더 시간(harbour 약 140 s), parallax 밴드 안 위치 ↔ 장면 px 변환 |
+| F20 장면 배치 편집기 (**완료 2026-12-08**, D-32, WORK_LOG (33): PXA > Scene Layout Editor, harbour 가로등 +20 px → 재빌드 → 되돌리면 plan.json·출력 26개 바이트 동일, EditMode 129/129) | Unity Scene 뷰 핸들로 구운 장면 오브젝트(plan.json shape/region: 가로등, 방앗간, 바퀴, 집, fore 기둥 등)를 옮기고 크기를 바꾸면 정규화 박스를 pxa 워크스페이스의 그 장면 plan.json에 다시 쓰고 증분 `pxa build <scene>` + 재임포트를 실행한다. 빛·그림자는 다시 빌드할 때 다시 계산. 목표: AI 없이 배치 편집. 모양·재질·새 오브젝트는 계속 장면 스크립트(AI 보조)로. 위험: plan.json 박스와 main.js 좌표의 대응(스크립트가 박스를 쓰는 요소만 편집 가능), 장면 렌더 시간(harbour 약 140 s), parallax 밴드 안 위치 ↔ 장면 px 변환 |
 | F21 drawn facing | 프레임 2배, clip 이름 규칙 |
 | M5a 장면 빛 (D-28, 2026-12-08 완료) | 빛 위치·글로우 export + Unity 런타임 빛. 결과 `05` §13.6, `07` §13. 남은 위험: Light2D와 lit 캐릭터 조합의 모습(사용자 판단) |
 

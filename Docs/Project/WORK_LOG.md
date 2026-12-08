@@ -2,6 +2,29 @@
 
 새 항목을 위에 추가한다. 날짜는 절대 날짜로 쓴다.
 
+## 2026-12-08 (33) — F20 장면 배치 편집기 (PXA > Scene Layout Editor), hero64 재빌드 확인
+
+- 먼저 hero64 (`seaside_hd` 입력 변경) 워크스페이스 재빌드: png 바이트 동일, manifest integrity만 갱신. GUID 17 · fileID 111 유지 (잃음 0), Playground.unity GUID 참조 61개 중 없는 것 0, 재임포트 뒤 Console 0
+- 무엇 (D-32): 열린 씬의 PXA 장면 prefab 인스턴스에 그 장면 `plan.json` 항목(shape box · outline, `light.lamps[n]`)을 Scene 뷰 핸들과 숫자 칸으로 보여 주고, 옮기고(가운데 사각형) 크기를 바꾸고(오른쪽 아래 점), 장면 px 정수로 스냅, Undo/Redo, `●`/제목 `*` 미저장 표시. Apply = 디스크가 읽을 때와 같은지 확인 → 바뀐 숫자 토큰만 바꿔 쓰기 → 백그라운드 `node pxa.mjs build <id> --json` (워크스페이스에서, Node · pxa.mjs · 환경 변수는 EditorPrefs) → 재임포트. 게이트 실패 · exit 4 · 취소는 창과 Console에 표시, 실패 뒤 "이전 plan.json 복원"
+- 파일: 패키지 `Editor/Layout/` `PxaPlanDocument` (토큰 위치를 기억하는 plan 리더 · 최소 변경 writer, `regions` 동기화, baseline 텍스트), `PxaLayoutTarget` (인스턴스 → manifest → 워크스페이스: Unity 프로젝트 아래에서 `unity.assetsRoot` + `outDir`이 manifest 폴더인 `pxa.project.json`; 편집 가능 id 감지; px ↔ world + 밴드 parallax 오프셋), `PxaLayoutWindow` · `PxaLayoutSession` (Undo), `PxaCliRun` (비동기 프로세스, 스트림 EOF까지 대기, 취소 = 프로세스 트리 종료). Node: 스펙 `layout` `{ editable?, groups?, notes? }` (스키마), sourceHash · lightHash에서 제외 (`scene.test.mjs`). harbour `layout.groups` = 가로등 + 등 + 램프 빛, 방앗간 + 지붕
+- 편집 가능 감지 (harbour, 스크립트에서 자동): mill, wheel, lamppost, lantern, lighthouse, headland, millroof, light.lamps.0. 읽기 전용: sky, sea, houses, quay, post, beam, crates ("edit via the scene script (AI-assisted)")
+- 실측 (harbour, 편집기 API를 부르는 검증 메뉴 `Assets/__PxaDemo__/Editor/LayoutEditorCheck.cs`, 추적 안 함):
+
+| 단계 | 결과 |
+|---|---|
+| 가로등 묶음 +20 px → Apply | plan.json 3줄만 바뀜 (lamppost x 0.295→0.327, lantern x 0.286→0.317, lamp x 0.301→0.333), `updated`, 바뀐 출력 7개 (prefab, manifest, haze, surface_back, surface_front, wheel, wheel_light), manifest 빛 lamp [193,151]→[213,151] |
+| Playground 캡처 | 가로등 · 등 · 후광 · 안개 · 빛이 함께 20 px 오른쪽 (`spikes/m6/previews/layout_editor_lamp_move.png`, 왼쪽 전 / 오른쪽 후) |
+| −20 px → Apply | plan.json 원본과 바이트 동일, 출력 26개 sha256 전과 동일, 다음 CLI build `up to date` |
+| 같은 +20 두 번 | 출력 해시 같음 (결정적) |
+| 디스크에서 바뀐 plan.json | Apply 거부, 파일 그대로 |
+| 손 편집 출력 (gull1.png에 바이트 추가) | exit 4, 창에 오류 · hint 표시, 출력 안 씀 → 복원 → "이전 plan.json 복원" → 원본 |
+| 빌드 중 취소 | node와 Chrome 트리 종료 (남은 프로세스 0), 출력 그대로, 복원으로 원본 |
+
+- 찾아 고친 것 (실측 중): 되돌리기를 Apply 두 번에 나눠 하면 램프 x가 0.302로 돌아옴 (같은 193 px, 출력 PNG 같음, manifest integrity만 다름) → 창이 첫 Apply 전 텍스트(baseline)를 기억, 그 px로 돌아온 값은 원래 글자 그대로 (도메인 리로드 뒤에도 유지). Mono `WaitForExit`가 비동기 출력 읽기를 기다리지 않아 exit 4 결과 JSON이 비어 있던 것 → 두 스트림 EOF까지 기다림. 빌드가 끝날 때 GUILayout Layout/Repaint 불일치 오류 → 창이 Layout 이벤트마다 보이는 상태를 고정
+- 독립 검토 (읽기 전용, high 3 · medium 3 · low 다수) 반영: 빌드 중 도메인 리로드 잠금 · Play 모드 막기 · 세션/루트 직렬화 (미저장 편집이 리로드를 넘김), 끝난 프로세스에 `WaitForExit()` 없음 (자식이 파이프를 쥐면 멈춤), 취소 = `taskkill /T`, 빌드 시작 실패 뒤 plan 다시 읽기, Rebuild가 복원 지점을 덮지 않음, 숫자 칸은 Enter에서 적용 (DelayedIntField), 빌드 중 편집 막기, 제목 `*` 갱신, plan `size`가 장면과 다르면 장면 px 사용, 스크립트 감지에서 주석 제외 · plan에 없는 id 조용히 무시, 쓰기는 임시 파일 + 교체, `scene.mjs` 주석 위치
+- 검증: EditMode 129/129 (+ 새 `PxaLayoutTests` 15개: 바이트 동일 · 최소 diff · Apply 두 번 되돌리기 · CRLF · regions · outline 이동/크기 · 점 · px 변환 · 외부 변경 · 감지 · 묶음 · env), Node 전체 292/293 + 단독 재실행 scene-gpu 5/5, scene/schema 13/13, check-public · unity-meta PASS, Console 오류 · 경고 0 (의도한 exit 4 시험 경고 제외)
+- gap: Scene 뷰 손 드래그는 사람이 직접 해 보지 않음 (핸들 코드는 API와 같은 Move/Resize를 부름, 스크린샷은 핸들 표시만). 스크롤 장면 (`scroll.x`)은 페이지 폭이 달라 px 변환을 확인하지 않음. `pxa` 명령이 PATH에 있는 경우(cmd.exe 경유)는 실행하지 않음 (pxa.mjs 경로 설정으로만). 빌드 중 Undo는 막지 않음 (끝나면 다시 읽음). Node 전체 스위트(293)는 Unity 빌드와 동시에 돌려 `scene-gpu` 1개 실패 (GPU 경합) → 단독 재실행 5/5 통과
+
 ## 2026-12-08 (32) — Unity: hd 로스터 재생성, 참조 안정성 실측, 쇼케이스 다시 만들기
 
 - 대상: knight·mage·villager·merchant (tier hd 전환, 144e35e). Unity 테스트 프로젝트 워크스페이스에 `styles/seaside_hd.json` (`detail`, `armor`, `linen`)·4개 `asset.json`을 저장소 예제와 같게 맞추고 `pxa build` → 4개 `updated`, 게이트 13/13씩. 셀 88×84 → 118×112 (knight), 80×80 → 108×108 (나머지), pivot ×4/3

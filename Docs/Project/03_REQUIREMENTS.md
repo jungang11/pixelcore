@@ -80,7 +80,7 @@
 | F17 | 배경 레이어 분리 출력 | P1 | 통째 한 장은 P0 수준, 레이어 분리는 미검증 | |
 | F18 | Sprite Atlas 구성 | P1 | Unity API | 선택 기능 |
 | F19 | AnimatorController 자동 생성 | P1 | Unity API | 기본 상태 연결만 |
-| F20 | Unity Editor 관리 GUI | P1 | 목록·상태·재생성 버튼; 계획: 장면 배치 편집기 (Scene 뷰 핸들 → plan.json 정규화 박스 → 증분 `pxa build <scene>` + 재임포트, 2026-12-08 사용자 결정, `06` M5) | 재생성 버튼은 Node가 있는 개발 PC 전용. 배치 편집은 AI 없이, 모양·재질·새 오브젝트는 장면 스크립트 |
+| F20 | Unity Editor 관리 GUI | P1 | 목록·상태·재생성 버튼; 장면 배치 편집기 **구현** (2026-12-08, D-32): PXA > Scene Layout Editor — Scene 뷰 핸들·숫자 → plan.json 바뀐 숫자만 → 백그라운드 `pxa build <scene>` + 재임포트 (`skills/pxa/references/unity.md` "Scene layout editor") | 재생성 버튼은 Node가 있는 개발 PC 전용. 배치 편집은 AI 없이, 모양·재질·새 오브젝트는 장면 스크립트 |
 | F21 | 좌우 양방향 출력 (drawn facing) | P1 | 리그가 좌우 명암을 다시 계산 | 기본은 단방향 + flipX (D-10) |
 | F22 | Albedo / Normal / Emission 분리 (URP 2D Lit) | P2 | 소품 normal 있음 [V-08], **캐릭터 normal 없음** [V-15] | 캐릭터 normal 생성은 연구 과제 |
 | F23 | Tilemap용 타일 (이음매 없는 + Rule Tile) | P2 | 원본에 시각 타일 기능 없음 | 신규 페인터 필요, 비용 큼 |
