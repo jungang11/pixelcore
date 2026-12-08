@@ -130,6 +130,7 @@ export function applyDetail(R, ctx) {
   // ---------------------------------------------------------------- face: eyes, brows, nose, mouth, ear
   const FM = R.faceMarks;
   const eyes = [];
+  let beardAt = null;                                  // the face marks a beard (body.ramps.beard) is placed by
   for (const [e, side] of [[R.eye, -facing], [R.eyeFar, facing]]) if (e.on) eyes.push({ e, side, left: side > 0 ? e.x - (e.w - 1) : e.x });
   if (eyes.length && skin && FM) {
     FM.n = 0;
@@ -192,6 +193,7 @@ export function applyDetail(R, ctx) {
       const my = Math.min(chin - 2, eyeBot + Math.max(ny1 - eyeBot + 2, Math.round(span * 0.66))), mw = Math.max(2, Math.round(1.8 * s));
       for (let x = 0; x < mw; x++) { const xx = cx - (mw >> 1) + x; if (onSkin(xx, my)) setCol(idx(xx, my), sk(baseFace - (x === 0 || x === mw - 1 ? 1 : 2))); }
       if (s >= 1.9) for (let x = 1; x < mw - 1; x++) { const xx = cx - (mw >> 1) + x; if (onSkin(xx, my + 1)) setStep(idx(xx, my + 1), faceId, baseFace + 1, 2); }
+      if (endOn && front > 0) beardAt = { front: true, cx, eyeBot, chin, my, m0: cx - (mw >> 1), m1: cx - (mw >> 1) + mw - 1 };
     } else {
       // profile: a nostril under the nose bump, a mouth at the front, an ear at the middle of the head
       // the first column in front of the eye (the eye spans [x, x + w − 1] facing right, [x − w + 1, x] facing left)
@@ -201,9 +203,11 @@ export function applyDetail(R, ctx) {
       let chin = eyeBot; while (onSkin(fx, chin + 1) && chin < eyeBot + 40) chin++;
       const my = Math.max(eyeBot + 2, Math.min(chin - 1, eyeBot + Math.round((chin - eyeBot) * 0.7)));
       let mx = fx; for (let k = 0; k < 8; k++) { const xx = fx + facing * k; if (onSkin(xx, my) && onSkin(xx + facing, my)) mx = xx; }
-      for (let k = 0; k < Math.max(2, Math.round(1.6 * s)); k++) if (onSkin(mx - facing * k, my)) setCol(idx(mx - facing * k, my), sk(baseFace - 3));
+      const mn = Math.max(2, Math.round(1.6 * s));
+      for (let k = 0; k < mn; k++) if (onSkin(mx - facing * k, my)) setCol(idx(mx - facing * k, my), sk(baseFace - 3));
       const [ax, ay] = toGrid(J.headU - J.headR * 0.18, J.headV - J.headR * 0.12);
       const er = Math.max(1, Math.round(1.4 * s));
+      beardAt = { front: false, eyeBot, chin, my, mx, mn, ax, ay, er, tip };
       for (let y = -er - 1; y <= er + 1; y++) for (let x = -er; x <= er; x++) {
         const d = Math.hypot(x / er, y / (er + 1));
         const xx = ax + x, yy = ay + y, i = idx(xx, yy);
@@ -520,6 +524,35 @@ export function applyDetail(R, ctx) {
       }
     }
   }
+  // the front panel (body.ramps.over: a bib apron, a tabard, a robe seen through an open coat): the engine shades it as
+  // one flat plane (a diagonal light march: a board); re-toned as hanging cloth instead: per row a lit edge, the body
+  // tone and a dark far edge, its top edge lit, a hem at the bottom (a lit fold over a dark edge)
+  const overId = id('over');
+  if (overId > 0 && nSt[overId] >= 3) {
+    const g = nSt[overId], gHi = g - 2, dark = s >= 1.25 ? 2 : 1, rows = new Map();
+    for (let y = bb[1]; y <= bb[3]; y++) for (let x = bb[0]; x <= bb[2]; x++) {
+      const i = y * W + x;
+      if (part[i] !== overId || tone[i] === 1) continue;
+      const r = rows.get(y); if (!r) rows.set(y, [x, x]); else { if (x < r[0]) r[0] = x; if (x > r[1]) r[1] = x; }
+    }
+    // the panel's bottom per column (a hand over it hides the real hem: no hem in that column)
+    const bot = new Map();
+    for (const [y, [a, b]] of rows) for (let x = a; x <= b; x++) if (part[y * W + x] === overId && y > (bot.get(x) ?? -1)) bot.set(x, y);
+    const yTop = Math.min(...rows.keys());
+    for (const [y, [a, b]] of rows) {
+      const litE = litX < 0 ? a : b, farE = litX < 0 ? b : a, w = b - a;
+      for (let x = a; x <= b; x++) {
+        const i = y * W + x;
+        if (part[i] !== overId || tone[i] === 1) continue;
+        const t = Math.abs(x - litE) / Math.max(1, w), yb = bot.get(x), hidden = armIdsAll.includes(part[(yb + 1) * W + x]);
+        let k = w >= 3 && x === farE ? 0 : t < 0.3 ? gHi : 1;
+        if (y === yTop && t < 0.6) k = gHi;
+        if (!hidden && y > yb - dark) k = 0;
+        else if (!hidden && y === yb - dark) k = x === farE ? 0 : gHi;
+        setStep(i, overId, k, 2);
+      }
+    }
+  }
 
   // ---------------------------------------------------------------- hats: helmet rim and glint, hat band, brim shadow
   const hatId = id('hat');
@@ -810,6 +843,97 @@ export function applyDetail(R, ctx) {
       const y = (i / W) | 0, x = i % W, [ia, ib] = rows.get(y), litE = litX < 0 ? ia : ib, t = Math.abs(x - litE) / Math.max(1, ib - ia);
       const k = dd === cut ? 0 : dd === cut - 1 ? (t > 0.6 ? 1 : gHi) : t < 0.35 ? gHi : t < 0.7 ? 1 : 0;
       setCol(i, grR[k], 2);
+    }
+  }
+
+  // ---------------------------------------------------------------- beard (body.ramps.beard)
+  // the lower face in that ramp and a tongue hanging o.beardLen × H under the chin (default 0.05). Front: sideburns down
+  // the sides of the face that widen over the cheeks toward the mouth, a moustache row over the mouth (the mouth stays a
+  // dark line in it), the chin covered; profile: the jaw in front of the ear, widening to the front at the mouth. The
+  // tongue may pass the neck: cells it adds to the figure take the outline on the silhouette (the beard's darkest step on
+  // the lit side, as the selective outline). Lit toward the light, the far edge and the tip the darkest step. Not drawn
+  // from the back. All its cells are kept (mark 2); added cells belong to the face part.
+  const bdR = br.beard ? RA[br.beard] : null;
+  if (bdR && beardAt && skin) {
+    const B = beardAt, g = bdR.length, kHi = Math.max(1, g - 2), len = Math.max(2, Math.round((o.beardLen ?? 0.05) * H0));
+    const isB = new Uint8Array(W * Hh), list = [];
+    const onSk = (x, y) => has(idx(x, y), skinIds);
+    const putB = (x, y, any) => {
+      const i = idx(x, y);
+      if (i < 0 || isB[i] || x < bb[0] || x > bb[2] || y < bb[1] || y > bb[3]) return;
+      if (any ? armIdsAll.includes(part[i]) || id('hat') > 0 && part[i] === id('hat') : !onSk(x, y)) return;
+      isB[i] = 1; list.push(i);
+    };
+    // the contiguous skin run of row y through column x
+    const run = (x, y) => { if (!onSk(x, y)) return null; let a = x, b = x; while (onSk(a - 1, y)) a--; while (onSk(b + 1, y)) b++; return [a, b]; };
+    const mouth = (x, y) => y === B.my && (B.front ? x >= B.m0 && x <= B.m1 : (x - B.mx) * facing <= 0 && (B.mx - x) * facing < B.mn);
+    // from the moustache row down the beard keeps the face's width there (it covers the narrowing jaw: a mass, not a
+    // strap), then hangs under the chin as a tongue that narrows to a rounded tip
+    if (B.front) {
+      const top = B.eyeBot + 1;
+      let mA = null, mB = null;
+      for (let y = top; y <= B.chin; y++) {
+        const r = run(B.cx, y); if (!r) continue;
+        const [a, b] = r, half = (b - a) / 2;
+        if (y < B.my - 1) {
+          const t = (y - top) / Math.max(1, B.my - 1 - top), w = Math.max(1, Math.round(1 + t * half * 0.55));
+          for (let k = 0; k < w; k++) { putB(a + k, y, false); putB(b - k, y, false); }
+          continue;
+        }
+        if (mA === null) { mA = a; mB = b; }
+        for (let x = Math.min(a, mA); x <= Math.max(b, mB); x++) if (!mouth(x, y)) putB(x, y, x < a || x > b);
+      }
+      if (mA !== null) {
+        const c = (mA + mB) / 2, half0 = Math.max(1.5, (mB - mA) / 2);
+        for (let d = 1; d <= len; d++) {
+          const q = d / (len + 1), hw = Math.max(0.5, half0 * (1 - q ** 2.2));
+          for (let x = Math.ceil(c - hw); x <= Math.floor(c + hw); x++) putB(x, B.chin + d, true);
+        }
+      }
+    } else {
+      // profile: in front of the ear (its front edge ax + facing (er + 1)), widening to the face's front at the mouth
+      const e0 = B.ax + facing * (B.er + 1), top = B.ay - B.er;
+      let dM = null;
+      for (let y = top; y <= B.chin; y++) {
+        const r = run(e0, y); if (!r) continue;
+        const fr = facing > 0 ? r[1] : r[0], depth = (fr - e0) * facing;
+        if (y < B.my - 1) {
+          const t = (y - top) / Math.max(1, B.my - 1 - top), w = Math.max(1, Math.round(1 + t * t * depth * 0.6));
+          for (let k = 0; k < w; k++) putB(e0 + facing * k, y, false);
+          if (y === B.my - 2) for (let k = 0; k < Math.max(2, B.mn); k++) putB(fr - facing * k, y, false);   // the moustache
+          continue;
+        }
+        if (dM === null) dM = depth;
+        for (let k = 0; k <= Math.max(depth, dM); k++) { const x = e0 + facing * k; if (!mouth(x, y)) putB(x, y, k > depth); }
+      }
+      // the tongue: under the jaw from its front back toward the neck, narrowing, its tip a little forward
+      if (dM !== null) {
+        const fe = e0 + facing * dM, w0 = Math.max(3, Math.round(dM * 0.85));
+        for (let d = 1; d <= len; d++) {
+          const q = d / (len + 1), w = Math.max(1, Math.round(w0 * (1 - q ** 1.8))), f = fe + facing * Math.round(q * 1.2);
+          for (let k = 0; k < w; k++) putB(f - facing * k, B.chin + d, true);
+        }
+      }
+    }
+    if (list.length) {
+      // per row: the beard's span, so a cell's place across it sets its shade
+      const rows = new Map();
+      for (const i of list) { const y = (i / W) | 0, x = i % W, r = rows.get(y); if (!r) rows.set(y, [x, x]); else { if (x < r[0]) r[0] = x; if (x > r[1]) r[1] = x; } }
+      const yMax = Math.max(...rows.keys());
+      const fid = faceId;
+      for (const i of list) {
+        const y = (i / W) | 0, x = i % W, [ra, rb] = rows.get(y), litE = litX < 0 ? ra : rb, farE = litX < 0 ? rb : ra;
+        const t = Math.abs(x - litE) / Math.max(1, rb - ra);
+        const open = (j) => !part[j] && !isB[j];
+        const sil = open(i - 1) || open(i + 1) || open(i - W) || open(i + W);
+        const below = !isB[i + W];
+        if (!part[i]) part[i] = fid;                                       // a cell the tongue adds to the figure
+        let k = t < 0.34 ? kHi : 1;
+        if ((x === farE && rb - ra >= 2) || (below && y >= yMax - 1)) k = 0;
+        if (sil && ((x - (ra + rb) / 2) * litX <= 0 || below)) { tone[i] = 1; mark[i] = 2; continue; }   // outline: shadow side and tip
+        if (sil) k = 0;
+        setCol(i, bdR[k], 2);
+      }
     }
   }
 

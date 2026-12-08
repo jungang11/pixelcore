@@ -116,6 +116,8 @@ const OPTIONS = {
     // motion (17 §5; third body.js patch): walk bob, head and hair lag, end-on arm swing and shoulder dip
     // resolution (D-29; body.js patch P22): hand and shoe silhouettes; walkBob up to 4 for figures over 72 px
     handShape: oneOf('ball', 'mitt'), shoeShape: oneOf('round', 'boot'),
+    // a beard's length under the chin (body.ramps.beard; tier hd detail pass)
+    beardLen: num(0, 0.3),
     walkBob: int(1, 4), headLag: num(0, 1), hairLag: num(0, 1), swingFront: num(0, 2), sway: int(0, 2), upright: bool, tilt: int(0, 2), steadyShade: bool, poseFolds: bool,
   },
   quadruped: {
@@ -126,8 +128,8 @@ const OPTIONS = {
 };
 /** ramp roles per plan: [required, optional] */
 const ROLES = {
-  // (hands, greaves, apron: drawn by the tier hd detail pass only, 14 §15.3)
-  biped: [['skin', 'top'], ['legs', 'shoes', 'hair', 'over', 'hat', 'hands', 'greaves', 'apron']],
+  // (hands, greaves, apron, beard: drawn by the tier hd detail pass only, 14 §15.3)
+  biped: [['skin', 'top'], ['legs', 'shoes', 'hair', 'over', 'hat', 'hands', 'greaves', 'apron', 'beard']],
   quadruped: [['coat'], ['belly', 'dark']],
   tiny: [['skin', 'top', 'legs'], ['hair', 'carry']],
   plan: [[], []],
@@ -339,6 +341,7 @@ export function optionWarnings(o, ramps, W, given = o) {
     if (o.tufts && !o.fringe) W('body.options.tufts: only drawn with fringe');
     if (o.ponytail && o.hairLen) W('body.options.ponytail with hairLen: the long hair hides most of the tail');
   }
+  if (given.beardLen !== undefined && !ramps.beard) W('body.options.beardLen: no beard ramp (body.ramps.beard), no beard is drawn');
   if (o.hatShape && !ramps.hat) W('body.options.hatShape: no hat ramp (body.ramps.hat), no hat is drawn');
   if (o.belly && o.belt) W('body.options.belly with belt: the belt band (0.12 H) crosses the belly');
   if ((o.eyeW ?? 1) > Math.max(1, Math.floor(H / 16))) W(`body.options.eyeW ${o.eyeW} at H ${H}: wider than H / 16; eye px off the skin are clipped`);
@@ -445,7 +448,7 @@ export function loadAsset(ws, id) {
     if (given.brow) W('body.options.brow with tier hd: the detail pass draws the brows; the engine brow is drawn over them');
     if (given.face === false) W('body.options.face false with tier hd: the eyes are filled with the outline over the detailed eyes');
   }
-  if (plan === 'biped' && style.tier !== 'hd') for (const r of ['hands', 'greaves', 'apron']) if (ramps[r]) W(`body.ramps.${r}: drawn by the tier hd detail pass only; ignored at tier ${style.tier ?? 'legacy'}`);
+  if (plan === 'biped' && style.tier !== 'hd') for (const r of ['hands', 'greaves', 'apron', 'beard']) if (ramps[r]) W(`body.ramps.${r}: drawn by the tier hd detail pass only; ignored at tier ${style.tier ?? 'legacy'}`);
   if (plan === 'biped' && style.tier === 'hd') {
     const st = (r) => style.ramps[ramps[r]]?.steps;
     if (ramps.hands && st('hands') !== st('skin')) W(`body.ramps.hands: ramp "${ramps.hands}" has ${st('hands')} steps, the skin ramp ${st('skin')}: no gauntlets are drawn (give a ramp of the skin's length)`);

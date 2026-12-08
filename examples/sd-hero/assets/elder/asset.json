@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "id": "elder",
+  "type": "character",
+  "style": "seaside_hd",
+  "cell": [
+    108,
+    108
+  ],
+  "pivot": [
+    48,
+    105
+  ],
+  "views": [
+    "front",
+    "side",
+    "back"
+  ],
+  "facing": {
+    "draw": "right",
+    "flip": "runtime"
+  },
+  "body": {
+    "plan": "biped",
+    "options": {
+      "H": 55,
+      "build": 1.05,
+      "sleeve": "long",
+      "hem": 0.1,
+      "skirt": 0.25,
+      "hairLen": 0.16,
+      "hairSides": true,
+      "fringe": 0,
+      "tufts": false,
+      "belt": true,
+      "folds": 2,
+      "beardLen": 0.1
+    },
+    "ramps": {
+      "skin": "skin",
+      "hair": "hair_white",
+      "top": "pad",
+      "legs": "pad",
+      "shoes": "leather",
+      "over": "wine",
+      "beard": "hair_white"
+    },
+    "weapon": {
+      "ramp": "wood",
+      "hilt": "wood",
+      "len": 0.29
+    }
+  },
+  "animations": [
+    {
+      "name": "idle",
+      "frames": 4,
+      "fps": 10,
+      "motion": {
+        "kind": "stand",
+        "breath": true,
+        "blink": true,
+        "durs": [
+          3,
+          2,
+          3,
+          2
+        ],
+        "parts": {
+          "weapon": true
+        }
+      }
+    },
+    {
+      "name": "walk",
+      "frames": 12,
+      "fps": 12,
+      "motion": {
+        "kind": "walk",
+        "strides": 1,
+        "parts": {
+          "weapon": true
+        }
+      }
+    }
+  ],
+  "notes": "Village elder (tier hd, H 55): an open brown coat over a wine robe that trails, long white hair beside the head and a full white beard (body.ramps.beard, beardLen 0.1), a wooden cane in the near hand in idle and walk (the weapon part, shown by motion.parts.weapon). No stoop: stand and walk have no bow."
+}

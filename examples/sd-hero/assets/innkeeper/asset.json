@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "id": "innkeeper",
+  "type": "character",
+  "style": "seaside_hd",
+  "cell": [
+    108,
+    108
+  ],
+  "pivot": [
+    48,
+    105
+  ],
+  "views": [
+    "front",
+    "side",
+    "back"
+  ],
+  "facing": {
+    "draw": "right",
+    "flip": "runtime"
+  },
+  "body": {
+    "plan": "biped",
+    "options": {
+      "H": 55,
+      "build": 1.2,
+      "belly": 0.8,
+      "sleeve": "short",
+      "hem": 0.15,
+      "skirt": 0.5,
+      "fringe": 0.2,
+      "tufts": false,
+      "hatShape": "cap",
+      "ponytail": 0.12,
+      "arms": 1
+    },
+    "ramps": {
+      "skin": "skin",
+      "hair": "hair_brown",
+      "top": "trousers",
+      "legs": "skin",
+      "shoes": "leather",
+      "apron": "linen",
+      "hat": "linen"
+    }
+  },
+  "animations": [
+    {
+      "name": "idle",
+      "frames": 4,
+      "fps": 10,
+      "motion": {
+        "kind": "stand",
+        "breath": true,
+        "blink": true,
+        "durs": [
+          3,
+          2,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "name": "walk",
+      "frames": 12,
+      "fps": 12,
+      "motion": {
+        "kind": "walk",
+        "strides": 1
+      }
+    }
+  ],
+  "notes": "Innkeeper woman (tier hd, H 55): short and full-figured with a small belly, a blue dress with rolled-up short sleeves and a wide bell hem, a linen apron tied at the waist, a linen cap (hatShape cap) over brown hair tied in a short tail. Reads apart from the villager by the blue dress, the cap, the shorter, wider figure and the short tail."
+}

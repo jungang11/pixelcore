@@ -438,3 +438,71 @@ test('hd armour and apron in motion (14 §15.3): gauntlets keep their steps, gua
     assert.ok(Math.min(...n) >= 0.55 * Math.max(...n), `villager ${row.anim.name} ${row.view}: apron px per frame ${n.join(' ')}`);
   }
 });
+
+test('hd village NPCs: a beard (role beard, beardLen), the front panel as hanging cloth (role over), the elder\'s cane, the child\'s height', async () => {
+  E ??= await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/assets/engine/pixelcore.js')).href);
+  const S = loadWorkspace(exampleWorkspace());
+  const set = (model, role) => new Set(rampsOf(E, model.style)[model.body.ramps[role]].map((c) => c & 0xffffff));
+  const scan = (R) => { const G = R.fig.G, col = (i) => R.fig.colors[G.tone[i]] & 0xffffff; return { G, col, P: R.part }; };
+  // the beard: the blacksmith is bald, so every hair_brown px is beard; from the front a mass over the lower face that
+  // hangs below the chin (below the face's lowest skin row), from the side on the jaw, none from the back
+  const smith = loadAsset(S, 'blacksmith'), BD = set(smith, 'beard'), SK = set(smith, 'skin');
+  const beard = {};
+  for (const view of ['front', 'side', 'back']) {
+    const { G, col, P } = scan(standingRig(E, smith, view)), ys = [];
+    let faceBot = -1;
+    for (let i = 0; i < G.w * G.h; i++) {
+      const y = (i / G.w) | 0;
+      if (G.tone[i] !== 1 && BD.has(col(i))) ys.push(y);
+      if ((G.part[i] === P.face || G.part[i] === P.head) && G.tone[i] !== 1 && SK.has(col(i))) faceBot = Math.max(faceBot, y);
+    }
+    beard[view] = { n: ys.length, below: ys.filter((y) => y > faceBot).length };
+  }
+  const msg = JSON.stringify(beard);
+  assert.ok(beard.front.n >= 30 && beard.front.below >= 6, `blacksmith front: a beard over the lower face and under the chin ${msg}`);
+  assert.ok(beard.side.n >= 12, `blacksmith side: a beard on the jaw ${msg}`);
+  assert.equal(beard.back.n, 0, `blacksmith back: no beard ${msg}`);
+  // opt-in: without the role the same asset has no beard px, and a longer beardLen hangs lower
+  const bare = { ...smith, body: { ...smith.body, ramps: { ...smith.body.ramps, beard: undefined } } };
+  { const { G, col } = scan(standingRig(E, bare, 'front')); let n = 0; for (let i = 0; i < G.w * G.h; i++) if (BD.has(col(i))) n++; assert.equal(n, 0, 'no beard role: no beard'); }
+  const low = (m) => { const { G, col } = scan(standingRig(E, m, 'front')); let y1 = -1; for (let i = 0; i < G.w * G.h; i++) if (BD.has(col(i))) y1 = Math.max(y1, (i / G.w) | 0); return y1; };
+  const longer = { ...smith, body: { ...smith.body, options: { ...smith.body.options, beardLen: 0.2 } } };
+  assert.ok(low(longer) >= low(smith) + 4, 'beardLen: a longer beard hangs lower');
+  // the front panel (over): from the front each row lit on the light side and darker at the far edge, a dark hem row at
+  // the bottom with a lit fold over it (columns no hand hides)
+  for (const id of ['blacksmith', 'elder']) {
+    const model = loadAsset(S, id), OV = rampsOf(E, model.style)[model.body.ramps.over].map((c) => c & 0xffffff);
+    const { G, col, P } = scan(standingRig(E, model, 'front')), rows = new Map();
+    for (let i = 0; i < G.w * G.h; i++) if (G.part[i] === P.over && G.tone[i] !== 1) { const y = (i / G.w) | 0, x = i % G.w, r = rows.get(y) ?? [x, x]; rows.set(y, [Math.min(r[0], x), Math.max(r[1], x)]); }
+    const ys = [...rows.keys()].sort((a, b) => a - b), step = (x, y) => OV.indexOf(col(y * G.w + x));
+    let lit = 0, n = 0;
+    for (const y of ys.slice(1, -3)) { const [a, b] = rows.get(y); if (b - a < 3) continue; n++; if (step(a, y) > step(b, y)) lit++; }   // light from the left
+    assert.ok(n >= 6 && lit >= n * 0.8, `${id}: over rows lit on the light side ${lit}/${n}`);
+    const yb = ys.at(-1), [a, b] = rows.get(yb);
+    const arm = new Set(['armNear', 'armFar', 'armMid', 'handNear', 'handFar', 'handMid'].map((k) => P[k]).filter((p) => p > 0));
+    let hem = 0, w = 0; for (let x = a; x <= b; x++) { if (G.part[yb * G.w + x] !== P.over || G.tone[yb * G.w + x] === 1 || arm.has(G.part[(yb + 1) * G.w + x])) continue; w++; if (step(x, yb) === 0) hem++; }
+    assert.ok(hem >= w * 0.8, `${id}: the over panel ends in a dark hem ${hem}/${w}`);
+  }
+  // the elder's cane (the weapon part, wood): in every idle and walk frame from the front and the side; the child is
+  // a head shorter than the adults (44–48 px drawn)
+  const el = await renderAsset(S, 'elder'), WD = new Set(rampsOf(E, el.model.style)[el.model.body.weapon.ramp].map((c) => c & 0xffffff));
+  for (const [ri, row] of el.model.rows.entries()) {
+    if (row.view === 'back') continue;
+    const n = el.rows[ri].frames.map((f) => { let c = 0; for (let k = 0; k < f.data.length; k += 4) if (f.data[k + 3] && WD.has((f.data[k] << 16) | (f.data[k + 1] << 8) | f.data[k + 2])) c++; return c; });
+    assert.ok(Math.min(...n) >= 4, `elder ${row.anim.name} ${row.view}: cane px per frame ${n.join(' ')}`);
+  }
+  const ch = await renderAsset(S, 'child'), [cw, chh] = ch.model.cell;
+  const ri = ch.model.rows.findIndex((r) => r.anim.name === 'idle' && r.view === 'front'), d = ch.rows[ri].frames[0].data;
+  let top = -1, bot = -1; for (let y = 0; y < chh; y++) for (let x = 0; x < cw; x++) if (d[(y * cw + x) * 4 + 3]) { if (top < 0) top = y; bot = y; }
+  assert.ok(bot - top + 1 >= 44 && bot - top + 1 <= 48, `child: ${bot - top + 1} px tall`);
+  // spec: the beard is a tier hd role; beardLen without it draws nothing
+  const W2 = exampleWorkspace('sd-hero', (dir) => {
+    const f = path.join(dir, 'assets/hero/asset.json'), a = readJSON(f);
+    a.body.ramps.beard = 'hair_brown'; writeJSON(f, a);
+    const g = path.join(dir, 'assets/hero64/asset.json'), b = readJSON(g);
+    b.body.options.beardLen = 0.1; writeJSON(g, b);
+  });
+  const S2 = loadWorkspace(W2);
+  assert.ok(loadAsset(S2, 'hero').warnings.some((w) => /body\.ramps\.beard: drawn by the tier hd detail pass only/.test(w)), 'beard at tier hi warns');
+  assert.ok(loadAsset(S2, 'hero64').warnings.some((w) => /body\.options\.beardLen: no beard ramp/.test(w)), 'beardLen without a beard ramp warns');
+});

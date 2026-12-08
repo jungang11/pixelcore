@@ -2,6 +2,33 @@
   "note": "PXA_UPDATE_GOLDEN=1 node --test skills/pxa/test rewrites this file",
   "engineHash": "sha256:ee4af985ccf2aca5aa72c13a12802b238c512506d2277ac8cc7b50136490d4d9",
   "assets": {
+    "blacksmith": {
+      "pixels": "sha256:cac1fe988660b84d69fc85aae405b37a6d0a8a095e5647982ce771f45f84d5bc",
+      "size": [
+        1309,
+        655
+      ],
+      "sprites": 48,
+      "integrity": "sha256:06a79a52067d4f05f11a4a47d6074dc44d9f1e27415673b709b3cf141b4529af"
+    },
+    "child": {
+      "pixels": "sha256:d2ddf59779d0bafbede210b92a82f382431789cba96def9952c803db4054ea22",
+      "size": [
+        1309,
+        655
+      ],
+      "sprites": 48,
+      "integrity": "sha256:9ced4c41464ad7a1ed4278bc6d8299deaf713baf0ae1f90393f1691d2315244e"
+    },
+    "elder": {
+      "pixels": "sha256:467918626b98ed85f37f5a8a1ce51544363bd798778e4edf6c6568cfb8a95800",
+      "size": [
+        1309,
+        655
+      ],
+      "sprites": 48,
+      "integrity": "sha256:fe6d7bc28edf46ed081f3cb72fdfa74bb71e3bb80ad8175806fb207913362a16"
+    },
     "farmer": {
       "pixels": "sha256:ceca5a7ea7cd7a9808fc6c99134f80b3d7592369136d9190cb3fa4da803a58af",
       "size": [
@@ -28,6 +55,15 @@
       ],
       "sprites": 111,
       "integrity": "sha256:7973b106fe8601daa5c38ca6804379da49c245037579ffd33149eac320c1591c"
+    },
+    "innkeeper": {
+      "pixels": "sha256:3c5d1e196cbf4c87f4fb02f466e7cdf3a2d092e8fc7c126496565a7f4547861e",
+      "size": [
+        1309,
+        655
+      ],
+      "sprites": 48,
+      "integrity": "sha256:08d79db06a013c67b0395311d41b5c260a937094e89dea11d230b5d2cce281e0"
     },
     "knight": {
       "pixels": "sha256:f0dd7e528e86408faf64a1f39032b4a6c231fbe75c5d9a796c5e9816b3de88c0",

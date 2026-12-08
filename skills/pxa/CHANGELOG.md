@@ -23,6 +23,12 @@
   knight wears `armor` with pauldrons (a dome cut off by a dark line), rims on the breastplate, cuffs, gauntlets,
   greaves and a helmet shaded as a sphere with a ridge, a grooved rim and a 2 px specular fixed to the head joint (no
   shimmer); the villager wears an apron (panel, waist band, bow and tails). Q9 now compares the five hd humanoids.
+- hd village NPCs: examples `elder` (open coat over a robe, white hair and beard, a cane in idle and walk through the
+  weapon part), `child` (H 44, about 47 px drawn), `blacksmith` (bald, beard, leather bib apron, bare forearms) and
+  `innkeeper` (bell dress, apron, cap), idle and walk in three views, the roster's cell and pivot. New tier hd ramp role
+  `beard` with the option `beardLen` (sideburns, moustache, the chin and a tongue under it; not from the back), and the
+  detail pass re-tones a `body.ramps.over` front panel as hanging cloth (lit edge, dark far edge, hem) instead of the
+  engine's flat diagonal march. No existing example uses either: their outputs are byte-identical (golden).
 
 - M4 iteration: incremental builds (an asset whose inputs and outputs did not change since its last successful build is
   skipped, status `up to date`; record in `.pxa/cache/build/<id>.json`, no manifest change), `build --rebuild`,

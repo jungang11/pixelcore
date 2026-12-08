@@ -275,8 +275,8 @@ test('build report: Q1–Q10 per asset (Q9 across the roster), misses as warning
   assert.equal(legacy.ok, true);
   const report = readJSON(path.join(W, 'build/hero.report.json'));
   assert.deepEqual(Object.keys(report.quality.q).sort(), Object.keys(hero.quality.q).sort());
-  // the hd roster (14 §15.2): every humanoid of tier hd meets Q1–Q13, and Q9 compares it with an hd peer
-  const hd = ['hero64', 'knight', 'mage', 'merchant', 'villager'];
+  // the hd roster (14 §15.2) and the village NPCs: every humanoid of tier hd meets Q1–Q13, and Q9 compares it with an hd peer
+  const hd = ['hero64', 'knight', 'mage', 'merchant', 'villager', 'elder', 'child', 'blacksmith', 'innkeeper'];
   for (const id of hd) {
     const x = r.results.find((y) => y.id === id);
     assert.equal(x.quality.tier, 'hd', id);

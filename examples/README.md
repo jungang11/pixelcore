@@ -14,6 +14,10 @@ kept for the regression asset).
 | `mage` | seaside_hd | robed mage: slim, long robe (`skirt`) with a hem trim, pointed hat with a band, long white hair, staff cast |
 | `villager` | seaside_hd | villager woman (about 60 px): slim, dress with a hem trim under a `linen` apron tied at the waist, ponytail, punch |
 | `merchant` | seaside_hd | sturdy merchant (about 59 px): broad build with a round belly, cap with a visor, punch |
+| `elder` | seaside_hd | village elder NPC (about 58 px): open brown coat over a wine robe, white hair and a full white beard (`beard`), a cane in idle and walk; idle 4, walk 12, three views |
+| `child` | seaside_hd | village child NPC (H 44, about 47 px): short green tunic over bare legs, chestnut hair, red shoes; idle, walk |
+| `blacksmith` | seaside_hd | blacksmith NPC (about 65 px): heavy build, bald, brown beard, short sleeves, leather bib apron (`over`); idle, walk |
+| `innkeeper` | seaside_hd | innkeeper NPC (about 58 px): short and full-figured, blue bell dress, linen apron and cap, a short tail of hair; idle, walk |
 | `farmer` | farm | tier lo villager: 28 px, idle 4, walk 6, run 6, attack 4, hurt 2, three views |
 | `wolf` | seaside | quadruped enemy (side view): idle, walk, lunge attack, hurt |
 | `toad` | seaside | createPlan monster: idle, hop walk, leap attack, hurt; three views |
@@ -25,8 +29,9 @@ node skills/pxa/scripts/pxa.mjs init <work folder>/sd-hero
 node skills/pxa/scripts/pxa.mjs build --all -C <work folder>/sd-hero
 node skills/pxa/scripts/pxa.mjs preview hero -C <work folder>/sd-hero
 ```
-The golden RGBA hashes of all ten assets are fixed in `skills/pxa/test/fixtures/golden.json`. Previews of the
-roster: `Docs/Project/spikes/s3/previews/roster-*.png`.
+The golden RGBA hashes of all fourteen assets are fixed in `skills/pxa/test/fixtures/golden.json`. Previews of the
+roster: `Docs/Project/spikes/s3/previews/roster-*.png`; the village NPCs next to the hd roster:
+`Docs/Project/spikes/m6/previews/npc_village_lineup.png`.
 
 ## `scenes/` — a decomposed living background (M3)
 
