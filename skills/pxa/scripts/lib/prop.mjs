@@ -13,7 +13,7 @@ import { loadSchema, validate, formatErrors } from './schema.mjs';
 import { BANNED, loadStyle } from './spec.mjs';
 import { sceneFiles, loadScene } from './scene.mjs';
 import { loadEngine, engineHash } from './engine.mjs';
-import { openScene } from './scene-capture.mjs';
+import { openScene, RUNTIME_HALO_ENV } from './scene-capture.mjs';
 import { compareFrames } from './scene-decompose.mjs';
 import { packSheet, makeManifest } from './pack.mjs';
 import { manifestClean } from './gates.mjs';
@@ -94,7 +94,11 @@ export function loadProp(ws, id) {
   const rows = anims.map((x) => ({ anim: { ...x, durs: new Array(x.frames).fill(1) }, view: 'side', facing: 'r', clip: x.name, prefix: `${id}__${x.name}` }));
   // the shadow sprite: one more sheet row, a sprite without a clip
   if (shadow?.mode === 'sprite') rows.push({ anim: { name: 'shadow', frames: 1, fps: 1, loop: true, durs: [1] }, sprite: true, view: 'side', facing: 'r', clip: null, prefix: `${id}__shadow` });
-  const sceneRef = scene ? { id: from, dir: scene.dir, module: scene.module, size: scene.view, at: L0.at ?? null, origin, palette: L0.palette ?? 'scene', sourceHash: scene.lightHash ?? scene.sourceHash } : null;
+  // a scene with halo "runtime" (D-28) is baked without the engine bloom: its props too, so they match the layers they
+  // stand on (and a change of halo rebuilds them; lightHash leaves the other light settings out)
+  const runtimeHalo = scene?.lights?.halo === 'runtime';
+  const sceneRef = scene ? { id: from, dir: scene.dir, module: scene.module, size: scene.view, at: L0.at ?? null, origin, palette: L0.palette ?? 'scene',
+    sourceHash: runtimeHalo ? `${scene.lightHash}+halo-runtime` : (scene.lightHash ?? scene.sourceHash), ...(runtimeHalo ? { halo: 'runtime' } : {}) } : null;
   const expectH = figure && a.height !== undefined ? (figure * a.height) / 1.75 : null;
   return {
     id, type: 'prop', rel, dir, spec: a, module, size: [w, h], cell: [w, h], pivot, ppu, padding, seed: a.seed ?? 1, key, light, anims, rows,
@@ -138,7 +142,8 @@ export async function captureProp(ws, model, png) {
   const t = { start: now() };
   const [w, h] = model.size;
   const sl = model.scene ? await sceneLight(ws, model.scene, png) : null;
-  const s = await openScene({ sceneDir: model.dir, engineDir: path.join(ws.dir, '.pxa/engine'), size: model.scene ? model.scene.size : model.size, decodePNG: png.decodePNG, module: '__pxa/prop-page.js', extra: propPageFiles(model, sl) });
+  const s = await openScene({ sceneDir: model.dir, engineDir: path.join(ws.dir, '.pxa/engine'), size: model.scene ? model.scene.size : model.size, decodePNG: png.decodePNG, module: '__pxa/prop-page.js', extra: propPageFiles(model, sl),
+    ...(model.scene?.halo === 'runtime' ? { env: RUNTIME_HALO_ENV } : {}) });
   // a view of the cell (in a scene's light the page renders the scene's frame: crop the cell at its origin)
   const grab = async (view) => {
     const c = await s.capture(view);
@@ -189,12 +194,15 @@ export async function sceneLight(ws, ref, png) {
   if (sceneLights.has(k)) return sceneLights.get(k);
   let s;
   try {
-    s = await openScene({ sceneDir: ref.dir, engineDir, size: ref.size, decodePNG: png.decodePNG, module: ref.module });
+    s = await openScene({ sceneDir: ref.dir, engineDir, size: ref.size, decodePNG: png.decodePNG, module: ref.module,
+      ...(ref.halo === 'runtime' ? { env: RUNTIME_HALO_ENV, params: { halo: 'runtime' } } : {}) });
     await s.load([]);
     await s.seek(0);
     const info = await s.info(), l = await s.light();
     if (!info.palette?.length) throw new PxaError(`registers no palette (its env has no palette name): a prop cannot take its colours`, EXIT.USAGE);
-    const out = { env: l.env, palette: info.palette, lights: l.lights };
+    // halo "runtime": the prop page takes the scene's env without the bloom and breath, as the scene's layers were baked
+    const env = ref.halo === 'runtime' ? { ...l.env, bloom: { ...(l.env?.bloom ?? {}), enabled: false }, lights: { ...(l.env?.lights ?? {}), breath: 0 } } : l.env;
+    const out = { env, palette: info.palette, lights: l.lights };
     sceneLights.set(k, out);
     return out;
   } catch (e) {

@@ -414,5 +414,32 @@ namespace PixelcoreUnity.Pxa.Editor.Tests
             }
             finally { Object.DestroyImmediate(go); }
         }
+
+        [Test]
+        public void Parallax_ShiftRest_MovesOneLayerOnly()
+        {
+            var go = new GameObject("p");
+            try
+            {
+                var p = go.AddComponent<PxaSceneParallax>();
+                p.Configure(16, new List<PxaSceneParallax.Layer>
+                {
+                    new PxaSceneParallax.Layer { id = "a", parallax = new Vector2(1.1f, 1.1f), rest = new Vector2(1, 2) },
+                    new PxaSceneParallax.Layer { id = "b", parallax = Vector2.one },
+                });
+                p.ShiftRest(0, new Vector2(-0.5f, 0));
+                p.ShiftRest(5, Vector2.one);    // out of range: ignored
+                p.ShiftRest(-1, Vector2.one);
+                Assert.AreEqual(new Vector2(0.5f, 2), p.Layers[0].rest);
+                Assert.AreEqual(Vector2.zero, p.Layers[1].rest);
+                // the limit anchor: shifting by minus the offset at a camera limit puts the layer as baked there
+                p.origin = Vector2.zero;
+                var limit = new Vector2(-5, 0);
+                var baked = p.Layers[0].rest;
+                p.ShiftRest(0, -p.OffsetFor(p.Layers[0].parallax, limit));
+                Assert.AreEqual(baked, p.Layers[0].rest + p.OffsetFor(p.Layers[0].parallax, limit));
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
     }
 }

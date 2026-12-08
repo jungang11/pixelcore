@@ -18,7 +18,7 @@
   "lights": { "halo": "runtime", "notes": "lamp, door and window (07 §13, D-28): lights[] + glow of the lamp glass, door and lit mid windows. Halo runtime (D-30): no engine bloom in the bake, the glow + Unity Bloom draw the halo on the lamp's own band, so it stays on the lamp when the camera moves" },
   "fx": [
     { "id": "rays", "z": 1, "notes": "crepuscular rays over the open sky (fx z: Z.SKY)" },
-    { "id": "haze", "z": 0.57, "follows": "lamp", "notes": "lamp haze column at the mill wall's z - 0.01 and the motes around the lantern: they belong to the lamp (D-30), so they move with its band and are added light (add-linear)" },
+    { "id": "haze", "z": 0.57, "follows": "lamp", "notes": "lamp haze (a short cone of light under the lantern) at the mill wall's z - 0.01 and the motes around the lantern: they belong to the lamp (D-30), so they move with its band and are added light (add-linear)" },
     { "id": "beacon" },
     { "id": "glints", "z": 0.81 }
   ],

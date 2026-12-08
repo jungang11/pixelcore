@@ -29,7 +29,8 @@ namespace PixelcoreUnity.Pxa.Samples
 
         Vector2 m_Pos, m_Vel;
 
-        Vector2 HalfView => new Vector2(viewPixels.x, viewPixels.y) * (0.5f / Mathf.Max(1e-4f, pixelsPerUnit));
+        /// <summary>Half the view in world units.</summary>
+        public Vector2 HalfView => new Vector2(viewPixels.x, viewPixels.y) * (0.5f / Mathf.Max(1e-4f, pixelsPerUnit));
 
         void OnEnable()
         {

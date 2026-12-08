@@ -5,8 +5,8 @@
   "style": "harbour",
   "size": [34, 40],
   "pivot": [17, 34],
-  "light": { "from": "harbour", "at": [470, 296] },
+  "light": { "from": "harbour", "at": [284, 290] },
   "height": 0.8,
   "shadow": { "mode": "sprite" },
-  "notes": "A cast-iron mooring bollard with a coil of rope round its foot. Built in the harbour scene's light by the mill door (HarbourProps). Still."
+  "notes": "A cast-iron mooring bollard with a coil of rope round its foot. Built in the harbour scene's light at the quay's water edge (where the scene's painted bollard was; moved from the mill door, where it merged with the lit wall). Still."
 }

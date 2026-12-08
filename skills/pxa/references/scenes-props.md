@@ -83,6 +83,9 @@ Output: a sprite sheet like a character's (`format: "pxa-sheet"`, `generator.ren
 `<id>__<anim>__<k>`, one clip per animation; with `light.from` also `light`, with a shadow `shadow` in the manifest.
 A prop in a scene's light depends on that scene: editing the scene's spec or page rebuilds the prop on the next
 `pxa build` (incremental key, `spec.md`).
+A scene with `lights.halo: "runtime"` lights its props the same way: the scene page is read with `halo=runtime` and
+the prop is baked with `bloom.enabled` false (as the scene's layers; the halo comes from Unity's Bloom), and a change
+of `halo` rebuilds them. Other light settings (`glow`, `reach`) do not rebuild props.
 
 ## Iterating on a scene or prop
 

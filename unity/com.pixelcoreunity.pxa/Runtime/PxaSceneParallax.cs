@@ -42,6 +42,19 @@ namespace PixelcoreUnity.Pxa
         public float PixelsPerUnit => m_PixelsPerUnit;
         public IReadOnlyList<Layer> Layers => m_Layers;
 
+        /// <summary>
+        /// Moves element <paramref name="index"/>'s rest position by <paramref name="delta"/> (world units) for this run,
+        /// e.g. to anchor a foreground layer at a camera limit. Meant for play mode (the change goes with play mode; a
+        /// reimport's <see cref="Configure"/> replaces the table); in edit mode it edits the serialized table.
+        /// </summary>
+        public void ShiftRest(int index, Vector2 delta)
+        {
+            if (index < 0 || index >= m_Layers.Count) return;
+            var l = m_Layers[index];
+            l.rest += delta;
+            m_Layers[index] = l;
+        }
+
         /// <summary>Set by the importer on every regeneration.</summary>
         public void Configure(float pixelsPerUnit, List<Layer> layers)
         {

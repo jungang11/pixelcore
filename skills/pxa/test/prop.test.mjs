@@ -71,6 +71,9 @@ test('the example props, the static backdrop and the workshop load (spec, style,
   for (const [id, hgt] of [['barrel', 0.95], ['crate', 0.8], ['bollard', 0.8]]) {
     const m = loadProp(ws, id);
     assert.equal(m.scene.id, 'harbour', id);
+    // the harbour's halo is runtime: its props bake without the bloom, and a halo change rebuilds them (D-31)
+    assert.equal(m.scene.halo, 'runtime', id);
+    assert.ok(m.scene.sourceHash.endsWith('+halo-runtime'), id);
     assert.equal(m.outline, null, `${id}: no outline in a scene's light`);
     assert.equal(m.figure, 64);
     assert.equal(m.expectH, (64 * hgt) / 1.75);

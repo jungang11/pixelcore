@@ -11,7 +11,7 @@ import {
   valueNoise, hash2, keyLight, cycle, wave, pulse, loopParticles,
   shapeRect, shapePoly, shapeFn, shapeOp, shapeEdge, shapeEllipse, formFlat, formPlane, formRound, formBevel, formRidged, formRelief,
   patternOf, paintSurface, bakeOcclusion, createSprite, skyGradient, cloudField, Plate, buildWall, buildRoof, wallOpenings,
-  softField, streakField, inkPost, areasFromEmitters,
+  softField, streakField, areasFromEmitters,
   createWind, createLife, createPart, createPuffs, createPerspPlane, makeStyle,
 } from './engine/pixelcore.js';
 import plan from './plan.json' with { type: 'json' };
@@ -176,10 +176,6 @@ function paintPlay(ctx) {
     const pd = shapeEdge(shapeEllipse(fx(ex), fy(ey), px(rx), Math.max(2, px(rx * 0.16))), { kind: 'wobble', amp: 1, cell: px(8), seed: seed + ex * 100 });
     paintSurface(P, pd, formPlane({ origin: [0, QUAY_Y], pitch: 70, horizon: fy(0.5) }), { ramp: SEA, body: 2, occ: 255, light: { receive: 0.5, gloss: 0.6 }, seed }, { z: ZB.quay, ztest: false });
   }
-  const bx = fx(0.44), by = QUAY_Y + px(6);
-  paintSurface(P, shapeRect(bx - px(5), by - px(14), px(10), px(14)), formRound({ of: 'cylinder', box: [bx - px(5), by - px(14), px(10), px(14)] }), { ramp: IRON, body: 2, occ: OCC_CAST, seed }, { z: ZB.post + 0.02 });
-  paintSurface(P, shapeEllipse(bx, by - px(14), px(7), px(3)), formRound({ of: 'dome', box: [bx - px(7), by - px(17), px(14), px(6)] }), { ramp: IRON, body: 3, occ: OCC_CAST, seed }, { z: ZB.post + 0.015 });
-  paintSurface(P, shapeRect(bx - px(6), by - px(9), px(12), px(4)), formRidged(formRound({ of: 'cylinder', box: [bx - px(6), by - px(9), px(12), px(4)] }), { along: 'u', period: 2, profile: 'round' }), { ramp: WOOD, body: 4, occ: 0, seed }, { z: ZB.post + 0.01 });
   // the mill: a stone front with a door and a warm window, a slate roof
   const [mx, my, mw, mh] = MILL, wall = shapeRect(mx, my, mw, QUAY_Y - my);
   paintSurface(P, wall, formBevel(wall, { width: 2, profile: 'round' }),
@@ -195,6 +191,17 @@ function paintPlay(ctx) {
   buildRoof(P, { x: rp[0][0], y: rp[1][1], w: rp[2][0] - rp[0][0], h: rp[0][1] - rp[1][1], kind: 'pitched', ramp: SLATE, rows: 'shingle', seed: seed + 3 });
   // the wheel's axle box on the wall and its sluice channel lip
   P.brush({ z: ZB.millWall - 0.01, occ: 0 }); P.rect(WC[0] - px(7), WC[1] - px(7), px(14), px(14), IRON[2]);
+  // what carries the wheel: an axle beam from the hub into the mill wall on a timber trestle standing in the channel
+  // behind the coping (seen between the spokes); occ 0: fixtures never cast a black wedge
+  const zt = ZB.wheel + 0.03, beam = shapeRect(WC[0] - px(16), WC[1] - px(3), MILL[0] + px(4) - (WC[0] - px(16)), px(6));
+  paintSurface(P, beam, formBevel(beam, { width: 1, profile: 'round' }), { ramp: WOOD, body: 3, pattern: patternOf('boards', { cell: [px(18), px(6)], seed: seed + 5 }), occ: 0, seed: seed + 5 }, { z: zt });
+  for (const lx of [WC[0] - px(16), WC[0] + px(12)]) {   // two upright posts: they read apart from the turning spokes
+    const leg = shapeRect(lx, WC[1] + px(3), px(5), QUAY_Y - WC[1] - px(3));
+    paintSurface(P, leg, formRound({ of: 'cylinder', box: [lx, WC[1] + px(3), px(5), QUAY_Y - WC[1] - px(3)] }), { ramp: WOOD, body: 2, occ: 0, seed: seed + 6 }, { z: zt + 0.002 });
+  }
+  const brace = shapeRect(WC[0] - px(18), WC[1] + px(26), px(37), px(3));
+  paintSurface(P, brace, formFlat(), { ramp: WOOD, body: 1, occ: 0, seed: seed + 7 }, { z: zt + 0.003 });
+  P.brush({ z: ZB.millWall - 0.012, occ: 0 }); P.rect(MILL[0], WC[1] - px(5), px(5), px(10), IRON[1]);   // the bearing plate on the wall
   // the lamp post: an iron post, a cap, the lantern's glass (emissive), occ 0 (fixtures never cast a black wedge)
   const [lx, ly] = [POST[0] + (POST[2] >> 1), POST[1]];
   paintSurface(P, shapeRect(lx - 1, ly, 3, QUAY_Y - ly), formRound({ of: 'cylinder', box: [lx - 1, ly, 3, QUAY_Y - ly] }), { ramp: IRON, body: 2, occ: 0, seed }, { z: ZB.post });
@@ -213,16 +220,29 @@ function paintPlay(ctx) {
 /** @param {any} ctx */
 function paintFore(ctx) {
   const N = ctx.layers.fore;
-  N.brush({ mat: { unlit: true } });
-  inkPost(N, px(11), H, px(20), H, { inks: INK, cap: 0, bands: 3, light: 1, seed: 81 });
-  N.rect(0, 0, fx(0.42), px(12), INK[1]); N.rect(0, px(10), fx(0.42), px(3), INK[0]); N.rect(fx(0.42) - 2, 0, 2, px(12), INK[2]);
-  for (let x = px(46); x < fx(0.4); x += px(58) + (x % 7)) { N.rect(x, px(12), px(5), px(4), INK[0]); N.rect(x + 1, px(16), px(3), 1, INK[0]); }
-  for (let y = px(13); y < px(58); y++) N.put(px(150) + Math.round(Math.sin(y * 0.35) * 0.6), y, y % 3 ? INK[1] : INK[2]);
-  N.rect(px(146), px(58), px(9), px(6), INK[1]); N.rect(px(146), px(58), px(9), 1, INK[2]);
-  // crates: two boxes, a light edge toward the sun
+  N.brush({ mat: { unlit: true } });   // tones from the scene's own ramps: exact palette entries, no new colours
+  // the pile at the left edge: timber in shadow, grain, three iron straps, a broken warm rim on the side toward the lamp
+  const pl = px(1), pw = px(20), pr = pl + pw;
+  N.rect(pl, 0, pw, H, HEAD[1]); N.rect(pl, 0, 2, H, HEAD[0]);
+  for (let k = 0; k < 4; k++) { const gx = pl + 4 + Math.round(hash2(k, 81) * (pw - 9)); for (let y = 0; y < H; y++) if (hash2(y >> 3, k * 7 + 1) > 0.35) N.put(gx, y, HEAD[2]); }
+  for (let y = 0; y < H; y++) if (hash2(y >> 2, 83) > 0.2) N.put(pr - 1, y, WOOD[3]);
+  for (const by of [fy(0.24), fy(0.55), fy(0.86)]) { N.rect(pl - 1, by, pw + 2, 3, IRON[1]); N.rect(pl + (pw >> 1), by, (pw >> 1), 1, IRON[2]); N.put(pr, by + 1, WOOD[3]); }
+  // the beam overhead with its brackets and a hanging hook
+  N.rect(0, 0, fx(0.42), px(12), HEAD[1]); N.rect(0, px(10), fx(0.42), px(3), HEAD[0]); N.rect(0, px(9), fx(0.42), 1, HEAD[2]); N.rect(fx(0.42) - 2, 0, 2, px(12), WOOD[3]);
+  for (let x = px(46); x < fx(0.4); x += px(58) + (x % 7)) { N.rect(x, px(12), px(5), px(4), HEAD[0]); N.rect(x + 1, px(16), px(3), 1, HEAD[0]); }
+  for (let y = px(13); y < px(58); y++) N.put(px(150) + Math.round(Math.sin(y * 0.35) * 0.6), y, y % 3 ? HEAD[1] : WOOD[2]);
+  N.rect(px(146), px(58), px(9), px(6), HEAD[1]); N.rect(px(146), px(58), px(9), 1, WOOD[3]);
+  // crates: boards with seams, a lid, corner battens, the edges toward the lamp lit
+  const crate = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h) => {
+    N.rect(x, y, w, h, WOOD[0]);
+    for (let j = y + px(11); j < y + h; j += px(9)) N.rect(x, j, w, 1, HEAD[0]);
+    N.rect(x, y, w, 3, WOOD[1]); N.rect(x, y, w, 1, WOOD[3]); N.rect(x, y + 3, w, 1, HEAD[0]);
+    N.rect(x, y + 3, 3, h - 3, WOOD[1]); N.rect(x + w - 3, y + 3, 3, h - 3, WOOD[1]); N.rect(x + w - 1, y + 1, 1, h - 1, WOOD[2]); N.rect(x + 3, y + 4, 1, h - 4, HEAD[0]);
+    const dh = Math.min(h - 4, px(22));   // a diagonal brace on the face
+    for (let k = 0; k < dh; k++) { const bx = x + 4 + Math.round((k / dh) * (w - 10)), by = y + 3 + dh - k; N.rect(bx, by, 3, 1, WOOD[1]); N.put(bx + 1, by - 1, WOOD[2]); N.put(bx, by + 1, HEAD[0]); }
+  };
   const cx = px(24), cy = fy(0.82);
-  N.rect(cx, cy, px(40), H - cy, INK[1]); N.rect(cx, cy, px(40), 2, INK[2]); N.rect(cx + px(20), cy, 2, H - cy, INK[0]);
-  N.rect(cx + px(40), cy + px(16), px(24), H - cy, INK[0]); N.rect(cx + px(40), cy + px(16), px(24), 2, INK[2]);
+  crate(cx, cy, px(20), H - cy); crate(cx + px(20), cy, px(20), H - cy); crate(cx + px(40), cy + px(16), px(24), H - cy - px(16));
 }
 
 /** The wheel art: a broad wooden rim between two iron bands, 16 paddles, 8 spokes, an iron hub. Every part has
@@ -267,7 +287,7 @@ const GULLS = [{ cx: fx(0.34), cy: fy(0.2), a: px(34), b: px(9), ph: 0, n: 1 }, 
 const S_GULL = makeStyle({ z: ZB.gull, occ: 0, emis: 0, emisGI: null, outline: null, shade: 'flat' });
 const MOTES = loopParticles({ count: 26, life: 3, T, seed: 5 });
 const RAYV = { levels: 3, cell: [px(10), px(90)], grain: 0.4, edge: 0.98, dither: 0.3, turn: 'axis', wrap: 2, seed: 7 };
-const HAZEV = { levels: 2, cell: [px(20), px(16)], grain: 0.5, edge: 0.98, dither: 0.25, wrap: 6, seed: 8 };
+const HAZEV = { levels: 3, cell: [px(20), px(16)], grain: 0.3, edge: 1, dither: 0.6, wrap: 6, seed: 8 };
 const BEACON = { x: 0, y: 0 };
 
 /** @param {any} r @param {number} t */
@@ -290,9 +310,9 @@ function drawFrame(r, t) {
     for (const [ax, ay, w0, w1, al] of [[fx(0.42), -px(4), px(16), px(46), 0.12], [fx(0.25), -px(20), px(12), px(34), 0.1]])
       f.plume(SUN_XY[0], SUN_XY[1], ax, ay, w0, w1, BEAM_C, al * (1 + 0.2 * wave(t, T, 1)), 0, 0.6, 0, 0);
   }
-  if (show('haze')) {                                  // the lamp's air: a soft column of warm haze under the lantern
+  if (show('haze')) {                                  // the lamp's air: a soft cone of warm light falling from the lantern, gone before the ground
     f.style({ blend: 'add', lit: false, gain: 1, z: ZB.millWall - 0.01, air: true }).veilStyle(HAZEV);
-    f.plume(LAMP_XY[0], LAMP_XY[1] - px(2), LAMP_XY[0], QUAY_Y + px(4), px(9), px(22), HAZE_C, 0.12, 0, 0.6, 0, (t / T) * HAZEV.wrap * HAZEV.cell[1]);
+    f.plume(LAMP_XY[0], LAMP_XY[1] + px(4), LAMP_XY[0], LAMP_XY[1] + px(64), px(6), px(26), HAZE_C, 0.16, 0, 1, 0, (t / T) * HAZEV.wrap * HAZEV.cell[1]);
     f.style({ blend: 'add', lit: false, gain: 1.4, z: ZB.post - 0.01, air: true });
     MOTES.each(t, (/** @type {number} */ i, /** @type {number} */ age, /** @type {number} */ r1, /** @type {number} */ r2) => {
       const mx = LAMP_XY[0] + (r1 - 0.5) * px(34) + Math.sin((age + r2) * 6.283) * 2, my = LAMP_XY[1] + px(4) + age * px(60) - px(10);

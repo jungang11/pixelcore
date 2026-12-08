@@ -115,7 +115,8 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
             var parallax = backdrop.GetComponent<PxaSceneParallax>();
             if (parallax != null)
             {
-                // the scene is baked for a camera at its centre: rest there, whatever the camera's first position
+                // the scene is baked for a camera at its centre: rest there across (the height is set below, from the
+                // camera's start), whatever the camera's first position
                 parallax.useStartAsOrigin = false;
                 parallax.origin = Vector2.zero;
                 parallax.cameraTransform = cam.transform;
@@ -222,6 +223,18 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
             var start = PxaCharacterMotion.Snap(PxaCharacterMotion.ClampCamera((Vector2)hero.transform.position + follow.offset,
                 new Vector2(view.x, view.y) * (0.5f / ppu), follow.bounds), ppu);
             cam.transform.position = new Vector3(start.x, start.y, cam.transform.position.z);
+            if (parallax != null)
+            {
+                // the scene is baked for a camera at its centre, but a view shorter than the scene keeps the camera at
+                // the height of the walk area (the bottom limit): rest the parallax at that height, so the bands sit as
+                // baked in height (else the houses sink into the quay and the horizon drops) and only slide sideways
+                parallax.origin = new Vector2(0, start.y);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(parallax);
+                // foreground layers that touch a scene edge sit as baked at the camera limit on that side
+                var edges = cam.gameObject.AddComponent<PxaForegroundEdges>();
+                edges.parallax = parallax;
+                edges.follow = follow;
+            }
 
             EditorSceneManager.MarkSceneDirty(scene);
             bool ok = EditorSceneManager.SaveScene(scene, cfg.scenePath);
