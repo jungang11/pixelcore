@@ -82,6 +82,52 @@ and its lamp haze / sparks fx has `follows: "lamp"` (D-30). Measured at both cam
 = 0.0 / 0.6 / −0.3 px across (left / centre / right), was −58 / 0.5 / 50 px with the baked halo. `viewPixels` 640 × 360 =
 the whole scene at 3×, no travel. At the left limit the scene's `fore` (parallax 1.1) sits 8 px further in (the scene behind it shows, no hole).
 
+## Scene layout editor (move baked objects without AI)
+
+**PXA > Scene Layout Editor** (D-32) moves and resizes what a scene's page places from its `plan.json` — on harbour
+the lamp post with its lantern and lamp light, the mill with its roof, the wheel, the lighthouse, the headland — and
+rebuilds the scene with the CLI, so the art, lights, shadows, halo and haze are baked again at the new place.
+
+![Scene layout editor on harbour](../../../Docs/Project/spikes/m6/previews/layout_editor_harbour.png)
+
+1. Open a scene that holds a PXA scene prefab (e.g. the Playground), select it (or any child) and open the window
+   (**Use Selection**; with one PXA scene in the open scenes it is found by itself). The window shows the pxa workspace
+   (found from the scene's output folder: the `pxa.project.json` under the project whose `unity.assetsRoot` + `outDir`
+   holds it; nothing is stored in the project) and every plan item with its box in scene px.
+2. Pick an item (its row or the dot at its centre in the Scene view). Editable items (cyan): drag the square at the
+   centre to move, the dot at the bottom-right corner to resize, or type x / y / w / h (applied on Enter). Everything
+   snaps to whole scene px; items in a group (spec `layout.groups`) move together and share one label; Undo / Redo work;
+   `●` and the window title `*` mark unsaved changes. Grey items are read-only: the page draws them itself — "edit via the scene script (AI-assisted)".
+3. **Apply**: writes only the changed numbers into `plan.json` (the rest of the file stays byte for byte; a value whose
+   pixel did not change keeps its text) and runs `pxa build <scene> --json` in the workspace in the background (a scene
+   bake takes minutes; the editor stays usable, editing, script reloads and Play mode wait until it ends; **Cancel build**
+   stops it with the browser it started). Then the outputs are reimported (prefab,
+   textures, lights keep their references, see below). Refused when `plan.json` changed on disk since it was loaded
+   (Reload, then edit again). Failed gates are listed; exit 4 (outputs edited by hand) is reported and the outputs are
+   left alone; after a failed build **Restore previous plan.json** puts the old file back.
+4. Moving an item back to where it was gives the original `plan.json` and the build reports the scene `unchanged`.
+
+| Setting (Settings foldout, saved per machine in EditorPrefs) | Default |
+|---|---|
+| Node | `node` on PATH (≥ 22) |
+| pxa script | empty = a `pxa` command on PATH; else the path to `skills/pxa/scripts/pxa.mjs` |
+| Environment | extra variables for the build, e.g. `CHROME=<path to chrome.exe>; PX_GPU=vulkan` on Windows |
+| Workspace | empty = found from the scene's output folder |
+
+What may move: by default the ids the scene's page reads from the plan — `box('<id>')`, `… .id === '<id>'` (a shape
+found by id) and `plan.light.lamps[<n>]` (id `light.lamps.<n>`) in the asset folder's `.js` files. A spec can list them
+instead and group them:
+
+```json
+"layout": { "editable": ["lamppost", "lantern", "light.lamps.0"], "groups": [["lamppost", "lantern", "light.lamps.0"]] }
+```
+
+`layout` is editor data: it is not part of the scene's source hash (adding it rebuilds nothing). Handles sit on the art
+in Edit mode (bands at rest) and follow the bands in Play mode (an item whose plan `plane` is a manifest layer id moves
+with that layer's parallax offset; other planes count as the play plane, which does not move). Pixels are the scene's
+(the page multiplies the plan's fractions by its own size). Positions only: shapes, materials and new
+objects stay in the scene script.
+
 ## Regeneration keeps references
 
 Rebuilding an asset (spec change → `pxa build`) updates the outputs in place. Kept: texture, clip, prefab and
