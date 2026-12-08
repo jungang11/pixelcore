@@ -115,6 +115,15 @@ namespace PixelcoreUnity.Pxa
             return velocity;
         }
 
+        /// <summary>
+        /// A following camera on the pixel grid without jitter: the target snapped minus the snapped lag (target − the
+        /// smoothed camera). The target's place on screen is then the snapped lag, which stays put while the camera keeps
+        /// pace (rounding the target and the camera each on their own flickers the target by a pixel as they cross pixel
+        /// edges at different moments).
+        /// </summary>
+        public static Vector2 SnapFollow(Vector2 target, Vector2 camera, float pixelsPerUnit) =>
+            Snap(target, pixelsPerUnit) - Snap(target - camera, pixelsPerUnit);
+
         /// <summary>A point clamped into a rectangle.</summary>
         public static Vector2 ClampPoint(Vector2 p, Rect area) =>
             new Vector2(Mathf.Clamp(p.x, area.xMin, area.xMax), Mathf.Clamp(p.y, area.yMin, area.yMax));

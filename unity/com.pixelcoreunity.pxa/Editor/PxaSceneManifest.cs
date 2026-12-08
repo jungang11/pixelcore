@@ -289,7 +289,7 @@ namespace PixelcoreUnity.Pxa.Editor
                     L.X = Int(xy[0], at + ".at"); L.Y = Int(xy[1], at + ".at");
                     if (!own.Contains(L.Sprite)) Errors.Add($"{at}: sprite {L.Sprite} is not in {L.Texture}");
                 }
-                if (L.Blend != "over" && L.Blend != "add") Notes.Add($"{at}: blend \"{L.Blend}\" is unknown; drawn as \"over\"");
+                if (L.Blend != "over" && L.Blend != "add" && L.Blend != "add-linear") Notes.Add($"{at}: blend \"{L.Blend}\" is unknown; drawn as \"over\"");
                 Layers[i] = L;
             }
             Array.Sort(Layers, (a, c) => a.Order.CompareTo(c.Order));

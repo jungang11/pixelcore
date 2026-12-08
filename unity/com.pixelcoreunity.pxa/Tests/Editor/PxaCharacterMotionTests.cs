@@ -105,6 +105,19 @@ namespace PixelcoreUnity.Pxa.Editor.Tests
             Assert.AreEqual(new Vector2(-2.5f, 1.40625f), PxaCharacterMotion.ClampCamera(new Vector2(-9, 9), half, scene));
             Assert.AreEqual(new Vector2(1, 0.5f), PxaCharacterMotion.ClampCamera(new Vector2(1, 0.5f), half, scene));
 
+            // a camera following a target that moves in sub-pixel steps (also left of the origin), with a lag that grows
+            // and shrinks like SmoothDamp's: the snapped target's screen px is the snapped lag (it only changes when the lag crosses a px: no flicker)
+            for (int i = 0; i < 400; i++)
+            {
+                float tx = -40f + i * 0.37f, lag = 3f + 2f * Mathf.Sin(i * 0.05f);   // px
+                var target = new Vector2(tx / 32, -7.3f / 32);
+                var cam = PxaCharacterMotion.SnapFollow(target, target - new Vector2(lag / 32, -1.2f / 32), 32);
+                int px = Mathf.RoundToInt((PxaCharacterMotion.Snap(target, 32).x - cam.x) * 32);
+                Assert.AreEqual(Mathf.RoundToInt(lag), px, $"step {i}: the screen px is the snapped lag");
+                Assert.AreEqual(cam.x * 32, Mathf.Round(cam.x * 32), 1e-3f, "x on the pixel grid");
+                Assert.AreEqual(cam.y * 32, Mathf.Round(cam.y * 32), 1e-3f, "y on the pixel grid");
+            }
+
             var s = PxaCharacterMotion.Snap(new Vector2(0.51f, -0.2f), 32);
             Assert.AreEqual(16f / 32, s.x, 1e-6f);
             Assert.AreEqual(-6f / 32, s.y, 1e-6f);

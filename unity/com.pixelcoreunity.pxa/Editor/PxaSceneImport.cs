@@ -38,6 +38,8 @@ namespace PixelcoreUnity.Pxa.Editor
         /// <summary>Glow child of an element: "glow" (emitters of no light) or "glow__&lt;light&gt;".</summary>
         public const string GlowChild = "glow";
         internal const string GlowMaterialPath = "Packages/com.pixelcoreunity.pxa/Runtime/Materials/PxaSpriteGlow.mat";
+        /// <summary>Additive material (PXA/Sprite Glow at intensity 1) of "add-linear" elements: added light, exact in a Linear project (D-30).</summary>
+        internal const string AddMaterialPath = "Packages/com.pixelcoreunity.pxa/Runtime/Materials/PxaSpriteAdd.mat";
         const string ClipUserDataPrefix = "pxa;scene;paths=";
 
         // ---- texture preprocess (may run in an import worker: quiet) ---------------------------------------------
@@ -261,6 +263,9 @@ namespace PixelcoreUnity.Pxa.Editor
 
         static bool IsLightPath(string path) => path.StartsWith(LightsChild + "/", StringComparison.Ordinal);
 
+        /// <summary>The sprite material Unity gives a new SpriteRenderer (built-in or URP default), not one of the user's.</summary>
+        static bool IsDefaultSprite(Material m) => m != null && (m.name == "Sprites-Default" || m.name == "Sprite-Lit-Default" || m.name == "Sprite-Unlit-Default");
+
         /// <summary>Scene px (top-left of a sprite, or a light's sub-px place) → local position (pivot top-left, scene centred).</summary>
         public static Vector3 LocalPosition(PxaSceneManifest m, float x, float y) =>
             new Vector3((x - m.Width * 0.5f) / m.Ppu, (m.Height * 0.5f - y) / m.Ppu, 0);
@@ -440,6 +445,7 @@ namespace PixelcoreUnity.Pxa.Editor
             var par = root.GetComponent<PxaSceneParallax>();
             if (par == null) par = root.AddComponent<PxaSceneParallax>();
             var unlit = AssetDatabase.LoadAssetAtPath<Material>(PxaMenu.UnlitMaterialPath);   // URP; null = keep the default material
+            var addMat = AssetDatabase.LoadAssetAtPath<Material>(AddMaterialPath);
 
             var keep = new HashSet<string>(StringComparer.Ordinal);
             var table = new List<PxaSceneParallax.Layer>();
@@ -479,6 +485,18 @@ namespace PixelcoreUnity.Pxa.Editor
                 spT.localRotation = Quaternion.identity;
                 spT.localScale = Vector3.one;
                 table.Add(new PxaSceneParallax.Layer { id = L.Id, target = el, parallax = new Vector2(L.ParallaxX, L.ParallaxY) });
+                // added light in linear (an fx that follows a light, D-30): the PXA additive material; back to the sprite
+                // material when it is drawn over again. A material of the user's own is left alone
+                if (L.Blend == "add-linear" && addMat != null && (newRenderer || sr.sharedMaterial == null || sr.sharedMaterial == unlit || IsDefaultSprite(sr.sharedMaterial)))
+                    sr.sharedMaterial = addMat;
+                else if (L.Blend != "add-linear" && addMat != null && sr.sharedMaterial == addMat)
+                    sr.sharedMaterial = unlit != null ? unlit : AssetDatabase.GetBuiltinExtraResource<Material>("Sprites-Default.mat");
+                if (L.Blend == "add-linear" && (sr.sharedMaterial == null || sr.sharedMaterial.shader == null || sr.sharedMaterial.shader.name != "PXA/Sprite Glow"))
+                    PxaLog.WarnOnce("scene-addlinear-mat|" + m.AssetId + "|" + L.Id, addMat == null
+                        ? $"scene {m.AssetId}: element {L.Id} is added light (\"add-linear\") but {AddMaterialPath} is missing: it draws over."
+                        : $"scene {m.AssetId}: element {L.Id} is added light (\"add-linear\") and keeps your material {sr.sharedMaterial?.name}: give it an additive (Blend One One) material, else it draws over.", null);
+                if (L.Blend == "add-linear" && QualitySettings.activeColorSpace != ColorSpace.Linear)
+                    PxaLog.WarnOnce("scene-addlinear|" + m.AssetId + "|" + L.Id, $"scene {m.AssetId}: element {L.Id} is added light in linear (\"add-linear\"); this project is in Gamma colour space, where it draws too bright.", null);
                 if (L.Blend == "add")
                     PxaLog.WarnOnce("scene-add|" + m.AssetId + "|" + L.Id, $"scene {m.AssetId}: element {L.Id} is \"add\" (added light): give its renderer an additive material, the default sprite material draws it over.", null);
             }

@@ -40,10 +40,12 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
             public Color ambientColor = new Color32(0x9c, 0x8f, 0xb5, 0xff);
             public float ambientIntensity = 0.9f;
             public float light2DScale = 0.6f;
-            [Tooltip("Pixel Perfect Camera reference resolution. 0 = the scene's size (the camera stays put). A smaller view " +
-                     "follows the hero, but only suits a scene baked for camera travel (spec scroll): a scene baked for a fixed " +
-                     "camera (harbour) has halos and haze on other parallax bands than their lamps, and they drift apart.")]
-            public Vector2Int viewPixels = new Vector2Int(0, 0);
+            [Tooltip("Pixel Perfect Camera reference resolution: 480 × 270 (×4 at 1920 × 1080) follows the hero over the 640 × 360 " +
+                     "scene. 0 = the scene's size (the camera stays put). A following camera needs the scene's lights with halo " +
+                     "\"runtime\" and its light fx following their lights (D-30), else halos and haze drift off their lamps.")]
+            public Vector2Int viewPixels = new Vector2Int(480, 270);
+            [Tooltip("The hero's sprite keeps its place while an animation frame is held (no foot creep), see PxaPlayerController.frameLocked.")]
+            public bool frameLocked = true;
         }
 
         [MenuItem("PXA/Playground/Create Playground Scene", false, 100)]
@@ -147,8 +149,8 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
             var feet = hero.AddComponent<BoxCollider2D>();
             feet.size = new Vector2(16, 6) / ppu;
             feet.offset = new Vector2(0, 2) / ppu;
-            hero.AddComponent<SortingGroup>();
-            hero.AddComponent<PxaYSort>().pixelsPerUnit = ppu;
+            hero.AddComponent<SortingGroup>().sortingOrder = PxaCharacterMotion.SortingOrderFor(hero.transform.position.y, ppu);
+            hero.AddComponent<PxaYSort>().pixelsPerUnit = ppu;   // play mode; the order above is the edit-mode one
 
             var sprite = new GameObject("Sprite");
             sprite.transform.SetParent(hero.transform, false);
@@ -175,6 +177,7 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
             pc.character = anim;
             pc.visual = sprite.transform;
             pc.pixelsPerUnit = ppu;
+            pc.frameLocked = cfg.frameLocked;
             var a0 = ToWorld(cfg.walkAreaPx.x, cfg.walkAreaPx.w);
             var a1 = ToWorld(cfg.walkAreaPx.z, cfg.walkAreaPx.y);
             pc.walkArea = Rect.MinMaxRect(a0.x, a0.y, a1.x, a1.y);
@@ -199,7 +202,7 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
                 var p = new GameObject(id);
                 p.transform.SetParent(actors.transform, false);
                 p.transform.position = ToWorld(info.light.at[0], info.light.at[1]);   // the pivot's place in the scene it was lit for
-                p.AddComponent<SortingGroup>();
+                p.AddComponent<SortingGroup>().sortingOrder = PxaCharacterMotion.SortingOrderFor(p.transform.position.y, ppu);
                 p.AddComponent<PxaYSort>().pixelsPerUnit = ppu;
                 var box = p.AddComponent<BoxCollider2D>();
                 float w = Mathf.Max(4, Mathf.Round(spr.rect.width * 0.6f));
@@ -215,6 +218,10 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
             follow.pixelsPerUnit = ppu;
             follow.viewPixels = view;
             follow.bounds = new Rect(-W / 2 / ppu, -H / 2 / ppu, W / ppu, H / ppu);
+            // the edit-mode view shows where play starts
+            var start = PxaCharacterMotion.Snap(PxaCharacterMotion.ClampCamera((Vector2)hero.transform.position + follow.offset,
+                new Vector2(view.x, view.y) * (0.5f / ppu), follow.bounds), ppu);
+            cam.transform.position = new Vector3(start.x, start.y, cam.transform.position.z);
 
             EditorSceneManager.MarkSceneDirty(scene);
             bool ok = EditorSceneManager.SaveScene(scene, cfg.scenePath);

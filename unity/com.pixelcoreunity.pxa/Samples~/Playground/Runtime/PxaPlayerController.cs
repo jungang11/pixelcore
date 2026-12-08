@@ -35,6 +35,11 @@ namespace PixelcoreUnity.Pxa.Samples
         [Range(0.2f, 1)] public float depthScale = 0.7f;
         [Range(0, 0.5f)] public float deadZone = 0.15f;
 
+        [Tooltip("Frame-locked: while an animation frame is held the sprite stays where it was when the frame began and moves on " +
+                 "with the next frame, so the planted foot does not creep over the ground (the body, collider and camera still move " +
+                 "smoothly). Off: the sprite follows the body every frame.")]
+        public bool frameLocked = true;
+
         [Header("Ground")]
         [Tooltip("Where the feet may go (world units).")]
         public Rect walkArea = new Rect(-9.5f, -5.5f, 19f, 1.5f);
@@ -62,6 +67,10 @@ namespace PixelcoreUnity.Pxa.Samples
         PxaGait m_Wanted;          // the gait asked for (FixedUpdate keeps pushing even while a collider stops the body)
         Vector2 m_Commanded, m_LastPosition;
         Vector2Int m_Blocked;      // directions a collider stopped the body in during the last physics step
+        bool m_Locked;             // frame-locked: the sprite's place is held for the current animation frame
+        Vector2 m_LockedAt;
+        Sprite m_LockedSprite;
+        SpriteRenderer m_Renderer;
 
         void Awake()
         {
@@ -123,6 +132,15 @@ namespace PixelcoreUnity.Pxa.Samples
         {
             if (visual == null || visual == transform) return;
             Vector2 p = transform.position;
+            if (frameLocked && Gait != PxaGait.Idle && character != null)
+            {
+                if (m_Renderer == null) m_Renderer = character.GetComponent<SpriteRenderer>();
+                var frame = m_Renderer != null ? m_Renderer.sprite : null;
+                // a new animation frame takes the body's place; a held frame keeps its place
+                if (!m_Locked || frame != m_LockedSprite) { m_LockedAt = p; m_LockedSprite = frame; m_Locked = true; }
+                p = m_LockedAt;
+            }
+            else m_Locked = false;
             var s = PxaCharacterMotion.Snap(p, pixelsPerUnit);
             visual.position = new Vector3(s.x, s.y, visual.position.z);
         }
@@ -134,7 +152,7 @@ namespace PixelcoreUnity.Pxa.Samples
             if (m_Body == null) m_Body = GetComponent<Rigidbody2D>();
             m_Body.position = p;
             m_Body.linearVelocity = Vector2.zero;
-            m_Commanded = Vector2.zero; m_LastPosition = p; m_Blocked = Vector2Int.zero;
+            m_Commanded = Vector2.zero; m_LastPosition = p; m_Blocked = Vector2Int.zero; m_Locked = false;
             transform.position = new Vector3(p.x, p.y, transform.position.z);
         }
 

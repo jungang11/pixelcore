@@ -292,6 +292,29 @@ namespace PixelcoreUnity.Pxa.Editor.Tests
         }
 
         [Test]
+        public void AddLinearElement_GetsTheAdditiveMaterial_AndBackWhenOver()
+        {
+            Assume.That(QualitySettings.activeColorSpace == ColorSpace.Linear, "add-linear is meant for Linear projects (Gamma warns)");
+            var tree = Tree();
+            Layer(tree, "spark")["blend"] = "add-linear";   // an fx that follows a light (D-30)
+            Write(tree);
+            AssetDatabase.ImportAsset(Manifest, ImportAssetOptions.ForceUpdate);
+            Assert.AreEqual("built", Settle().State);
+            var sr = Prefab.transform.Find("spark/sprite").GetComponent<SpriteRenderer>();
+            Assert.AreEqual("PxaSpriteAdd", sr.sharedMaterial.name);
+            Assert.AreEqual("PXA/Sprite Glow", sr.sharedMaterial.shader.name);
+            Assert.IsFalse(m_Warnings.Exists(w => w.Contains("spark")), string.Join("\n", m_Warnings));
+
+            tree = Tree();
+            Layer(tree, "spark")["blend"] = "over";
+            Write(tree);
+            AssetDatabase.ImportAsset(Manifest, ImportAssetOptions.ForceUpdate);
+            Assert.AreEqual("built", Settle().State);
+            sr = Prefab.transform.Find("spark/sprite").GetComponent<SpriteRenderer>();
+            Assert.AreNotEqual("PxaSpriteAdd", sr.sharedMaterial.name, "over again: the sprite material");
+        }
+
+        [Test]
         public void RemovedElement_IsDeactivatedNotDeleted()
         {
             long sparkId = FileId(Prefab.transform.Find("spark").gameObject);

@@ -45,6 +45,8 @@ namespace PixelcoreUnity.Pxa.Editor
                 foreach (var sr in go.GetComponentsInChildren<SpriteRenderer>(true))
                 {
                     if (sr.sharedMaterial == mat) continue;
+                    // PXA's additive materials (glow, added-light fx) are not shading: keep them
+                    if (sr.sharedMaterial != null && sr.sharedMaterial.shader != null && sr.sharedMaterial.shader.name == "PXA/Sprite Glow") continue;
                     Undo.RecordObject(sr, "Use Unlit Sprite Material");
                     sr.sharedMaterial = mat;
                     n++;
