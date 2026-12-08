@@ -2,14 +2,14 @@
   "schema": 1,
   "id": "merchant",
   "type": "character",
-  "style": "seaside",
+  "style": "seaside_hd",
   "cell": [
-    80,
-    80
+    108,
+    108
   ],
   "pivot": [
-    36,
-    78
+    48,
+    105
   ],
   "views": [
     "front",
@@ -23,7 +23,7 @@
   "body": {
     "plan": "biped",
     "options": {
-      "H": 44,
+      "H": 59,
       "build": 1.22,
       "belly": 1,
       "arms": 1.05,
@@ -234,5 +234,5 @@
       }
     }
   ],
-  "notes": "Sturdy merchant (tier hi): broad build with the optional belly, short hair under a cap with a visor."
+  "notes": "Sturdy merchant (tier hd, 64 px): broad build with the optional belly (shaded as a ball), short hair under a cap with a visor."
 }

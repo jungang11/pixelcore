@@ -12,6 +12,10 @@
   "unit": 1,
   "paletteBudget": 64,
   "bloom": "off",
+  "detail": {
+    "white": "hair_white",
+    "accent": "gold"
+  },
   "ramps": {
     "skin": {
       "base": "#e6a882"

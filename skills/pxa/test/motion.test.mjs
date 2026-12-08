@@ -71,7 +71,7 @@ test('measureMotion: Q11 walk, Q12 smear and Q13 head bars pass and miss', () =>
   assert.ok(MOTION_BAR.smear >= 0.9);
 });
 
-test('example roster: the hi characters meet Q11–Q13, the hero attack has a smear frame', async () => {
+test('example roster: the hi-family characters (hi, hd) meet Q11–Q13, the hero attack has a smear frame', async () => {
   const S = loadWorkspace(exampleWorkspace());
   for (const id of ['hero', 'villager']) {
     const { quality } = await renderAsset(S, id);

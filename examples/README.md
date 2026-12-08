@@ -2,16 +2,18 @@
 
 `sd-hero/` is one workspace with a roster that meets the quality bar of `Docs/Project/15` (the folder keeps its name
 so existing references stay valid). Styles: `seaside` (tier hi, proportion stylized: 6-step hue-shifted ramps,
-selective coloured outline), `farm` (tier lo, chibi: 4-step ramps, coloured outline), `meadow` (legacy `sd`, ink
-outline, kept for the regression asset).
+selective coloured outline), `seaside_hd` (tier hd, about 64 px, the seaside colours in 4-step ramps, the detail pass;
+`Docs/Project/14` §15), `farm` (tier lo, chibi: 4-step ramps, coloured outline), `meadow` (legacy `sd`, ink outline,
+kept for the regression asset).
 
 | Asset | Style | Content |
 |---|---|---|
 | `hero` | seaside | adventurer with a sword: fringe and tufts, belted tunic; idle 6, walk 8, run 8, attack 6 (blade beside the face from the front), hurt 4; front / side / back |
-| `knight` | seaside | armoured knight: broad build, metal torso and long sleeves, helmet with cheek and nose guards, sword |
-| `mage` | seaside | robed mage: slim, long robe (`skirt`), pointed hat, long white hair, staff cast |
-| `villager` | seaside | villager woman: slim, dress, ponytail, punch |
-| `merchant` | seaside | sturdy merchant: broad build with the optional belly, cap with a visor, punch |
+| `hero64` | seaside_hd | the hero at about 64 px: same body, ramps, weapon and clips as `hero` |
+| `knight` | seaside_hd | armoured knight (about 72 px): broad build, breastplate and faulds, metal sleeves, helmet with cheek and nose guards, sword |
+| `mage` | seaside_hd | robed mage: slim, long robe (`skirt`) with a hem trim, pointed hat with a band, long white hair, staff cast |
+| `villager` | seaside_hd | villager woman (about 60 px): slim, dress with a hem trim, ponytail, punch |
+| `merchant` | seaside_hd | sturdy merchant (about 59 px): broad build with a round belly, cap with a visor, punch |
 | `farmer` | farm | tier lo villager: 28 px, idle 4, walk 6, run 6, attack 4, hurt 2, three views |
 | `wolf` | seaside | quadruped enemy (side view): idle, walk, lunge attack, hurt |
 | `toad` | seaside | createPlan monster: idle, hop walk, leap attack, hurt; three views |
@@ -23,7 +25,7 @@ node skills/pxa/scripts/pxa.mjs init <work folder>/sd-hero
 node skills/pxa/scripts/pxa.mjs build --all -C <work folder>/sd-hero
 node skills/pxa/scripts/pxa.mjs preview hero -C <work folder>/sd-hero
 ```
-The golden RGBA hashes of all nine assets are fixed in `skills/pxa/test/fixtures/golden.json`. Previews of the
+The golden RGBA hashes of all ten assets are fixed in `skills/pxa/test/fixtures/golden.json`. Previews of the
 roster: `Docs/Project/spikes/s3/previews/roster-*.png`.
 
 ## `scenes/` — a decomposed living background (M3)

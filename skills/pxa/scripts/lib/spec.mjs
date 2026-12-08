@@ -238,6 +238,18 @@ export function loadStyle(ws, id) {
     if (problem) warnings.push(`${rel}: ramps.${k}: base ${r.base} × ${steps} steps ${problem} (too close to black or white for ${steps} distinct steps: fewer steps or a lighter / darker base)`);
     return [k, { ...r, steps, colors }];
   }));
+  // the detail pass's own colours (tier hd): named in style.detail; without them it falls back to ramps by name
+  const hasRamp = (name) => Object.hasOwn(s.ramps, name);
+  for (const [k, name] of Object.entries(s.detail ?? {})) if (!hasRamp(name)) errs.push(`${rel}: detail.${k}: no ramp "${name}"`);
+  if (s.detail && tierId !== 'hd') warnings.push(`${rel}: detail is read by tier hd only; ignored here`);
+  if (tierId === 'hd') {
+    const fb = { white: ['hair_white', 'the skin ramp'], accent: ['gold', 'steel'] };
+    for (const [k, [a, b]] of Object.entries(fb)) {
+      if (s.detail?.[k]) continue;
+      const got = hasRamp(a) ? `ramp "${a}"` : k === 'white' ? b : hasRamp(b) ? `ramp "${b}"` : 'nothing (not drawn)';
+      warnings.push(`${rel}: tier hd without detail.${k}: the detail pass takes ${got}; name a ramp in detail.${k}`);
+    }
+  }
   if (errs.length) throw new PxaError(`${rel}: ${errs.length} error(s)`, EXIT.USAGE, { details: errs });
   return {
     light: [-0.55, -0.83], unit: 1, paletteBudget: 48, bloom: 'off', ppu: ws.defaults.ppu, outlineMode: tier.outlineMode,

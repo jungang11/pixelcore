@@ -5,12 +5,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { loadWorkspace, loadAsset, presetFor, TIER_STYLE, hiFamily } from '../scripts/lib/spec.mjs';
-import { barOf, barPx } from '../scripts/lib/quality.mjs';
+import { loadWorkspace, loadAsset, loadStyle, presetFor, TIER_STYLE, hiFamily } from '../scripts/lib/spec.mjs';
+import { barOf, barPx, legShare } from '../scripts/lib/quality.mjs';
 import { measureMotion } from '../scripts/lib/motion.mjs';
 import { renderAsset } from '../scripts/lib/build.mjs';
 import { standingRig } from '../scripts/lib/render.mjs';
-import { REPO, exampleWorkspace } from './helpers.mjs';
+import fs from 'node:fs';
+import { REPO, exampleWorkspace, readJSON, writeJSON } from './helpers.mjs';
 
 let E;
 const RAMP = (k) => E.rampFrom(k, 4);
@@ -205,5 +206,125 @@ test('hd polish (2026-12-08): open eyes under a lid line, brows clear of the lid
       for (let c = 0; c < comp.length; c++) for (const d of [-1, 1, -W, W]) { const j = comp[c] + d; if (!seen[j] && inside(j) && G.tone[j] === G.tone[i0]) { seen[j] = 1; comp.push(j); } }
       assert.ok(comp.length > 2 || (comp.length === 1 && aa(i0)), `${view}: a ${comp.length} px hair patch at ${i0 % W},${(i0 / W) | 0}`);
     }
+  }
+});
+
+test('hd style.detail: the detail colours are named in the style; without them a warning, a wrong name an error', () => {
+  const W = exampleWorkspace();
+  assert.deepEqual(loadStyle(loadWorkspace(W), 'seaside_hd').warnings, [], 'the example names them');
+  const f = path.join(W, 'styles/seaside_hd.json'), s = readJSON(f);
+  writeJSON(f, { ...s, detail: undefined });
+  const w = loadStyle(loadWorkspace(W), 'seaside_hd').warnings.join('\n');
+  assert.match(w, /without detail\.white: the detail pass takes ramp "hair_white"/);
+  assert.match(w, /without detail\.accent: the detail pass takes ramp "gold"/);
+  // the other fallbacks: no hair_white → the skin ramp; no gold → steel; neither → nothing
+  const { hair_white: _w, gold: _g, ...noWG } = s.ramps, { steel: _s, ...noWGS } = noWG;
+  writeJSON(f, { ...s, detail: undefined, ramps: noWG });
+  const w2 = loadStyle(loadWorkspace(W), 'seaside_hd').warnings.join('\n');
+  assert.match(w2, /without detail\.white: the detail pass takes the skin ramp/);
+  assert.match(w2, /without detail\.accent: the detail pass takes ramp "steel"/);
+  writeJSON(f, { ...s, detail: undefined, ramps: noWGS });
+  assert.match(loadStyle(loadWorkspace(W), 'seaside_hd').warnings.join('\n'), /without detail\.accent: the detail pass takes nothing \(not drawn\)/);
+  // a name inherited by every object is not a ramp
+  writeJSON(f, { ...s, detail: { accent: 'constructor' } });
+  assert.throws(() => loadStyle(loadWorkspace(W), 'seaside_hd'), (e) => (e.details ?? []).some((d) => /detail\.accent: no ramp "constructor"/.test(d)));
+  writeJSON(f, { ...s, detail: { white: 'nope' } });
+  assert.throws(() => loadStyle(loadWorkspace(W), 'seaside_hd'), (e) => (e.details ?? []).some((d) => /detail\.white: no ramp "nope"/.test(d)));
+  fs.rmSync(W, { recursive: true, force: true });
+});
+
+test('hd roster (14 §15.2): knight plates without the dark smear, a helmet over the hair, a mage hat band, skirt hems, a round belly', async () => {
+  E ??= await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/assets/engine/pixelcore.js')).href);
+  const S = loadWorkspace(exampleWorkspace());
+  const rig = (id, view) => {
+    const model = loadAsset(S, id), R = standingRig(E, model, view), G = R.fig.G, info = R.fig.info;
+    const step = (i) => { const p = G.part[i]; if (!p || G.tone[i] === 1) return -1; const k = G.tone[i] - info.key0[p]; return k >= 0 && k < info.steps[p] ? k : -1; };
+    const inside = (i) => G.part[i] && G.tone[i] !== 1 && [-1, 1, -G.w, G.w].every((d) => G.part[i + d]);
+    const rowsOf = (pid) => { const m = new Map(); for (let i = 0; i < G.w * G.h; i++) if (G.part[i] === pid && inside(i)) { const y = (i / G.w) | 0; if (!m.has(y)) m.set(y, []); m.get(y).push(i % G.w); } return [...m.entries()].sort((a, b) => a[0] - b[0]); };
+    return { model, R, G, step, inside, rowsOf };
+  };
+  // knight, side: in the chest rows no dark run wider than 2 px on the lit 60 % of the row (the engine's metal band
+  // on a 4-step ramp was a wide dark smear); front: the lit half of the plate is lighter than the far half
+  {
+    const { R, G, step, rowsOf } = rig('knight', 'side'), rows = rowsOf(R.part.body);
+    const chest = rows.slice(2, Math.floor(rows.length * 0.55));
+    for (const [y, xs] of chest) {
+      xs.sort((a, b) => a - b);
+      const lit = xs.slice(0, Math.ceil(xs.length * 0.6));     // light from the left
+      let run = 0, worst = 0;
+      for (const x of lit) { run = step(y * G.w + x) === 0 ? run + 1 : 0; worst = Math.max(worst, run); }
+      assert.ok(worst <= 2, `knight side row ${y}: a ${worst} px dark run on the lit side`);
+    }
+    const f = rig('knight', 'front'), fr = f.rowsOf(f.R.part.body).slice(2, 12);
+    let litSum = 0, farSum = 0, nl = 0, nf = 0;
+    for (const [y, xs] of fr) { const mid = (Math.min(...xs) + Math.max(...xs)) / 2; for (const x of xs) { const k = f.step(y * f.G.w + x); if (k < 0) continue; if (x < mid) { litSum += k; nl++; } else { farSum += k; nf++; } } }
+    assert.ok(litSum / nl - farSum / nf >= 0.8, `knight front plate: lit half ${(litSum / nl).toFixed(2)} vs far half ${(farSum / nf).toFixed(2)}`);
+    // the helmet: hair over it (above the helmet's top cell in a column) takes the helmet's colours, and stays hair
+    // for Q1 (the height counts it: hat skipped, hair kept)
+    for (const view of ['front', 'side', 'back']) {
+      const k = rig('knight', view), G = k.G, hat = k.R.part.hat, hair = k.R.part.hair, cols = k.R.fig.colors;
+      const hatC = new Set(k.model.style.ramps[k.model.body.ramps.hat].colors);
+      for (let x = 0; x < G.w; x++) {
+        let yh = -1;
+        for (let y = 0; y < G.h; y++) if (G.part[y * G.w + x] === hat) { yh = y; break; }
+        for (let y = yh - 1; yh > 0 && G.part[y * G.w + x] === hair; y--) assert.ok(hatC.has(cols[G.tone[y * G.w + x]] & 0xffffff), `knight ${view}: hair over the helmet at ${x},${y}`);
+      }
+      if (view !== 'back') {
+        const L = legShare(k.R);
+        assert.ok(L.height >= k.model.body.options.H, `knight ${view}: Q1 height ${L.height} (the hair over the helmet counts)`);
+      }
+    }
+    // the belt over the plate (front): a dark band across the waist with the buckle (accent) on it
+    {
+      const k = rig('knight', 'front'), G = k.G, gold = new Set(k.model.style.ramps[k.model.style.detail.accent].colors);
+      // (a run of 3+ rows whose plate px are all the darkest step: the faulds' lames are single rows)
+      let buckle = 0, run = 0, band = 0;
+      for (const [y, xs] of k.rowsOf(k.R.part.body)) {
+        const ks = xs.map((x) => k.step(y * G.w + x)).filter((s) => s >= 0);
+        run = ks.length >= 6 && ks.every((s) => s === 0) ? run + 1 : 0; band = Math.max(band, run);
+      }
+      for (let i = 0; i < G.w * G.h; i++) if (G.part[i] === k.R.part.body && gold.has(k.R.fig.colors[G.tone[i]] & 0xffffff)) buckle++;
+      assert.ok(band >= 3 && buckle >= 8, `knight front belt: a ${band}-row dark band, ${buckle} px of buckle`);
+    }
+  }
+  // mage: a band in the accent ramp round the hat (front, side)
+  for (const view of ['front', 'side']) {
+    const { model, R, G } = rig('mage', view), gold = new Set(model.style.ramps[model.style.detail.accent].colors);
+    let n = 0;
+    for (let i = 0; i < G.w * G.h; i++) if (G.part[i] === R.part.hat && gold.has(R.fig.colors[G.tone[i]])) n++;
+    assert.ok(n >= 6, `mage ${view}: ${n} px of hat band`);
+  }
+  // skirts (villager, mage; front and side): the bottom of the cloth is the dark step with a lighter fold line over it
+  for (const id of ['villager', 'mage']) for (const view of ['front', 'side']) {
+    const { R, G, step, inside } = rig(id, view), body = R.part.body;
+    let cols = 0, ok = 0;
+    for (let x = 0; x < G.w; x++) {
+      let yb = -1;
+      for (let y = G.h - 2; y > 0; y--) if (G.part[y * G.w + x] === body && inside(y * G.w + x)) { yb = y; break; }
+      if (yb < 0 || step(yb * G.w + x) < 0) continue;
+      cols++;
+      // (1 or 2 dark rows by height, then a lighter fold line)
+      let d = 0; while (d < 3 && step((yb - d) * G.w + x) === 0) d++;
+      if (d >= 1 && d <= 2 && step((yb - d) * G.w + x) > 0) ok++;
+    }
+    assert.ok(cols > 8 && ok / cols >= 0.6, `${id} ${view}: hem in ${ok} of ${cols} columns`);
+  }
+  // merchant, front: the belly is lit up toward the light and dark underneath (a ball, not the flat cloth)
+  {
+    const { R, G, step, rowsOf } = rig('merchant', 'front'), rows = rowsOf(R.part.body), low = rows.slice(Math.floor(rows.length * 0.45));
+    const top = low.slice(0, Math.ceil(low.length / 3)), bot = low.slice(-Math.ceil(low.length / 4));
+    const mean = (rs, left) => { let s = 0, n = 0; for (const [y, xs] of rs) { const mid = (Math.min(...xs) + Math.max(...xs)) / 2; for (const x of xs) if ((x < mid) === left) { const k = step(y * G.w + x); if (k >= 0) { s += k; n++; } } } return s / n; };
+    assert.ok(mean(top, true) - mean(bot, false) >= 1.2, `merchant belly: upper lit ${mean(top, true).toFixed(2)} vs lower far ${mean(bot, false).toFixed(2)}`);
+    // a belly under a belt (no example has both): the belt's rows stay the belt, not the ball's light
+    const m = loadAsset(S, 'merchant'), bodyOf = (belt) => {
+      m.body.options.belt = belt;
+      const Rb = standingRig(E, m, 'front'), Gb = Rb.fig.G, id = Rb.part.body, k0 = Rb.fig.info.key0[id], rows = new Map();
+      for (let i = 0; i < Gb.w * Gb.h; i++) if (Gb.part[i] === id && Gb.tone[i] !== 1) { const y = (i / Gb.w) | 0, k = Gb.tone[i] - k0; if (k >= 0 && k < 4) rows.set(y, [...(rows.get(y) ?? []), k]); }
+      return rows;
+    };
+    const plain = bodyOf(false), belted = bodyOf(true);
+    let dark = 0;
+    for (const [y, ks] of belted) { const a = ks.reduce((p, q) => p + q, 0) / ks.length, b0 = plain.get(y); if (b0 && a <= b0.reduce((p, q) => p + q, 0) / b0.length - 0.8) dark++; }
+    assert.ok(dark >= 2, `merchant + belt: ${dark} rows of the belt band darker than the belly`);
   }
 });

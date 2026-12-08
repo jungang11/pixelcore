@@ -23,6 +23,15 @@
     "proportion": { "enum": ["chibi", "stylized", "normal", "sd", "stardew", "dave"], "description": "body proportions (head share, leg length): chibi / stylized / normal (default stylized). Deprecated without tier: sd and normal (the old presets, ink outline), stardew (= lo + chibi), dave (= hi + stylized)" },
     "outlineMode": { "enum": ["ink", "colour", "selective", "material"], "description": "silhouette colour: ink = the outline colour; colour = the darkest step of the material next to it; selective = colour, the lit side one step lighter; material = no rim: the tone just inside, one step darker away from the light (Dave-style). Default: selective for hi, colour for lo, ink for the legacy sd / normal" },
     "bloom": { "enum": ["off", "baked", "separate"], "default": "off", "description": "GPU path only (D-18); the CPU path renders no bloom" },
+    "detail": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "tier hd: ramps of the detail pass's own colours. Without them it falls back to ramps by name (hair_white / the skin ramp; gold / steel) and warns",
+      "properties": {
+        "white": { "$ref": "#/$defs/id", "description": "its lightest step: eye whites, eye glints, the metal glint" },
+        "accent": { "$ref": "#/$defs/id", "description": "a gold-like ramp: the belt buckle, the band of a pointy hat" }
+      }
+    },
     "notes": { "type": "string" }
   },
   "$defs": {

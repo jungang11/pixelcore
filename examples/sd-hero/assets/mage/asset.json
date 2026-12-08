@@ -2,14 +2,14 @@
   "schema": 1,
   "id": "mage",
   "type": "character",
-  "style": "seaside",
+  "style": "seaside_hd",
   "cell": [
-    80,
-    80
+    108,
+    108
   ],
   "pivot": [
-    36,
-    78
+    48,
+    105
   ],
   "views": [
     "front",
@@ -248,5 +248,5 @@
       }
     }
   ],
-  "notes": "Robed mage (tier hi): a floor-length robe that trails, long white hair beside the head, a pointed hat, a staff."
+  "notes": "Robed mage (tier hd, 64 px): a floor-length robe that trails, long white hair beside the head, a pointed hat, a staff."
 }

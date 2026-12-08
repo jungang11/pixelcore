@@ -7,8 +7,10 @@
 // strand clusters and a clean-up of 1–2 px hair patches; a V collar; a form turn on the side / back torso (light edge,
 // body tone, shadow beside the arm, the underside over the belt); belt buckle and belt edge; sleeve cuffs; knee creases
 // and trouser hems; shoe soles and toe caps; hands (thumb and crease, knuckles, finger gap, darker palm) and a fist
-// closed over a weapon's hilt; plate lames, rivets and a specular glint on a metal top; corner anti-aliasing on the
-// silhouette; a clean-up of lone px the pass made.
+// closed over a weapon's hilt; a metal top (14 §15.2): a breastplate re-banded per row (front: a centre ridge), a belt
+// over it, faulds (lames, rivets), a specular glint, sleeves shaded as cylinders across the arm; a belly shaded as a
+// ball; a skirt / robe hem trim; hats: a helmet's rim and glint (hair poking over it takes its colour), a pointy hat's
+// band, the brim's shadow on the forehead; corner anti-aliasing on the silhouette; a clean-up of lone px the pass made.
 
 const A = new Float64Array(2);
 
@@ -43,7 +45,11 @@ export function applyDetail(R, ctx) {
   const sk = (k) => skin[Math.max(0, Math.min(skin.length - 1, k))];
   const faceId = id('face') > 0 ? id('face') : id('head'), headId = id('head');
   const light = (ctx.style.light ?? [-0.55, -0.83]), litX = light[0] < 0 ? -1 : 1;
-  const white = (RA.hair_white ?? skin)[(RA.hair_white ?? skin).length - 1];
+  // detail colours (style.detail, 14 §15.2): white = the eye whites, glints and metal glints (its lightest step); accent =
+  // a buckle, a hat band (gold-like). A style without them falls back to ramps by name (loadStyle warns)
+  const DT = ctx.style.detail ?? {};
+  const whiteR = RA[DT.white] ?? RA.hair_white ?? skin, white = whiteR[whiteR.length - 1];
+  const accent = RA[DT.accent] ?? RA.gold ?? RA.steel;
 
   // ---------------------------------------------------------------- hair: strand clusters + sheen band
   const hairId = id('hair');
@@ -268,6 +274,21 @@ export function applyDetail(R, ctx) {
         }
       }
     }
+    // the buckle (accent ramp), from the front only: in profile the hanging arm covers the front of the waist
+    const buckle = (wy, keep) => {
+      const gold = accent;
+      if (!gold || !endOn || front <= 0) return;
+      const bh = 2 * keep + 2, bw = bh + 1;
+      const cx = torso(0, waistV)[0];
+      const by0 = wy - (bh >> 1);
+      for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+        const xx = cx - (bw >> 1) + x, i = idx(xx, by0 + y);
+        if (i < 0 || part[i] !== bodyId || tone[i] === 1) continue;
+        const edge = y === 0 || y === bh - 1 || x === 0 || x === bw - 1;
+        if (!edge) setCol(i, gold[0]);                                                     // the open frame
+        else setCol(i, gold[Math.min(gold.length - 1, (x === 0 || y === 0) && litX < 0 ? gold.length - 1 : 1)]);
+      }
+    };
     // belt band rows (body.js pattern: |v − waistV| < 0.06 H): edge light on top, buckle at the front
     if (o.belt && !metal) {
       const [, wy] = torso(0, waistV), half = Math.round(0.06 * H0) - 1;
@@ -288,20 +309,7 @@ export function applyDetail(R, ctx) {
       }
       // the belt's lit top edge (front: over the cloth's own shading; side and back: the form pass's underside instead)
       if (!formed) for (let x = fxMin; x <= fxMax; x++) { const i = idx(x, wy - keep); if (i >= 0 && part[i] === bodyId && inside(i)) shift(i, bodyId, 1); }
-      const gold = RA.gold ?? RA.steel;
-      // the buckle from the front only: in profile the hanging arm covers the front of the waist
-      if (gold && fxMin < Infinity && endOn && front > 0) {
-        const bh = 2 * keep + 2, bw = bh + 1;
-        const cx = torso(0, waistV)[0];
-        const by0 = wy - (bh >> 1);
-        for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
-          const xx = cx - (bw >> 1) + x, i = idx(xx, by0 + y);
-          if (i < 0 || part[i] !== bodyId || tone[i] === 1) continue;
-          const edge = y === 0 || y === bh - 1 || x === 0 || x === bw - 1;
-          if (!edge) setCol(i, gold[0]);                                                     // the open frame
-          else setCol(i, gold[Math.min(gold.length - 1, (x === 0 || y === 0) && litX < 0 ? gold.length - 1 : 1)]);
-        }
-      }
+      if (fxMin < Infinity) buckle(wy, keep);
     }
     // compression folds above the waist: short dark dashes with a lit px above (front: two, staggered)
     if (!metal) {
@@ -315,20 +323,154 @@ export function applyDetail(R, ctx) {
         }
       }
     }
-    // metal: lames (a dark line, a lit line under it) every ~0.055 H below the chest, rivets at their ends, a glint
+    // metal (a breastplate over faulds): the engine's metal bands (a wide dark reflection band) collapse on a 4-step
+    // ramp into a smear, so each row is re-banded across its width from the lit edge: a narrow highlight, the lit
+    // plate, a clean dark reflection line, the body tone, the shadow, a 1 px bounce on the far edge; the shoulder top
+    // catches the light; 2 px beside an arm in front are its shadow. A belt (o.belt) is a dark band over the plate
+    // with a lit top edge on the light side and the buckle. Lames (a dark line with a lit line under it) only below
+    // the waist / belt (the faulds), rivets at their ends; a near-white glint on the chest
     if (metal) {
-      const [, cy] = toGrid(J.chestU, J.chestV), [, hy] = torso(0, hemV);
+      const n = nSt[bodyId];
+      const onBelt = (x, y) => o.belt && Math.abs(belowWaist(x, y)) <= beltKeep + 0.5;
+      // the plate's centre line (front): through the posed neck and waist, so a bowed torso's ridge follows it
+      const [rx0, ry0] = torsoF(0, neckRest[1]), [rx1, ry1] = torsoF(0, waistV);
+      const ridgeAt = (y) => Math.round(Math.abs(ry1 - ry0) < 1 ? rx0 : rx0 + (y - ry0) * (rx1 - rx0) / (ry1 - ry0));
+      let yTop = Infinity, yBot = -Infinity;
+      for (let y = bb[1]; y <= bb[3]; y++) for (let x = bb[0]; x <= bb[2]; x++) if (part[y * W + x] === bodyId) { if (y < yTop) yTop = y; if (y > yBot) yBot = y; }
+      for (let y = yTop; y <= yBot; y++) {
+        let ia = Infinity, ib = -Infinity;
+        for (let x = bb[0]; x <= bb[2]; x++) if (part[y * W + x] === bodyId && inside(y * W + x)) { if (x < ia) ia = x; if (x > ib) ib = x; }
+        if (ib - ia < 3) continue;
+        const litE = litX < 0 ? ia : ib, farE = litX < 0 ? ib : ia, wd = ib - ia;
+        // from the front: a breastplate with a centre ridge (lit, its lit side light, its far side dark but for a
+        // 1 px half-lit strip beside the ridge)
+        const ridge = endOn && front > 0 ? ridgeAt(y) : null, ridgeX = ridge;
+        for (let x = ia; x <= ib; x++) {
+          const i = y * W + x;
+          if (part[i] !== bodyId || !inside(i)) continue;
+          if (onBelt(x, y)) {
+            const bw = belowWaist(x, y), top = bw < -(beltKeep - 0.5);
+            setStep(i, bodyId, top && (x - (ia + ib) / 2) * litX > 0 ? 1 : 0, 2);
+            continue;
+          }
+          const t = Math.abs(x - litE) / wd;
+          let k = t < 0.12 ? n - 1 : t < 0.35 ? n - 2 : t < 0.45 ? 0 : t < 0.7 ? 1 : 0;
+          if (ridge !== null) {
+            const d = (x - ridgeX) * litX, hw = Math.max(1, Math.abs(farE - ridgeX));   // d > 0 toward the light
+            k = d === 0 ? n - 1 : d > 0 ? (Math.abs(x - litE) <= 1 ? 1 : n - 2) : -d <= Math.max(1, Math.round(hw * 0.12)) ? 1 : 0;
+          }
+          if (x === farE && wd >= 6 && ridge === null) k = 1;                        // the bounce
+          if (y - yTop <= 1 && t < 0.5) k = n - 1;                                   // the shoulder top
+          if (armFront.includes(part[i + litX]) || armFront.includes(part[i + 2 * litX])) k = 0;   // beside the near arm
+          setStep(i, bodyId, k, 1);
+        }
+      }
+      const [, wy] = torso(0, waistV), [, hy] = torso(0, hemV);
       const gap = Math.max(3, Math.round(0.055 * H0));
-      for (let y = cy + Math.round(gap * 1.2); y < hy - 1; y += gap) {
+      if (o.belt) buckle(wy, beltKeep);
+      for (let y = o.belt ? wy + beltKeep + gap : wy; y < hy - 1; y += gap) {
         let xa = Infinity, xb = -Infinity;
-        for (let x = bb[0]; x <= bb[2]; x++) { const i = idx(x, y); if (i >= 0 && part[i] === bodyId && inside(i)) { setStep(i, bodyId, 1, 1); const j = i + W; if (part[j] === bodyId && inside(j)) setStep(j, bodyId, Math.max(stepOf(j), orig[j] - key0[bodyId]) + 1, 1); if (x < xa) xa = x; if (x > xb) xb = x; } }
-        if (xb - xa > 6) for (const rx of [xa + 2, xb - 2]) { const i = idx(rx, y - 1); if (i >= 0 && part[i] === bodyId && inside(i)) { setStep(i, bodyId, nSt[bodyId] - 1, 3); setStep(i + W, bodyId, 0, 2); } }
+        for (let x = bb[0]; x <= bb[2]; x++) { const i = idx(x, y); if (i >= 0 && part[i] === bodyId && inside(i) && !onBelt(x, y)) { setStep(i, bodyId, 0, 2); const j = i + W; if (part[j] === bodyId && inside(j) && !onBelt(x, y + 1)) setStep(j, bodyId, Math.min(n - 1, Math.max(stepOf(j), 1) + 1), 2); if (x < xa) xa = x; if (x > xb) xb = x; } }
+        if (xb - xa > 6) for (const rx of [xa + 2, xb - 2]) { const i = idx(rx, y - 1); if (i >= 0 && part[i] === bodyId && inside(i)) setStep(i, bodyId, n - 1, 3); }
       }
       // the brightest px of the chest highlight band take a near-white specular dot
       let best = -1, bestD = Infinity;
       const [cx0, cy0] = toGrid(J.chestU - 0.06 * H0 * facing, J.chestV + 0.02 * H0);
       for (let y = bb[1]; y <= bb[3]; y++) for (let x = bb[0]; x <= bb[2]; x++) { const i = y * W + x; if (part[i] === bodyId && inside(i) && stepOf(i) === nSt[bodyId] - 1) { const d = Math.hypot(x - cx0, y - cy0); if (d < bestD) { bestD = d; best = i; } } }
       if (best >= 0) { setCol(best, white); const j = best + 1; if (part[j] === bodyId && inside(j)) setCol(j, white); }
+    }
+    // a belly (o.belly; not from the back): shaded as a ball lit from the light side (body.js draws it as an ellipse
+    // at the waist): a small highlight up toward the light, the lit side, the body tone, the underside dark
+    if (o.belly && !metal && front > -0.2) {
+      const n = nSt[bodyId], [, cyR] = torso(0, waistV + 0.02 * H0), ry = 0.14 * H0 * (0.8 + 0.4 * o.belly);
+      let ia = Infinity, ib = -Infinity;
+      for (let x = bb[0]; x <= bb[2]; x++) { const i = idx(x, cyR); if (i >= 0 && part[i] === bodyId) { if (x < ia) ia = x; if (x > ib) ib = x; } }
+      if (ib - ia >= 4) {
+        // (a flared or swung hem widens the row: the ball is at most 1.5 × as wide as it is tall)
+        const cx = (ia + ib + 1) / 2, rx = Math.min((ib - ia + 1) / 2, 1.5 * ry), cy = cyR + 0.5;
+        const ll = Math.hypot(light[0], light[1], 0.9), lx = light[0] / ll, ly = light[1] / ll, lz = 0.9 / ll;
+        for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = ia; x <= ib; x++) {
+          const i = idx(x, y);
+          if (i < 0 || part[i] !== bodyId || !inside(i) || stepOf(i) < 0) continue;
+          const ex = (x + 0.5 - cx) / rx, ey = (y + 0.5 - cy) / ry, r2 = ex * ex + ey * ey;
+          if (r2 > 1 || ey < -0.55) continue;                                       // the chest above stays
+          if (mark[i] >= 2 || (o.belt && Math.abs(belowWaist(x, y)) <= beltKeep + 0.5)) continue;   // a belt, the collar stay
+          const lum = ex * lx + ey * ly + Math.sqrt(1 - r2) * lz;
+          let k = lum > 0.93 ? n - 1 : lum > 0.72 ? n - 2 : lum > 0.28 ? 1 : 0;
+          // (near the top cut the ball's light meets the unchanged chest: at most one step over the cloth there)
+          if (ey < -0.3) k = Math.min(k, Math.max(stepOf(i) + 1, 1));
+          setStep(i, bodyId, k, 1);
+        }
+      }
+    }
+    // a skirt or robe hem (o.skirt): the bottom row of the cloth in each column is a dark band with a lit fold line
+    // over it (a trim), so the hem reads as an edge and not as the cloth running out
+    if (o.skirt && !metal) {
+      const n = nSt[bodyId], dark = s >= 1.25 ? 2 : 1;
+      for (let x = bb[0]; x <= bb[2]; x++) {
+        let yb = -1;
+        for (let y = bb[3]; y >= bb[1]; y--) { const i = y * W + x; if (part[i] === bodyId && inside(i)) { yb = y; break; } }
+        if (yb < 0 || belowWaist(x, yb) <= beltKeep) continue;
+        // (only where the cloth ends: a hand or arm hanging over the hem hides the cloth's real bottom)
+        let yu = yb + 1; while (yu <= bb[3] && part[yu * W + x] === bodyId) yu++;
+        if (armIdsAll.includes(part[yu * W + x])) continue;
+        for (let k = 0; k < dark; k++) { const i = (yb - k) * W + x; if (part[i] === bodyId && inside(i)) setStep(i, bodyId, 0, 2); }
+        const j = (yb - dark) * W + x;
+        if (part[j] === bodyId && inside(j)) setStep(j, bodyId, Math.min(n - 2, Math.max(stepOf(j), 0) + 1), 2);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- hats: helmet rim and glint, hat band, brim shadow
+  const hatId = id('hat');
+  if (hatId > 0 && o.hatShape) {
+    const n = nSt[hatId];
+    if (o.hatShape === 'helmet') {
+      // the rim over the face: a dark line along the helmet's lower edge where the face shows under it; a near-white
+      // glint in the lit top, inside (2 px from the rim)
+      for (let y = bb[1]; y <= bb[3]; y++) for (let x = bb[0]; x <= bb[2]; x++) {
+        const i = y * W + x;
+        if (part[i] === hatId && inside(i) && skinIds.includes(part[i + W])) setStep(i, hatId, 0, 2);
+      }
+      // hair poking out over the helmet: in each column, the run of hair right above the helmet's top cell takes the
+      // helmet's colour there (an outline cell its darkest step). The cells stay hair, so Q1 still measures the height
+      // to the top of the hair (legShare skips the hat)
+      if (hairId > 0) for (let x = bb[0]; x <= bb[2]; x++) {
+        let yh = -1;
+        for (let y = bb[1]; y <= bb[3]; y++) if (part[y * W + x] === hatId) { yh = y; break; }
+        if (yh < 0 || part[(yh - 1) * W + x] !== hairId) continue;
+        let c = colors[key0[hatId]];
+        for (let y = yh; y <= bb[3] && part[y * W + x] === hatId; y++) if (tone[y * W + x] !== 1) { c = colors[tone[y * W + x]]; break; }
+        for (let y = yh - 1; y >= bb[1] && part[y * W + x] === hairId; y--) { const i = y * W + x; setCol(i, tone[i] === 1 ? colors[key0[hatId]] : c, 2); }
+      }
+      let best = -1, bd = -Infinity;
+      const deep = (i) => [-1, 1, -W, W].every((d) => part[i + 2 * d] === hatId && tone[i + 2 * d] !== 1);
+      for (let y = bb[1]; y <= bb[3]; y++) for (let x = bb[0]; x <= bb[2]; x++) { const i = y * W + x; if (part[i] === hatId && inside(i) && stepOf(i) >= n - 2 && deep(i)) { const d = x * light[0] + y * light[1]; if (d > bd) { bd = d; best = i; } } }
+      if (best >= 0) setCol(best, white, 3);
+    } else if (o.hatShape === 'pointy' && accent) {
+      // a band round the cone just over the brim (the brim: the first row much wider than the one above it), in the
+      // accent ramp: the lit end light, the rest mid, the far end dark
+      let prev = 0, brim = -1;
+      for (let y = bb[1]; y <= bb[3] && brim < 0; y++) {
+        let c = 0; for (let x = bb[0]; x <= bb[2]; x++) if (part[y * W + x] === hatId && tone[y * W + x] !== 1) c++;
+        if (prev >= 3 && c >= prev + 4) brim = y;
+        if (c) prev = c;
+      }
+      const rows = Math.max(1, Math.round(1.2 * s)) ;
+      for (let y = brim - rows; brim > 0 && y < brim; y++) {
+        let ia = Infinity, ib = -Infinity;
+        for (let x = bb[0]; x <= bb[2]; x++) { const i = y * W + x; if (part[i] === hatId && inside(i)) { if (x < ia) ia = x; if (x > ib) ib = x; } }
+        for (let x = ia; x <= ib; x++) {
+          const i = y * W + x; if (part[i] !== hatId || !inside(i)) continue;
+          const t = (litX < 0 ? x - ia : ib - x) / Math.max(1, ib - ia);
+          setCol(i, accent[Math.max(0, Math.min(accent.length - 1, t < 0.3 ? accent.length - 1 : t < 0.8 ? accent.length - 2 : 0))], 2);
+        }
+      }
+    }
+    // the hat's shadow on the forehead: a skin row right under the hat, one step down
+    for (let y = bb[1]; y <= bb[3]; y++) for (let x = bb[0]; x <= bb[2]; x++) {
+      const i = y * W + x;
+      if (skinIds.includes(part[i]) && inside(i) && part[i - W] === hatId && mark[i] < 2) shift(i, part[i], -1, 2);
     }
   }
 
@@ -341,6 +483,27 @@ export function applyDetail(R, ctx) {
     let near1 = false, near2 = false;
     for (const d of [-1, 1, -W, W]) { if (handIds.includes(part[i + d])) near1 = true; if (handIds.includes(part[i + 2 * d])) near2 = true; }
     if (!near1 && near2 && !metal) shift(i, part[i], 1);
+  }
+  // metal sleeves: the engine's metal bands stripe a thin arm; a cylinder across the arm's own axis instead (the axis
+  // of its cells, so a raised arm is banded across too): highlight, lit side, body tone, far side; a profile's far arm
+  // a step down
+  if (metal && bodyId > 0) for (const aid of armIds) {
+    if (colors[key0[aid]] !== colors[key0[bodyId]]) continue;
+    const cells = [];
+    let mx = 0, my = 0;
+    for (let y = bb[1]; y <= bb[3]; y++) for (let x = bb[0]; x <= bb[2]; x++) { const i = y * W + x; if (part[i] === aid && inside(i)) { cells.push(i); mx += x; my += y; } }
+    if (cells.length < 6) continue;
+    mx /= cells.length; my /= cells.length;
+    let sxx = 0, syy = 0, sxy = 0;
+    for (const i of cells) { const dx = (i % W) - mx, dy = ((i / W) | 0) - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; }
+    const ang = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+    let px = -Math.sin(ang), py = Math.cos(ang);
+    if (px * light[0] + py * light[1] < 0) { px = -px; py = -py; }
+    let lo = Infinity, hi = -Infinity;
+    const lat = cells.map((i) => { const l = ((i % W) - mx) * px + (((i / W) | 0) - my) * py; if (l < lo) lo = l; if (l > hi) hi = l; return l; });
+    if (hi - lo < 2) continue;
+    const n = nSt[aid], down = !endOn && aid === id('armFar') ? 1 : 0;
+    cells.forEach((i, k) => { const t = (hi - lat[k]) / (hi - lo); setStep(i, aid, (t < 0.2 ? n - 1 : t < 0.4 ? n - 2 : t < 0.65 ? 1 : 0) - down, 1); });
   }
   // the hand part is the forearm skin (short sleeve) and the hand: each cell's distance from the sleeve, walked inside
   // the part, runs down the limb; the hand is the last 2 rHand of it. A wrist line across it, finger gaps in the palm.

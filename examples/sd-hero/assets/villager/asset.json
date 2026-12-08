@@ -2,14 +2,14 @@
   "schema": 1,
   "id": "villager",
   "type": "character",
-  "style": "seaside",
+  "style": "seaside_hd",
   "cell": [
-    80,
-    80
+    108,
+    108
   ],
   "pivot": [
-    36,
-    78
+    48,
+    105
   ],
   "views": [
     "front",
@@ -23,7 +23,7 @@
   "body": {
     "plan": "biped",
     "options": {
-      "H": 45,
+      "H": 60,
       "build": 0.88,
       "hem": 0.15,
       "skirt": 0.55,
@@ -232,5 +232,5 @@
       }
     }
   ],
-  "notes": "Villager woman (tier hi): slim build, a dress with a flared hem, tied hair (ponytail) that trails one frame late."
+  "notes": "Villager woman (tier hd, 64 px): slim build, a dress with a flared, trimmed hem, tied hair (ponytail) that trails one frame late."
 }

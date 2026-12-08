@@ -2,14 +2,14 @@
   "schema": 1,
   "id": "knight",
   "type": "character",
-  "style": "seaside",
+  "style": "seaside_hd",
   "cell": [
-    88,
-    84
+    118,
+    112
   ],
   "pivot": [
-    38,
-    82
+    51,
+    109
   ],
   "views": [
     "front",
@@ -23,7 +23,7 @@
   "body": {
     "plan": "biped",
     "options": {
-      "H": 54,
+      "H": 72,
       "build": 1.18,
       "sleeve": "long",
       "topFinish": "metal",
@@ -270,5 +270,5 @@
       }
     }
   ],
-  "notes": "Armoured knight (tier hi): metal-finish plate top and sleeves, helmet with a nose guard, broad build."
+  "notes": "Armoured knight (tier hd, 64 px): a metal-finish plate top and sleeves (a breastplate with a centre ridge, a belt, faulds with rivets), a helmet with a nose guard, broad build."
 }

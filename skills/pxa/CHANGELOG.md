@@ -12,6 +12,12 @@
 - hd polish (`Docs/Project/14` §15.1): open eyes under a lid line with the brows clear of it (preset fringe 0.26),
   a banded side / back torso, hands with a thumb, knuckles and a darker palm closed over the hilt (preset handSize
   1.35), fewer and bigger hair clumps.
+- hd roster (`Docs/Project/14` §15.2): the example `knight`, `mage`, `villager` and `merchant` move to `seaside_hd` in
+  place (cell, pivot and H × 4/3; clip names and frame counts unchanged). Detail pass by body option: a metal top as a
+  breastplate with a ridge, a belt over it and faulds (no wide dark reflection band), cylinder-shaded metal sleeves, a
+  helmet rim and glint (hair over a helmet takes its colour and still counts for Q1), a pointy hat's band, a hat's shadow on the forehead, a belly shaded as a
+  ball, a skirt's hem trim. New style field `detail` (`white`, `accent`): the detail pass's own colours are named; a
+  tier hd style without them warns, a style of another tier with them warns that it is ignored. Q9 now compares the five hd humanoids.
 
 - M4 iteration: incremental builds (an asset whose inputs and outputs did not change since its last successful build is
   skipped, status `up to date`; record in `.pxa/cache/build/<id>.json`, no manifest change), `build --rebuild`,
