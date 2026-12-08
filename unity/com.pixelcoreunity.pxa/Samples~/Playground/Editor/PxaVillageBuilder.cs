@@ -76,7 +76,7 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
                 },
                 new MapDef
                 {
-                    sceneId = "village_market", left = "village_square", right = "village_gate",
+                    sceneId = "village_market", left = "village_square", right = "village_gate", walkBandPx = new Vector2(308, 340),
                     ambient = new Color32(0xf0, 0xcf, 0xa8, 0xff), ambientIntensity = 1f,
                     npcs = new[] { new NpcDef("blacksmith", 0.2f, 0.3f, PxaView.Side), new NpcDef("merchant", 0.5f, 0.3f), new NpcDef("innkeeper", 0.78f, 0.35f) },
                 },
@@ -156,6 +156,9 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
 
                 var root = new GameObject("Map " + def.sceneId);
                 root.transform.SetParent(mapsRoot.transform, false);
+                // one Global Light 2D on at a time: the maps built so far go off before this one gets its light (URP warns of
+                // two, and setting a light up inside an inactive object throws); the start map is switched on below
+                foreach (var prev in built) prev.map.gameObject.SetActive(false);
                 var map = root.AddComponent<PxaMap>();
                 map.id = def.sceneId;
                 b.map = map;
@@ -202,7 +205,6 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
                 var npcRoot = new GameObject("NPCs " + def.sceneId);
                 npcRoot.transform.SetParent(actors.transform, false);
                 map.actors = npcRoot;
-                if (built.Count > 0) root.SetActive(false);   // one Global Light 2D on at a time (the start map is set below)
                 built.Add(b);
             }
 
@@ -298,10 +300,12 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
             // the edit-mode view shows where play starts: the first map on, the others off
             foreach (var b in built)
             {
-                bool on = b == first;
-                b.map.gameObject.SetActive(on);
-                b.map.actors.SetActive(on);
+                if (b == first) continue;
+                b.map.gameObject.SetActive(false);   // off first: one Global Light 2D on at a time
+                b.map.actors.SetActive(false);
             }
+            first.map.gameObject.SetActive(true);
+            first.map.actors.SetActive(true);
             group.sortingOrder = first.map.actorsOrder;
             follow.bounds = first.map.cameraBounds;
             var start = PxaCharacterMotion.Snap(PxaCharacterMotion.ClampCamera((Vector2)hero.transform.position + follow.offset, follow.HalfView, follow.bounds), first.ppu);

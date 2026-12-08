@@ -2,6 +2,13 @@
 
 새 항목을 위에 추가한다. 날짜는 절대 날짜로 쓴다.
 
+## 2026-12-08 (35) — M6c 2부: 맵 2 시장 (늦은 오후), 맵 1 ↔ 2 이동 실측
+
+- 맵 2 `examples/scenes/assets/village_market` (e762aa3): 맵 1과 같은 틀 (view 640 + `scroll.x` 1000, 걷는 면 1640 px, 층 6개 같은 parallax, 길 y 306–340) · 다른 시간대 (테라코타 · 황토, 낮고 뜨거운 해, 짙은 갈색 그늘). 왼쪽부터 맵 1에서 오는 열린 길 · 집 · 대장간 (열린 화덕 · 모루 · 굴뚝 연기, 대장장이 자리 map x 330) · 줄무늬 차양 상점 4채 (상인 820) · 여관 (불 켜진 문 · 창 · 맥주잔 간판, 여관 주인 1280) · 오른쪽 끝 열린 길 (맵 3으로). `lights` halo runtime: forge · inn · innwin. 게이트 11/11, recompose 0.000 %, 팔레트 163/256. 미리보기 `spikes/m6/previews/village_market_*.png`
+- Unity: 패키지 .meta GUID를 결정적 값으로 다시 씀 (`tools/unity-meta.mjs`, 1b72d67; 테스트 프로젝트 샘플 사본도 같게). Village 빌더가 맵을 만들 때 이전 맵을 먼저 끄고, 시작 맵을 켜기 전에 나머지를 끔 (Global Light 2D 두 개 경고, 꺼진 오브젝트 안에서 `Light2D.lightType`을 바꾸면 URP가 NullReferenceException) → 재빌드 Console 0
+- 실측 (VillageTour, 막히면 위아래로 비켜 걷게 고침): 맵 1 시작 → 오른쪽 끝 → 맵 2 왼쪽 spawn (x −23.36) → 1 s 서 있어도 되튕김 없음 → 왼쪽 끝 → 맵 1 오른쪽 spawn (23.38). 맵 2 도착 화면 `spikes/m6/previews/village_market_unity_arrive.png` (대장장이, 화덕 빛이 주인공에 닿음, 맵마다 Global Light 색)
+- gap: 화덕 불꽃이 Bloom으로 하얗게 날아가 띠처럼 보임, 화덕 · 여관 빛 감쇠에 동심원 띠, 가운데 골목 시야가 좁아 먼 층이 거의 가려짐, 집 앞면 패널 문법 반복, 하늘 단조. 맵 3 아직 없음 (맵 2 오른쪽 출구 없음)
+
 ## 2026-12-08 (34) — M6c RPG 시작 마을 1부: 시안, 맵 1 (아침 광장), 마을 NPC 4명, Unity 맵 이동 · NPC
 
 - 요청 (사용자, 2026-12-08): 용사의 모험 RPG 초입 마을. 시안 이미지 → 그 시안대로 넓은 도트 배경 약 3맵 + 맵 이동 + 서 있는 NPC, 한 세계로 일관되게
