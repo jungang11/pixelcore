@@ -2,6 +2,19 @@
 
 새 항목을 위에 추가한다. 날짜는 절대 날짜로 쓴다.
 
+## 2026-12-08 (23) — 픽셀 밀도 tier `hd` (D-29, 옵션 B), 주인공만 (`14` §15, `15` §1–§2)
+
+- 배경: 밀도 스파이크(저장소 밖 측정: 레퍼런스 색 7–18·평균 클러스터 32–61 px, 데이브 인게임 NPC 약 80 px @ 960×540, 항구 `scale.figure` 64 px @ 640×360) 후 사용자가 옵션 B 선택. 별도 worktree에서 진행 (메인 작업 트리 미변경, Unity 미사용)
+- tier `hd`: hi 체형 + H 64, 4단 램프, 3×4 눈, handTone 2, walkBob 3, 끄덕임 0.03, 손 `mitt`·신발 `boot`. 디테일 패스 `skills/pxa/scripts/lib/detail.mjs` (얼굴·머리 뭉치·칼라·벨트/버클·손목/손가락·무릎/밑단·밑창/앞코·모서리 AA, 그리드 재톤 → 표시 목록 재생성, 엔진 변경 없음)
+- upstream P22 (`70e6046`): `body.js` `handShape` 'mitt', `shoeShape` 'boot', opt-in, `defaults.test` 동일. 고정 엔진 `0.2.0+pxa.9`
+- 품질 기준 (hd만): Q3·Q4 px와 Q11 bob을 48 px 기준 비율로 (hi·lo·legacy 불변), Q6 3–4단, Q5에 디테일 패스의 의도된 1 px 강조 허용 (상한 0.5 %), hd palette 게이트는 섬광 색을 따로 셈 (`flash`). `walkBob` 1..4
+- 예제 `styles/seaside_hd`, `assets/hero64` (hero와 같은 clip·프레임 수). hero64: 게이트 전부, Q1–Q13 전부 통과 (Q9는 hd에 비교 대상 없음). palette 29 + 섬광 23 / 64, Q7 29, 평균 클러스터 정면 6.2 → 8.3 px, 측면 5.8 → 9.8, 후면 7.1 → 11.5
+- 매끄러움: 키 대비 프레임 간 이동이 hero와 같아 걷기 12프레임 유지 (측면 머리 접지 낙하 2 px는 gap)
+- 회귀: 이전 커밋(fb1f309) 코드와 예제 9개를 각각 빌드해 비교: manifest(엔진 버전·해시 제외)·리포트 quality·gates 동일. 골든 픽셀 9개 동일, 엔진 해시·integrity만 갱신, hero64 추가
+- 독립 검토 (읽기 전용 에이전트, 15건) 반영: px 비율 기준을 hd에만 (hi 56 px+·lo 33 px+에서 기준이 바뀌는 문제), 벨트·주름·금속 판 행이 걷기 bob·웅크림·숨쉬기를 따라가게 (자세의 목 위치에서 몸통 좌표 계산, 테스트: 3 px 웅크림에 버클 3 px), Q5 강조를 전용 표시(눈 하이라이트·리벳·코끝)만 세고 상한 0.5 %, 왼쪽 보기 측면 얼굴 기준열, 후면 신발 끈 제거, 램프 밖 톤 셀 건너뜀, 짧은 skin 램프 경계, 깜박임 프레임 눈썹 유지, 1 px 눈 glint 생략, 빈 프레임 accents 0, palette `flash`에 팔레트 밖 색 제외, hd에서 `brow`·`face: false` 경고. 남김: 디테일 색을 `hair_white`·`gold` 램프 이름으로 찾음 (스타일 의존), 왼쪽 보기 hd 행 테스트 없음
+- 검증: Node 131/131 (GPU 포함, 490 s), check-public PASS
+- 미리보기·시트·GIF는 저장소 밖 (사용자 판정용). gap: Unity Import·EditMode 미실행 (Unity 사용 안 함), 캐릭터 평면 조명(장면 빛 미반영), 측면 몸통 밝은 덩어리·눈 인상·손가락 1 px 틈, 로스터 미전환
+
 ## 2026-12-08 (22) — M5a 마무리: 재생성 회귀 실행, D-28 남은 결정 기록
 
 - `tools/unity-regress.mjs --assets hero,backdrop` (scratch = OS 임시 폴더 기본값, M5a 코드 포함): **PASS** 117.7 s

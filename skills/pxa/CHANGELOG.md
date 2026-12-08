@@ -2,6 +2,14 @@
 
 ## 0.1.0 — unreleased (M0 + M1, S3 character quality)
 
+- Tier `hd` (D-29, `Docs/Project/14` §15): the hi body at about 64 px (the harbour scene's figure scale) with 4-step
+  ramps, 3 × 4 eyes, the mitt hand and boot silhouettes (new biped options `handShape`, `shoeShape`, upstream patch
+  P22, pinned version `0.2.0+pxa.9`) and a detail pass on every built frame (`scripts/lib/detail.mjs`). Quality bar:
+  under hd the px sizes (Q3, Q4, the Q11 bob) scale with H from 48 px (hi / lo / legacy reports unchanged), Q5
+  allows the detail pass's intended 1 px accents (at most 0.5 %), hd's palette gate counts the hit flash apart,
+  `walkBob` up to 4. Example `assets/hero64` on `styles/seaside_hd` (the hero's clips and frame counts). Existing
+  outputs: pixels unchanged (golden), manifests differ only in the engine version / hash.
+
 - M4 iteration: incremental builds (an asset whose inputs and outputs did not change since its last successful build is
   skipped, status `up to date`; record in `.pxa/cache/build/<id>.json`, no manifest change), `build --rebuild`,
   `pxa engine status` and `pxa engine update [<id>…] [--accept]` (per-sprite / per-texture pixel compare with the

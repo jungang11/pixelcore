@@ -1,6 +1,6 @@
 {
   "note": "PXA_UPDATE_GOLDEN=1 node --test skills/pxa/test rewrites this file",
-  "engineHash": "sha256:e791883670eb3025298f5b020014551a0497cacd695d5984a487f7c41fd12f8e",
+  "engineHash": "sha256:ee4af985ccf2aca5aa72c13a12802b238c512506d2277ac8cc7b50136490d4d9",
   "assets": {
     "farmer": {
       "pixels": "sha256:ceca5a7ea7cd7a9808fc6c99134f80b3d7592369136d9190cb3fa4da803a58af",
@@ -9,7 +9,7 @@
         616
       ],
       "sprites": 72,
-      "integrity": "sha256:a4bbdde8be0676937574d8a1f5e70c9faf4e1c063652992609603f1d3330c4e1"
+      "integrity": "sha256:90d01ae2281209e21b059c0088e5c178bbea7076e36bbfb36f9f675cfb05b7a1"
     },
     "hero": {
       "pixels": "sha256:81b33beb5da633c00281286fea8b772677707e409b9743a4dabfecbe28f05971",
@@ -18,7 +18,16 @@
         1216
       ],
       "sprites": 111,
-      "integrity": "sha256:38faa16da1f03707091685752950cca6a49ae56ebd110bb138bdbb2820fcff88"
+      "integrity": "sha256:654fea488fa988a8306a67c35f4766109b41b54421b4481a5e60dfb347bd0e61"
+    },
+    "hero64": {
+      "pixels": "sha256:f3e3497366a3466ca6b9128b71f14df6ae0f46bfe7e8e9788f0353175db5f5c6",
+      "size": [
+        1309,
+        1636
+      ],
+      "sprites": 111,
+      "integrity": "sha256:4b5419e61b387c93aa631a5847d154ac622ebfcc6a31553aa88a9a14f2f28edc"
     },
     "knight": {
       "pixels": "sha256:9d2e2817d05245395785c276ae18ee2097993c311863a0ea5e6e4e2cd83579df",
@@ -27,7 +36,7 @@
         1276
       ],
       "sprites": 102,
-      "integrity": "sha256:d0550d3906bb497015c810f1d2498ce32df6aebeecd203eb0bb4e01c56b5a06a"
+      "integrity": "sha256:9934aa2f6eb7c290071a9f3881fa8b96db48977bc63f7acde810b385bfc54e0b"
     },
     "legacy": {
       "pixels": "sha256:0c127887b7c25e23d2b6a935c89bfa1f580dccc1bb664fa78d54864da848dd22",
@@ -36,7 +45,7 @@
         247
       ],
       "sprites": 36,
-      "integrity": "sha256:273db65025d49f1d393cd8b1c124c5f361b28a9562cffa8d7a0dedaf145b9887"
+      "integrity": "sha256:5a3124ec5ee6489a229e234593d44b46db7cecbe4f3815d1048230c0bcf48486"
     },
     "mage": {
       "pixels": "sha256:a7eaae65fbbd598ccf0cd326502badee548a12d1bc49129f31c78b102842418d",
@@ -45,7 +54,7 @@
         1216
       ],
       "sprites": 99,
-      "integrity": "sha256:3885ef1ef60b92384356d25bcd084b19182583b3de6560f7a0b2afbddc137d59"
+      "integrity": "sha256:eae23d993c70ec61d10cf9f4ee61b3abc5d3be888145c3a811f14dc3748f9756"
     },
     "merchant": {
       "pixels": "sha256:3d82f5a07c9da3f4ae353ef52f0e4c640523340667597b3335cac7d193cdf50a",
@@ -54,7 +63,7 @@
         1216
       ],
       "sprites": 99,
-      "integrity": "sha256:f55fbcd9333a4889c493d15500ea0dfbb2d1bca52b0fdf78d60cbedc1dcce53c"
+      "integrity": "sha256:81539e2d0e834d49e261011909dd23e6ec9ae7688759e4386bfe98ff98d2b16c"
     },
     "toad": {
       "pixels": "sha256:d923fc6194dabcca24610e6520477d97b0d99a61922bbf841cf9a6e4769a2223",
@@ -63,7 +72,7 @@
         685
       ],
       "sprites": 60,
-      "integrity": "sha256:af1943f74ff8ccf4c2512e7d133a4c949f0e70975904cc4951a2015e89e98fe1"
+      "integrity": "sha256:50c669d9953a9945bc4f834714065ab39e59b04018ff3fc09b653042b21e6f50"
     },
     "villager": {
       "pixels": "sha256:cc262b31e306f03e9d16535ec3842d402afb909b5688f93080cda99b4020732e",
@@ -72,7 +81,7 @@
         1216
       ],
       "sprites": 99,
-      "integrity": "sha256:0d5b473731ad475797c13cbf0c1cebafc1d3e6bcd8eefe7a9886f0a6367f329d"
+      "integrity": "sha256:882133276400ed04f2f3526558e95c6127f9bc27b073f71d471943df02257ba2"
     },
     "wolf": {
       "pixels": "sha256:d7530fa6b96e6da4a58a49b4247ae815a511fda951cb76d0b684845e89427346",
@@ -81,7 +90,7 @@
         229
       ],
       "sprites": 20,
-      "integrity": "sha256:1631c22e501209bad44daf34973078fc722f32a6ef2feffc40146c1df304b634"
+      "integrity": "sha256:dee25b083be7acc7d5d5134c5999d5f0c6c8277e76d2fdafcf3f9c1c43a34c3d"
     }
   }
 }

@@ -40,7 +40,7 @@ object on stdout). Exit codes: 0 ok · 1 gate / render failure · 2 usage / sche
 1. **Read the request and the references.** Decide per asset: `character` (CPU: bipeds, quadrupeds, `plan` creatures,
    `tiny`), `prop` (GPU object with a drawing module) or `scene` (GPU page, decomposed). References are for *you* to
    read: never feed a downloaded or painted image into a spec (input bitmaps stay banned; see Rules).
-2. **Style first.** One style per look: `tier` (`hi` 48–56 px, `lo` 28–32 px), `proportion` (`chibi` / `stylized` /
+2. **Style first.** One style per look: `tier` (`hi` 48–56 px, `hd` about 64 px with the detail pass, `lo` 28–32 px), `proportion` (`chibi` / `stylized` /
    `normal`), hue-shifted `base` ramps per material, `outline`, `light`. Copy one from `examples/sd-hero/styles/`
    (`seaside` hi, `farm` lo) or `examples/scenes/styles/harbour.json`. `references/spec.md`.
 3. **Asset specs.** Character: `pxa new character <id>`, then `body.plan`, `body.ramps` (the template names the

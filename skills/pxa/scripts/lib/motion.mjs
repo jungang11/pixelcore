@@ -65,11 +65,13 @@ export const MOTION_BAR = { cycle: [0.9, 1.2], bob: [1, 3], stride: 0.45, smear:
 
 /**
  * Q11 walk (side view: cycle, bob, stride), Q12 attack smear (the widest frame of a side attack with smear keys),
- * Q13 head motion (hi tier, side walk). Only the rows that exist are measured.
+ * Q13 head motion (hi and hd tiers, side walk). Only the rows that exist are measured. `px` scales a px bound of the bar to
+ * the figure (quality.mjs barPx, tier hd: the bob range at 64 px is 1–4 px); default as written.
  * @param {any} model @param {{ frames: { data: Uint8Array }[] }[]} rows @param {(id: string, value: any, ok: boolean, want: string, extra?: object) => void} put
+ * @param {(px: number) => number} [px]
  */
-export function measureMotion(model, rows, put) {
-  const [w, h] = model.cell, B = MOTION_BAR;
+export function measureMotion(model, rows, put, px = (x) => x) {
+  const [w, h] = model.cell, B = { ...MOTION_BAR, bob: MOTION_BAR.bob.map(px) };
   const find = (pred) => model.rows.findIndex((r) => (r.view ?? 'side') === 'side' && pred(r.anim));
   const of = (ri) => rowMotion(rows[ri].frames, w, h, model.rows[ri].anim.durs, model.rows[ri].anim.fps);
   const wi = find((a) => a.kind === 'walk' && a.loop !== false);
@@ -78,7 +80,7 @@ export function measureMotion(model, rows, put) {
     const ok = walk.cycle >= B.cycle[0] && walk.cycle <= B.cycle[1] && walk.bob >= B.bob[0] && walk.bob <= B.bob[1] && walk.stride >= B.stride;
     put('Q11', `cycle ${walk.cycle} s, bob ${walk.bob} px, stride ${walk.stride} H, lift ${walk.lift} px`, ok,
       `walk cycle ${B.cycle[0]}–${B.cycle[1]} s, head-top bob ${B.bob[0]}–${B.bob[1]} px, stride >= ${B.stride} H`, { walk });
-    if (model.style.tier === 'hi') {
+    if (model.style.tier === 'hi' || model.style.tier === 'hd') {
       put('Q13', walk.head, walk.head >= B.head[0] && walk.head <= B.head[1], `${B.head[0]}–${B.head[1]} of the head band changes per walk frame`);
     }
   }

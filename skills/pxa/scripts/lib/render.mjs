@@ -5,6 +5,8 @@ import { register } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { parseHex } from './util.mjs';
 import { outlineIndex, recolourOutline } from './color.mjs';
+import { applyDetail } from './detail.mjs';
+import { hiFamily } from './spec.mjs';
 
 /** style ramps → engine ramps (0xRRGGBB arrays; generated `base` ramps as they are), memoised per engine module */
 const rampCache = new WeakMap();
@@ -191,6 +193,12 @@ function makeRig(E, model, mod) {
     const R = E.createBiped(opts);
     st.handZ = R.pose.handZ; st.la = R.dims.la;
     R.weapon = st;
+    // tier hd (D-29): the detail pass re-tones every built grid before it is drawn; other tiers draw what they drew
+    if (style.tier === 'hd') {
+      const ctx = { ramps: RA, body, style, outline };
+      R.detail = () => applyDetail(R, ctx);
+      return { R, draw: (t, x, y) => { R.build(); R.detail(); R.draw(t, x, y - 1); } };
+    }
     return { R, draw: (t, x, y) => { R.build(); R.draw(t, x, y - 1); } };
   }
   if (body.plan === 'quadruped') {
@@ -258,7 +266,8 @@ function applyPose(E, model, rig, row, i, mod, S) {
       // stride (17 §5.3): the upright walk reaches 0.5–0.6 H from heel to toe at a contact
       p.halfStride = (m.stride ?? (model.style.tier ? 0.19 : 0.18)) * R.dims.H;
       // hi: the head nods with each step (lowest just after a contact), so the face and hair shading move (17 §5.8)
-      if (model.style.tier === 'hi') p.nod = -0.015 * Math.cos(2 * 2 * Math.PI * (p.stride - 0.16));
+      // hd: a deeper nod (4-step ramps move fewer tones for the same angle; Q13)
+      if (hiFamily(model.style.tier)) p.nod = -(model.style.tier === 'hd' ? 0.03 : 0.015) * Math.cos(2 * 2 * Math.PI * (p.stride - 0.16));
       if (R.weapon) R.weapon.on = !!m.parts?.weapon;
     } else if (a.kind === 'run' || a.kind === 'climb') {
       S.pose(a.kind, loopK, row.turn);
@@ -394,7 +403,7 @@ export async function renderRows(E, model, order) {
     const S = model.body.plan === 'biped' && ['run', 'climb', 'states'].includes(a.kind) ? E.createStates(rig.R, model.style.tier ? { runReach: 1 } : undefined) : null;   // tiers: the run legs extend (17 §4.6)
     let dropped = 0;
     // secondary motion (hi tier bipeds, 15 §3): hair ends and a hem trail the head / chest of the previous frame
-    const lag = model.body.plan === 'biped' && !mod && model.style.tier === 'hi' ? trailer(E, model, rig, row, mod, S) : null;
+    const lag = model.body.plan === 'biped' && !mod && hiFamily(model.style.tier) ? trailer(E, model, rig, row, mod, S) : null;
     const one = (i) => {
       // a smear key: where the blade tip was on the frame before (posed and built once, like the lag)
       const wst = rig.R?.weapon, sk = a.kind === 'keys' ? a.motion.keys[i % a.frames]?.smear ?? 0 : 0;
@@ -411,6 +420,7 @@ export async function renderRows(E, model, order) {
       if (wst?.prev) { rig.R.build(); wst.tip0 = Float64Array.from(wst.tip); }   // this frame's tip, for a smear drawn behind
       const tint = flash > 0 ? (c) => flashColor(c, flash, outline) : null;
       const cell = renderCell(E, model.cell, model.pivot, (t, px, py) => rig.draw(t, px + dx, py + dy), tint, post);
+      if (rig.R?.detail) cell.accents = rig.R.accents;   // hd: the 1 px accents the detail pass meant (Q5)
       const st = rig.R.fig?.stats?.();
       if (st) dropped += st.dropped;
       return cell;
@@ -438,5 +448,6 @@ export function standingRig(E, model, view) {
   if (model.body.plan === 'biped') { p.legs = 'stand'; resetHands(p); p.bow = 0; p.lean = 0; p.crouch = 0; p.nod = 0; p.look = 0; }
   else p.mode = 'stand';
   R.build();
+  if (R.detail) R.detail();
   return R;
 }

@@ -18,14 +18,18 @@ export const PROJECT_FILE = 'pxa.project.json';
 // hat or a skirt is a per-asset option. Both tiers turn on the opt-in body.js options (UPSTREAM.md "Local patches").
 // The legacy values keep their old meaning: `sd` / `normal` without `tier` = the presets below, byte for byte (old
 // workspaces render as before); `stardew` → lo + chibi, `dave` → hi + stylized. All four warn (deprecated).
+// hd (D-29, 14 §15): the hi body at about 64 px (the harbour scene's figure scale), 4-step ramps (bigger clusters),
+// 3 × 4 eyes, the mitt hand and boot silhouettes (P22) and the detail pass (detail.mjs) on every built frame.
 // ---------------------------------------------------------------------------------------------------------------
 const SD_QUAD = { L: 24, headSize: 0.25, legs: 0.32, girth: 0.46, snout: 0.7, earLen: 1.1, tailLen: 0.35 };
+const HI_BIPED = {
+  H: 48, sleeve: 'short', hairLen: 0, folds: 2, face: { flat: true }, arms: 0.85, taper: 0.1, chestW: 0.95, chestH: 1.2,
+  limbs: 1.2, handSize: 1.35, handTone: 1, persp: 0.4, shoeSize: 1.25, fringe: 0.34, capScale: 1.08, tufts: true, hairSides: true, eyeW: 2, eyeH: 3, glint: true,
+  walkBob: 2, headLag: 1, hairLag: 1, swingFront: 1.6, upright: true, tilt: 1, steadyShade: true, poseFolds: true,
+};
 const TIER_BIPED = {
-  hi: {
-    H: 48, sleeve: 'short', hairLen: 0, folds: 2, face: { flat: true }, arms: 0.85, taper: 0.1, chestW: 0.95, chestH: 1.2,
-    limbs: 1.2, handSize: 1.35, handTone: 1, persp: 0.4, shoeSize: 1.25, fringe: 0.34, capScale: 1.08, tufts: true, hairSides: true, eyeW: 2, eyeH: 3, glint: true,
-    walkBob: 2, headLag: 1, hairLag: 1, swingFront: 1.6, upright: true, tilt: 1, steadyShade: true, poseFolds: true,
-  },
+  hi: HI_BIPED,
+  hd: { ...HI_BIPED, H: 64, handSize: 1.2, handTone: 2, eyeW: 3, eyeH: 4, walkBob: 3, handShape: 'mitt', shoeShape: 'boot' },
   lo: {
     H: 28, sleeve: 'short', hairLen: 0, folds: 0, face: { flat: true, white: false, mouth: false }, arms: 0.8, taper: 0.12, chestH: 1.3,
     limbs: 1.45, handSize: 1.5, handTone: 2, persp: 0.4, fringe: 0.34, capScale: 1.08, tufts: true, hairSides: true, eyeW: 1, eyeH: 2,
@@ -38,6 +42,11 @@ const PROPORTION_BIPED = {
     chibi: { head: 0.4, legLen: 0.66, build: 1.1, hem: 0.3 },
     stylized: { head: 0.28, legLen: 0.64, build: 1.0, hem: 0.38 },
     normal: { H: 52, head: 0.22, legLen: 0.64, build: 0.95, hem: 0.43, chestH: 1.1, eyeH: 2 },
+  },
+  hd: {
+    chibi: { head: 0.4, legLen: 0.66, build: 1.1, hem: 0.3 },
+    stylized: { head: 0.28, legLen: 0.64, build: 1.0, hem: 0.38 },
+    normal: { H: 70, head: 0.22, legLen: 0.64, build: 0.95, hem: 0.43, chestH: 1.1, eyeH: 3 },
   },
   lo: {
     chibi: { head: 0.42, legLen: 0.68, build: 1.15, hem: 0.3 },
@@ -62,13 +71,16 @@ export function presetFor(plan, st) {
     return plan === 'tiny' ? { H: st.legacy === 'sd' ? 9 : 12 } : {};
   }
   if (plan === 'biped') return { ...TIER_BIPED[st.tier], ...PROPORTION_BIPED[st.tier][st.proportion] };
-  if (plan === 'quadruped') return st.tier === 'hi' ? { L: 34 } : SD_QUAD;
-  return plan === 'tiny' ? { H: st.tier === 'hi' ? 12 : 9 } : {};
+  if (plan === 'quadruped') return st.tier === 'hd' ? { L: 45 } : st.tier === 'hi' ? { L: 34 } : SD_QUAD;
+  return plan === 'tiny' ? { H: st.tier === 'hd' ? 14 : st.tier === 'hi' ? 12 : 9 } : {};
 }
 /** style defaults per tier: steps of a generated (`base`) ramp, the outline pass (legacy: 6 steps, ink) */
 export const TIER_STYLE = Object.freeze({
-  hi: { steps: 6, outlineMode: 'selective' }, lo: { steps: 4, outlineMode: 'colour' }, legacy: { steps: 6, outlineMode: 'ink' },
+  hi: { steps: 6, outlineMode: 'selective' }, hd: { steps: 4, outlineMode: 'selective' }, lo: { steps: 4, outlineMode: 'colour' },
+  legacy: { steps: 6, outlineMode: 'ink' },
 });
+/** the tiers drawn at the hi level of detail (hi, and hd: hi at a larger size): walk nod, secondary motion, Q13 */
+export const hiFamily = (tier) => tier === 'hi' || tier === 'hd';
 
 /** option whitelist per plan: name → type check (05 §4.2: numbers, strings, booleans of the upstream options) */
 const num = (lo, hi) => (v) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? null : `a number in ${lo}..${hi}`;
@@ -102,7 +114,9 @@ const OPTIONS = {
     legLen: num(0.35, 0.7), ponytail: num(0, 1), skirt: num(0, 1.5), hatShape: oneOf('cap', 'helmet', 'pointy'),
     topFinish: oneOf('matte', 'metal', 'gloss'), handTone: int(0, 2), persp: num(0, 1),
     // motion (17 §5; third body.js patch): walk bob, head and hair lag, end-on arm swing and shoulder dip
-    walkBob: int(1, 3), headLag: num(0, 1), hairLag: num(0, 1), swingFront: num(0, 2), sway: int(0, 2), upright: bool, tilt: int(0, 2), steadyShade: bool, poseFolds: bool,
+    // resolution (D-29; body.js patch P22): hand and shoe silhouettes; walkBob up to 4 for figures over 72 px
+    handShape: oneOf('ball', 'mitt'), shoeShape: oneOf('round', 'boot'),
+    walkBob: int(1, 4), headLag: num(0, 1), hairLag: num(0, 1), swingFront: num(0, 2), sway: int(0, 2), upright: bool, tilt: int(0, 2), steadyShade: bool, poseFolds: bool,
   },
   quadruped: {
     L: num(8, 160), legs: num(0.1, 1), girth: num(0.2, 1), headSize: num(0.08, 0.4), neck: num(0, 0.6), snout: num(0, 2),
@@ -206,7 +220,7 @@ export function loadStyle(ws, id) {
     if (prop === undefined || prop === 'sd' || prop === 'normal') {
       // a style older than D-24 (no tier; no proportion = the old default "sd") renders as it did (E-39)
       legacy = prop ?? 'sd';
-      warnings.push(`${rel}: ${prop === undefined ? 'no tier and no proportion: read as the old default "sd"' : `proportion "${prop}" without tier`} is deprecated (the old ${legacy} preset, ink outline); use tier "hi" | "lo" + proportion "chibi" | "stylized" | "normal" (D-24)`);
+      warnings.push(`${rel}: ${prop === undefined ? 'no tier and no proportion: read as the old default "sd"' : `proportion "${prop}" without tier`} is deprecated (the old ${legacy} preset, ink outline); use tier "hi" | "hd" | "lo" + proportion "chibi" | "stylized" | "normal" (D-24)`);
     } else if (LEGACY_MAP[prop]) {
       warnings.push(`${rel}: proportion "${prop}" is deprecated: read as tier "${LEGACY_MAP[prop].tier}" + proportion "${LEGACY_MAP[prop].proportion}" (D-24)`);
       ({ tier: tierId, proportion: prop } = LEGACY_MAP[prop]);
@@ -413,6 +427,11 @@ export function loadAsset(ws, id) {
   if (plan === 'tiny' && views.some((v) => v !== 'side')) E('views', 'a tiny figure has the side view only');
   warnings.push(...style.warnings);
   if (plan === 'biped') optionWarnings(options, ramps, W, given);
+  // hd: the detail pass draws the eyes and brows; the engine's own marks would cover them
+  if (plan === 'biped' && style.tier === 'hd') {
+    if (given.brow) W('body.options.brow with tier hd: the detail pass draws the brows; the engine brow is drawn over them');
+    if (given.face === false) W('body.options.face false with tier hd: the eyes are filled with the outline over the detailed eyes');
+  }
   if (plan === 'biped' && (options.hairLen ?? 0) > 0 && !options.hairSides && views.some((v) => v === 'front' || v === 'threeQuarter')) {
     warnings.push('body.options.hairLen > 0 with a front view: hair below the jaw is drawn over the face from the front (S0)');
   }

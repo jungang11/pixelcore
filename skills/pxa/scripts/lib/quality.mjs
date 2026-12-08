@@ -3,13 +3,25 @@
 import { standingRig, rampsOf } from './render.mjs';
 import { toOklch } from './color.mjs';
 import { measureMotion } from './motion.mjs';
+import { hiFamily } from './spec.mjs';
 
-/** thresholds per tier (proportion where it matters); legacy styles are measured against lo / their proportion */
+/**
+ * Thresholds per tier (proportion where it matters); legacy styles are measured against lo / their proportion.
+ * Sizes in px (eye, hand; the walk bob in motion.mjs) are given at the tier's reference height `ref`. A tier with
+ * `scale` (hd, D-29) scales them with the figure's H: round(px × H / ref), at least 1. hi, lo and legacy styles keep
+ * the px as written at every height (their reports stay as they were).
+ */
+const HI = { ref: 48, legs: { chibi: 0.3, stylized: 0.36, normal: 0.4 }, head: { chibi: 0.42, stylized: 0.3, normal: 0.25 }, eye: [2, 2, true], hand: [2, 2], lone: 0.01, steps: [4, 6], colours: 32, black: 0.1, iou: 0.85 };
 const BAR = {
-  hi: { legs: { chibi: 0.3, stylized: 0.36, normal: 0.4 }, head: { chibi: 0.42, stylized: 0.3, normal: 0.25 }, eye: [2, 2, true], hand: [2, 2], lone: 0.01, steps: [4, 6], colours: 32, black: 0.1, iou: 0.85 },
-  lo: { legs: { chibi: 0.3, stylized: 0.3, normal: 0.3 }, head: { chibi: 0.42, stylized: 0.42, normal: 0.42 }, eye: [1, 2, false], hand: [1, 2], lone: 0.015, steps: [3, 4], colours: 20, black: 0, iou: 0.9 },
+  hi: HI,
+  // hd: the hi bar at its size; 3–4 tones per material (bigger clusters); intended 1 px accents (eye glints, rivets, a
+  // buckle centre, the nose tip) the detail pass reports are allowed on top of the lone-px share
+  hd: { ...HI, scale: true, steps: [3, 4], accents: 0.005 },
+  lo: { ref: 28, legs: { chibi: 0.3, stylized: 0.3, normal: 0.3 }, head: { chibi: 0.42, stylized: 0.42, normal: 0.42 }, eye: [1, 2, false], hand: [1, 2], lone: 0.015, steps: [3, 4], colours: 20, black: 0, iou: 0.9 },
 };
 export const barOf = (style) => BAR[style.tier ?? 'lo'];
+/** a px size of the bar at the figure's height H (see BAR): scaled for a tier with `scale` (hd), as written otherwise */
+export const barPx = (style, px, H) => (style.tier && H && barOf(style).scale ? Math.max(1, Math.round((px * H) / barOf(style).ref)) : px);
 const propOf = (style) => (style.proportion === 'sd' ? 'chibi' : style.proportion ?? 'stylized');
 const r3 = (x) => Math.round(x * 1000) / 1000;
 /** pure black: every channel ≤ 0x20 (an ink outline such as #0b0a0e) */
@@ -85,16 +97,24 @@ export function measureQuality(E, model, rows, gates) {
     put('Q1', legs, legs >= bar.legs[prop], `>= ${bar.legs[prop]} (crotch to sole / height incl. hair)`, { crotch: L.crotch, height: L.height });
     put('Q2', head, head <= bar.head[prop], `<= ${bar.head[prop]} (head height / head top)`);
     const eyes = [front, side].filter(Boolean).flatMap(eyesOf);
-    const [ew, eh, light] = bar.eye;
+    const Hf = model.body.options.H, [ew, eh] = bar.eye.slice(0, 2).map((x) => barPx(style, x, Hf)), light = bar.eye[2];
     const eyeOk = eyes.length > 0 && eyes.every((e) => e.w >= ew && e.h >= eh && (!light || e.light));
     put('Q3', eyes.map((e) => `${e.w}x${e.h}${e.light ? '+light' : ''}`).join(' '), eyeOk, `>= ${ew}x${eh}${light ? ' with a white or glint' : ''} (front, side)`);
-    const hands = [front, side].filter(Boolean).flatMap((R) => handsOf(R, bar.hand));
+    const hb = bar.hand.map((x) => barPx(style, x, Hf));
+    const hands = [front, side].filter(Boolean).flatMap((R) => handsOf(R, hb));
     const handOk = hands.length > 0 && hands.every((h) => h.block && h.step >= 1);
-    put('Q4', hands.map((h) => `${h.part} ${h.px}px step ${h.step}`).join(', '), handOk, `a ${bar.hand[0]}x${bar.hand[1]} skin block, mean step >= 1 above the darkest (not a dark lump)`);
+    put('Q4', hands.map((h) => `${h.part} ${h.px}px step ${h.step}`).join(', '), handOk, `a ${hb[0]}x${hb[1]} skin block, mean step >= 1 above the darkest (not a dark lump)`);
   }
   // Q5: the lone-px gate's ratio over the sheet
   const lone = gates.find((g) => g.id === 'lone-px')?.ratio ?? 0;
-  put('Q5', r3(lone), lone <= bar.lone, `<= ${bar.lone * 100} %`);
+  if (bar.accents) {
+    // hd: the detail pass counts the 1 px accents it means (frame.accents: glints, rivets, the buckle, the nose tip); their
+    // share of the opaque px is allowed, at most bar.accents (so they cannot cover real noise)
+    let acc = 0, opaque = 0;
+    for (const r of rows) for (const f of r.frames) { acc += f.accents ?? 0; opaque += f.opaque; }
+    const allow = Math.min(bar.accents, opaque ? acc / opaque : 0);
+    put('Q5', r3(lone), lone <= bar.lone + allow, `<= ${bar.lone * 100} % + the intended 1 px accents (${r3(allow * 100)} %, at most ${bar.accents * 100} %)`, { accents: r3(allow) });
+  } else put('Q5', r3(lone), lone <= bar.lone, `<= ${bar.lone * 100} %`);
   // Q6–Q8 from the frames (hit-flash frames left out): colours, steps per material, outline blacks
   const flashFree = [];
   rows.forEach((r, ri) => {
@@ -130,15 +150,15 @@ export function measureQuality(E, model, rows, gates) {
   // too small to need a full ramp)
   const total = mats.reduce((a, m) => a + m.area, 0);
   const big = mats.filter((m) => m.area >= total * 0.03);
-  const stepsOk = big.every((m) => m.inside >= s0 && m.inside <= s1 && (style.tier !== 'hi' || m.shift >= 8));
-  put('Q6', big.map((m) => `${m.n} ${m.inside}/${m.steps}${style.tier === 'hi' ? ` ${m.shift}deg` : ''}`).join(', '), stepsOk,
-    `${s0}-${s1} tones inside per material${style.tier === 'hi' ? ', hue shift >= 8 deg dark to light' : ''}`);
+  const stepsOk = big.every((m) => m.inside >= s0 && m.inside <= s1 && (!hiFamily(style.tier) || m.shift >= 8));
+  put('Q6', big.map((m) => `${m.n} ${m.inside}/${m.steps}${hiFamily(style.tier) ? ` ${m.shift}deg` : ''}`).join(', '), stepsOk,
+    `${s0}-${s1} tones inside per material${hiFamily(style.tier) ? ', hue shift >= 8 deg dark to light' : ''}`);
   put('Q7', colours.size, colours.size <= bar.colours, `<= ${bar.colours} colours (hit flash left out)`);
   const br = edge ? r3(black / edge) : 0, modeOk = style.outlineMode !== 'ink';
   put('Q8', `${style.outlineMode}, black ${br}`, modeOk && (bar.black === 0 ? black === 0 : br <= bar.black), `selective / colour outline, pure black <= ${bar.black * 100} % of the silhouette`);
   const failedGates = gates.filter((g) => !g.ok).map((g) => g.id);
   put('Q10', failedGates.length ? failedGates.join(', ') : 'all pass', failedGates.length === 0, 'every T0 / T1 gate passes');
-  if (plan === 'biped') measureMotion(model, rows, put);           // Q11–Q13 motion (15 §3)
+  if (plan === 'biped') measureMotion(model, rows, put, (x) => barPx(style, x, model.body.options.H));           // Q11–Q13 motion (15 §3)
   // the silhouettes for Q9, one per view: frame 0 of the view's standing row (kind stand), else of its first row
   const masks = {};
   for (const v of new Set(model.rows.map((r) => r.view ?? '-'))) {

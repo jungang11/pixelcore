@@ -10,7 +10,7 @@ import { EXIT } from '../scripts/lib/util.mjs';
 import { HERE, exampleWorkspace, readJSON, writeJSON } from './helpers.mjs';
 
 const GOLDEN = path.join(HERE, 'fixtures/golden.json');
-const IDS = ['farmer', 'hero', 'knight', 'legacy', 'mage', 'merchant', 'toad', 'villager', 'wolf'];   // the example's assets (build --all order)
+const IDS = ['farmer', 'hero', 'hero64', 'knight', 'legacy', 'mage', 'merchant', 'toad', 'villager', 'wolf'];   // the example's assets (build --all order)
 const out = (ws, id, ext) => path.join(ws, 'build/out', id, `${id}.${ext}`);
 
 /** sprite name → sha256 of its cell's RGBA, from the written PNG + manifest */

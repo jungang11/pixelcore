@@ -62,14 +62,19 @@ export function runGates(model, rows, rows2, palette, o) {
   // colours written explicitly in body.options ("#rrggbb": a brow, a plan's eye glint) are part of the design
   const scan = (v) => { if (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) allowed.add(parseInt(v.slice(1), 16)); else if (v && typeof v === 'object') Object.values(v).forEach(scan); };
   scan(model.body.options);
+  const base = new Set(allowed);
   for (const amt of flashes) for (const c of [...allowed]) allowed.add(flashColor(c, amt, outline));
   const used = new Set(), foreign = new Set();
   const d = o.sheet.data;
   for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { const c = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2]; used.add(c); if (!allowed.has(c)) foreign.add(c); }
   const budget = model.style.paletteBudget;
-  g('palette', 'T0', used.size <= budget && foreign.size === 0, {
-    colors: used.size, budget,
-    ...(used.size > budget ? { first: `${used.size} colours > budget ${budget}`, fix: 'fewer ramps or steps, or raise style.paletteBudget' } : {}),
+  // hd (D-29): the budget counts the art's colours; the hit-flash tints of them (a game may tint in a shader instead)
+  // are counted apart, so a hurt flash does not double the count
+  const flashApart = model.style.tier === 'hd', flashOnly = flashApart ? [...used].filter((c) => allowed.has(c) && !base.has(c)).length : 0;
+  const counted = used.size - flashOnly;
+  g('palette', 'T0', counted <= budget && foreign.size === 0, {
+    colors: counted, budget, ...(flashApart ? { flash: flashOnly } : {}),
+    ...(counted > budget ? { first: `${counted} colours > budget ${budget}`, fix: 'fewer ramps or steps, or raise style.paletteBudget' } : {}),
     ...(foreign.size ? { first: `${foreign.size} colour(s) outside the style palette`, fix: 'a colour came from outside the style ramps (custom module?)' } : {}),
   });
 

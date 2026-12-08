@@ -38,7 +38,7 @@ variables (use `--rebuild` after changing them).
 | `light` | `[-0.55, -0.83]` | screen direction toward the key light |
 | `unit` | 1 | fixed engine frame unit (`setFrame(w, h, unit)` per row) |
 | `paletteBudget` | 48 | most colours one asset may use |
-| `tier` | `"hi"` (with a `proportion`; a style with neither is the legacy `sd`, see below) | pixel-art quality level (D-24, `Docs/Project/15`): `hi` (48–56 px figures, 6-step ramps, selective outline) or `lo` (28–32 px, 4-step ramps, coloured outline) |
+| `tier` | `"hi"` (with a `proportion`; a style with neither is the legacy `sd`, see below) | pixel-art quality level (D-24, `Docs/Project/15`): `hi` (48–56 px figures, 6-step ramps, selective outline), `hd` (D-29: about 64 px, the hi body with 4-step ramps, selective outline, 3 × 4 eyes, mitt hands, boots and the detail pass: eyes with lash / iris / glint, brows, nose, mouth, ear, hair clumps, collar, belt and buckle, wrist and fingers, knee creases, hems, soles and toe caps, corner anti-aliasing) or `lo` (28–32 px, 4-step ramps, coloured outline) |
 | `proportion` | `"stylized"` | body proportions, separate from the tier: `chibi` (2–2.5 heads), `stylized` (3–3.5), `normal` (3.5–4.5). Deprecated, with a warning: no `tier` and no `proportion` (read as the old default `sd`, so a style written before D-24 renders as it did), `sd` / `normal` without `tier` (the old presets, ink outline), `stardew` (= lo + chibi), `dave` (= hi + stylized). A legacy value next to `tier` is an error |
 | `ppu`, `bloom` | project / `"off"` | pixels per unit; bloom has no effect on the CPU path |
 
@@ -48,6 +48,7 @@ sets `belly`: a belly is a character choice.
 | biped | options |
 |---|---|
 | tier `hi` | H 48, short sleeves, hairLen 0, folds 2, face `{ flat }`, arms 0.85, taper 0.1, chestW 0.95, chestH 1.2, limbs 1.2, handSize 1.35, handTone 1, persp 0.4, shoeSize 1.25, fringe 0.34, capScale 1.08, tufts, hairSides, eyes 2 × 3 + glint |
+| tier `hd` | as hi, and H 64, handSize 1.2, handTone 2, eyes 3 × 4 + glint, walkBob 3, handShape `mitt`, shoeShape `boot`; proportion normal: H 70, eyeH 3 (example: `examples/sd-hero/styles/seaside_hd.json`, `assets/hero64`) |
 | tier `lo` | H 28, short sleeves, hairLen 0, folds 0, face `{ flat, no white, no mouth }`, arms 0.8, taper 0.12, chestH 1.3, limbs 1.45, handSize 1.5, handTone 2, persp 0.4, fringe 0.34, capScale 1.08, tufts, hairSides, eyes 1 × 2 |
 | hi × chibi / stylized / normal | head 0.4 / 0.28 / 0.22, legLen 0.66 / 0.64 / 0.64, build 1.1 / 1.0 / 0.95, hem 0.3 / 0.38 / 0.43; normal also H 52, chestH 1.1, eyeH 2 |
 | lo × chibi / stylized / normal | head 0.42 / 0.36 / 0.28, legLen 0.68 / 0.64 / 0.58, build 1.15 / 1.05 / 1.0, hem 0.3 / 0.35 / 0.4; normal also H 32 |
@@ -99,7 +100,9 @@ sets them):
 | `topFinish` | `metal` | the torso and arms shade as metal (armour) |
 | `handTone` | 0..2 (int) | hands this many ramp steps lighter, so they read against the sleeves |
 | `persp` | 0..1 | front / back walk and run: the far foot rises and hands move with depth, so the legs read as crossing |
-| `walkBob` | 1..3 (int) | walk bob in px (upstream 1); presets hi and lo: 2 |
+| `walkBob` | 1..4 (int) | walk bob in px (upstream 1); presets hi and lo: 2, hd: 3 |
+| `handShape` | `ball` `mitt` | `mitt`: a palm along the forearm with a thumb, the bare forearm tapering to a wrist (preset hd) |
+| `shoeShape` | `round` `boot` | `boot`: heel, a lower toe and a flat sole with square corners (preset hd) |
 | `headLag` | 0..1 | the head follows the previous frame's movement this share (±1 px): it settles one frame late (preset hi: 1) |
 | `hairLag` | 0..1 | the fringe, tufts (sideways), side locks and the back of the head follow the same way (preset hi: 1) |
 | `swingFront` | 0..2 | front / back walk: the hands swing up and down opposite the legs (presets: hi 1.6, lo 1.4) |
@@ -112,7 +115,7 @@ sets them):
 `pxa build` warns about option combinations that draw nothing (glint without eye whites, hair options without a hair
 ramp, `tufts` without `fringe`, `hatShape` without a hat ramp, `belly` with `belt`, eyes larger than the head allows,
 `skirt` with a high `hem`, …). Eye pixels never leave the skin: an eye too wide for the head is narrowed.
-With `tier: "hi"` long hair and the hem trail one frame behind the body (secondary motion).
+With `tier: "hi"` or `"hd"` long hair and the hem trail one frame behind the body (secondary motion).
 
 ### Motions
 
@@ -144,14 +147,17 @@ a leap: not grounded), `blink`, `dx`, `flash`.
 Each build reports Q1–Q13 per asset in `build/<id>.report.json` (`quality`) and as one line on the console; a miss is
 a warning (`quality Qn: …`), not a failure (yet). Q1 crotch (hip joint − leg radius) over the drawn height from the
 soles to the top of the hair (hat and weapon left out), Q2 head / height (biped rig), Q3 eyes
-(size, white or glint), Q4 hands (a skin block ≥ 2 × 2 hi, 1 × 2 lo, lighter than the outline), Q5 lone px, Q6 tones
+(size, white or glint), Q4 hands (a skin block ≥ 2 × 2 hi, 1 × 2 lo, lighter than the outline), Q5 lone px (hd: plus the 1 px accents the detail pass means, at most 0.5 %), Q6 tones
 inside each material (≥ 2 % of its px) and hue shift, Q7 colours without flash frames, Q8 outline mode and pure-black
 share of the silhouette, Q9 silhouette IoU against the most similar asset of the same tier (frame 0 of each view's
 standing row, aligned on the pivot, compared view by view over the views both have, the most similar view counts; ties
 go to the smaller id), Q10 the gates. Motion (bipeds, measured on the rendered frames with the reference study's
 definitions, `Docs/Project/17`): Q11 side walk cycle 0.9–1.2 s, head-top bob 1–3 px, foot spread ≥ 0.45 × height;
-Q12 an attack with smear keys has a frame ≥ 0.9 × the body height wide; Q13 (hi) 0.08–0.31 of the head band changes
-per walk frame. Q9 is measured only by a build that renders every asset (`build --all --rebuild`;
+Q12 an attack with smear keys has a frame ≥ 0.9 × the body height wide; Q13 (hi, hd) 0.08–0.31 of the head band changes
+per walk frame. Under tier hd the px sizes (Q3 eye and Q4 hand blocks, the Q11 bob) are read at a
+reference height of 48 px and scale with the figure's H: round(px × H / 48), at least 1 (D-29: at 64 px 3 × 3 eyes and
+hands and a 1–4 px bob); hi, lo and legacy styles use them as written at any height. hd: the palette gate counts the
+hit-flash tints apart (`flash`), Q6 asks for 3–4 tones per material. Q9 is measured only by a build that renders every asset (`build --all --rebuild`;
 a plain `--all` skips up-to-date characters): otherwise it reports "not measured" or keeps the previous report's value
 (`measured: false`). Legacy styles are measured against
 the lo bar and left out of Q9. A generated ramp too close to black or white for distinct steps is a style warning.

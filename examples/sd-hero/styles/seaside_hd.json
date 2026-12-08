@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "id": "seaside_hd",
+  "ppu": 32,
+  "tier": "hd",
+  "proportion": "stylized",
+  "outline": "#1c1222",
+  "light": [
+    -0.55,
+    -0.83
+  ],
+  "unit": 1,
+  "paletteBudget": 64,
+  "bloom": "off",
+  "ramps": {
+    "skin": {
+      "base": "#e6a882"
+    },
+    "skin_tan": {
+      "base": "#b97a55"
+    },
+    "hair_brown": {
+      "base": "#7a4428"
+    },
+    "hair_black": {
+      "base": "#3a3448"
+    },
+    "hair_white": {
+      "base": "#cfcad8"
+    },
+    "hair_red": {
+      "base": "#b04a2a"
+    },
+    "tunic": {
+      "base": "#c4443e"
+    },
+    "trousers": {
+      "base": "#46587e"
+    },
+    "leather": {
+      "base": "#7a5038"
+    },
+    "steel": {
+      "base": "#98a0ae"
+    },
+    "mail": {
+      "base": "#5a5e6c"
+    },
+    "gold": {
+      "base": "#d8a434",
+      "steps": 3
+    },
+    "robe": {
+      "base": "#5e3e94"
+    },
+    "robe_dark": {
+      "base": "#3e2c6c"
+    },
+    "wood": {
+      "base": "#8a5a34"
+    },
+    "dress": {
+      "base": "#4f8a5a"
+    },
+    "mustard": {
+      "base": "#c08a3a"
+    },
+    "wine": {
+      "base": "#8a2e34"
+    },
+    "fur": {
+      "base": "#6e6e7a"
+    },
+    "fur_belly": {
+      "base": "#b8ae9c"
+    },
+    "hide": {
+      "base": "#5a8a3c"
+    },
+    "pad": {
+      "base": "#8a6a4a"
+    },
+    "cream": {
+      "base": "#d6cc84"
+    }
+  },
+  "notes": "Style of tier hd (D-29): the seaside ramps at about 64 px (the harbour scene figure scale), 4-step hue-shifted ramps (gold 3), selective coloured outline, proportion stylized. Same base colours as seaside, so a character moved to it keeps its colours."
+}
