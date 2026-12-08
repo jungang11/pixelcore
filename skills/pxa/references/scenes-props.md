@@ -17,6 +17,7 @@ Normative contract: `Docs/Project/05_DATA_CONTRACTS.md` §13 (scenes), §14 (pro
 | `fx[]` `{ id, z?, mode }` | light shafts, haze, glints: `over` (default, exact in Linear projects) or `add` |
 | `scroll` `{ x }` | the camera may pan x px in all (x/2 each side); the page must take its width from the URL parameter `width` (see `backdrop/main.js`) |
 | `scale` `{ figure }` | px height of a 1.75 m figure on the play plane; props built in this scene's light check their `height` against it |
+| `lights` `true` or `{ halo, glow, reach }` | opt-in scene lights for Unity (see *Scene lights* below). Off = the manifest has no `lights` / `glow`, byte for byte as before |
 | `gates` `{ maxRecomposeError: 2, maxMemoryMB: 64 }` | limits of the `recompose` and `memory` gates |
 | `ppu`, `padding`, `notes` | as for sheets (`notes` is not an input) |
 
@@ -27,6 +28,27 @@ Output: `<id>__<element>.png` per element + `<id>.pxa.json` (`format: "pxa-scene
 layer names; a layer a mover passes through is split into `_back` / `_front`), movers, `<mover>_light`, fx. Unity
 builds a prefab with a loop clip and an Animator from it (`unity.md`). `build/<id>.recompose.png` shows engine |
 recomposed | difference × 8 for frame 0; a scrolling scene also writes `build/<id>.scroll.png`.
+
+### Scene lights (`lights`, opt-in)
+
+`"lights": true` (or `{ "halo": "baked" | "runtime", "glow": true, "reach": 16 }`) adds two manifest sections; the
+layers and their PNGs stay byte for byte the same:
+
+- `lights[]`: every light the page passes to `renderer.addLight` on any frame of the loop (not only `PXH.lights`):
+  `id` = the light's `name` (give every light a stable lower-case name: `lamp`, `door`; unnamed lights get
+  `light<k>` with a warning and their id changes when the order changes), `at` [x, y] scene px, `layer` (the static
+  element = parallax band whose emitters are nearest, or the element under it; null = play plane) and `parallax`,
+  `color` {space "linear", linear [r,g,b], srgb "#rrggbb"}, `intensity`, `radius` (px), `kind` plain|point|spark|glow,
+  `soft` / `important` / `aspect` / `gi` when set, `glow` [glow ids], and `frames` [{dur, on, intensity, at}] only when
+  the light changes over the loop (flicker, breath, on / off).
+- `glow[]` + one PNG each: the px the engine's `emissive` view marks (lamp glass, lit windows, a backlit dial), per
+  static element, in their final colours: `<element>__glow__<light>` for emitters within `reach` px of a light of the
+  same band, `<element>__glow` for the rest. The sky and unlit surfaces never glow.
+
+`halo`: `baked` (default) keeps the engine's bloom / halos in the layers (Unity with the glow off = exactly the baked
+look). `runtime` bakes with the engine bloom and light breath off and passes `halo=runtime` to the page (a page may
+then leave out its painted halos), so that Unity's Bloom draws the halos instead. `build/<id>.lights.png` shows
+frame 0 dimmed, the glow px at full colour and a cross + dotted ring per light.
 
 ## Prop `assets/<id>/asset.json` (`"type": "prop"`)
 

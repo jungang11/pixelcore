@@ -44,6 +44,10 @@ export PX_GPU=vulkan
 | `the page renders WxH, expected …` | a scrolling scene's page must take its width from the URL parameter `width` (`backdrop/main.js`) |
 | `static-stable` / `seam` fail | time-driven light outside the loop clock (breath, shaft sway, mist speed): turn it off or make its period divide the loop |
 | `recompose` over the limit | a moving item is not listed in `movers` / `fx`, or two elements share a depth |
+| warning `lights: a light without a name is exported as "light<k>"` or `the name … is used by more than one light` | give every `renderer.addLight` call a stable lower-case `name`; generated ids change when the light order changes and Unity references to `Lights/<id>` go stale |
+| warning `lights: the page added no light` | the page passed nothing to `renderer.addLight` while baking; check that the lights are added in the frame callback |
+| Unity: no glow at run time | `PxaSceneLights.glow` Auto shows the glow only when the camera can bloom it: camera and pipeline HDR on, Post Processing on the camera, an active Bloom in its volumes (Assets > Create > PXA > Glow Bloom Profile on a Global Volume). `glow = On` forces it |
+| Unity: lit sprites dark / tinted after `light2D` on | URP 2D: with any Light2D on, lit sprites outside the lights go dark; add a Global Light 2D, or keep `light2D` off and use unlit materials for baked art |
 | a prop in a scene's light is too bright | pass `occ: api.occ` to its solid surfaces |
 | a prop does not rebuild after editing its scene | it does when it has `light.from` that scene; a standalone prop does not depend on scenes |
 

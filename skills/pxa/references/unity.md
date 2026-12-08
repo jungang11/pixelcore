@@ -24,6 +24,29 @@ Unity 6000.3 (URP 2D tested). The package holds no pixelcore code and needs no N
 Camera: Pixel Perfect Camera with Assets PPU = the manifest `ppu`; for a scene the reference resolution = its `size`
 (e.g. 640×360). Baked shading under URP 2D lights: GameObject > PXA > Use Unlit Sprite Material.
 
+## Scene lights (spec `lights`)
+
+A scene built with `lights` gets, in its prefab:
+
+| Object | What it is |
+|---|---|
+| `Lights` (child of the root, `PxaSceneLights`) | the runtime switch: `lightsOn`, `intensityScale` (day / night), `glow` Auto / On / Off, `glowIntensity`, `light2D` (off); API `SetLightsOn(bool)`, `SetIntensityScale(float)`, `Get(id)`, `SetLightOn(id, bool)` |
+| `Lights/<light id>` (`PxaSceneLight`) | one per manifest light at its scene place; it moves with its band (a `PxaSceneParallax` target). Yours: `on`, `intensityScale`, `tint`, `flicker` + `flickerSpeed` (deterministic noise). A light that changes over the loop is driven by the loop clip |
+| Light2D (Point) on each light | only when the active URP renderer is the **2D Renderer**. **Off in the prefab and at run time unless `PxaSceneLights.light2D` is on**: an enabled Light2D lights every *lit* sprite of the scene (characters, props on Sprite-Lit-Default), and in URP 2D lit sprites outside the lights go dark unless the scene has a Global Light 2D. PXA sets its colour, intensity, outer radius and enabled state; falloff, sorting layers, shadows are yours. Remove it and it is not added again. Other renderers: no Light2D, a one-time Console note |
+| `<element>/glow`, `<element>/glow__<light>` | SpriteRenderer, material `PXA/Sprite Glow` (additive, HDR `_Intensity`), sorting order = element × 10 + 1. Off in edit mode; `PxaSceneLights` shows it at run time |
+
+Glow / bloom (opt-in): Assets > Create > PXA > Glow Bloom Profile writes a Volume Profile (Bloom threshold 1.5, gamma)
+into the selected folder. Add a Global Volume with it and turn on HDR and Post Processing on the camera: only the glow
+px (above 1.0 in HDR) bloom; the baked scene (at most 1.0) never does. `glow = Auto` shows the glow only when the camera
+can bloom it (HDR on the camera and the pipeline, Post Processing on the camera, an active Bloom in its volumes). Nothing in ProjectSettings or the pipeline asset changes. HDR rendering moves some colours by 1 unit (D-27);
+for byte-exact baked px keep the camera HDR off (the glow then stays off in Auto).
+Ownership: PXA only touches a `Lights` child that holds `PxaSceneLights` and glow renderers it made (listed by the
+lights or using the PXA glow material); an object of yours with the same name is left alone (Console warning).
+
+Regeneration: lights and glow objects are found by name and updated in place (fileIDs stable); a light or glow no
+longer in the manifest is deactivated, never deleted; a scene rebuilt without `lights` deactivates `Lights` and every
+glow object.
+
 ## Regeneration keeps references
 
 Rebuilding an asset (spec change → `pxa build`) updates the outputs in place. Kept: texture, clip, prefab and

@@ -332,3 +332,47 @@ Light. 사용자 결정 대기). 미리보기 `spikes/m3/previews/harbour_props_
 같고 부분 알파 값이 2종 이상인지 확인. EditMode 86/86 (MCP, 166 s), Console 오류 0.
 
 남은 일: 회귀 실행은 수동 (CI 없음), 첫 실행은 프로젝트 전체 임포트로 수 분.
+
+## 13. 장면 빛·글로우 (M5, 2026-12-08, D-28)
+
+계약: 05 §13.6. 코드: `Editor/PxaSceneImport.cs` (`ReconcileLights`), `Editor/PxaSceneManifest.cs` (`lights`·`glow`·`halo`),
+`Editor/PxaGlowBloom.cs`, `Runtime/PxaSceneLights.cs`, `Runtime/PxaSceneLight.cs`, `Runtime/Shaders/PxaSpriteGlow.shader` +
+`Runtime/Materials/PxaSpriteGlow.mat`, `PxaSceneParallax.Layer.rest`. 테스트: `Tests/Editor/PxaSceneLightsTests.cs`
+(fixture `Fixtures~/scene_lit/` = Node 테스트 `scene-lights.test.mjs`가 쓰는 합성 yard + 빛 2개).
+
+### 13.1 동작
+
+| 대상 | 내용 |
+|---|---|
+| `Lights` (root 자식) | `PxaSceneLights` 하나. 이름 `Lights`는 요소 id(소문자 규칙)와 겹치지 않는다. 마지막 형제로 둔다 |
+| `Lights/<id>` | `PxaSceneLight`. 위치 = 장면 px → 로컬((x − W/2)/ppu, (H/2 − y)/ppu). 패럴랙스 표에 `Lights/<id>` 항목(밴드의 parallax, `rest` = 그 위치)으로 들어가 밴드와 같이 움직인다. 기존 항목은 `rest` = 0이라 동작이 같다 |
+| Light2D | 기본 렌더러가 `Renderer2DData`일 때만 Point Light2D를 한 번 붙인다 (`m_Light2DAdded`, 지우면 다시 붙이지 않음). PXA가 쓰는 것: 색(sRGB), 세기(엔진 세기 1:1), 바깥 반경 = radius/ppu, **enabled = false**. 런타임 `PxaSceneLights.light2D`가 켜야 켜진다 |
+| 글로우 | 요소 아래 `glow` / `glow__<빛>` SpriteRenderer, 머티리얼 `PXA/Sprite Glow` (Blend One One, clip α < 0.5, rgb × _Color × _Intensity, URP include 없음 → 2D·Universal·내장 파이프라인), sortingOrder = order × 10 + 1, **enabled = false** |
+| clip | 루프 중 바뀌는 빛: `Lights/<id>`의 `PxaSceneLight.m_ClipOn`·`m_ClipIntensity` 계단 커브. 빛만 바뀌는 정적 장면도 clip·Animator를 만든다. 자리가 바뀌는 빛은 첫 프레임 자리에 두고 경고 |
+| 사라짐 | manifest에서 빠진 빛·글로우는 비활성 (삭제 없음). `lights` 없는 manifest = `Lights`와 모든 글로우 비활성 |
+| 런타임 | `PxaSceneLights.LateUpdate` (편집 모드 실행 없음 → 프리팹 오버라이드 없음): 빛마다 계수 = lightsOn × on × 장면 배율 × 빛 배율 × clip 비율 × 깜빡임(Perlin, id의 FNV-1a 시드). 글로우 = MaterialPropertyBlock `_Intensity` = glowIntensity(기본 4) × 계수. `glow` Auto = 카메라 allowHDR && URP supportsHDR && 카메라 Post Processing && 볼륨 스택의 Bloom 활성 (Bloom 없이 글로우만 켜지면 발광 px만 하얗게 뜬다). 끄면 글로우 숨김·Light2D 끔 |
+| Bloom | Assets > Create > PXA > Glow Bloom Profile: VolumeProfile + Bloom(threshold 1.5 감마, intensity 1, scatter 0.7, HQ). 선택한 폴더, 없으면 PXA 출력 폴더(라벨 `pxa` 에셋 폴더의 상위). ProjectSettings·파이프라인 자산은 바꾸지 않는다. URP는 선형 임계 t = GammaToLinear(1.5) ≈ 2.54, knee t/2 → 1.0 이하 px의 기여 0 |
+| 소유 판별 (리뷰 반영) | `Lights`는 `PxaSceneLights`가 있을 때만 PXA 것, 글로우 렌더러는 빛 목록에 있거나 PXA 글로우 머티리얼일 때만. 같은 이름의 사용자 객체는 건드리지 않고 경고 (lights 없는 장면도 마찬가지) |
+| 비 2D 렌더러 | Light2D 없음, 세션당 한 번 Console 안내. 글로우·위치·API는 같다 |
+
+### 13.2 확인 (테스트 프로젝트, Unity 6000.3.5f2, URP 17.3 2D Renderer, 2026-12-08)
+
+- 렌더러 확인: `UniversalRP.asset` → `Renderer2D.asset` (2D Renderer), 파이프라인 supportsHDR 켬. 바꾼 설정 없음.
+- 워크스페이스 `ArtSource/pxa`의 harbour·workshop에 `lights` → `pxa build` (30 fps, gates 10/10) → Import:
+  harbour 빛 3·글로우 3, workshop 빛 8·글로우 7 (`[PXA] … applied (…, 3 lights, 3 glow (Light2D))`).
+- 빛 끔 = 지금 모습: `Harbour.unity` (HDR 끔) 프레임 0 캡처가 CLI 재조립 프레임 0과 **0 px 차이**. 같은 장면을 HDR 켬 +
+  Bloom 프로필로 보면 76 % px가 최대 1단위 다르다 (D-27).
+- 검증 씬 `Assets/__PxaScene__/HarbourLights.unity` (Harbour 복사 + 카메라 HDR·Post Processing + Global Volume):
+  재생 중 빛 켬 vs 끔 차이는 램프 유리·벽등(door)·마을 창 주변에 모이고, 발광체에서 40 px 넘게 떨어진 곳은 최대
+  5/255 (램프 bloom 꼬리). 하늘·바다 자체는 빛나지 않는다. 깜빡임(램프 flicker 0.9)은 램프 주변만 바꾼다.
+  `spikes/m5/previews/harbour_lights_off_on.png` (위 끔, 아래 켬), `harbour_lights_crops.png` (열: 램프, 벽등, 마을 창
+  두 곳 × 3배; 행: 끔 / 켬 / 깜빡임 / |켬 − 끔| × 4), `harbour_lights_flicker.png`.
+- 발견·수정: 처음에는 Light2D를 켠 채 붙였더니 `HarbourProps.unity`의 소품(Sprite-Lit-Default)이 Global Light 2D가
+  없어 어둡게 주황으로 물들었다. Light2D를 프리팹에서 끄고 `light2D` 런타임 옵트인으로 바꿔 원래 모습으로 돌아왔다.
+- 캡처 방법: 카메라 직접 렌더(MCP `camera` 지정) 경로에는 Bloom이 빠졌다. 게임 뷰 캡처는 Bloom이 있지만 Light2D 기즈모
+  아이콘이 찍혀서, 스크린샷용으로만 씬 인스턴스에서 Light2D를 잠시 지우고(저장 안 함) 찍었다.
+- EditMode 95/95 (빛 테스트 9개: 파싱, 같은 이름 사용자 객체 보존, 생성·위치·패럴랙스, clip 커브, 재생성 fileID·사용자 설정 유지, 사라진 빛 비활성·복귀,
+  lights 끔, 비 2D 렌더러, 런타임 켜기·배율·깜빡임, Bloom 프로필), Console 오류 0.
+
+남은 일: 2D 조명을 받는 캐릭터와 함께 본 Light2D 모습(미세조정 `light2DScale`, Global Light 2D 구성)은 확인하지 않음,
+움직이는 빛의 위치 애니메이션 없음, workshop 스크린샷 없음, 재생성 회귀 실행기(`tools/unity-regress.mjs`)는 이번에 돌리지 못함 (WORK_LOG).

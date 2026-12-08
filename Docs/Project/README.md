@@ -3,7 +3,7 @@
 pixelcore(upstream, MIT)를 외부 생성기로 써서 **Unity 6 URP 2D 게임 에셋**을 만드는 독립 파이프라인의 설계 문서다.
 upstream 원본 문서는 `skills/pixelcore/`(SKILL.md, references/)에 있다. 이 폴더는 신규 개발 부분만 다룬다.
 
-## 현재 상태 (2026-12-07)
+## 현재 상태 (2026-12-08)
 - Phase 0~3, S0, S1 완료 → **M0 + M1 구현 완료 (사용자 검토·커밋 대기)**: `skills/pxa` CLI, 예제 `examples/sd-hero`, 테스트 61개
 - 계약: `05` v1 (M1 반영, 결정 기록 §12). 실행: `node skills/pxa/scripts/pxa.mjs --help`, 테스트 `node --test skills/pxa/test`
 - **M2 Unity Import 코어 구현 (사용자 검토·커밋 대기)**: `unity/com.pixelcoreunity.pxa`, EditMode 테스트 63개(리뷰 반영), 구현 노트·U1–U13 상태는 `07` §10
@@ -14,6 +14,7 @@ upstream 원본 문서는 `skills/pixelcore/`(SKILL.md, references/)에 있다. 
 - **M4 반복 제작 편의 (2026-12-07)**: 증분 빌드 (`up to date`, `--rebuild`, `05` §8.1), `pxa engine status|update [--accept]`, 재생성 회귀 실행기 `tools/unity-regress.mjs` (복사본에서 Unity batchmode Baseline → 스펙 변경·빌드 → Verify, `07` §12), `skills/pxa/SKILL.md`·references 정리, 반투명 그림자 fixture. 상태 `06` M4
 - **M3 4부 (2026-12-07)**: 장면의 빛으로 굽는 소품 `light.from`/`at` (외곽선 끔, 장면 팔레트), 접지 그림자 스프라이트, 장면 크기 힌트 `scale.figure` + 게이트 `scale` (`05` §14.4), HarbourProps 재구성·전후 비교 (`07` §11.7)
 - **M3 3부 (2026-12-07)**: 스크롤 장면 넓은 굽기 `scroll` (`05` §13.5, 게이트 `scroll-cover`, Unity ±160 px 확인 `07` §11.5), workshop 밀도 보강 (갤러리 대역 FAIL 1, washed 해소, depth 동률 경고 0, `16` §13.2), 항구 + 소품 데모 씬 (`07` §11.6)
+- **M5a 장면 빛 (2026-12-08, D-28)**: 장면 스펙 `lights` (opt-in) → manifest `lights[]` + 발광 px 글로우 `glow[]` (`05` §13.6, 끄면 바이트 동일), Unity `Lights/<id>` + 글로우 렌더러 + URP 2D Light2D(런타임 옵트인) + `PxaSceneLights` 런타임 API + Glow Bloom 프로필 메뉴 (`07` §13). 예제 harbour·workshop 켬, 미리보기 `spikes/m5/previews/`
 - upstream 패치 (`body.js`·`figure.js` P1–P6, P7–P15, P16, P17, P20; 렌더러 P18 layer id 뷰, P19 렌더 마스크; `UPSTREAM.md` "Local patches", 고정 엔진 버전 `0.2.0+pxa.<패치 수>`). push 없음.
 
 ## 읽는 순서

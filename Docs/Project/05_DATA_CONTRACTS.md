@@ -516,6 +516,46 @@ seam은 검사하지 않는다. manifest `loop` = {seconds 0, fps 1, frames 1}, 
 2.1 MB. Unity 카메라 ±5 유닛(±160 px)에서 빈 곳 없음, 8 유닛(256 px, 선언 밖)에서는 끝이 보인다
 (`spikes/m3/previews/backdrop_scroll_unity.png`).
 
+### 13.6 장면 빛 `lights` (M5, 2026-12-08, D-28)
+
+장면마다 opt-in. 스펙 `"lights": true` 또는 `{ "halo": "baked"|"runtime", "glow": true, "reach": 16, "notes" }`.
+끄면(기본) manifest에 `halo`·`lights`·`glow` 키가 없고 출력은 바이트 단위로 이전과 같다 (harbour·workshop·backdrop
+전체 30 fps 빌드로 확인: 50개 파일 0 바이트 차이). 켜도 `layers[]`와 그 PNG는 같다 (harbour·workshop 확인).
+구현: `skills/pxa/scripts/lib/scene-lights.mjs`, 캡처 `scene-capture.mjs` (`hookLights`, `RUNTIME_HALO_ENV`).
+upstream 패치 없음 (엔진 고정 버전 `0.2.0+pxa.8` 그대로).
+
+| 추출 | 방법 |
+|---|---|
+| 빛 | 페이지가 프레임마다 부르는 `renderer.addLight`를 가로채 기록 (`PXH.lights`뿐 아니라 모든 빛). `renderer.begin`에서 프레임 목록을 비운다 |
+| 발광 px | 엔진 디버그 뷰 `emissive`(뷰 4) 한 장: 발광 px = albedo × min(4·emissive, 1), 나머지는 한 가지 어두운 회색(가장 흔한 색) |
+| 밴드 | 빛에서 `reach` px 안의 가장 가까운 발광 px의 정적 요소. 없으면 빛 자리의 보이는 정적 요소(가장 먼 요소 제외), 그것도 없으면 null(놀이면, parallax [1,1]) |
+| 글로우 소유 | 정적 요소마다 발광 px를 8-연결 덩어리로 묶고, 덩어리는 같은 밴드에서 `reach` 안의 가장 가까운 빛에 속한다 |
+
+manifest 추가 필드 (schema 1 그대로, 파서는 모르는 키를 무시: `view`/`scroll` 선례):
+
+| 필드 | 내용 |
+|---|---|
+| `halo` | `"baked"` \| `"runtime"` |
+| `lights[]` | {id, kind plain\|point\|spark\|glow, at [x,y] (scene px, 소수 2자리), layer (정적 요소 id \| null), parallax [x,y], color {space "linear", linear [r,g,b], srgb "#rrggbb"}, intensity, radius (px), soft?, important?, aspect?, gi?, glow [glow id], frames? [{dur, on, intensity?, at?}]} |
+| `glow[]` | {id, of (정적 요소 id), light? (빛 id), order (= of의 order), texture, sprite, at, size, px}. 텍스처 `<scene>__<glow id>.png`, 스프라이트 하나 pivot [0,0] |
+
+규칙: 빛 id = 빛의 `name` (`^[a-z][a-z0-9]*(_[a-z0-9]+)*$`, 48자 이하). 이름 없거나 맞지 않으면 `light<k>`, 같은 이름은
+`<name>_2`, 둘 다 경고 (id가 바뀌면 Unity 참조가 끊긴다). `frames`는 루프 동안 켜짐·세기·자리가 바뀔 때만 있다
+(dur 합 = loop.frames). 색·반경·종류가 루프 중 바뀌면 경고하고 첫 프레임 값을 쓴다. 글로우 id = `<요소>__glow`(빛 없는
+발광) / `<요소>__glow__<빛>`. 글로우는 `layers[]`가 아닌 따로 된 `glow[]`라서 요소 order와 Unity sortingOrder가 바뀌지
+않는다. 스크롤 장면은 글로우도 정적 요소와 같은 창으로 자른다 (px는 다시 세고, 남은 px가 없거나 요소가 빠진 글로우는
+버린다. 밴드 요소가 빠진 빛은 놀이면으로). 값이 없거나 숫자가 아닌 세기·반경은 엔진 기본값(세기 1, 반경 64 × min(W, H)/360).
+`lights`는 이 장면의 빛으로 굽는 소품의 해시(`lightHash`)에서 빠진다: 켜고 꺼도 소품은 다시 빌드되지 않는다.
+
+`halo`: `baked` = 엔진 bloom·후광을 레이어에 그대로 굽는다 (Unity 글로우 끔 = 지금 모습 그대로).
+`runtime` = `env` {bloom.enabled false, lights.breath 0}으로 굽고 페이지에 URL 인자 `halo=runtime`을 넘긴다 (페이지가
+직접 그린 후광을 뺄 수 있게). harbour 측정: 정적 px의 0.37 %(4,773 px, 램프·창 주변)가 바뀐다, 재조립 0.862 %.
+
+예제: harbour = 빛 lamp(surface_front)·door·window(surface_back), 글로우 mid__glow 200 px(마을 창),
+surface_back__glow__door 40, surface_front__glow__lamp 224 (window의 유리는 물레방아 집 벽 뒤라 글로우 없음).
+workshop = 빛 8개, 글로우 12,552 px (뒤에서 비친 시계판 surface_1 12,280 px 포함: 엔진이 발광으로 칠한 면이다).
+미리보기 `build/<id>.lights.png` = 프레임 0을 1/3 밝기로, 보이는 글로우 px는 원래 색으로, 빛마다 십자 + 반경/8 점선 원.
+
 ## 14. 소품 계약 `prop` (M3 2부, 2026-12-07)
 
 구현: `skills/pxa/scripts/lib/prop.mjs`, 페이지 `skills/pxa/scripts/page/prop-page.js`, 스키마 `skills/pxa/schema/prop.schema.json`.

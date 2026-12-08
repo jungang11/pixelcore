@@ -2,6 +2,42 @@
 
 새 항목을 위에 추가한다. 날짜는 절대 날짜로 쓴다.
 
+## 2026-12-08 (21) — M5a 장면 빛: 빛 위치·글로우 export, Unity 런타임 빛·글로우 (D-28, `05` §13.6, `07` §13)
+
+- 사용자 선택 B (2026-12-08): 빛 위치를 내보내 Unity가 런타임 빛과 글로우 전용 레이어를 자동 배치
+- Node: 장면 스펙 `lights` (true 또는 {halo baked|runtime, glow, reach}). 페이지의 모든 `renderer.addLight`를 가로채
+  `lights[]` (id = 빛 이름, 장면 px, 밴드, linear+sRGB 색, 세기, 반경, 종류, 루프 변화 runs), 엔진 `emissive` 뷰로
+  발광 px만 `glow[]` (요소별 + 빛별 PNG). `halo: runtime`은 엔진 bloom 끄고 굽기 + `halo=runtime` URL 인자.
+  미리보기 `build/<id>.lights.png`. upstream 패치 없음 (엔진 `0.2.0+pxa.8` 그대로), manifest schema 1 그대로
+- 바이트 동일: HEAD 코드 vs 새 코드, harbour·workshop·backdrop 30 fps 전체 빌드 → 50개 파일 0 바이트 차이. lights 켬:
+  harbour·workshop의 `layers[]`·레이어 PNG 동일, 추가 키는 `halo`·`lights`·`glow`뿐. halo runtime: 정적 px 0.37 % 변화
+- 예제 harbour (빛 lamp·door·window, 글로우 404 px)·workshop (빛 8, 글로우 12,552 px — 뒤에서 비친 시계판 포함) 켬
+- Unity: `Lights/<id>` (`PxaSceneLight`, 패럴랙스 `rest` 필드로 밴드를 따름), 요소 아래 `glow`/`glow__<빛>` (셰이더
+  `PXA/Sprite Glow` 가산 HDR), 루프 변화 빛은 clip 커브, 사라진 것은 비활성. 테스트 프로젝트 렌더러 = URP 2D Renderer
+  → Point Light2D를 붙이되 프리팹에서는 끔 (`PxaSceneLights.light2D` 런타임 옵트인). 런타임 API `SetLightsOn`,
+  `SetIntensityScale`, `Get(id)`, `SetLightOn`, 깜빡임. Assets > Create > PXA > Glow Bloom Profile (threshold 1.5)
+- 발견·수정: Light2D를 켠 채 붙이자 `HarbourProps.unity` 소품(Sprite-Lit-Default)이 어둡게 물들었다 (URP 2D, Global
+  Light 2D 없음) → 프리팹에서 끄고 옵트인으로. 고친 뒤 소품 원래 모습 확인
+- 확인: 빛 끔 `Harbour.unity` (HDR 끔) = CLI 재조립 프레임 0 (0 px 차이). HDR 켬 + Bloom: 76 % px 최대 1단위 (D-27).
+  `HarbourLights.unity` 재생: 켬/끔 차이는 램프·벽등·마을 창 주변, 발광체 40 px 밖은 최대 5/255. 스크린샷
+  `spikes/m5/previews/` (off/on, 확대 crop, flicker)
+- 검증: Node 리뷰 반영 전 135/135 (비GPU 130 + GPU 5, GPU 468 s), 반영 후 전체 136개 중 135 통과 — `cli.test` "init → new → build" 1개가 GPU 포함 병렬 실행에서 2 s 만에 실패 (오류 내용 못 남김), 단독·파일 단위 재실행은 통과 (8/8). 새 GPU 테스트: 빛·글로우 px = 요소 px·layers 동일·halo runtime. EditMode 95/95 (빛 9개), check-public PASS, unity-meta PASS
+  (shader·material 메타 지원 추가), Console 오류 0 (경고는 테스트가 일부러 만든 것)
+- 독립 리뷰 (읽기 전용 서브에이전트) → 반영:
+  - (high) 같은 이름의 사용자 `Lights`·`glow` 객체를 끄거나 바꾸던 문제: PXA 소유 판별 추가 (`Lights`는 `PxaSceneLights`가 있을 때만,
+    글로우는 빛 목록 또는 PXA 글로우 머티리얼일 때만, 아니면 경고만). EditMode 테스트 추가
+  - 꺼진 빛 객체의 글로우·Light2D가 남던 문제 (`PxaSceneLight.OnDisable`), Auto 글로우가 Bloom 없는 HDR 카메라에서도 켜지던
+    문제 (Post Processing + 활성 Bloom 조건 추가), 반경·세기 기본값을 엔진 규칙(64 × 단위, num)으로, 48자 이름 + `_2` 잘라 붙임,
+    이름 없는 빛 경고를 첫 프레임 밖에서도, 스크롤 크롭 뒤 글로우 px 재계산·빈 글로우·빠진 밴드 처리, clip 정리에서 빛 경로는
+    PXA 커브만, 글로우 sorting layer를 요소에서 복사, C# manifest 검사 보강, URP 없는 프로젝트에서 Light2D 단언 조건부
+  - 장면 `lights`가 그 빛으로 굽는 소품의 해시를 바꾸던 문제: 소품은 `lightHash`(lights 뺀 장면 해시)를 쓴다.
+    테스트 프로젝트에서 barrel·crate·bollard 재빌드 결과 `unchanged`
+  - 남긴 것 (의심, 미확인): 카메라를 움직이는 페이지의 빛 좌표, 엔진 MAX_LIGHTS 초과 빛, 이름 없는 빛의 순서 밀림(경고는 남),
+    처음 만들 때 글로우 머티리얼 로드 실패
+- gap: `tools/unity-regress.mjs`는 실행하지 못함 (지정된 scratch 폴더를 세션 도중 더 쓸 수 없게 되어, 다른 곳에 복사본을 만들지 않음).
+  Light2D + lit 캐릭터 모습, 움직이는 빛의 위치 애니메이션, workshop 스크린샷 없음. 카메라 직접 렌더 캡처에는 Bloom이
+  빠져 게임 뷰 캡처(기즈모 때문에 씬 인스턴스에서 Light2D를 잠시 지우고, 저장 안 함)로 찍음
+
 ## 2026-12-07 (20) — M4 반복 제작 편의: 증분 빌드·engine status/update·재생성 회귀 실행기·스킬 문서 (`05` §7·§8.1, `06` M4, `07` §12)
 
 - 증분 빌드: 입력 키(sourceHash·고정 엔진 해시·pxa 스크립트 해시·defaults·출력 폴더)와 출력 sha256이 지난 성공 빌드와 같으면 `up to date` (렌더 없음). 기록 `.pxa/cache/build/<id>.json`, manifest 계약 변경 없음. 캐릭터·소품·장면 공통, `light.from` 소품은 장면 변경 시 재빌드. `--rebuild` 추가, `--force`·`check`·`--no-write`는 항상 렌더. 엔진 해시를 프로세스에 캐시해 manifest에 옛 engineHash를 쓰던 문제 수정 (build마다 다시 검사)

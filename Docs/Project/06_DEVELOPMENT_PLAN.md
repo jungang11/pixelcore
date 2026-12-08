@@ -148,6 +148,7 @@ M0 기반 정리 ─► M1 CPU 캐릭터 파이프라인 ─► M2 Unity Import 
 | F18 Sprite Atlas, F19 AnimatorController | 기존 에셋을 덮어쓰지 않는 생성 규칙 |
 | F20 Editor 창 | Node 경로 설정, 비동기 프로세스 실행, 결과 표시 |
 | F21 drawn facing | 프레임 2배, clip 이름 규칙 |
+| M5a 장면 빛 (D-28, 2026-12-08 완료) | 빛 위치·글로우 export + Unity 런타임 빛. 결과 `05` §13.6, `07` §13. 남은 위험: Light2D와 lit 캐릭터 조합의 모습(사용자 판단) |
 
 ### M6. 실사용 검증 (Phase 6, M~L)
 - 소형 2D 플랫폼 게임 시나리오 13단계를 수행한다 (`07` §6). 반복 제작 소요 시간과 수정 횟수를 기록한다.
