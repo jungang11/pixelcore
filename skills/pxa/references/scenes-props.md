@@ -19,6 +19,7 @@ Normative contract: `Docs/Project/05_DATA_CONTRACTS.md` §13 (scenes), §14 (pro
 | `scale` `{ figure }` | px height of a 1.75 m figure on the play plane; props built in this scene's light check their `height` against it |
 | `lights` `true` or `{ halo, glow, reach }` | opt-in scene lights for Unity (see *Scene lights* below). Off = the manifest has no `lights` / `glow`, byte for byte as before |
 | `gates` `{ maxRecomposeError: 2, maxMemoryMB: 64 }` | limits of the `recompose` and `memory` gates |
+| `layout` `{ editable?, groups?, notes? }` | for the Unity scene layout editor (D-32): plan ids it may move (default: the ids the page reads from `plan.json`) and ids that move together. Not an input: adding it rebuilds nothing (see `unity.md` *Scene layout editor*) |
 | `ppu`, `padding`, `notes` | as for sheets (`notes` is not an input) |
 
 Every file in the scene folder is an input (hashed; `.js` files are checked for `Math.random`, `Date`,

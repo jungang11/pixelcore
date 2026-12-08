@@ -548,6 +548,7 @@ manifest 추가 필드 (schema 1 그대로, 파서는 모르는 키를 무시: `
 버린다. 밴드 요소가 빠진 빛은 놀이면으로). 값이 없거나 숫자가 아닌 세기·반경은 엔진 기본값(세기 1, 반경 64 × min(W, H)/360).
 `lights`는 이 장면의 빛으로 굽는 소품의 해시(`lightHash`)에서 빠진다: 켜고 꺼도 소품은 다시 빌드되지 않는다. 단 `halo: "runtime"`
 장면의 소품은 bloom 끔(`bloom.enabled` false)으로 굽고 해시에 그 표시가 붙어, halo를 바꾸면 다시 빌드된다 (D-31 (4)).
+장면 스펙 `layout` `{ editable?, groups?, notes? }`는 Unity 장면 배치 편집기 데이터(D-32)라서 장면 `sourceHash`와 `lightHash`에서 모두 빠진다 (넣거나 바꿔도 다시 빌드하지 않음).
 
 `halo`: `baked` = 엔진 bloom·후광을 레이어에 그대로 굽는다 (Unity 글로우 끔 = 지금 모습 그대로).
 `runtime` = `env` {bloom.enabled false, lights.breath 0}으로 굽고 페이지에 URL 인자 `halo=runtime`을 넘긴다 (페이지가

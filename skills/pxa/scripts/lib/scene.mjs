@@ -99,9 +99,10 @@ export function loadScene(ws, id) {
     id, type: 'scene', rel, dir, spec: a, module, size: [...a.size], view: [...a.size], scroll: a.scroll ?? null, loop, still, N, movers, fx, ppu, padding,
     maxTextureSize: ws.defaults.maxTextureSize,
     gates: { maxRecomposeError: 2, maxMemoryMB: 64, ...a.gates },
-    sourceHash: jsonHash({ asset: stripNotes(a), files, defaults: { padding, ppu } }),
+    // `layout` is the Unity layout editor's data (D-32): what it may move changes no output
+    sourceHash: jsonHash({ asset: stripNotes(withoutLayout(a)), files, defaults: { padding, ppu } }),
     // what props built in this scene's light depend on: the spec without `lights` (export-only; the bake is the same)
-    lightHash: jsonHash({ asset: stripNotes(withoutLights(a)), files, defaults: { padding, ppu } }),
+    lightHash: jsonHash({ asset: stripNotes(withoutLights(withoutLayout(a))), files, defaults: { padding, ppu } }),
   };
 }
 
@@ -123,6 +124,8 @@ export function followLights(model, dec) {
   }
 }
 
+/** the scene spec without its `layout` key (editor data, D-32; same object when there is none) */
+const withoutLayout = (a) => { if (!('layout' in a)) return a; const { layout, ...rest } = a; return rest; };
 /** the scene spec without its `lights` key (same object when there is none) */
 const withoutLights = (a) => { if (!('lights' in a)) return a; const { lights, ...rest } = a; return rest; };
 

@@ -51,6 +51,15 @@
     },
     "movers": { "type": "array", "items": { "$ref": "#/$defs/mover" }, "maxItems": 64 },
     "fx": { "type": "array", "items": { "$ref": "#/$defs/fx" }, "maxItems": 64 },
+    "layout": {
+      "type": "object", "additionalProperties": false,
+      "description": "Unity scene layout editor (F20, D-32): which plan.json shapes it may move and which move together. Editor data only: not part of the source hash",
+      "properties": {
+        "editable": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true, "maxItems": 256, "description": "plan ids the editor may move (shape ids, \"light.lamps.<n>\"); default: the ids the scene's page reads (box('<id>'), .id === '<id>', plan.light.lamps[<n>])" },
+        "groups": { "type": "array", "items": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 2, "uniqueItems": true }, "maxItems": 64, "description": "ids that move together (a lamp post, its lantern and its light)" },
+        "notes": { "type": "string" }
+      }
+    },
     "gates": {
       "type": "object", "additionalProperties": false,
       "properties": {

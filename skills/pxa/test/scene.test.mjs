@@ -228,6 +228,12 @@ test('scene spec: schema, ids, steps, module, banned calls; source hash ignores 
   const h = m.sourceHash;
   writeJSON(path.join(ws.dir, 'assets/yard/asset.json'), { ...SPEC, notes: 'a note' });
   assert.equal(loadScene(ws, 'yard').sourceHash, h, 'notes are not part of the source hash');
+  // the layout editor's data (D-32) changes no output: not in the source or light hash
+  const lh = loadScene(ws, 'yard').lightHash;
+  writeJSON(path.join(ws.dir, 'assets/yard/asset.json'), { ...SPEC, layout: { editable: ['post'], groups: [['post', 'light.lamps.0']] } });
+  assert.equal(loadScene(ws, 'yard').sourceHash, h, 'layout is not part of the source hash');
+  assert.equal(loadScene(ws, 'yard').lightHash, lh);
+  assert.throws(() => loadScene(sceneWs({ ...SPEC, layout: { groups: [['post']] } }), 'yard'), (e) => e.code === EXIT.USAGE, 'a group has two ids at least');
   fs.writeFileSync(path.join(ws.dir, 'assets/yard/main.js'), '// scene page, edited\n');
   assert.notEqual(loadScene(ws, 'yard').sourceHash, h, 'the page is part of the source hash');
   const bad = (spec, files, re) => assert.throws(() => loadScene(sceneWs(spec, files), spec.id ?? 'yard'), (e) => e.code === EXIT.USAGE && re.test([e.message, ...(e.details ?? [])].join('\n')), String(re));
