@@ -34,6 +34,7 @@
       "taper": 0.4,
       "skirtSwing": 0.6,
       "bun": 0.085,
+      "softJaw": true,
       "belly": 0.35
     },
     "ramps": {
@@ -84,5 +85,5 @@
       }
     }
   ],
-  "notes": "Innkeeper woman (tier hd, H 55): short and full-figured (build 1.2), a blue dress with rolled-up short sleeves, a fitted bodice (taper 0.4) and a skirt that starts at the waist under the linen apron tie and flares to below the knees (hem 0.12, skirt 0.3); walking, its hem opens and closes with the legs (skirtSwing 0.6) instead of hanging like a cloak. A linen apron in front, a modest belly above the apron tie (belly 0.35; the waist still reads under it), brown hair up in a round bun (bun 0.085), the arms hanging clear of the waist (arms 1.2) and a wooden mug with a linen rim of froth in the near hand (body.weapon hold mug, len 0.1, shown by motion.parts.weapon). Reads apart from the slim, red-haired villager (green dress, long tail) by the broad figure and belly, the bun rising over the head, the bare forearms and the mug."
+  "notes": "Innkeeper woman (tier hd, H 55): short and full-figured (build 1.2), a blue dress with rolled-up short sleeves, a fitted bodice (taper 0.4) and a skirt that starts at the waist under the linen apron tie and flares to below the knees (hem 0.12, skirt 0.3); walking, its hem opens and closes with the legs (skirtSwing 0.6) instead of hanging like a cloak. A linen apron in front, a modest belly above the apron tie (belly 0.35; the waist still reads under it), brown hair up in a round bun (bun 0.085), the arms hanging clear of the waist (arms 1.2) and a wooden mug with a linen rim of froth and a loop handle in the near hand (body.weapon hold mug, len 0.1, shown by motion.parts.weapon). A soft jaw (softJaw: no dark nose tip on her short face, no dark jaw corners). Reads apart from the slim, red-haired villager (green dress, long tail) by the broad figure and belly, the bun rising over the head, the bare forearms and the mug."
 }

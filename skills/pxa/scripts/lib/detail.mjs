@@ -187,10 +187,20 @@ export function applyDetail(R, ctx) {
       let chin = eyeBot; while (onSkin(cx, chin + 1) && chin < eyeBot + 40) chin++;
       const span = chin - eyeBot;
       const ny1 = eyeBot + Math.max(1, Math.round(span * 0.35)), ny0 = Math.max(eyeBot, ny1 - Math.round(1.2 * s));
-      for (let y = ny0; y < ny1; y++) if (onSkin(cx - litX, y)) setStep(idx(cx - litX, y), faceId, baseFace - 1, 2);
-      if (onSkin(cx, ny1)) setStep(idx(cx, ny1), faceId, baseFace - 2, 3);
-      if (onSkin(cx - litX, ny1)) setStep(idx(cx - litX, ny1), faceId, baseFace - 1, 2);
+      // softJaw: a short face (under 4 rows from the eyes to the chin) has no nose (its dark tip would sit on the
+      // chin); a longer one a nose tip in the shade step, not the dark accent
+      if (!o.softJaw) {
+        for (let y = ny0; y < ny1; y++) if (onSkin(cx - litX, y)) setStep(idx(cx - litX, y), faceId, baseFace - 1, 2);
+        if (onSkin(cx, ny1)) setStep(idx(cx, ny1), faceId, baseFace - 2, 3);
+        if (onSkin(cx - litX, ny1)) setStep(idx(cx - litX, ny1), faceId, baseFace - 1, 2);
+      } else if (span >= 4 && onSkin(cx, ny1)) setStep(idx(cx, ny1), faceId, baseFace - 1, 2);
       const my = Math.min(chin - 2, eyeBot + Math.max(ny1 - eyeBot + 2, Math.round(span * 0.66))), mw = Math.max(2, Math.round(1.8 * s));
+      // softJaw: the jaw over the chin row keeps no step under the shade step inside the face (the engine's dark corners
+      // and the jaw shadow read as stubble on a small face); the silhouette px and the chin row stay as the outline
+      if (o.softJaw) for (let y = eyeBot; y < chin; y++) for (let x = bb[0]; x <= bb[2]; x++) {
+        const i = idx(x, y);
+        if (i >= 0 && has(i, skinIds) && mark[i] < 2 && inside(i) && stepOf(i) >= 0 && stepOf(i) < baseFace - 1) setStep(i, part[i], baseFace - 1, 2);
+      }
       for (let x = 0; x < mw; x++) { const xx = cx - (mw >> 1) + x; if (onSkin(xx, my)) setCol(idx(xx, my), sk(baseFace - (x === 0 || x === mw - 1 ? 1 : 2))); }
       if (s >= 1.9) for (let x = 1; x < mw - 1; x++) { const xx = cx - (mw >> 1) + x; if (onSkin(xx, my + 1)) setStep(idx(xx, my + 1), faceId, baseFace + 1, 2); }
       if (endOn && front > 0) beardAt = { front: true, cx, eyeBot, chin, my, m0: cx - (mw >> 1), m1: cx - (mw >> 1) + mw - 1 };
@@ -282,6 +292,32 @@ export function applyDetail(R, ctx) {
           if (lighter(i - 1) && lighter(i + 1)) k -= 1;
           setStep(i, bodyId, k, 1);
         }
+      }
+    }
+    // the hunched back's hump (body.options.hunch; seen from behind its own part over the head's lower half): shaded
+    // as the coat it is, not as a lit ball. The body tone of the formed torso rows, and their shadow step on its lower
+    // side and on the side away from the light, so it rounds down into the coat without a highlight of its own
+    const humpId = id('hump');
+    if (humpId > 0 && !(endOn && front > 0)) {
+      const n = nSt[humpId], kM = Math.max(0, n - 3), kS = Math.max(0, n - 4), cells = [];
+      // hair hanging out under it (the walk's bob, the hair's lag) is behind the back: the hump covers it
+      if (hairId > 0) for (let x = bb[0]; x <= bb[2]; x++) {
+        let under = false;
+        for (let y = bb[1]; y <= bb[3]; y++) {
+          const i = y * W + x;
+          if (part[i] === humpId) under = true;
+          else if (under && part[i] === hairId && part[i + W]) { part[i] = humpId; tone[i] = key0[humpId] + kM; }
+          else if (under) break;
+        }
+      }
+      for (let y = bb[1]; y <= bb[3]; y++) for (let x = bb[0]; x <= bb[2]; x++) { const i = y * W + x; if (part[i] === humpId && tone[i] !== 1) cells.push(i); }
+      // as the formed coat rows: the body tone, 2 px of shadow on the far side (no light edge: an arm covers the lit
+      // one), and the underside where it overhangs the back below
+      const isH = (j) => part[j] === humpId && tone[j] !== 1;
+      for (const i of cells) {
+        let far = false;
+        for (let k = 1; k <= 2; k++) if (!isH(i - k * litX)) far = true;
+        setStep(i, humpId, far || !isH(i + W) ? kS : kM, 2);
       }
     }
     // V collar (front): skin in a V under the neck, a dark rim along it, a lit fold on the light side

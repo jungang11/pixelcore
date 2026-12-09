@@ -129,6 +129,8 @@ const OPTIONS = {
     hemFall: num(0, 1),
     // a hair bun: a round knot high on the back of the head, radius / H (render.mjs bun; needs body.ramps.hair)
     bun: num(0, 0.15),
+    // tier hd detail pass, front face: no dark nose tip on a short face, no dark jaw corners over the chin (detail.mjs)
+    softJaw: bool,
     walkBob: int(1, 4), headLag: num(0, 1), hairLag: num(0, 1), swingFront: num(0, 2), sway: int(0, 2), upright: bool, tilt: int(0, 2), steadyShade: bool, poseFolds: bool,
   },
   quadruped: {

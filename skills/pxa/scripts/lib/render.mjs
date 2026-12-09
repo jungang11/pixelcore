@@ -128,6 +128,31 @@ function mug(fig, J, len, st) {
   fig.capsuleZ(cu, h0 + r * 0.5, z, cu, h1 - r * 0.5, z, r, r, fig.part.blade);
   fig.capsuleZ(cu, h1, z, cu, h1, z, r * 0.95, r * 0.95, fig.part.hilt);
   fig.z(0);
+  mugHandle(fig);
+}
+
+/**
+ * The mug's handle: a loop 2 px out from the cup on the side away from the body (forward in profile, outward seen
+ * end-on), 3 rows tall a row under the rim, its middle left open. Put in whole grid cells next to the cup's drawn
+ * cells (a shape this small would not keep its hole through the rasteriser); the outline pass then draws it.
+ */
+function mugHandle(fig) {
+  const G = fig.G, gp = G.part, gw = G.w, id = fig.part.blade, edge = new Map();
+  let y0 = Infinity, y1 = -Infinity, xa = Infinity, xb = -Infinity;
+  for (let y = 1; y < G.h - 1; y++) for (let x = 1; x < gw - 1; x++) {
+    if (gp[y * gw + x] !== id) continue;
+    if (y < y0) y0 = y; if (y > y1) y1 = y; if (x < xa) xa = x; if (x > xb) xb = x;
+  }
+  if (y1 - y0 < 3) return;
+  const side = Math.abs(fig.turn) <= 0.34 ? ((xa + xb) / 2 >= G.ox ? 1 : -1) : fig.facing;
+  for (let y = y0; y <= y1; y++) {
+    let e = side > 0 ? -Infinity : Infinity;
+    for (let x = xa; x <= xb; x++) if (gp[y * gw + x] === id) e = side > 0 ? Math.max(e, x) : Math.min(e, x);
+    edge.set(y, e);
+  }
+  const ya = y0 + 1, yb = ya + 2, out = side > 0 ? Math.max(edge.get(ya), edge.get(yb)) + 2 : Math.min(edge.get(ya), edge.get(yb)) - 2;
+  for (const y of [ya, yb]) for (let x = edge.get(y) + side; x * side <= out * side; x += side) G.put(x, y, id);
+  G.put(out, ya + 1, id);
 }
 
 /**
@@ -215,7 +240,7 @@ function hunch(R, o, hump) {
   const armOf = new Map([[P.armNear, 0], [P.armFar, 1], [P.armMid, 1]].filter(([k]) => k > 0));
   const ramp = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x);
   const O = new Float64Array(2);
-  let P0 = 0, P1 = 0, sb = 0, cb = 1, b = 0, nx = 0, ny = 0, off = 0, dirty = true, raw = 0, rg = false;
+  let P0 = 0, P1 = 0, sb = 0, cb = 1, b = 0, nx = 0, ny = 0, off = 0, dirty = true, raw = 0, rg = false, eo = false, low = false;
   // the frame of this build, read once the shoulders are placed (body.js up(): the hips' drop and bend, and the ride
   // and the breath it adds above the hips, read back from the far shoulder's height along the spine)
   const frame = () => {
@@ -223,16 +248,29 @@ function hunch(R, o, hump) {
     b = J.bow; sb = Math.sin(b); cb = Math.cos(b);
     off = J.shU[1] * sb + (J.shV[1] - J.hipV) * cb - sh0;
     P0 = (s0 + off) * sb; P1 = J.hipV + (s0 + off) * cb;
-    move(P0 + Ln * sb, P1 + Ln * cb, false); nx = O[0]; ny = O[1];
+    eo = false; move(P0 + Ln * sb, P1 + Ln * cb, false); nx = O[0]; ny = O[1];
+    eo = Math.abs(fig.turn) <= 0.34;
   };
+  // seen end-on (front, back) depth along u turns into width, so a point turned about the pivot by its depth would rise
+  // on the back's side of the figure and sink on the chest's (one shoulder high, the other low, square corners). There
+  // every point moves instead as the spine does at its height: the shoulders rise together and stay round, the head
+  // (and everything above the neck) moves as one piece
+  const sHead = Ln + 0.05 * H;
   /** a posed rest point → O; returns the angle it turned (for an ellipse's tilt) */
   function move(u, v, head = true) {
     if (dirty) frame();
+    if (!eo || raw) return bend(u, v, head);
+    const sp = (u - P0) * sb + (v - P1) * cb, sq = rg || sp > sHead ? sHead : sp, su = P0 + sq * sb, sv = P1 + sq * cb;
+    bend(su, sv, head);
+    O[0] += u - su; O[1] += v - sv;
+    return 0;
+  }
+  function bend(u, v, head) {
     const x = u - P0, y = v - P1, sp = x * sb + y * cb, s = rg ? Math.max(sp, Ln + 0.05 * H) : sp;
     if (s <= 0 || raw) { O[0] = u; O[1] = v; return 0; }
     const th = A * Math.min(1, s / L), c = Math.cos(th), sn = Math.sin(th);
     // the shoulders rise along the bent spine; the neck and the head instead drop and jut forward (level, not along it)
-    const wn = ramp((s - (Ln - 0.01 * H)) / (0.05 * H)), d = raise * (ramp((s - (L - 0.1 * H)) / (0.1 * H)) - wn);
+    const wn = ramp((s - (Ln - 0.01 * H)) / (0.05 * H)), d = raise * ((low ? 0 : ramp((s - (L - 0.1 * H)) / (0.1 * H))) - wn);
     O[0] = P0 + x * c + y * sn + d * Math.sin(b + th) + jut * wn; O[1] = P1 - x * sn + y * c + d * Math.cos(b + th) - sink * wn;
     if (!head || s <= Ln) return th;
     // the head turns back up about the neck
@@ -276,7 +314,8 @@ function hunch(R, o, hump) {
   // own capsules are drawn as solved)
   const E4 = new Float64Array(4);
   const ends = (u0, v0, tu, tv, id) => {
-    move(u0, v0); E4[0] = O[0]; E4[1] = O[1];
+    // end-on an arm hangs from the shoulder's own height: the raised mass over it is the dome (hump.draw)
+    low = eo && armOf.has(id); move(u0, v0); low = false; E4[0] = O[0]; E4[1] = O[1];
     const i = armOf.get(id), hang = i !== undefined && pose.hands[2 * i] !== pose.hands[2 * i];
     if (hang) { E4[2] = tu + E4[0] - u0; E4[3] = tv + E4[1] - v0; } else { move(tu, tv); E4[2] = O[0]; E4[3] = O[1]; }
   };
@@ -291,10 +330,25 @@ function hunch(R, o, hump) {
   // the hump: an ellipse of the top garment over the upper spine's back, solid like the torso (posed like body.js up(),
   // then bent with the rest). In a side view it rounds the back of the top garment (body layer, part body); seen from
   // behind it is its own part drawn over the head's lower half (front layer, part hump: no folds), so the head sinks
-  // behind the rounded back. From the front the body hides it.
-  const bw = o.build ?? 1;
+  // behind the rounded back. From the front only a low dome of it shows, beside the head (below).
+  const bw = o.build ?? 1, ra = Math.max(1, 0.046 * H * (o.limbs ?? 1)), sz = R.dims.sw + 0.9 * ra;
   hump.draw = (layer) => {
-    const side = Math.abs(fig.turn) > 0.34, behind = !side && fig.front < -0.2;
+    const side = Math.abs(fig.turn) > 0.34, behind = !side && fig.front < -0.2, ahead = !side && fig.front > 0.2;
+    if (ahead && layer === 'body') {
+      // from the front the raised upper back shows behind the head as one low dome from shoulder to shoulder (part
+      // hump: the top garment's ramp, one mass with it): the shoulders slope round into the neck instead of ending in
+      // square tops. Drawn once the shoulders are placed, so it fills only cells still empty (behind the far arm and the
+      // torso; the head and the near arm come after it)
+      if (dirty) frame();
+      const G = fig.G, put = G.put, gp = G.part, gw = G.w;
+      const u = -0.02 * H, dv = sh0 + off, ru = 0.1 * H * bw;
+      G.put = (x, y, id) => { if (!gp[y * gw + x]) put(x, y, id); };
+      try {
+        fig.z(0); fig.solid((sz + 0.5 * ra) / ru);
+        fig.ellipse(u * cb + dv * sb, J.hipV - u * sb + dv * cb, ru, 0.09 * H, P.hump, -b);
+      } finally { G.put = put; fig.solid(0); }
+      return;
+    }
     if (!(side && layer === 'body') && !(behind && layer === 'front')) return;
     if (dirty) frame();
     const u = (side ? -0.1 : -0.06) * H * bw, dv = sh0 + (side ? -0.05 : -0.08) * H + off;

@@ -46,6 +46,14 @@
   held at a steady place (the palm at about 0.55–0.6 of its length) instead of following the hips. `elder` curves in
   the upper back (`stoop` 0.12, `hunch` 0.8, `hemFall` 0.5, staff `len` 0.6); `innkeeper` drops the cap and the tail for
   a bun, carries a mug and has a modest belly above the apron tie. Other examples: byte-identical (golden).
+- Village NPC finish, round 3 (`scripts/lib/render.mjs`, `detail.mjs`, `spec.mjs`): `hunch` seen end-on moves every
+  point as the spine does at its height (no more one shoulder high and square, the other low), the arms hang from the
+  shoulders' own height and from the front a low dome (part `hump`, filling only empty cells behind the head and the
+  arms) rounds the shoulders into the neck; tier hd shades the hump from behind as the coat (body tone, far side and
+  underside in the shadow step, no highlight) and lets it cover hair hanging out under it. New biped option `softJaw`
+  (tier hd front face: no dark nose tip on a short face, no dark jaw corners over the chin). The mug (`hold: "mug"`)
+  gets a 2 px loop handle on the side away from the body. `innkeeper` sets `softJaw`. Other examples: byte-identical
+  (golden: only elder and innkeeper change).
 
 - M4 iteration: incremental builds (an asset whose inputs and outputs did not change since its last successful build is
   skipped, status `up to date`; record in `.pxa/cache/build/<id>.json`, no manifest change), `build --rebuild`,

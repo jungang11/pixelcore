@@ -588,10 +588,11 @@ test('hunch, hemFall, a steady staff grip, bun and a mug (weapon hold "mug"): th
     const a = box(frame(el, 'idle', view)), b = box(frame(flat, 'idle', view));
     assert.ok(a.y0 >= b.y0 + 4, `hunch ${view}: head top ${a.y0} vs ${b.y0} without`);
   }
-  // seen from behind the rounded back is its own part over the head's lower half; in profile it rounds the body
+  // seen from behind the rounded back is its own part over the head's lower half; from the front its own part too, a
+  // low dome behind the head and the arms (only its rim beside them shows); in profile it rounds the body
   const parts = (view) => { const R = standingRig(E, el.model, view), G = R.fig.G; let hump = 0; for (let i = 0; i < G.w * G.h; i++) if (G.part[i] === R.part.hump) hump++; return hump; };
   assert.ok(parts('back') >= 40, `hunch back: hump px ${parts('back')}`);
-  assert.equal(parts('front'), 0, 'hunch front: no hump part (the body hides it)');
+  assert.ok(parts('front') > 0 && parts('front') < 40, `hunch front: dome px ${parts('front')}`);
   assert.equal(parts('side'), 0, 'hunch side: the hump is drawn as the top garment');
   // hemFall: in profile the coat's back hem reaches less far behind the hips
   const fl = await renderAsset(S, 'elderflare'), back0 = box(frame(fl, 'idle', 'side')).x0, back1 = box(frame(el, 'idle', 'side')).x0;
@@ -623,4 +624,65 @@ test('hunch, hemFall, a steady staff grip, bun and a mug (weapon hold "mug"): th
   assert.throws(() => loadAsset(loadWorkspace(bad((x) => { x.body.options.hunch = 2; })), 'elder'), names(/body\.options\.hunch/));
   assert.throws(() => loadAsset(loadWorkspace(bad((x) => { x.body.options.bun = 0.5; })), 'elder'), names(/body\.options\.bun/));
   assert.throws(() => loadAsset(loadWorkspace(bad((x) => { x.body.options.hemFall = -1; })), 'elder'), names(/body\.options\.hemFall/));
+});
+
+test('village NPC finish (2026-12-09): the elder\'s hump shaded as his coat, round front shoulders; the innkeeper\'s soft jaw (softJaw) and a mug with a handle', async () => {
+  E ??= await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/assets/engine/pixelcore.js')).href);
+  const S = loadWorkspace(exampleWorkspace('sd-hero', (dir) => {
+    const f = path.join(dir, 'assets/innkeeper/asset.json'), a = readJSON(f);
+    fs.mkdirSync(path.join(dir, 'assets/innkeeperhard'));
+    a.id = 'innkeeperhard'; delete a.body.options.softJaw; writeJSON(path.join(dir, 'assets/innkeeperhard/asset.json'), a);
+  }));
+  const el = loadAsset(S, 'elder');
+  // the hump from behind: no tone over the coat's body tone (the 4-step ramp's second step), its underside in the shadow step
+  {
+    const R = standingRig(E, el, 'back'), G = R.fig.G, P = R.part, k0 = R.fig.info.key0[P.hump], n = R.fig.info.steps[P.hump];
+    const steps = new Map();
+    for (let i = 0; i < G.w * G.h; i++) if (G.part[i] === P.hump && G.tone[i] !== 1) steps.set(G.tone[i] - k0, (steps.get(G.tone[i] - k0) ?? 0) + 1);
+    assert.ok(Math.max(...steps.keys()) <= n - 3, `hump steps ${JSON.stringify([...steps])}: none lighter than the coat`);
+    assert.ok((steps.get(n - 4) ?? 0) >= 4 && (steps.get(n - 3) ?? 0) >= (steps.get(n - 4) ?? 0), `hump steps ${JSON.stringify([...steps])}: body tone, a darker underside`);
+  }
+  // the front shoulders: from each side's highest shoulder column outward the top falls 0–2 px a column for 3 columns
+  // (a round corner into the arm, not a square top over a vertical drop)
+  {
+    const R = standingRig(E, el, 'front'), G = R.fig.G, P = R.part;
+    const ids = ['body', 'over', 'armNear', 'armFar', 'armMid', 'hump'].map((k) => P[k]).filter((x) => x > 0);
+    const tops = [];
+    for (let x = G.bb[0]; x <= G.bb[2]; x++) { let t = Infinity; for (let y = G.bb[1]; y <= G.bb[3]; y++) if (ids.includes(G.part[y * G.w + x])) { t = y; break; } tops.push(t); }
+    const third = Math.floor(tops.length / 3);
+    for (const [lo, hi, out] of [[0, third, -1], [tops.length - third, tops.length, 1]]) {
+      let p = -1;
+      for (let i = lo; i < hi; i++) if (p < 0 || tops[i] < tops[p] || (tops[i] === tops[p] && (i - p) * out > 0)) p = i;
+      const fall = [1, 2, 3].map((k) => tops[p + k * out] - tops[p + (k - 1) * out]);
+      assert.ok(fall.every((d) => d >= 0 && d <= 2), `front shoulder (${out < 0 ? 'left' : 'right'}): tops ${tops.join(' ')}, fall ${fall}`);
+    }
+  }
+  // softJaw: no darkest skin step inside the lower third of the face over more skin (the nose tip on the chin of a
+  // short face)
+  const darkChin = (model) => {
+    const R = standingRig(E, model, 'front'), G = R.fig.G, P = R.part, skin = [P.head, P.face].filter((x) => x > 0);
+    let y0 = Infinity, y1 = -1, n = 0;
+    for (let i = 0; i < G.w * G.h; i++) if (skin.includes(G.part[i])) { y0 = Math.min(y0, (i / G.w) | 0); y1 = Math.max(y1, (i / G.w) | 0); }
+    for (let i = G.w * Math.ceil(y1 - (y1 - y0) / 3); i < G.w * (G.h - 1); i++) {
+      const p = G.part[i];
+      if (!skin.includes(p) || G.tone[i] === 1 || G.tone[i] - R.fig.info.key0[p] !== 0) continue;
+      if ([i - 1, i + 1, i - G.w, i + G.w].every((j) => G.part[j]) && skin.includes(G.part[i + G.w])) n++;
+    }
+    return n;
+  };
+  const ik = loadAsset(S, 'innkeeper'), hard = loadAsset(S, 'innkeeperhard');
+  assert.ok(darkChin(hard) >= 1, `without softJaw the short face has its dark nose tip on the chin (${darkChin(hard)})`);
+  assert.equal(darkChin(ik), 0, 'softJaw: no dark px on the chin');
+  // the mug's handle: in every idle and walk frame a px that is not the mug's with mug px (its wood or, on a 1 px bar,
+  // the outline colour) above, under and on both sides (the loop's hole)
+  const r = await renderAsset(S, 'innkeeper'), [w, h] = r.model.cell;
+  const MW = new Set([...rampsOf(E, r.model.style)[r.model.body.weapon.ramp].map((c) => c & 0xffffff), parseInt(r.model.style.outline.slice(1), 16)]);
+  for (const [ri, row] of r.model.rows.entries()) for (const [i, f] of r.rows[ri].frames.entries()) {
+    const d = f.data, wood = (x, y) => { const k = (y * w + x) * 4; return d[k + 3] > 0 && MW.has((d[k] << 16) | (d[k + 1] << 8) | d[k + 2]); };
+    let hole = 0;
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) if (!wood(x, y) && wood(x - 1, y) && wood(x + 1, y) && wood(x, y - 1) && wood(x, y + 1)) hole++;
+    assert.ok(hole >= 1, `innkeeper ${row.anim.name} ${row.view} ${i}: mug handle (a loop with a hole)`);
+  }
+  const bad = (edit) => exampleWorkspace('sd-hero', (dir) => { const f = path.join(dir, 'assets/innkeeper/asset.json'), x = readJSON(f); edit(x); writeJSON(f, x); });
+  assert.throws(() => loadAsset(loadWorkspace(bad((x) => { x.body.options.softJaw = 1; })), 'innkeeper'), (e) => (e.details ?? []).some((m) => /body\.options\.softJaw/.test(m)));
 });
