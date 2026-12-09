@@ -59,7 +59,7 @@ A manifest with `lights` / `glow` adds to the prefab (nothing changes for manife
 |---|---|
 | `Lights` | `PxaSceneLights`: run-time switch (`lightsOn`, `intensityScale`, `glow` Auto / On / Off, `glowIntensity`, `light2D`), API `SetLightsOn`, `SetIntensityScale`, `Get(id)`, `SetLightOn(id, on)` |
 | `Lights/<id>` | `PxaSceneLight` at the light's scene place, moved with its band by `PxaSceneParallax`. Yours: `on`, `intensityScale`, `tint`, `flicker`, `flickerSpeed`. Lights that change over the loop get `m_ClipIntensity` / `m_ClipOn` curves in the loop clip |
-| Light2D (Point) | Only with the URP 2D Renderer; off in the prefab, on at run time when `light2D` is set (a Light2D changes every lit sprite of the scene) |
+| Light2D (Point; Freeform when the light has `aspect`) | Only with the URP 2D Renderer; off in the prefab, on at run time when `light2D` is set (a Light2D changes every lit sprite of the scene). A stretched pool (`aspect` ≠ 1) becomes a freeform capsule: a URP point light ignores the transform scale. A Light2D of your own keeps its type |
 | `<element>/glow`, `<element>/glow__<light>` | SpriteRenderer, `PXA/Sprite Glow` (additive HDR), sorting order = element × 10 + 1, off in the prefab |
 
 The prefab therefore renders exactly as baked in edit mode. Glow is shown at run time when the camera can bloom it (`glow` Auto: HDR, Post Processing, an active Bloom);

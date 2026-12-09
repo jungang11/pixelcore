@@ -49,6 +49,7 @@ namespace PixelcoreUnity.Pxa.Editor
     {
         public string Id, Kind, Layer, Srgb;   // Layer null = the play plane
         public float X, Y, ParallaxX = 1, ParallaxY = 1, Intensity, Radius;
+        public float Aspect = 1;                 // pool height / width (radius is the half width)
         public float[] Linear;
         public bool Soft, Important;
         public string[] Glow = Array.Empty<string>();
@@ -345,6 +346,7 @@ namespace PixelcoreUnity.Pxa.Editor
                     Intensity = (float)Num(Req(lo, "intensity"), at + ".intensity"), Radius = (float)Num(Req(lo, "radius"), at + ".radius"),
                     Soft = lo.TryGetValue("soft", out var so) && so is bool sb && sb, Important = lo.TryGetValue("important", out var im) && im is bool ib && ib,
                 };
+                if (lo.TryGetValue("aspect", out var av) && av != null) L.Aspect = Math.Min(8f, Math.Max(0.125f, (float)Num(av, at + ".aspect")));
                 if (lo.TryGetValue("parallax", out var pv) && pv != null) { var p = Arr(pv, at + ".parallax", 2); L.ParallaxX = (float)Num(p[0], at); L.ParallaxY = (float)Num(p[1], at); }
                 if (lo.TryGetValue("glow", out var lg) && lg != null)
                 {

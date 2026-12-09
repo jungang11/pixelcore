@@ -629,7 +629,7 @@ namespace PixelcoreUnity.Pxa.Editor
                 foreach (var gid in l.Glow) if (glowById.TryGetValue(gid, out var gr)) glow.Add(gr);
                 var srgb = SrgbColor(l);
                 c.Configure(l.Id, l.Kind, l.Layer, srgb, l.Intensity, l.Radius / m.Ppu, l.Soft, l.Important, glow);
-                ConfigureLight2D(c, use2D, srgb, l.Intensity, l.Radius / m.Ppu);
+                ConfigureLight2D(c, use2D, srgb, l.Intensity, l.Radius / m.Ppu, l.Aspect);
                 list.Add(c);
                 table.Add(new PxaSceneParallax.Layer { id = LightPath(l.Id), target = t, parallax = new Vector2(l.ParallaxX, l.ParallaxY), rest = pos });
                 r.Lights.Add(l.Id);
@@ -668,7 +668,7 @@ namespace PixelcoreUnity.Pxa.Editor
         /// <summary>Tests can force the Light2D path off / on (null = the project's renderer).</summary>
         internal static bool? ForceRenderer2D;
 
-        static void ConfigureLight2D(PxaSceneLight c, bool use2D, Color srgb, float intensity, float radius)
+        static void ConfigureLight2D(PxaSceneLight c, bool use2D, Color srgb, float intensity, float radius, float aspect = 1)
         {
 #if PXA_URP
             if (ForceRenderer2D.HasValue) use2D = ForceRenderer2D.Value;
@@ -686,6 +686,10 @@ namespace PixelcoreUnity.Pxa.Editor
                 l2.color = srgb;
                 l2.intensity = intensity;
                 l2.pointLightOuterRadius = Mathf.Max(0.01f, radius);
+                // a stretched pool (aspect != 1): a URP point light ignores the transform's scale, so the light PXA added
+                // becomes a freeform capsule (a thin core along the long axis, falloff = the short half axis); a Light2D
+                // of your own keeps its type
+                if (added || c.Light2DAdded) ShapeLight2D(l2, Mathf.Max(0.01f, radius), aspect);
                 // off in the prefab: a Light2D changes every lit sprite of the scene (URP 2D: without a Global Light 2D,
                 // lit sprites outside the lights go dark). PxaSceneLights.light2D switches them on at run time.
                 l2.enabled = false;
@@ -693,6 +697,34 @@ namespace PixelcoreUnity.Pxa.Editor
             c.SetLight2D(l2, added);
 #endif
         }
+
+#if PXA_URP
+        /// <summary>Point light for a round pool; for aspect (height / width) away from 1 a freeform light whose shape
+        /// path is a thin ellipse along the long axis, its falloff the short half axis: about the engine's
+        /// elliptical pool (half width = radius, half height = radius × aspect).</summary>
+        internal static void ShapeLight2D(Light2D l2, float radius, float aspect)
+        {
+            float rx = radius, ry = radius * aspect;
+            float shortR = Mathf.Min(rx, ry), core = Mathf.Max(rx, ry) - shortR;
+            if (Mathf.Abs(aspect - 1) < 0.05f || core < 0.02f)
+            {
+                if (l2.lightType != Light2D.LightType.Point) { l2.lightType = Light2D.LightType.Point; l2.pointLightInnerRadius = 0; }
+                return;
+            }
+            const int n = 16;
+            bool wide = rx >= ry;
+            float thin = Mathf.Max(0.01f, shortR * 0.08f);
+            var path = new Vector3[n];
+            for (int i = 0; i < n; i++)
+            {
+                float a = i * Mathf.PI * 2 / n, ca = Mathf.Cos(a) * core, sa = Mathf.Sin(a) * thin;
+                path[i] = wide ? new Vector3(ca, sa, 0) : new Vector3(sa, ca, 0);
+            }
+            l2.lightType = Light2D.LightType.Freeform;
+            l2.SetShapePath(path);
+            l2.shapeLightFalloffSize = shortR;
+        }
+#endif
 
         static void Hint2D(PxaSceneManifest m)
         {

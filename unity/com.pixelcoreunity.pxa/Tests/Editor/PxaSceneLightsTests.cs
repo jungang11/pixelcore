@@ -286,6 +286,32 @@ namespace PixelcoreUnity.Pxa.Editor.Tests
 
 #if PXA_URP
         [Test]
+        public void StretchedPool_IsAFreeformCapsule_RoundIsAPoint()
+        {
+            // the lantern's pool low and wide (aspect 0.4): half width = radius 40 px, half height 16 px
+            var tree = Tree();
+            Light(tree, "lantern")["aspect"] = 0.4;
+            Rewrite(tree);
+            var l2 = (UnityEngine.Rendering.Universal.Light2D)Prefab.transform.Find("Lights/lantern").GetComponent<PxaSceneLight>().Light2D;
+            Assert.AreEqual(UnityEngine.Rendering.Universal.Light2D.LightType.Freeform, l2.lightType);
+            float r = 40 / 16f;
+            Assert.AreEqual(r * 0.4f, l2.shapeLightFalloffSize, 1e-4f, "falloff = the short half axis");
+            float maxX = 0, maxY = 0;
+            foreach (var v in l2.shapePath) { maxX = Mathf.Max(maxX, Mathf.Abs(v.x)); maxY = Mathf.Max(maxY, Mathf.Abs(v.y)); }
+            Assert.AreEqual(r - r * 0.4f, maxX, 1e-4f, "core + falloff reach the half width");
+            Assert.Less(maxY, r * 0.4f * 0.1f, "a thin core");
+            Assert.AreEqual(r, l2.pointLightOuterRadius, 1e-4f);
+            // round again: back to a point light, the same component
+            long id = FileId(l2);
+            Light(tree, "lantern").Remove("aspect");
+            Rewrite(tree);
+            l2 = (UnityEngine.Rendering.Universal.Light2D)Prefab.transform.Find("Lights/lantern").GetComponent<PxaSceneLight>().Light2D;
+            Assert.AreEqual(UnityEngine.Rendering.Universal.Light2D.LightType.Point, l2.lightType);
+            Assert.AreEqual(id, FileId(l2));
+            Assert.AreEqual(1f, PxaSceneManifest.Load(Manifest).Lights[0].Aspect);
+        }
+
+        [Test]
         public void BloomProfile_OnlyAboveLdr()
         {
             string p = PxaGlowBloom.CreateProfile(Dir + "/PxaGlowBloom.asset");
