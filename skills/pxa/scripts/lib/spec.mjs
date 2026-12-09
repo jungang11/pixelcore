@@ -122,6 +122,13 @@ const OPTIONS = {
     stoop: num(0, 0.6),
     // a skirt's hem opens with the stride: its corners below the hips follow the feet (side views; render.mjs)
     skirtSwing: num(0, 1),
+    // a hunched upper back in every pose: the spine curves forward above the waist, the shoulders rise, the head sinks
+    // into them and a rounded hump shows over the back (0..1; render.mjs hunch)
+    hunch: num(0, 1),
+    // the top garment's back hem hangs straighter: its corner behind the hips is pulled toward them (side views)
+    hemFall: num(0, 1),
+    // a hair bun: a round knot high on the back of the head, radius / H (render.mjs bun; needs body.ramps.hair)
+    bun: num(0, 0.15),
     walkBob: int(1, 4), headLag: num(0, 1), hairLag: num(0, 1), swingFront: num(0, 2), sway: int(0, 2), upright: bool, tilt: int(0, 2), steadyShade: bool, poseFolds: bool,
   },
   quadruped: {

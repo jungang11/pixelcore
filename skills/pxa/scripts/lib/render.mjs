@@ -52,6 +52,7 @@ function blade(len, st) {
     }
     if (layer !== 'front') return;
     if (st.staff) { staff(fig, J, len, st); return; }
+    if (st.mug) { mug(fig, J, len, st); return; }
     if (st.legacy && st.handZ[0] !== st.handZ[0]) {
       const du = J.handU[0] - J.elU[0], dv = J.handV[0] - J.elV[0], k = len / (Math.hypot(du, dv) || 1);
       fig.capsule(J.handU[0] - du * 0.15, J.handV[0] - dv * 0.15, J.handU[0] + du * k, J.handV[0] + dv * k, 1.3, 0.9, fig.part.blade);
@@ -98,22 +99,58 @@ function staff(fig, J, len, st) {
 }
 
 /**
- * The plan of a held staff in stand and walk (body.weapon.hold "staff"): built once with the hands hanging to read the
- * feet and the hips, the staff's foot is put on the ground ahead of the body (standing: 0.28 H; walking: 0.2 H ahead
- * of the far foot, so it is planted and lifted with that foot, opposite the near leg like a cane) and the near hand
- * takes hold of it at about the waist.
+ * A hair bun (body.options.bun, its radius / H): a round knot of the hair high on the back of the head, turned with the
+ * head (J.headU/V; the head's tilt read from the neck), drawn after the head so it rises over the crown seen from the
+ * front and sits behind it in profile.
  */
-function staffPlan(R, walk) {
-  const st = R.weapon, J = R.J, H = R.H, p = R.pose, rest = R.dims.shoe + 0.3, r = Math.max(0.9, 0.018 * H);
-  R.build();
-  const lift = walk ? Math.max(0, J.footV[1] - rest) : 0;
-  st.foot[0] = walk ? J.footU[1] + 0.2 * H : 0.28 * H;
-  st.foot[1] = r + 0.3 + lift * 0.6;
-  p.hands[0] = st.foot[0] - 0.03 * H; p.hands[1] = J.hipV + 0.1 * H;
+function bun(fig, J, r) {
+  const hr = J.headR, a = Math.atan2(J.headU - J.neckU, J.headV - J.neckV) - Math.atan2(0.02 * J.H, hr + 0.02 * J.H);
+  const lu = -hr * 0.35, lv = hr * 1.05, c = Math.cos(a), s = Math.sin(a);
+  fig.z(0); fig.solid(1);
+  fig.ellipse(J.headU + lu * c + lv * s, J.headV - lu * s + lv * c, r, r * 0.9, fig.part.hair, -a);
+  fig.solid(0);
 }
 
 /**
- * The garment polygons below the hips (body.options.stoop, skirtSwing). body.js draws the top garment (part body: from
+ * A mug in the near hand (body.weapon.hold "mug"; len = its height / H): an upright cup (part blade, the weapon ramp)
+ * with a rim (part hilt: froth, a lid, the hilt ramp) beside the palm, toward the front in profile and outward from the
+ * front or the back, so the hand stays in sight. The hand hangs and swings as it would without it.
+ */
+function mug(fig, J, len, st) {
+  const du = J.handU[0] - J.elU[0], dv = J.handV[0] - J.elV[0], dl = Math.hypot(du, dv) || 1;
+  const g = (st.la ? Math.min(1, (st.la * 0.96) / dl) : 1) + (st.rHand * 0.7) / dl;
+  const hz0 = st.handZ[0], hz = hz0 === hz0 ? hz0 : J.sz, r = Math.max(1.2, len * 0.42);
+  const cu = J.elU[0] + du * g + st.rHand * 0.5 + r * 0.6, cv = J.elV[0] + dv * g, z = hz + Math.sign(hz || 1) * st.rHand * 0.6;
+  const h0 = cv - len * 0.45, h1 = cv + len * 0.45;
+  st.grip[0] = cu; st.grip[1] = cv; st.grip[2] = z;
+  st.tip[0] = cu; st.tip[1] = h1; st.tip[2] = z;
+  fig.z(z);
+  fig.capsuleZ(cu, h0 + r * 0.5, z, cu, h1 - r * 0.5, z, r, r, fig.part.blade);
+  fig.capsuleZ(cu, h1, z, cu, h1, z, r * 0.95, r * 0.95, fig.part.hilt);
+  fig.z(0);
+}
+
+/**
+ * The plan of a held staff in stand and walk (body.weapon.hold "staff"): built once with the hands hanging to read the
+ * feet and the hips, the staff's foot is put on the ground ahead of the body (standing: 0.28 H; walking: 0.25 H ahead
+ * of the far foot, so it is planted and lifted with that foot, opposite the near leg like a cane). The near hand takes
+ * hold of it at a steady place: the wrist goes STAFF_GRIP (0.54) of its length up the staff from its foot, the staff
+ * leaning a little back toward the body (STAFF_LEAN), and a palm higher, so the palm closes over it at about 0.55–0.6.
+ */
+const STAFF_GRIP = 0.54, STAFF_LEAN = -0.05;
+function staffPlan(R, walk, len) {
+  const st = R.weapon, J = R.J, H = R.H, p = R.pose, rest = R.dims.shoe + 0.3, r = Math.max(0.9, 0.018 * H);
+  R.build();
+  const lift = walk ? Math.max(0, J.footV[1] - rest) : 0;
+  st.foot[0] = walk ? J.footU[1] + 0.25 * H : 0.28 * H;
+  st.foot[1] = r + 0.3 + lift * 0.6;
+  // the wrist a palm above the grip: the staff runs through the middle of the palm, rHand × 0.7 down the forearm
+  const g = STAFF_GRIP * len, n = Math.hypot(STAFF_LEAN, 1);
+  p.hands[0] = st.foot[0] + (STAFF_LEAN / n) * g; p.hands[1] = st.foot[1] + g / n + st.rHand * 0.7;
+}
+
+/**
+ * The garment polygons below the hips (body.options.stoop, skirtSwing, hemFall). body.js draws the top garment (part body: from
  * the shoulders over the waist to the hem) and a front panel (part over) as polygons; they are taken as drawn and
  * only their corners below the hip line change (the shapes above the hips, the ellipses and every other part stay):
  * - stoop: body.js bends both about the hips with pose.bow, so a long robe's hem would swing back and tilt (its front
@@ -122,13 +159,17 @@ function staffPlan(R, walk) {
  * - skirtSwing (k): a skirt's hem opens with the stride. In a view with a side (not end-on) the top garment's front
  *   corner below the hips moves forward by k × how far the leading foot reaches past the standing stance, its back
  *   corner back by k × the trailing foot's reach, so the hem follows the legs instead of hanging as one stiff bell.
+ * - hemFall (f): in a view with a side, the top garment's corners below the hips that reach behind the hip width come
+ *   back by f of that reach, so a long coat hangs down from the back (a hunched back) instead of spreading behind.
+ * Polygons come in with up to 32 corners (hunch() splits their edges).
  */
 function garment(R, o) {
   const fig = R.fig, J = R.J, body = R.part.body, ids = [body, R.part.over].filter((x) => x > 0), poly = fig.poly;
-  const US = new Float64Array(16), VS = new Float64Array(16), k = o.skirtSwing ?? 0, s0 = 0.065 * R.H;
+  const US = new Float64Array(32), VS = new Float64Array(32), k = o.skirtSwing ?? 0, s0 = 0.065 * R.H;
+  const f = o.hemFall ?? 0, hw = R.dims.hw;
   fig.poly = (us, vs, n, id) => {
     const b = o.stoop ? J.bow : 0, side = Math.abs(fig.turn) > 0.34;
-    if ((!b && !(k && side)) || !ids.includes(id) || n > 16) return poly(us, vs, n, id);
+    if ((!b && !((k || f) && side)) || !ids.includes(id) || n > 32) return poly(us, vs, n, id);
     const c = Math.cos(b), s = Math.sin(b), hip = J.hipV;
     const lead = Math.max(0, Math.max(J.footU[0], J.footU[1]) - s0), trail = Math.max(0, -Math.min(J.footU[0], J.footU[1]) - s0);
     for (let i = 0; i < n; i++) {
@@ -136,8 +177,130 @@ function garment(R, o) {
       if (dv >= 0) { US[i] = us[i]; VS[i] = vs[i]; continue; }
       US[i] = b ? du : us[i]; VS[i] = b ? dv + hip : vs[i];
       if (k && side && id === body) US[i] += US[i] > 0 ? k * lead : -k * trail;
+      if (f && side && US[i] < -hw) US[i] = -hw + (US[i] + hw) * (1 - f);
     }
     return poly(US, VS, n, id);
+  };
+}
+
+/**
+ * A hunched upper back (body.options.hunch, h 0..1). body.js bends a body only at the hips (pose.bow) and nods the head;
+ * an old figure's back curves in the upper spine and the neck instead. Every shape body.js draws (capsules, ellipses,
+ * polygons, limbs) and every rest point it or the detail pass maps (fig.at: the eyes, the face marks, the hair clumps)
+ * goes through one deformation of the posed rest space, so the figure stays one consistent body:
+ * - the spine bends forward about a pivot a third of the way from the waist to the shoulders, by an angle that grows
+ *   with the height over the pivot to 0.75 h rad at the shoulders (a curve, not a kink; the lower back keeps the
+ *   hips' own bend only);
+ * - the shoulders rise 0.06 h H along the bent spine (hunched); the neck and the head drop 0.12 h H and jut 0.06 h H
+ *   forward, level (the neck hidden): from the front the head is lower and overlaps the shoulders, in profile it hangs
+ *   ahead of them;
+ * - the head turns back up 0.6 of the curve about the neck, so the face looks ahead, not at the ground; the head's own
+ *   parts (head, face, hair, hat) move as one piece with it;
+ * - polygon edges are split (4 pieces at most, 32 corners), so the straight back of the top garment bends with the curve;
+ * - a rounded mass of the top garment over the upper back (hump.draw): see there.
+ * A hanging arm moves with its shoulder; a hand on a target (keys, a staff) keeps it, and hands are drawn from the
+ * solved arm. Below the pivot nothing moves. The weapon parts are not deformed (a staff stays straight).
+ */
+function hunch(R, o, hump) {
+  const fig = R.fig, J = R.J, P = R.part, H = R.H, h = o.hunch, pose = R.pose;
+  const hr = R.dims.headR, shV0 = H - 2 * hr - 0.01 * H, hipV0 = R.dims.hipV, hemV = Math.max(0.5, (o.hem ?? 0.36) * H);
+  const waistV = Math.max(hipV0 + 0.04 * H, hemV + 0.02 * H), sh0 = shV0 - 0.05 * H - hipV0;
+  // spine heights over the hips at rest: the pivot, where the curve is full (the shoulders), the neck
+  const s0 = waistV + 0.3 * (shV0 - waistV) - hipV0, L = sh0 - s0, Ln = shV0 - hipV0 - s0;
+  const A = 0.75 * h, raise = 0.06 * H * h, sink = 0.12 * H * h, jut = 0.06 * H * h, back = 0.6 * A;
+  // hands are drawn from a solved limb's joints (already bent); the weapon stays straight
+  const skip = new Set([P.blade, P.hilt, P.smear, P.handNear, P.handFar, P.handMid].filter((x) => x > 0));
+  // the head's own parts move as one piece with it (long hair hanging to the neck is not stretched by the curve)
+  const rigid = new Set([P.head, P.face, P.hair, P.hat].filter((x) => x > 0));
+  const armOf = new Map([[P.armNear, 0], [P.armFar, 1], [P.armMid, 1]].filter(([k]) => k > 0));
+  const ramp = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x);
+  const O = new Float64Array(2);
+  let P0 = 0, P1 = 0, sb = 0, cb = 1, b = 0, nx = 0, ny = 0, off = 0, dirty = true, raw = 0, rg = false;
+  // the frame of this build, read once the shoulders are placed (body.js up(): the hips' drop and bend, and the ride
+  // and the breath it adds above the hips, read back from the far shoulder's height along the spine)
+  const frame = () => {
+    dirty = false;
+    b = J.bow; sb = Math.sin(b); cb = Math.cos(b);
+    off = J.shU[1] * sb + (J.shV[1] - J.hipV) * cb - sh0;
+    P0 = (s0 + off) * sb; P1 = J.hipV + (s0 + off) * cb;
+    move(P0 + Ln * sb, P1 + Ln * cb, false); nx = O[0]; ny = O[1];
+  };
+  /** a posed rest point → O; returns the angle it turned (for an ellipse's tilt) */
+  function move(u, v, head = true) {
+    if (dirty) frame();
+    const x = u - P0, y = v - P1, sp = x * sb + y * cb, s = rg ? Math.max(sp, Ln + 0.05 * H) : sp;
+    if (s <= 0 || raw) { O[0] = u; O[1] = v; return 0; }
+    const th = A * Math.min(1, s / L), c = Math.cos(th), sn = Math.sin(th);
+    // the shoulders rise along the bent spine; the neck and the head instead drop and jut forward (level, not along it)
+    const wn = ramp((s - (Ln - 0.01 * H)) / (0.05 * H)), d = raise * (ramp((s - (L - 0.1 * H)) / (0.1 * H)) - wn);
+    O[0] = P0 + x * c + y * sn + d * Math.sin(b + th) + jut * wn; O[1] = P1 - x * sn + y * c + d * Math.cos(b + th) - sink * wn;
+    if (!head || s <= Ln) return th;
+    // the head turns back up about the neck
+    const w = ramp((s - Ln) / (0.04 * H)), t = -back * w, ct = Math.cos(t), st = Math.sin(t), ex = O[0] - nx, ey = O[1] - ny;
+    O[0] = nx + ex * ct + ey * st; O[1] = ny - ex * st + ey * ct;
+    return th + t;
+  }
+  const { capsule, capsuleZ, ellipse, poly, limb, limbZ, at, begin } = fig;
+  const US = new Float64Array(32), VS = new Float64Array(32);
+  fig.begin = (...a) => { dirty = true; return begin(...a); };
+  fig.at = (u, v, out) => { move(u, v); return at(O[0], O[1], out); };
+  fig.capsule = (u0, v0, u1, v1, r0, r1, id) => {
+    if (raw || skip.has(id)) return capsule(u0, v0, u1, v1, r0, r1, id);
+    rg = rigid.has(id); move(u0, v0); const a0 = O[0], b0 = O[1]; move(u1, v1); rg = false;
+    return capsule(a0, b0, O[0], O[1], r0, r1, id);
+  };
+  fig.capsuleZ = (u0, v0, z0, u1, v1, z1, r0, r1, id) => {
+    if (raw || skip.has(id)) return capsuleZ(u0, v0, z0, u1, v1, z1, r0, r1, id);
+    rg = rigid.has(id); move(u0, v0); const a0 = O[0], b0 = O[1]; move(u1, v1); rg = false;
+    return capsuleZ(a0, b0, z0, O[0], O[1], z1, r0, r1, id);
+  };
+  fig.ellipse = (u, v, ru, rv, id, tilt = 0) => {
+    if (raw || skip.has(id)) return ellipse(u, v, ru, rv, id, tilt);
+    rg = rigid.has(id); const th = move(u, v); rg = false;
+    return ellipse(O[0], O[1], ru, rv, id, tilt - th);
+  };
+  fig.poly = (us, vs, n, id) => {
+    if (raw || skip.has(id) || n > 16) return poly(us, vs, n, id);
+    // each edge in q pieces (the figure takes 32 corners), so a straight back bends into the curve
+    const q = Math.min(4, Math.floor(32 / n));
+    let m = 0;
+    rg = rigid.has(id);
+    for (let i = 0; i < n; i++) {
+      const j = i + 1 < n ? i + 1 : 0;
+      for (let k = 0; k < q; k++) { move(us[i] + ((us[j] - us[i]) * k) / q, vs[i] + ((vs[j] - vs[i]) * k) / q); US[m] = O[0]; VS[m++] = O[1]; }
+    }
+    rg = false;
+    return poly(US, VS, m, id);
+  };
+  // a limb: the root moves; a hanging hand moves with it, a hand on a target is deformed in place (inside, the limb's
+  // own capsules are drawn as solved)
+  const E4 = new Float64Array(4);
+  const ends = (u0, v0, tu, tv, id) => {
+    move(u0, v0); E4[0] = O[0]; E4[1] = O[1];
+    const i = armOf.get(id), hang = i !== undefined && pose.hands[2 * i] !== pose.hands[2 * i];
+    if (hang) { E4[2] = tu + E4[0] - u0; E4[3] = tv + E4[1] - v0; } else { move(tu, tv); E4[2] = O[0]; E4[3] = O[1]; }
+  };
+  fig.limb = (u0, v0, tu, tv, l1, l2, bend, r0, r1, r2, id) => {
+    ends(u0, v0, tu, tv, id); raw++;
+    try { return limb(E4[0], E4[1], E4[2], E4[3], l1, l2, bend, r0, r1, r2, id); } finally { raw--; }
+  };
+  fig.limbZ = (u0, v0, z0, tu, tv, tz, l1, l2, bend, r0, r1, r2, id) => {
+    ends(u0, v0, tu, tv, id); raw++;
+    try { return limbZ(E4[0], E4[1], z0, E4[2], E4[3], tz, l1, l2, bend, r0, r1, r2, id); } finally { raw--; }
+  };
+  // the hump: an ellipse of the top garment over the upper spine's back, solid like the torso (posed like body.js up(),
+  // then bent with the rest). In a side view it rounds the back of the top garment (body layer, part body); seen from
+  // behind it is its own part drawn over the head's lower half (front layer, part hump: no folds), so the head sinks
+  // behind the rounded back. From the front the body hides it.
+  const bw = o.build ?? 1;
+  hump.draw = (layer) => {
+    const side = Math.abs(fig.turn) > 0.34, behind = !side && fig.front < -0.2;
+    if (!(side && layer === 'body') && !(behind && layer === 'front')) return;
+    if (dirty) frame();
+    const u = (side ? -0.1 : -0.06) * H * bw, dv = sh0 + (side ? -0.05 : -0.08) * H + off;
+    fig.z(0); fig.solid(1.15 * bw);
+    fig.ellipse(u * cb + dv * sb, J.hipV - u * sb + dv * cb, (side ? 0.09 : 0.13) * H * bw, (side ? 0.09 : 0.12) * H, side ? P.body : P.hump, -b);
+    fig.solid(0);
   };
 }
 
@@ -242,15 +405,27 @@ function makeRig(E, model, mod) {
   }
   if (body.plan === 'biped') {
     const st = { on: false, legacy: !!style.legacy, smear: 0, prev: null, grip: new Float64Array(3), tip: new Float64Array(3), sh: new Float64Array(3),
-        staff: body.weapon?.hold === 'staff', foot: new Float64Array([NaN, NaN]), rHand: Math.max(1.1, 0.05 * (o.H ?? 30) * (o.handSize ?? o.limbs ?? 1)) },
+        staff: body.weapon?.hold === 'staff', mug: body.weapon?.hold === 'mug', foot: new Float64Array([NaN, NaN]), rHand: Math.max(1.1, 0.05 * (o.H ?? 30) * (o.handSize ?? o.limbs ?? 1)) },
       w = body.weapon, parts = {};
     let add;
     if (w) {
       // the smear: the weapon ramp's three lightest steps (a swept blur reads lighter than the blade)
-      if (!style.legacy && !st.staff) { const r = RA[w.ramp]; parts.smear = { ramp: r.slice(Math.max(0, r.length - 3)), layer: 'front' }; }
+      if (!style.legacy && !st.staff && !st.mug) { const r = RA[w.ramp]; parts.smear = { ramp: r.slice(Math.max(0, r.length - 3)), layer: 'front' }; }
       parts.blade = { ramp: RA[w.ramp], layer: 'front' };
       parts.hilt = { ramp: RA[w.hilt ?? w.ramp], layer: 'front' };
-      add = blade(Math.round(o.H * w.len), st);
+      st.len = Math.round(o.H * w.len);
+      add = blade(st.len, st);
+    }
+    // hunch: the rounded upper back (hunch() fills in hump.draw once the rig exists); bun: a knot of hair on the head
+    const hump = { draw: null };
+    if (o.hunch) parts.hump = { ramp: ramp('top'), layer: 'front', join: 'body' };
+    if (o.hunch || o.bun) {
+      const prev = add;
+      add = (fig, J, layer) => {
+        if (hump.draw) hump.draw(layer);
+        if (o.bun && layer === 'head' && fig.part.hair > 0) bun(fig, J, o.bun * J.H);
+        if (prev) prev(fig, J, layer);
+      };
     }
     const opts = { ...o, outline, light, parts, add };
     if (typeof o.brow === 'string') opts.brow = parseHex(o.brow);
@@ -259,7 +434,8 @@ function makeRig(E, model, mod) {
     }
     for (const role of ['skin', 'top', 'legs', 'shoes', 'hair', 'over', 'hat']) { const r = ramp(role); if (r) opts[role] = r; }
     const R = E.createBiped(opts);
-    if (o.stoop || o.skirtSwing) garment(R, o);
+    if (o.stoop || o.skirtSwing || o.hemFall) garment(R, o);
+    if (o.hunch) hunch(R, o, hump);
     st.handZ = R.pose.handZ; st.la = R.dims.la;
     R.weapon = st;
     // tier hd (D-29): the detail pass re-tones every built grid before it is drawn; other tiers draw what they drew
@@ -364,7 +540,7 @@ function applyPose(E, model, rig, row, i, mod, S) {
     // a key's own bow); the head follows the bend (body.js: 0.6 of it)
     const stoop = mod ? 0 : model.body.options.stoop ?? 0;
     if (stoop && (a.kind === 'stand' || a.kind === 'walk' || a.kind === 'keys')) p.bow += stoop;
-    if (R.weapon?.staff && R.weapon.on && (a.kind === 'stand' || a.kind === 'walk')) staffPlan(R, a.kind === 'walk');
+    if (R.weapon?.staff && R.weapon.on && (a.kind === 'stand' || a.kind === 'walk')) staffPlan(R, a.kind === 'walk', R.weapon.len);
   } else if (plan === 'quadruped') {
     p.blink = 0; p.breath = 0; p.head = 0; p.ear = 0; p.look = 0; p.tail = 0; p.pitch = 0; p.lift = 0;
     const sw = Math.sin(2 * Math.PI * i / n);

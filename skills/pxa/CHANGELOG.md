@@ -37,6 +37,15 @@
   lifted with the far foot in walk). `elder` stoops, shuffles (walk `stride` 0.13) and walks on a shoulder-high staff;
   `innkeeper`'s skirt starts at the waist (taper, no belly, lower hem) and opens with the stride. Other examples:
   outputs byte-identical (golden); only the elder and innkeeper golden entries change.
+- Village NPC polish, round 2 (pxa side only, `scripts/lib/render.mjs`): new biped options `hunch` (the upper spine
+  curves forward above the waist, the shoulders rise, the head drops into them and juts forward, the head's parts move
+  as one piece; every shape and mapped point goes through one deformation, polygon edges are split so the back bends,
+  and a rounded hump shows in profile and, as its own part over the head's lower half, from behind), `hemFall` (side
+  views: a long coat's back hem hangs down instead of spreading behind) and `bun` (a round knot of hair high on the
+  back of the head), and `body.weapon.hold: "mug"` (an upright cup with a rim beside the near hand). The staff's grip is
+  held at a steady place (the palm at about 0.55–0.6 of its length) instead of following the hips. `elder` curves in
+  the upper back (`stoop` 0.12, `hunch` 0.8, `hemFall` 0.5, staff `len` 0.6); `innkeeper` drops the cap and the tail for
+  a bun, carries a mug and has a modest belly above the apron tie. Other examples: byte-identical (golden).
 
 - M4 iteration: incremental builds (an asset whose inputs and outputs did not change since its last successful build is
   skipped, status `up to date`; record in `.pxa/cache/build/<id>.json`, no manifest change), `build --rebuild`,

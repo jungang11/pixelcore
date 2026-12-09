@@ -516,7 +516,7 @@ test('stoop, a walking staff (weapon hold "staff") and skirtSwing: the elder ben
       const a = readJSON(path.join(dir, 'assets', from, 'asset.json'));
       a.id = to; edit(a); writeJSON(path.join(dir, 'assets', to, 'asset.json'), a);
     };
-    copy('elder', 'elderupright', (a) => { delete a.body.options.stoop; });
+    copy('elder', 'elderupright', (a) => { delete a.body.options.stoop; delete a.body.options.hunch; delete a.body.options.hemFall; });
     copy('innkeeper', 'innkeeperstiff', (a) => { delete a.body.options.skirtSwing; });
   }));
   const el = await renderAsset(S, 'elder'), up = await renderAsset(S, 'elderupright'), [w, h] = el.model.cell, ground = el.model.pivot[1] - 1;
@@ -564,4 +564,63 @@ test('stoop, a walking staff (weapon hold "staff") and skirtSwing: the elder ben
   const names = (re) => (e) => (e.details ?? []).some((d) => re.test(d));
   assert.throws(() => loadAsset(loadWorkspace(bad((x) => { x.body.options.stoop = 1; })), 'elder'), names(/body\.options\.stoop/));
   assert.throws(() => loadAsset(loadWorkspace(bad((x) => { x.body.weapon.hold = 'spear'; })), 'elder'), names(/weapon\.hold/));
+});
+
+test('hunch, hemFall, a steady staff grip, bun and a mug (weapon hold "mug"): the elder curves in the upper back, the innkeeper reads apart', async () => {
+  E ??= await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/assets/engine/pixelcore.js')).href);
+  const S = loadWorkspace(exampleWorkspace('sd-hero', (dir) => {
+    const copy = (from, to, edit) => {
+      fs.mkdirSync(path.join(dir, 'assets', to));
+      const a = readJSON(path.join(dir, 'assets', from, 'asset.json'));
+      a.id = to; edit(a); writeJSON(path.join(dir, 'assets', to, 'asset.json'), a);
+    };
+    copy('elder', 'elderflat', (a) => { delete a.body.options.hunch; });
+    copy('elder', 'elderflare', (a) => { delete a.body.options.hemFall; });
+    copy('innkeeper', 'innkeeperplain', (a) => { delete a.body.options.bun; delete a.body.weapon; for (const an of a.animations) delete an.motion.parts; });
+  }));
+  const el = await renderAsset(S, 'elder'), flat = await renderAsset(S, 'elderflat'), [w, h] = el.model.cell, ground = el.model.pivot[1] - 1;
+  const frame = (r, anim, view, i = 0) => r.rows[r.model.rows.findIndex((x) => x.anim.name === anim && x.view === view)].frames[i].data;
+  const px = (d, fn) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = (y * w + x) * 4; if (d[k + 3]) fn(x, y, (d[k] << 16) | (d[k + 1] << 8) | d[k + 2]); } };
+  const box = (d) => { let x0 = w, x1 = -1, y0 = h; px(d, (x, y) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); }); return { x0, x1, y0 }; };
+  const set = (r, name) => new Set(rampsOf(E, r.model.style)[name].map((c) => c & 0xffffff));
+  // hunch: the head sinks into the shoulders from every side (its top lower), juts forward in profile
+  for (const view of ['front', 'side', 'back']) {
+    const a = box(frame(el, 'idle', view)), b = box(frame(flat, 'idle', view));
+    assert.ok(a.y0 >= b.y0 + 4, `hunch ${view}: head top ${a.y0} vs ${b.y0} without`);
+  }
+  // seen from behind the rounded back is its own part over the head's lower half; in profile it rounds the body
+  const parts = (view) => { const R = standingRig(E, el.model, view), G = R.fig.G; let hump = 0; for (let i = 0; i < G.w * G.h; i++) if (G.part[i] === R.part.hump) hump++; return hump; };
+  assert.ok(parts('back') >= 40, `hunch back: hump px ${parts('back')}`);
+  assert.equal(parts('front'), 0, 'hunch front: no hump part (the body hides it)');
+  assert.equal(parts('side'), 0, 'hunch side: the hump is drawn as the top garment');
+  // hemFall: in profile the coat's back hem reaches less far behind the hips
+  const fl = await renderAsset(S, 'elderflare'), back0 = box(frame(fl, 'idle', 'side')).x0, back1 = box(frame(el, 'idle', 'side')).x0;
+  assert.ok(back1 >= back0 + 3, `hemFall: back hem at x ${back1} vs ${back0} without`);
+  // the staff grip: the near hand's skin px on the staff sit at about 0.55 of its length from its foot (0.48–0.65),
+  // the same in the idle and every walk frame (spread at most 0.12): a steady hold, never up at the knob
+  const WD = set(el, el.model.body.weapon.ramp), SK = set(el, el.model.body.ramps.skin);
+  const grip = (d) => {
+    let top = h, bot = -1; const cols = new Map();
+    px(d, (x, y, c) => { if (!WD.has(c)) return; top = Math.min(top, y); bot = Math.max(bot, y); cols.set(y, [...(cols.get(y) ?? []), x]); });
+    let n = 0, sy = 0;
+    px(d, (x, y, c) => { if (!SK.has(c) || y < top + 0.2 * (bot - top)) return; if ((cols.get(y) ?? []).some((sx) => Math.abs(sx - x) <= 2)) { n++; sy += y; } });
+    return n ? (bot - sy / n) / (bot - top) : NaN;
+  };
+  const gi = grip(frame(el, 'idle', 'side')), gw = Array.from({ length: 12 }, (_, i) => grip(frame(el, 'walk', 'side', i)));
+  const all = [gi, ...gw], msg = `idle ${gi.toFixed(2)}, walk ${gw.map((g) => g.toFixed(2)).join(' ')}`;
+  assert.ok(all.every((g) => g >= 0.48 && g <= 0.65) && Math.max(...all) - Math.min(...all) <= 0.12, `staff grip height / staff length: ${msg}`);
+  // the innkeeper: a mug (wood) in hand in every idle and walk frame; a bun rises over the head from the front
+  const ik = await renderAsset(S, 'innkeeper'), pl = await renderAsset(S, 'innkeeperplain'), MW = set(ik, ik.model.body.weapon.ramp);
+  for (const [ri, row] of ik.model.rows.entries()) for (const [i, f] of ik.rows[ri].frames.entries()) {
+    let n = 0; px(f.data, (x, y, c) => { if (MW.has(c)) n++; });
+    assert.ok(n >= 4, `innkeeper ${row.anim.name} ${row.view} ${i}: mug px ${n}`);
+  }
+  const t1 = box(frame(ik, 'idle', 'front')).y0, t0 = box(frame(pl, 'idle', 'front')).y0;
+  assert.ok(t1 <= t0 - 2, `bun: head top ${t1} vs ${t0} without`);
+  // spec: the new fields are validated
+  const bad = (edit) => exampleWorkspace('sd-hero', (dir) => { const f = path.join(dir, 'assets/elder/asset.json'), x = readJSON(f); edit(x); writeJSON(f, x); });
+  const names = (re) => (e) => (e.details ?? []).some((d) => re.test(d));
+  assert.throws(() => loadAsset(loadWorkspace(bad((x) => { x.body.options.hunch = 2; })), 'elder'), names(/body\.options\.hunch/));
+  assert.throws(() => loadAsset(loadWorkspace(bad((x) => { x.body.options.bun = 0.5; })), 'elder'), names(/body\.options\.bun/));
+  assert.throws(() => loadAsset(loadWorkspace(bad((x) => { x.body.options.hemFall = -1; })), 'elder'), names(/body\.options\.hemFall/));
 });

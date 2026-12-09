@@ -14,10 +14,10 @@ kept for the regression asset).
 | `mage` | seaside_hd | robed mage: slim, long robe (`skirt`) with a hem trim, pointed hat with a band, long white hair, staff cast |
 | `villager` | seaside_hd | villager woman (about 60 px): slim, dress with a hem trim under a `linen` apron tied at the waist, ponytail, punch |
 | `merchant` | seaside_hd | sturdy merchant (about 59 px): broad build with a round belly, cap with a visor, punch |
-| `elder` | seaside_hd | village elder NPC (about 58 px): open brown coat over a wine robe, white hair and a full white beard (`beard`), stooped (`stoop`) with short shuffling steps, a shoulder-high walking staff in the near hand planted in step with the walk (`weapon.hold: "staff"`); idle 4, walk 12, three views |
+| `elder` | seaside_hd | village elder NPC (about 53 px): open brown coat over a wine robe hanging down from a hunched back (`hemFall`), white hair and a full white beard (`beard`), the upper back curved, the head sunk into raised shoulders and jutting forward (`hunch`, a slight `stoop`), short shuffling steps, a walking staff held steadily at about 0.55 of its length and planted in step with the walk (`weapon.hold: "staff"`); idle 4, walk 12, three views |
 | `child` | seaside_hd | village child NPC (H 44, about 47 px): short green tunic over bare legs, chestnut hair, red shoes; idle, walk |
 | `blacksmith` | seaside_hd | blacksmith NPC (about 65 px): heavy build, bald, brown beard, short sleeves, leather bib apron (`over`); idle, walk |
-| `innkeeper` | seaside_hd | innkeeper NPC (about 58 px): short and full-figured, blue dress with a fitted bodice and a skirt from the waist that opens with the stride (`skirtSwing`), linen apron and cap, a short tail of hair; idle, walk |
+| `innkeeper` | seaside_hd | innkeeper NPC (about 58 px): short and full-figured with a modest belly above the apron tie, blue dress with rolled short sleeves and a skirt from the waist that opens with the stride (`skirtSwing`), linen apron, brown hair in a bun (`bun`), a wooden mug in hand (`weapon.hold: "mug"`); idle, walk |
 | `farmer` | farm | tier lo villager: 28 px, idle 4, walk 6, run 6, attack 4, hurt 2, three views |
 | `wolf` | seaside | quadruped enemy (side view): idle, walk, lunge attack, hurt |
 | `toad` | seaside | createPlan monster: idle, hop walk, leap attack, hurt; three views |

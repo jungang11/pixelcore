@@ -35,7 +35,9 @@
       "belt": true,
       "folds": 2,
       "beardLen": 0.1,
-      "stoop": 0.4
+      "stoop": 0.12,
+      "hunch": 0.8,
+      "hemFall": 0.5
     },
     "ramps": {
       "skin": "skin",
@@ -49,7 +51,7 @@
     "weapon": {
       "ramp": "wood",
       "hilt": "wood",
-      "len": 0.66,
+      "len": 0.6,
       "hold": "staff"
     }
   },
@@ -87,5 +89,5 @@
       }
     }
   ],
-  "notes": "Village elder (tier hd, H 55): an open brown coat over a wine robe, long white hair beside the head and a full white beard (body.ramps.beard, beardLen 0.1). Old and stooped: stoop 0.4 bends the upper back and head forward in idle and walk (the robe still hangs plumb from the waist), short shuffling steps (walk stride 0.13), and a walking staff about shoulder high in the near hand (body.weapon hold staff, len 0.66, shown by motion.parts.weapon) planted on the ground ahead of him and lifted with his far foot."
+  "notes": "Village elder (tier hd, H 55): an open brown coat over a wine robe, long white hair beside the head and a full white beard (body.ramps.beard, beardLen 0.1). Old and hunched: the bend is in the upper spine and the neck (hunch 0.8: the upper back curves into a rounded hump, the shoulders rise, the head sinks into them and juts forward; seen from behind the hump hides the head's lower half), the lower back only slightly bent (stoop 0.12); the coat hangs down from the hump instead of spreading behind (hemFall 0.5). Short shuffling steps (walk stride 0.13) and a walking staff in the near hand (body.weapon hold staff, len 0.6, shown by motion.parts.weapon), held steadily with the palm at about 0.55 of its length, planted on the ground ahead of him and lifted with his far foot."
 }

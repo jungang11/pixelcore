@@ -51,7 +51,7 @@
             "ramp": { "$ref": "#/$defs/id" },
             "hilt": { "$ref": "#/$defs/id" },
             "len": { "type": "number", "minimum": 0.05, "maximum": 1, "default": 0.3, "description": "blade length, share of H" },
-            "hold": { "enum": ["blade", "staff"], "default": "blade", "description": "blade: along the near forearm past the hand; staff: a pole len long through the near hand, its foot on the ground (stand and walk: planted ahead of the body, moving with the far foot)" }
+            "hold": { "enum": ["blade", "staff", "mug"], "default": "blade", "description": "blade: along the near forearm past the hand; staff: a pole len long through the near hand, its foot on the ground (stand and walk: planted ahead of the body, moving with the far foot); mug: an upright cup len tall beside the near hand (len ≈ 0.1), its rim in the hilt ramp" }
           }
         }
       }
