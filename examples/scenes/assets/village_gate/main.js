@@ -56,7 +56,7 @@ const SUNC = hexToLinear(0xd8e2e6), TORCH = hexToLinear(0xff9a44);
 const AMB = [0.5, 0.54, 0.56];
 const ENV = withUrlEnv(STACK.apply(mergeEnv({
   palette: 'gate', sun: { color: SUNC, intensity: 0.55 }, ambient: { near: AMB, far: [0.6, 0.64, 0.66] },
-  gi: { sky: [0.16, 0.18, 0.2], emissiveGain: 1.2 }, bloom: { threshold: 0.9, intensity: 0.8, radius: S.len(5), halo: 0 }, lights: { breath: 0, dither: 0, wobble: 0 },
+  gi: { sky: [0.16, 0.18, 0.2], emissiveGain: 1.2 }, bloom: { threshold: 0.9, intensity: 0.8, radius: S.len(5), halo: 0 }, lights: { breath: 0, dither: 0.02, wobble: 0.5, wobbleScale: px(14), levels: 4 },   // as village_market: four flat steps, uneven edges (no concentric rings)
   grade: { dither: 0, ditherFar: 0 }, litClamp: 0.9, emissiveGain: 0.5,
 }, keyLight({ azimuth: 125, elevation: 55 }))));
 const LO = { steps: 5, from: 0, to: 1, litClamp: 0.9, fill: AMB };
