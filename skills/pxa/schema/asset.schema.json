@@ -46,11 +46,12 @@
         "ramps": { "type": "object", "additionalProperties": { "$ref": "#/$defs/id" }, "description": "role -> style ramp name" },
         "weapon": {
           "type": "object", "required": ["ramp"], "additionalProperties": false,
-          "description": "biped: a blade along the near forearm, shown only where a motion or key sets parts.weapon",
+          "description": "biped: a blade along the near forearm (or a staff in the near hand, see hold), shown only where a motion or key sets parts.weapon",
           "properties": {
             "ramp": { "$ref": "#/$defs/id" },
             "hilt": { "$ref": "#/$defs/id" },
-            "len": { "type": "number", "minimum": 0.05, "maximum": 1, "default": 0.3, "description": "blade length, share of H" }
+            "len": { "type": "number", "minimum": 0.05, "maximum": 1, "default": 0.3, "description": "blade length, share of H" },
+            "hold": { "enum": ["blade", "staff"], "default": "blade", "description": "blade: along the near forearm past the hand; staff: a pole len long through the near hand, its foot on the ground (stand and walk: planted ahead of the body, moving with the far foot)" }
           }
         }
       }

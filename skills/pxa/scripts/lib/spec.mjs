@@ -118,6 +118,10 @@ const OPTIONS = {
     handShape: oneOf('ball', 'mitt'), shoeShape: oneOf('round', 'boot'),
     // a beard's length under the chin (body.ramps.beard; tier hd detail pass)
     beardLen: num(0, 0.3),
+    // a held forward bend of the upper body in stand, walk and keys, radians (an old figure's stoop; render.mjs)
+    stoop: num(0, 0.6),
+    // a skirt's hem opens with the stride: its corners below the hips follow the feet (side views; render.mjs)
+    skirtSwing: num(0, 1),
     walkBob: int(1, 4), headLag: num(0, 1), hairLag: num(0, 1), swingFront: num(0, 2), sway: int(0, 2), upright: bool, tilt: int(0, 2), steadyShade: bool, poseFolds: bool,
   },
   quadruped: {

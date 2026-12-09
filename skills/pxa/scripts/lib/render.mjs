@@ -51,6 +51,7 @@ function blade(len, st) {
       return;
     }
     if (layer !== 'front') return;
+    if (st.staff) { staff(fig, J, len, st); return; }
     if (st.legacy && st.handZ[0] !== st.handZ[0]) {
       const du = J.handU[0] - J.elU[0], dv = J.handV[0] - J.elV[0], k = len / (Math.hypot(du, dv) || 1);
       fig.capsule(J.handU[0] - du * 0.15, J.handV[0] - dv * 0.15, J.handU[0] + du * k, J.handV[0] + dv * k, 1.3, 0.9, fig.part.blade);
@@ -71,6 +72,72 @@ function blade(len, st) {
     fig.capsuleZ(gu - du * 0.15, gv - dv * 0.15, hz - dz * 0.15, st.tip[0], st.tip[1], st.tip[2], 1.3, 0.9, fig.part.blade);
     fig.capsuleZ(gu - du * 0.05, gv - dv * 0.05, hz - dz * 0.05, gu - du * 0.05, gv - dv * 0.05, hz - dz * 0.05, 1.2, 1.2, fig.part.hilt);
     fig.z(0);
+  };
+}
+
+/**
+ * A walking staff (body.weapon.hold "staff"): a pole `len` long through the near hand's grip, its foot on the ground.
+ * The foot is st.foot (rest px, set by the stand / walk plan: planted ahead of the body, moving with the far foot) or,
+ * without a plan, straight under the grip. Seen end-on it stands upright at the hand's lateral place; a knob in the
+ * hilt ramp caps it. The hand closes over it in the hd detail pass (the grip).
+ */
+function staff(fig, J, len, st) {
+  const du = J.handU[0] - J.elU[0], dv = J.handV[0] - J.elV[0], dl = Math.hypot(du, dv) || 1;
+  // the grip is the middle of the palm: the wrist where the arm ends (as for a blade), then into the hand along the forearm
+  const g = st.la ? Math.min(1, (st.la * 0.96) / dl) : 1, pr = st.rHand * 0.7 / dl;
+  const gu = J.elU[0] + du * (g + pr), gv = J.elV[0] + dv * (g + pr);
+  const hz0 = st.handZ[0], hz = hz0 === hz0 ? hz0 : J.sz, r = Math.max(0.9, 0.018 * J.H);
+  const fu = st.foot[0] === st.foot[0] ? st.foot[0] : gu, fv = st.foot[1] === st.foot[1] ? st.foot[1] : r + 0.3;
+  const su = gu - fu, sv = gv - fv, sl = Math.hypot(su, sv) || 1, tu = fu + (su / sl) * len, tv = fv + (sv / sl) * len;
+  st.grip[0] = gu; st.grip[1] = gv; st.grip[2] = hz;
+  st.tip[0] = tu; st.tip[1] = tv; st.tip[2] = hz;
+  fig.z(hz);
+  fig.capsuleZ(fu, fv, hz, tu, tv, hz, r, r, fig.part.blade);
+  fig.capsuleZ(tu, tv, hz, tu, tv, hz, r * 1.5, r * 1.5, fig.part.hilt);
+  fig.z(0);
+}
+
+/**
+ * The plan of a held staff in stand and walk (body.weapon.hold "staff"): built once with the hands hanging to read the
+ * feet and the hips, the staff's foot is put on the ground ahead of the body (standing: 0.28 H; walking: 0.2 H ahead
+ * of the far foot, so it is planted and lifted with that foot, opposite the near leg like a cane) and the near hand
+ * takes hold of it at about the waist.
+ */
+function staffPlan(R, walk) {
+  const st = R.weapon, J = R.J, H = R.H, p = R.pose, rest = R.dims.shoe + 0.3, r = Math.max(0.9, 0.018 * H);
+  R.build();
+  const lift = walk ? Math.max(0, J.footV[1] - rest) : 0;
+  st.foot[0] = walk ? J.footU[1] + 0.2 * H : 0.28 * H;
+  st.foot[1] = r + 0.3 + lift * 0.6;
+  p.hands[0] = st.foot[0] - 0.03 * H; p.hands[1] = J.hipV + 0.1 * H;
+}
+
+/**
+ * The garment polygons below the hips (body.options.stoop, skirtSwing). body.js draws the top garment (part body: from
+ * the shoulders over the waist to the hem) and a front panel (part over) as polygons; they are taken as drawn and
+ * only their corners below the hip line change (the shapes above the hips, the ellipses and every other part stay):
+ * - stoop: body.js bends both about the hips with pose.bow, so a long robe's hem would swing back and tilt (its front
+ *   corner under the ground). Each corner below the hips is turned back about them (the bend undone there; the hips'
+ *   drop kept), so the cloth falls plumb from the bent waist.
+ * - skirtSwing (k): a skirt's hem opens with the stride. In a view with a side (not end-on) the top garment's front
+ *   corner below the hips moves forward by k × how far the leading foot reaches past the standing stance, its back
+ *   corner back by k × the trailing foot's reach, so the hem follows the legs instead of hanging as one stiff bell.
+ */
+function garment(R, o) {
+  const fig = R.fig, J = R.J, body = R.part.body, ids = [body, R.part.over].filter((x) => x > 0), poly = fig.poly;
+  const US = new Float64Array(16), VS = new Float64Array(16), k = o.skirtSwing ?? 0, s0 = 0.065 * R.H;
+  fig.poly = (us, vs, n, id) => {
+    const b = o.stoop ? J.bow : 0, side = Math.abs(fig.turn) > 0.34;
+    if ((!b && !(k && side)) || !ids.includes(id) || n > 16) return poly(us, vs, n, id);
+    const c = Math.cos(b), s = Math.sin(b), hip = J.hipV;
+    const lead = Math.max(0, Math.max(J.footU[0], J.footU[1]) - s0), trail = Math.max(0, -Math.min(J.footU[0], J.footU[1]) - s0);
+    for (let i = 0; i < n; i++) {
+      const du = us[i] * c - (vs[i] - hip) * s, dv = us[i] * s + (vs[i] - hip) * c;
+      if (dv >= 0) { US[i] = us[i]; VS[i] = vs[i]; continue; }
+      US[i] = b ? du : us[i]; VS[i] = b ? dv + hip : vs[i];
+      if (k && side && id === body) US[i] += US[i] > 0 ? k * lead : -k * trail;
+    }
+    return poly(US, VS, n, id);
   };
 }
 
@@ -174,12 +241,13 @@ function makeRig(E, model, mod) {
     return { R, draw: (t, x, y) => (mod.draw ? mod.draw(R, t, x, y) : (R.build(), R.draw(t, x, y - 1))) };
   }
   if (body.plan === 'biped') {
-    const st = { on: false, legacy: !!style.legacy, smear: 0, prev: null, grip: new Float64Array(3), tip: new Float64Array(3), sh: new Float64Array(3) },
+    const st = { on: false, legacy: !!style.legacy, smear: 0, prev: null, grip: new Float64Array(3), tip: new Float64Array(3), sh: new Float64Array(3),
+        staff: body.weapon?.hold === 'staff', foot: new Float64Array([NaN, NaN]), rHand: Math.max(1.1, 0.05 * (o.H ?? 30) * (o.handSize ?? o.limbs ?? 1)) },
       w = body.weapon, parts = {};
     let add;
     if (w) {
       // the smear: the weapon ramp's three lightest steps (a swept blur reads lighter than the blade)
-      if (!style.legacy) { const r = RA[w.ramp]; parts.smear = { ramp: r.slice(Math.max(0, r.length - 3)), layer: 'front' }; }
+      if (!style.legacy && !st.staff) { const r = RA[w.ramp]; parts.smear = { ramp: r.slice(Math.max(0, r.length - 3)), layer: 'front' }; }
       parts.blade = { ramp: RA[w.ramp], layer: 'front' };
       parts.hilt = { ramp: RA[w.hilt ?? w.ramp], layer: 'front' };
       add = blade(Math.round(o.H * w.len), st);
@@ -191,6 +259,7 @@ function makeRig(E, model, mod) {
     }
     for (const role of ['skin', 'top', 'legs', 'shoes', 'hair', 'over', 'hat']) { const r = ramp(role); if (r) opts[role] = r; }
     const R = E.createBiped(opts);
+    if (o.stoop || o.skirtSwing) garment(R, o);
     st.handZ = R.pose.handZ; st.la = R.dims.la;
     R.weapon = st;
     // tier hd (D-29): the detail pass re-tones every built grid before it is drawn; other tiers draw what they drew
@@ -253,7 +322,7 @@ function applyPose(E, model, rig, row, i, mod, S) {
   p.turn = row.turn;
   const bs = breathScale(model);
   if (plan === 'biped') {
-    if (R.weapon) { R.weapon.on = false; R.weapon.smear = 0; }
+    if (R.weapon) { R.weapon.on = false; R.weapon.smear = 0; if (R.weapon.foot) R.weapon.foot[0] = R.weapon.foot[1] = NaN; }
     p.blink = 0; p.breath = 0;
     if (p.handZ) { p.handZ[0] = p.handZ[1] = NaN; p.trail.fill(0); }
     if (a.kind === 'stand' || a.kind === 'walk' || a.kind === 'keys') {
@@ -291,6 +360,11 @@ function applyPose(E, model, rig, row, i, mod, S) {
       if (R.weapon) { R.weapon.on = !!(k.parts?.weapon ?? m.parts?.weapon); R.weapon.smear = k.smear ?? 0; }
       out.dx = (k.dx ?? 0) * row.turn; out.flash = k.flash ?? 0;
     }
+    // a held stoop (body.options.stoop): the upper body bends forward at the hips in stand, walk and keys (on top of
+    // a key's own bow); the head follows the bend (body.js: 0.6 of it)
+    const stoop = mod ? 0 : model.body.options.stoop ?? 0;
+    if (stoop && (a.kind === 'stand' || a.kind === 'walk' || a.kind === 'keys')) p.bow += stoop;
+    if (R.weapon?.staff && R.weapon.on && (a.kind === 'stand' || a.kind === 'walk')) staffPlan(R, a.kind === 'walk');
   } else if (plan === 'quadruped') {
     p.blink = 0; p.breath = 0; p.head = 0; p.ear = 0; p.look = 0; p.tail = 0; p.pitch = 0; p.lift = 0;
     const sw = Math.sin(2 * Math.PI * i / n);

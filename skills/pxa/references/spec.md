@@ -77,7 +77,7 @@ outline); with up to 4 it is a plain shadow (0.62 ×). A ramp has `keys` or `bas
 | `body.plan` | `biped` \| `quadruped` \| `plan` \| `tiny` |
 | `body.options` | whitelisted numeric / string / boolean options (biped: H head build hem sleeve hairLen belt folds face eyes brow smooth + the quality options below; quadruped: L legs girth headSize neck snout ears earLen tailLen tailW smooth; tiny: H; plan: the createPlan object with ramp names and `gait.table` names) |
 | `body.ramps` | role → style ramp. biped: skin*, top*, legs, shoes, hair, over, hat, and for tier hd only (drawn by the detail pass; another tier warns): hands (gauntlets: the hands take this ramp one step down), greaves (the lower legs), apron (a panel over the skirt front tied at the waist), beard (over the lower face from sideburns to a moustache and the chin, hanging `beardLen` under it; not from the back) · quadruped: coat*, belly, dark · tiny: skin*, top*, legs*, hair, carry |
-| `body.weapon` | biped: `{ ramp, hilt?, len: 0.3 }` a blade on the near hand, shown where `parts.weapon` is true |
+| `body.weapon` | biped: `{ ramp, hilt?, len: 0.3, hold? }` a blade on the near hand, shown where `parts.weapon` is true. `hold: "staff"`: a walking staff `len` long through the near hand's palm instead, a knob in the hilt ramp on top; in stand its foot stands 0.28 H ahead, in walk 0.2 H ahead of the far foot (planted and lifted with that foot, like a cane) and the near hand holds it at about the waist; in other motions it stands straight under the hand |
 | `animations[]` | `{ name, fps, frames?, loop?, views?, motion }`; rows of the sheet in this order × views × facings |
 
 Biped quality options (opt-in `body.js` patch, `UPSTREAM.md` "Local patches"; off unless a tier preset or the asset
@@ -112,6 +112,8 @@ sets them):
 | `tilt` | 0..2 (int) | front / back walk: counter-tilt while one foot is up, the shoulder over it rises and the hip over it drops this many px (preset hi: 1) |
 | `steadyShade` | true / false | the torso's light bands follow its own form, not an arm swinging across it (no shading flicker in a run; presets hi and lo) |
 | `beardLen` | 0..0.3 | tier hd with `body.ramps.beard`: how far the beard hangs under the chin, share of H (default 0.05) |
+| `stoop` | 0..0.6 | a held forward bend of the upper body at the hips, radians, in stand, walk and keys (added to a key's `bow`); the head follows the bend; the top garment and an `over` panel below the hips hang plumb (a robe's hem does not swing back) |
+| `skirtSwing` | 0..1 | side views: the top garment's hem corners follow the feet, the front one forward by this share of how far the leading foot reaches past the standing stance, the back one back by the trailing foot's reach (a skirt that opens with the stride; nothing changes standing) |
 | `poseFolds` | true / false | the top garment creases with the pose: a pull fold from the shoulder of the arm swung forward toward the opposite hip with a light ridge, and the hem over the forward knee catches the light (preset hi) |
 
 `pxa build` warns about option combinations that draw nothing (glint without eye whites, hair options without a hair

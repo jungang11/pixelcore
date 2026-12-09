@@ -25,15 +25,16 @@
     "options": {
       "H": 55,
       "build": 1.2,
-      "belly": 0.8,
       "sleeve": "short",
-      "hem": 0.15,
-      "skirt": 0.5,
+      "hem": 0.12,
+      "skirt": 0.3,
       "fringe": 0.2,
       "tufts": false,
       "hatShape": "cap",
       "ponytail": 0.12,
-      "arms": 1
+      "arms": 1.2,
+      "taper": 0.4,
+      "skirtSwing": 0.6
     },
     "ramps": {
       "skin": "skin",
@@ -72,5 +73,5 @@
       }
     }
   ],
-  "notes": "Innkeeper woman (tier hd, H 55): short and full-figured with a small belly, a blue dress with rolled-up short sleeves and a wide bell hem, a linen apron tied at the waist, a linen cap (hatShape cap) over brown hair tied in a short tail. Reads apart from the villager by the blue dress, the cap, the shorter, wider figure and the short tail."
+  "notes": "Innkeeper woman (tier hd, H 55): short and full-figured (build 1.2), a blue dress with rolled-up short sleeves, a fitted bodice (taper 0.4) and a skirt that starts at the waist under the linen apron tie and flares to below the knees (hem 0.12, skirt 0.3); walking, its hem opens and closes with the legs (skirtSwing 0.6) instead of hanging like a cloak. A linen apron in front, a linen cap (hatShape cap) over brown hair tied in a short tail, the arms hanging clear of the waist (arms 1.2). Reads apart from the villager by the blue dress, the cap, the wider figure and the short tail."
 }

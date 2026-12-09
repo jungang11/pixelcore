@@ -29,6 +29,14 @@
   `beard` with the option `beardLen` (sideburns, moustache, the chin and a tongue under it; not from the back), and the
   detail pass re-tones a `body.ramps.over` front panel as hanging cloth (lit edge, dark far edge, hem) instead of the
   engine's flat diagonal march. No existing example uses either: their outputs are byte-identical (golden).
+- Village NPC polish (pxa side only, `scripts/lib/render.mjs`; the engine is not changed): new biped options `stoop`
+  (a held forward bend at the hips in stand, walk and keys; the top garment and an `over` panel below the hips hang
+  plumb, so a robe does not swing back or sink under the ground) and `skirtSwing` (side views: the hem's front and back
+  corners follow the leading and trailing foot, a skirt that opens with the stride; standing unchanged), and
+  `body.weapon.hold: "staff"` (a pole through the near hand's palm with a knob, its foot planted ahead of the body and
+  lifted with the far foot in walk). `elder` stoops, shuffles (walk `stride` 0.13) and walks on a shoulder-high staff;
+  `innkeeper`'s skirt starts at the waist (taper, no belly, lower hem) and opens with the stride. Other examples:
+  outputs byte-identical (golden); only the elder and innkeeper golden entries change.
 
 - M4 iteration: incremental builds (an asset whose inputs and outputs did not change since its last successful build is
   skipped, status `up to date`; record in `.pxa/cache/build/<id>.json`, no manifest change), `build --rebuild`,

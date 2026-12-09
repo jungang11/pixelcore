@@ -27,14 +27,15 @@
       "build": 1.05,
       "sleeve": "long",
       "hem": 0.1,
-      "skirt": 0.25,
+      "skirt": 0.12,
       "hairLen": 0.16,
       "hairSides": true,
       "fringe": 0,
       "tufts": false,
       "belt": true,
       "folds": 2,
-      "beardLen": 0.1
+      "beardLen": 0.1,
+      "stoop": 0.4
     },
     "ramps": {
       "skin": "skin",
@@ -48,7 +49,8 @@
     "weapon": {
       "ramp": "wood",
       "hilt": "wood",
-      "len": 0.29
+      "len": 0.66,
+      "hold": "staff"
     }
   },
   "animations": [
@@ -80,9 +82,10 @@
         "strides": 1,
         "parts": {
           "weapon": true
-        }
+        },
+        "stride": 0.13
       }
     }
   ],
-  "notes": "Village elder (tier hd, H 55): an open brown coat over a wine robe that trails, long white hair beside the head and a full white beard (body.ramps.beard, beardLen 0.1), a wooden cane in the near hand in idle and walk (the weapon part, shown by motion.parts.weapon). No stoop: stand and walk have no bow."
+  "notes": "Village elder (tier hd, H 55): an open brown coat over a wine robe, long white hair beside the head and a full white beard (body.ramps.beard, beardLen 0.1). Old and stooped: stoop 0.4 bends the upper back and head forward in idle and walk (the robe still hangs plumb from the waist), short shuffling steps (walk stride 0.13), and a walking staff about shoulder high in the near hand (body.weapon hold staff, len 0.66, shown by motion.parts.weapon) planted on the ground ahead of him and lifted with his far foot."
 }

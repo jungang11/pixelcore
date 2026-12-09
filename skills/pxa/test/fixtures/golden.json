@@ -21,13 +21,13 @@
       "integrity": "sha256:9ced4c41464ad7a1ed4278bc6d8299deaf713baf0ae1f90393f1691d2315244e"
     },
     "elder": {
-      "pixels": "sha256:467918626b98ed85f37f5a8a1ce51544363bd798778e4edf6c6568cfb8a95800",
+      "pixels": "sha256:088599d03a42f86c574f9d174d2dbafd9867e406683953bb4c7a8028be6bad01",
       "size": [
         1309,
         655
       ],
       "sprites": 48,
-      "integrity": "sha256:fe6d7bc28edf46ed081f3cb72fdfa74bb71e3bb80ad8175806fb207913362a16"
+      "integrity": "sha256:5ae031bb58d8c6a90db7a85c688c3067a876b925be1dcced50bd5bfa2ddf77ed"
     },
     "farmer": {
       "pixels": "sha256:ceca5a7ea7cd7a9808fc6c99134f80b3d7592369136d9190cb3fa4da803a58af",
@@ -57,13 +57,13 @@
       "integrity": "sha256:7973b106fe8601daa5c38ca6804379da49c245037579ffd33149eac320c1591c"
     },
     "innkeeper": {
-      "pixels": "sha256:3c5d1e196cbf4c87f4fb02f466e7cdf3a2d092e8fc7c126496565a7f4547861e",
+      "pixels": "sha256:ae5ac3d3581a9ade2f2d1cdbbbf9debf91324fff07d07b0119a9b21a19642af1",
       "size": [
         1309,
         655
       ],
       "sprites": 48,
-      "integrity": "sha256:08d79db06a013c67b0395311d41b5c260a937094e89dea11d230b5d2cce281e0"
+      "integrity": "sha256:e435b866ae633e6f39d0697d799eaa23b245d6427af9e8412287227bf9a1720f"
     },
     "knight": {
       "pixels": "sha256:f0dd7e528e86408faf64a1f39032b4a6c231fbe75c5d9a796c5e9816b3de88c0",

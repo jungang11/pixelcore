@@ -506,3 +506,62 @@ test('hd village NPCs: a beard (role beard, beardLen), the front panel as hangin
   assert.ok(loadAsset(S2, 'hero').warnings.some((w) => /body\.ramps\.beard: drawn by the tier hd detail pass only/.test(w)), 'beard at tier hi warns');
   assert.ok(loadAsset(S2, 'hero64').warnings.some((w) => /body\.options\.beardLen: no beard ramp/.test(w)), 'beardLen without a beard ramp warns');
 });
+
+test('stoop, a walking staff (weapon hold "staff") and skirtSwing: the elder bends over a planted staff, the innkeeper\'s skirt opens with the stride', async () => {
+  E ??= await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/assets/engine/pixelcore.js')).href);
+  // the same assets without the new options, side by side in one workspace
+  const S = loadWorkspace(exampleWorkspace('sd-hero', (dir) => {
+    const copy = (from, to, edit) => {
+      fs.mkdirSync(path.join(dir, 'assets', to));
+      const a = readJSON(path.join(dir, 'assets', from, 'asset.json'));
+      a.id = to; edit(a); writeJSON(path.join(dir, 'assets', to, 'asset.json'), a);
+    };
+    copy('elder', 'elderupright', (a) => { delete a.body.options.stoop; });
+    copy('innkeeper', 'innkeeperstiff', (a) => { delete a.body.options.skirtSwing; });
+  }));
+  const el = await renderAsset(S, 'elder'), up = await renderAsset(S, 'elderupright'), [w, h] = el.model.cell, ground = el.model.pivot[1] - 1;
+  const frame = (r, anim, view, i = 0) => r.rows[r.model.rows.findIndex((x) => x.anim.name === anim && x.view === view)].frames[i].data;
+  const px = (d, fn) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = (y * w + x) * 4; if (d[k + 3]) fn(x, y, (d[k] << 16) | (d[k + 1] << 8) | d[k + 2]); } };
+  // stoop (side, facing right): the head is lower and further forward; the robe still ends on the ground in every frame
+  const head = (d) => { let top = h, n = 0, sx = 0; px(d, (x, y) => { top = Math.min(top, y); }); px(d, (x, y) => { if (y < top + 10) { n++; sx += x; } }); return { top, x: sx / n }; };
+  const a = head(frame(el, 'idle', 'side')), b = head(frame(up, 'idle', 'side'));
+  assert.ok(a.x >= b.x + 4 && a.top >= b.top + 1,`stoop: head ${JSON.stringify(a)} vs upright ${JSON.stringify(b)}`);
+  for (const [ri, row] of el.model.rows.entries()) for (const f of el.rows[ri].frames) { let low = -1; px(f.data, (x, y) => { low = Math.max(low, y); }); assert.equal(low, ground, `elder ${row.anim.name} ${row.view}: lowest row`); }
+  // the staff (wood): from the ground to about the shoulders (over 0.6 of the drawn height); upright from the front;
+  // walking, its foot is planted and slides back with the far foot between lifts
+  const WD = new Set(rampsOf(E, el.model.style)[el.model.body.weapon.ramp].map((c) => c & 0xffffff));
+  const staff = (d) => { let top = h, bot = -1, bx = -1, x0 = w, x1 = -1; px(d, (x, y, c) => { if (!WD.has(c)) return; top = Math.min(top, y); x0 = Math.min(x0, x); x1 = Math.max(x1, x); if (y > bot) { bot = y; bx = x; } }); return { top, bot, bx, x0, x1 }; };
+  const tall = ground - a.top;
+  for (const view of ['front', 'side']) {
+    const s = staff(frame(el, 'idle', view));
+    assert.ok(s.bot >= ground - 2 && ground - s.top >= 0.6 * tall, `idle ${view}: staff ${JSON.stringify(s)}, figure ${tall} px`);
+    if (view === 'front') assert.ok(s.x1 - s.x0 <= 3, `idle front: the staff stands upright ${JSON.stringify(s)}`);
+  }
+  const walk = Array.from({ length: 12 }, (_, i) => staff(frame(el, 'walk', 'side', i)));
+  const planted = walk.map((s) => s.bot >= ground - 1);
+  assert.ok(planted.filter(Boolean).length >= 5 && planted.some((p) => !p), `walk: staff planted ${planted.map(Number).join('')}`);
+  for (let i = 0; i < 12; i++) if (planted[i] && planted[(i + 1) % 12]) assert.ok(walk[(i + 1) % 12].bx <= walk[i].bx, `walk ${i}: a planted staff slides back ${walk.map((s) => s.bx).join(' ')}`);
+  assert.ok(Math.max(...walk.map((s) => s.bx)) - Math.min(...walk.map((s) => s.bx)) >= 8, `walk: the staff moves with the stride ${walk.map((s) => s.bx).join(' ')}`);
+  // skirtSwing: standing nothing changes; walking (side) the dress's widest row near the hem opens and closes with the
+  // stride, more than the stiff dress does
+  const ik = await renderAsset(S, 'innkeeper'), st = await renderAsset(S, 'innkeeperstiff');
+  for (const view of ['front', 'side', 'back']) for (let i = 0; i < 4; i++) assert.ok(Buffer.from(frame(ik, 'idle', view, i)).equals(Buffer.from(frame(st, 'idle', view, i))), `skirtSwing standing: idle ${view} ${i} unchanged`);
+  const TR = new Set(rampsOf(E, ik.model.style)[ik.model.body.ramps.top].map((c) => c & 0xffffff));
+  const hemW = (d) => {
+    let best = 0;
+    for (let y = ground - 24; y <= ground; y++) {
+      let x0 = w, x1 = -1;
+      for (let x = 0; x < w; x++) { const k = (y * w + x) * 4; if (d[k + 3] && TR.has((d[k] << 16) | (d[k + 1] << 8) | d[k + 2])) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); } }
+      best = Math.max(best, x1 - x0 + 1);
+    }
+    return best;
+  };
+  const range = (r) => { const ws = Array.from({ length: 12 }, (_, i) => hemW(frame(r, 'walk', 'side', i))); return Math.max(...ws) - Math.min(...ws); };
+  const rs = range(ik), r0 = range(st);
+  assert.ok(rs >= 4 && rs > r0, `skirtSwing walk: hem width range ${rs} px vs ${r0} px without`);
+  // spec: the new fields are validated
+  const bad = (edit) => exampleWorkspace('sd-hero', (dir) => { const f = path.join(dir, 'assets/elder/asset.json'), x = readJSON(f); edit(x); writeJSON(f, x); });
+  const names = (re) => (e) => (e.details ?? []).some((d) => re.test(d));
+  assert.throws(() => loadAsset(loadWorkspace(bad((x) => { x.body.options.stoop = 1; })), 'elder'), names(/body\.options\.stoop/));
+  assert.throws(() => loadAsset(loadWorkspace(bad((x) => { x.body.weapon.hold = 'spear'; })), 'elder'), names(/weapon\.hold/));
+});
