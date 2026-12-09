@@ -1,7 +1,8 @@
 // @ts-check
 // RPG village, map 1: the opening village square on an early morning (static wide background, 05 §13.4 / §13.5).
 // Cool pale-blue mist, a low soft sun from the left, a pastel palette. Six layers: sky, far hills, near hills (banks of
-// mist in front of, between and at the foot of them), the village behind (copses, houses of many shapes, a windmill,
+// mist in front of, between and at the foot of them; right of the church, where the hills stand high, lobes heap up out
+// of the foot bank and behind the crest), the village behind (copses, houses of many shapes, a windmill,
 // mist behind the wood and in lobes round its feet), the play layer (cottages, the oak and the well, the cobbled square,
 // the church, the road) and a thin foreground strip of grass and flowers. Every landmark top on the play layer stays at
 // y >= 92 (the church finial 93), inside a 480x270 follow camera resting at the bottom of the scene (top edge y ~90).
@@ -219,25 +220,30 @@ function mistBank(L, z, o) {
  * clusters with open meadow between, each with a lumpy top, a lit rim on its sun side and a lavender shade line on the
  * other, a denser paler lower half, and a dithered 2..3 px fringe. Overlapping lobes keep their rims, so a cluster
  * reads as heaped puffs. Tones index `ramp` as in mistBank (MISTZ.*).
- * @param {any} L @param {number} z @param {{ foot: number, seed: number, ramp: number[], tall: number[] }} o
- *   tall: x (bake px) where a lobe is made tall on purpose (the feet of a few houses and copses)
+ * @param {any} L @param {number} z
+ * @param {{ foot: number, seed: number, ramp: number[], tall: number[], x0?: number, x1?: number, dens?: number, wScale?: number, hScale?: number, shade?: boolean }} o
+ *   tall: x (bake px) where a lobe is made tall on purpose (the feet of a few houses and copses) · x0..x1 the stretch
+ *   (bake px, default the whole page; the density fades in over the first 120 px after x0) · dens added to the density ·
+ *   wScale, hScale on the widths and heights (the tall ones too) · shade: the flank turned away from the sun gets a 2..3 px lavender shade band under its top
  */
 function mistLobes(L, z, o) {
   const F = new Plate(W, H), seed = o.seed;
   /** @type {number[][]} */ const lobes = [];
-  let x = -px(30), i = 0;
-  while (x < W + px(30)) {
-    const dense = valueNoise(x * 0.0055, 3.5, seed);                         // the density along x: 0 open .. 1 thick
-    const w = px(40) + Math.round(hash2(i, 1, seed) * px(90) * (0.5 + dense));
+  let x = o.x0 ?? -px(30), i = 0;
+  while (x < (o.x1 ?? W + px(30))) {
+    let dense = valueNoise(x * 0.0055, 3.5, seed);                           // the density along x: 0 open .. 1 thick
+    if (o.dens !== undefined) dense += o.dens;
+    if (o.x0 !== undefined) dense -= Math.max(0, 1 - (x - o.x0) / px(120)) * 0.5;
+    const w = Math.round((px(40) + Math.round(hash2(i, 1, seed) * px(90) * (0.5 + dense))) * (o.wScale ?? 1));
     if (dense > 0.38 && hash2(i, 2, seed) < 0.3 + dense * 0.7) {
-      const h = px(4) + Math.round(hash2(i, 3, seed) ** 1.6 * px(18) * (0.4 + dense));
+      const h = px(4) + Math.round(hash2(i, 3, seed) ** 1.6 * px(18) * (0.4 + dense) * (o.hScale ?? 1));
       lobes.push([x, w, h]);
       if (dense > 0.6 && hash2(i, 4, seed) < 0.5) lobes.push([x + Math.round(w * 0.35), Math.round(w * 0.6), h + px(5)]);   // a heap
     }
     x += Math.round(w * (0.45 + 0.5 * hash2(i, 5, seed))) + (dense < 0.4 ? px(26) : 0);
     i++;
   }
-  for (const [k, tx] of o.tall.entries()) lobes.push([tx, px(44) + Math.round(hash2(k, 6, seed) * px(30)), px(22) + Math.round(hash2(k, 7, seed) * px(10))]);
+  for (const [k, tx] of o.tall.entries()) lobes.push([tx, Math.round((px(44) + Math.round(hash2(k, 6, seed) * px(30))) * (o.wScale ?? 1)), Math.round((px(22) + Math.round(hash2(k, 7, seed) * px(10))) * (o.hScale ?? 1))]);
   // draw from the lowest lobe to the tallest so the tall ones heap over the low ones, each with its own rim
   lobes.sort((a, b) => a[2] - b[2]);
   for (const [k, [cx, w, h]] of lobes.entries()) {
@@ -252,8 +258,11 @@ function mistLobes(L, z, o) {
       // the body a low-contrast lavender, paler toward the ground; a lit rim only on the sun side
       const rim = u < -0.2 ? (Math.abs(xx - SUN_XY[0]) < px(300) ? 5 : 4) : 2;
       const yd = top + Math.max(2, Math.round((o.foot - top) * 0.5));
+      // the shade flank: a lavender band under the top, 2 px at the turn, 3 px further round (never a lone px)
+      const sh = o.shade && u > 0.15 ? (u > 0.45 ? 3 : 2) : 0;
       for (let y = top; y < o.foot + px(3); y++) {
         let t = y === top ? rim : 2;
+        if (y < top + sh) t = 1;
         if (y > top && y >= yd && ditherThreshold(xx, y, 'bayer4') < (y - yd) / px(4)) t = 3;
         F.put(xx, y, t);
       }
@@ -289,6 +298,10 @@ function paintHills(ctx) {
   P.flush(L, [HILL[0], HILL[1], HILL[2], HILL[3], ...MIST]);
   // the second bank lies BEHIND the near hills: it fills the valley between the planes and shows over their dips
   mistBank(L, ZM.between, { top: px(214), depth: px(40), seed: 23, swell: px(14), cell: px(100), ramp: MISTZ.between });
+  // right of the church the near hills stand high and hide that bank: lobes of it heap up behind their crest there (from
+  // where the camera's right end shows the church to the page's end), so the haze between the planes runs on
+  const R0 = OX + px(420);
+  mistLobes(L, ZM.between, { foot: px(226), seed: 29, ramp: MISTZ.between, tall: [], x0: R0, x1: W + px(30), dens: 0.2, wScale: 2.2, hScale: 0.8, shade: true });
   // valley copses standing in the mist at the hills' foot: only their crowns come out of the bank in front
   const C = new Plate(W, H);
   for (let x = 0; x < W; x += px(5)) {
@@ -302,6 +315,8 @@ function paintHills(ctx) {
   C.flush(L, [HILL[1], HILL[2], HILL[3]]);
   // the third bank: in front of the hills' foot, round the copses
   mistBank(L, ZM.valley, { top: px(246), depth: px(30), seed: 27, swell: px(8), cell: px(70), ramp: MISTZ.valley });
+  // and lobes rising out of that bank against the high hillside on the right, in its tint, their far flank lavender
+  mistLobes(L, ZM.valley, { foot: px(252), seed: 28, ramp: MISTZ.valley, tall: [700, 800, 1060, 1160].map((v) => OX + px(v)), x0: R0, x1: W + px(30), dens: 0.3, wScale: 2.2, hScale: 1.1, shade: true });
 }
 
 /**
@@ -346,23 +361,45 @@ function farHouse(L, z, base, o) {
   if (o.chim !== undefined) {
     const cx = o.x + Math.round(o.w * o.chim), cy = y - Math.round(o.rh * (o.roof === 'pitched' ? 1 - Math.abs(o.chim - 0.5) * 1.6 : 0.85)) - px(5);
     L.brush({ z: z - 0.008 }); L.rect(cx, cy, px(4), y - cy - 2, STONE[3]); L.rect(cx, cy, px(2), y - cy - 2, STONE[4]); L.rect(cx - 1, cy - 1, px(4) + 2, 2, STONE[5]);
-    // breakfast smoke: a 2..3 px wisp rising straight in the still air, then leaning away from the sun and thinning out
-    if (o.smoke) {
-      // puffs that grow and thin out as they rise, drifting away from the sun
-      L.brush({ z: z - 0.01, occ: 0, mat: { unlit: true } });
-      const SP = new Plate(W, H);
-      for (let k = 0; k < 7; k++) {
-        const r = 1.6 + k * 0.4, py = cy - 2 - k * px(3) - k * k * 0.3, pxx = cx + 2 + k * k * 0.35 + Math.sin(k * 1.7 + o.seed) * 0.8;
-        for (let yy = Math.floor(py - r); yy <= py + r; yy++) for (let xx = Math.floor(pxx - r); xx <= pxx + r; xx++) {
-          const d = Math.hypot((xx + 0.5 - pxx) / r, (yy + 0.5 - py) / r);
-          if (d > 1 || (k > 3 && ditherThreshold(xx, yy, 'bayer4') < (k - 3) * 0.2)) continue;
-          SP.put(xx, yy, d < 0.55 && yy < py ? 2 : 1);
-        }
-      }
-      SP.flush(L, [MISTZ.back[2], MISTZ.back[3]]);
-      L.brush({ mat: null });
+    if (o.smoke) smokeWisp(L, z - 0.01, cx + px(2), cy - 1, o.seed);
+  }
+}
+
+/**
+ * Breakfast smoke from a far chimney: one soft continuous wisp, not a column of puffs. Round blobs (2 px and up) overlap
+ * every 0.6 px along a path that rises out of the stack, then bends away from the low sun and drifts sideways as it
+ * climbs; the wisp swells a little, then thins and tears into shreds that get shorter toward the top. No dither and no
+ * lone px (single px marks drop out of the frame at 1x): px with fewer than two neighbours are dropped. Tones from
+ * MISTZ.back: a soft lavender body, a pale lit edge toward the sun (peach near it).
+ * @param {any} L @param {number} z @param {number} x @param {number} y @param {number} seed
+ */
+function smokeWisp(L, z, x, y, seed) {
+  const S = new Plate(W, H), len = px(32) + Math.round(hash2(seed, 1, 93) * px(12)), drift = px(14) + Math.round(hash2(seed, 2, 93) * px(8));
+  // thinning out: the lower half one wisp, then two shreds, shorter the higher, the gaps (px along it) wider than the blobs
+  const a1 = Math.round(len * (0.44 + hash2(seed, 3, 93) * 0.06)), a2 = a1 + px(8), b2 = a2 + Math.round(len * 0.12), a3 = b2 + px(7), b3 = a3 + px(3);
+  const SHREDS = [[0, a1], [a2, b2], [a3, b3]];
+  for (let s = 0; s <= b3; s += 0.5) {
+    const t = s / len;
+    if (!SHREDS.some(([a, b]) => s >= a && s <= b)) continue;
+    const cx = x + drift * t ** 1.5 + Math.sin(t * 5 + seed) * 2.2 * t, cy = y - s * (1 - 0.25 * t);
+    const billow = 0.7 + 0.6 * valueNoise(s * 0.3, 4.5, seed + 1);                              // the blobs it is made of
+    const r = Math.max(1.1, (1.2 + 1.5 * Math.min(1, t * 2.5)) * billow - (t > 0.45 ? (t - 0.45) * 3.5 : 0));
+    for (let yy = Math.floor(cy - r); yy <= Math.ceil(cy + r); yy++) for (let xx = Math.floor(cx - r); xx <= Math.ceil(cx + r); xx++) {
+      if (Math.hypot(xx + 0.5 - cx, yy + 0.5 - cy) <= r) S.put(xx, yy, 2);
     }
   }
+  const nb = (/** @type {number} */ xx, /** @type {number} */ yy) => (S.get(xx - 1, yy) ? 1 : 0) + (S.get(xx + 1, yy) ? 1 : 0) + (S.get(xx, yy - 1) ? 1 : 0) + (S.get(xx, yy + 1) ? 1 : 0);
+  const x0 = x - px(6), x1 = x + Math.ceil(drift * 1.5) + px(8), y0 = y - b3 - px(4), y1 = y + px(4);
+  for (let pass = 0; pass < 2; pass++) for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) if (S.get(xx, yy) && nb(xx, yy) < 2) S.put(xx, yy, 0);
+  const lit = Math.abs(x - SUN_XY[0]) < px(260) ? 5 : 3;
+  /** @type {number[][]} */ const tone = [];
+  for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) {
+    if (S.get(xx, yy) && !S.get(xx, yy - 1) && !S.get(xx - 1, yy - 1) && S.get(xx + 1, yy)) tone.push([xx, yy, lit]);   // tops lit by the sun
+  }
+  for (const [xx, yy, t] of tone) S.put(xx, yy, t);
+  L.brush({ z, occ: 0, mat: { unlit: true } });
+  S.flush(L, MISTZ.back);
+  L.brush({ mat: null });
 }
 
 /** a windmill of the village behind: a whitewashed tapering tower, a rounded cap with a curb and a finial, four lattice
@@ -836,8 +873,25 @@ function paintPlay(ctx) {
   P.brush({ z: ZP.wall + 0.03, occ: 0 });
   buildWall(P, nvX, clT, nvW, clH + px(4), { ramp: STONE, body: 3, courses: 'block', pitch: px(8), shadow: 1, eave: 2, seed: 831, openings: [] });
   for (let k = 0; k < 6; k++) lancet(P, nvX + px(92) + k * px(19), clT + px(5), px(6), px(14), ZP.wall + 0.03);
+  // the main roof kept quiet so the eye goes on to the tower: few odd slates, a lit ridge with a dark line under it,
+  // and two courses of paler slate laid across it (banded slating) that break the mass into thirds
+  const rfX = nvX - px(2), rfY = clT - px(30), rfW = nvW + px(8), rfH = px(32), rfP = px(4), rfTab = Math.round(rfP * 1.5 + 1);
   P.brush({ z: ZP.roof + 0.03, occ: 0 });
-  buildRoof(P, { x: nvX - px(2), y: clT - px(30), w: nvW + px(8), h: px(32), kind: 'slope', top: [px(1), px(6)], ramp: SLATE, body: 3, rows: 'shingle', seed: 809 });
+  buildRoof(P, { x: rfX, y: rfY, w: rfW, h: rfH, kind: 'slope', top: [px(1), px(6)], ramp: SLATE, body: 3, rows: 'shingle', pitch: rfP, vary: 0.14, worn: 0.015, seed: 809 });
+  P.brush({ z: ZP.roof + 0.03 - 0.016, occ: 0, ztest: false, nx: 0, ny: -0.6 });
+  for (const c of [2, 5]) for (let r = 1; r < rfP; r++) {                     // course c from the eave, above its butt row
+    const j = rfH - 1 - (c * rfP + r), t = j / (rfH - 1), y = rfY + j;
+    const xl = Math.max(nvX + 1, Math.round(rfX + px(1) * (1 - t))), xr = Math.round(rfX + rfW - px(6) * (1 - t));
+    for (let X = xl; X < xr; X++) {
+      const q = X - rfX + ((c & 1) ? rfTab >> 1 : 0) + ((hash2(c, 5, 809) * 2) | 0), ti = Math.floor(q / rfTab);
+      P.put(X, y, SLATE[q - ti * rfTab === 0 && hash2(ti, c, 814) < 0.75 ? 3 : 4]);       // the tab joints as in buildRoof
+    }
+  }
+  P.brush({ nx: 0, ny: -0.85 });
+  P.rect(nvX + 1, rfY - 2, rfX + rfW - px(6) - nvX - 1, 3, SLATE[5]);                           // the ridge
+  P.brush({ nx: 0, ny: 0.4 });
+  P.rect(nvX + 1, rfY + 1, rfX + rfW - px(6) - nvX - 1, 2, SLATE[1]);                           // its shadow line
+  P.brush({ ztest: true, nx: 0, ny: 0 });
   P.brush({ z: ZP.wall + 0.02, occ: 0 });
   buildWall(P, nvX, BASE - nvH, nvW, nvH, { ramp: STONE, body: 4, courses: 'block', pitch: px(8), shadow: 1, eave: 2, plinth: px(6), seed: 808, openings: [] });
   for (const lx of [118, 164]) lancet(P, nvX + px(lx), BASE - nvH + px(10), px(10), px(38), ZP.wall + 0.02);
