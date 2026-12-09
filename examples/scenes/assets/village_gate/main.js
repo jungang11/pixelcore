@@ -45,6 +45,9 @@ const COBBLE = rampFrom([0x2a2e30, 0x3e4444, 0x545a5a, 0x6a7270, 0x828a86], 8);
 const STONE = rampFrom([0x282c2a, 0x3a3f3b, 0x50554e, 0x666b63, 0x7e8379], 9);
 const LOG = rampFrom([0x1a1816, 0x2a2622, 0x3c3630, 0x504840, 0x665c50], 7);
 const TIMBER = rampFrom([0x181614, 0x26231f, 0x38332d, 0x4c463d, 0x625a4e], 6);
+// a dead spruce's weathered bark [dark, body, lit]: grey-brown log tones, darker than the sky behind it. Taken from LOG
+// (no ramp of its own: new colours this close to the logs' would pull the palisade's and the houses' pixels onto them)
+const BARK = [LOG[2], LOG[4], LOG[5]];
 const ROOF = rampFrom([0x1e201e, 0x2e302c, 0x40423c, 0x54554c, 0x68685c], 7);
 const WATER = [0x222e34, 0x2e3c42, 0x3c4c52, 0x50626a, 0x6a7c80, 0x8a9a9c];
 const PAPER = [0x6c6c62, 0x86867a, 0x9e9e90];
@@ -137,26 +140,45 @@ function spruceSil(/** @type {Plate} */ F, /** @type {number} */ x, /** @type {n
 }
 
 /**
- * A dead spruce (a snag) as tone indices: a grey stem leaning a little, broken off at the top, short bare branches
- * hanging down on both sides, a few last tufts of needles. t = [dark, stem, lit, needles]
+ * A dead spruce (a snag) as tone indices: a tapering stem leaning a little, its top snapped off in a slanting break
+ * with a splinter standing on the lit side; bare branch stubs 2 px thick that leave the stem slightly down and droop at
+ * the tip (short near the top, longer lower down, some broken short), the lowest part of the stem bare but for a few
+ * knots; a few long cracks in the bark. t = [dark, body, lit]
  */
-function snagSil(/** @type {Plate} */ F, /** @type {number} */ x, /** @type {number} */ foot, /** @type {number} */ h, /** @type {number} */ lean, /** @type {number} */ seed, t = [1, 2, 3, 4]) {
+function snagSil(/** @type {Plate} */ F, /** @type {number} */ x, /** @type {number} */ foot, /** @type {number} */ h, /** @type {number} */ lean, /** @type {number} */ seed, t = [1, 2, 3]) {
   const top = foot - h, ax = (/** @type {number} */ y) => x + Math.round(lean * (foot - y) / h);
-  for (let y = top; y <= foot; y++) {
-    const f = (foot - y) / h, wd = f > 0.75 ? 2 : f > 0.35 ? 3 : 4, c = ax(y);
-    for (let i = 0; i < wd; i++) F.put(c + i, y, i === 0 && wd > 1 ? t[2] : t[1]);
-    if (wd > 1) F.put(c + wd, y, t[0]);
-  }
-  F.put(ax(top) + 1, top + 1, t[1]); F.put(ax(top) + 1, top + 2, t[1]);   // the splintered break
-  for (let y = top + px(6), k = 0; y < foot - Math.round(h * 0.22); k++) {
-    const s = hash2(k, 1, seed) < 0.5 ? -1 : 1, f = (foot - y) / h, L = px(5) + Math.round(hash2(k, 2, seed) * px(16) * (1.15 - f * 0.6));
-    for (let d = 1; d <= L; d++) { const yy = y + Math.round(d * (0.25 + 0.35 * hash2(k, 3, seed))), xx = ax(y) + (s > 0 ? 3 : 0) + s * d; F.put(xx, yy, d > L - 2 ? t[0] : t[1]); if (d < L * 0.5) F.put(xx, yy + 1, t[0]); }
-    if (hash2(k, 4, seed) < 0.4) {                             // a last tuft of needles hanging on
-      const ex = ax(y) + s * Math.round(L * 0.7), ey = y + Math.round(L * 0.3);
-      for (let j = 0; j < 3; j++) for (let i = -2; i <= 2 - j; i++) F.put(ex + i, ey + j, t[3]);
+  const w0 = Math.max(3, Math.round(h / 28)), wAt = (/** @type {number} */ y) => Math.max(2, Math.round(w0 * (1 - 0.55 * (foot - y) / h)));
+  const brk = Math.max(3, Math.round(h * 0.05));
+  // the break: each column of the stem ends at its own height, the lit edge longest (the splinter), the rest jagged low
+  const colTop = (/** @type {number} */ i, /** @type {number} */ wd) => i === 0 ? top - brk : i === 1 && wd > 2 ? top - Math.round(brk * 0.4) : top + Math.round(hash2(i, 20, seed) * 2) - (i === wd - 1 ? 0 : 1);
+  for (let y = top - brk; y <= foot; y++) {
+    const wd = wAt(Math.max(top, y)), c = ax(y);
+    for (let i = 0; i < wd; i++) {
+      if (y < colTop(i, wd)) continue;
+      const crack = i > 0 && i < wd - 1 && hash2(i + c, Math.floor((y + i * 3) / 7), seed + 3) < 0.2;
+      F.put(c + i, y, i === wd - 1 || crack ? t[0] : i === 0 ? t[2] : t[1]);
     }
-    y += px(3) + Math.round(hash2(k, 5, seed) * px(5));
   }
+  const stub = (/** @type {number} */ y, /** @type {number} */ s, /** @type {number} */ L, /** @type {number} */ k) => {
+    const a = 0.2 + 0.25 * hash2(k, 3, seed), b = 0.25 + 0.35 * hash2(k, 6, seed), wd = wAt(y), x0 = s < 0 ? ax(y) - 1 : ax(y) + wd;
+    for (let d = 0; d < L; d++) {
+      const u = d / Math.max(1, L - 1), yy = y + Math.round(d * a + u * u * L * b), xx = x0 + s * d;
+      if (d >= L - 1) { F.put(xx, yy, t[1]); F.put(xx, yy + 1, t[1]); continue; }   // the tip, bent down
+      F.put(xx, yy, s < 0 || u < 0.5 ? t[2] : t[1]); F.put(xx, yy + 1, t[1]);       // two px: the lit top, the underside
+      if (L > px(9) && u < 0.4) F.put(xx, yy + 2, t[0]);                             // a long one thicker where it leaves the stem
+    }
+    if (L > px(8) && hash2(k, 7, seed) < 0.55) { const d = Math.round(L * 0.55), u = d / (L - 1), xx = x0 + s * d, yy = y + Math.round(d * a + u * u * L * b); F.put(xx, yy + 2, t[0]); F.put(xx, yy + 3, t[0]); }   // a twig hanging off it
+  };
+  const bare = foot - Math.round(h * 0.24);
+  for (let y = top + px(3), k = 0; y < bare; k++) {
+    const f = (y - top) / h, s = (k % 2 ? 1 : -1) * (hash2(k, 1, seed) < 0.2 ? -1 : 1);
+    let L = px(4) + Math.round((px(5) + f * px(13)) * (0.7 + 0.5 * hash2(k, 2, seed)));
+    if (hash2(k, 4, seed) < 0.2) L = Math.max(px(3), Math.round(L * 0.45));                      // broken short
+    stub(y, s, L, k);
+    if (hash2(k, 5, seed) < 0.25) stub(y + 1, -s, Math.max(px(3), Math.round(L * 0.5)), k + 50); // a second one in the whorl
+    y += px(7) + Math.round(hash2(k, 8, seed) * px(6)) + Math.round(f * px(3));
+  }
+  for (let k = 0; k < 3; k++) { const y = bare + px(4) + Math.round(hash2(k, 9, seed) * (foot - bare - px(14))); stub(y, k % 2 ? 1 : -1, px(2), k + 90); }   // knots low on the stem
 }
 /**
  * A hill plane as tone indices: a ridge line with spruce spikes on its crest and slopes, fading to mist at its foot.
@@ -308,7 +330,7 @@ function paintVillage(ctx) {
     for (let m = m0, i = 0; m < m1; m += step + Math.round(hash2(i, 1, seed) * step * 0.6), i++) {
       const h = hMin + Math.round(hash2(i, 2, seed) * (hMax - hMin)), foot = base + px(4) - Math.round(hash2(i, 3, seed) * px(6));
       const lean = Math.round((hash2(i, 4, seed) - 0.5) * px(8)), r = hash2(i, 5, seed);
-      if (r < 0.06 && h > px(60)) { snagSil(T, vx(m, p), foot, Math.round(h * 0.8), lean, seed + i, [1, 4, 5, 2]); continue; }
+      if (r < 0.06 && h > px(60)) { snagSil(T, vx(m, p), foot, Math.round(h * 0.8), lean, seed + i, [6, 7, 8]); continue; }   // grey-brown bark, no green
       spruceSil(T, vx(m, p), foot, h, Math.round(h * (0.3 + 0.2 * hash2(i, 6, seed))), seed + i, TONES[r < 0.3 ? 1 : r < 0.55 ? 2 : 0],
         { lean, gap: px(9) + Math.round(hash2(i, 7, seed) * px(7)), droop: 0.6 + 0.8 * hash2(i, 8, seed), taper: 0.05 + 0.25 * hash2(i, 9, seed) });
     }
@@ -318,9 +340,10 @@ function paintVillage(ctx) {
   stand(1330, 1900, px(100), px(172), 26, 360);   // tips kept clear of the 480 camera's top edge (y 90)
   stand(1290, 1340, px(50), px(80), 22, 380);
   L.brush({ z: z - 0.006, occ: 0 });
-  T.flush(L, [SPRUCE[0], SPRUCE[1], SPRUCE[3], SPRUCE[2], SPRUCE[4]]);
+  T.flush(L, [SPRUCE[0], SPRUCE[1], SPRUCE[3], SPRUCE[2], SPRUCE[4], LOG[2], LOG[3], LOG[4]]);   // 6-8: the snags' bark (fogged log tones)
   // the meadow: its far edge rises and falls in broad swells (over the play layer's verge, so no straight line where the
-  // grass starts), grass tufts standing up on it, an old rail fence along part of it, a trodden path running up to it
+  // grass starts), grass tufts standing up on it, an old rail fence along part of it (the trodden path past the milestone
+  // stays on the walk plane and ends in the verge: a path drawn on across both layers would part under parallax)
   const mTop = (/** @type {number} */ X) => Math.round(base - px(22) + (valueNoise(X * 0.0045, 0.5, 93) - 0.5) * px(22) + (valueNoise(X * 0.035, 1.5, 94) - 0.5) * px(6));
   const edge = []; for (let X = 0; X <= W; X += 3) edge.push(X, mTop(X));
   const field = shapePoly([...edge, W, H, 0, H]);
@@ -330,11 +353,6 @@ function paintVillage(ctx) {
     if (hash2(X, 1, 95) > 0.5) continue;
     const x = X + Math.round(hash2(X, 2, 95) * px(4));
     bladeFan(L, x, mTop(x) + px(2), { n: 3 + Math.round(hash2(X, 3, 95) * 3), len: [px(3), px(7)], width: px(2), spread: 1.3, droop: 0.25, ramp: GRASS, body: 2, lightX: -1, seed: X + 95 });
-  }
-  const pX = vx(1204, p), pTop = mTop(pX - px(8));             // the path from the milestone (play layer) bends off left, away from the stream
-  for (let y = pTop + 1; y < H; y++) {
-    const cx = pX - Math.round((px(276) - y) * 0.7), hw = Math.max(0, Math.round((y - pTop) * 0.12));
-    for (let X = cx - hw; X <= cx + hw; X++) if (y > mTop(X) + 1 && hash2(X, y, 96) > 0.12) L.put(X, y, Math.abs(X - cx) === hw ? SOIL[2] : (X + y) % 5 ? SOIL[3] : SOIL[4]);
   }
   for (const [m0, m1] of [[860, 1080], [1290, 1420]]) {                 // the fence: posts at uneven spacing, two rails, a few gone
     const a = vx(m0, p), b = vx(m1, p);
@@ -484,12 +502,12 @@ function spruce(/** @type {any} */ P, /** @type {number} */ x, /** @type {number
   F.flush(P, o.tone === 'dark' ? [SPRUCE[0], SPRUCE[0], SPRUCE[2]] : o.tone === 'light' ? [SPRUCE[1], SPRUCE[2], SPRUCE[4]] : [SPRUCE[0], SPRUCE[1], SPRUCE[3]]);
 }
 
-/** a dead spruce on the play layer: a snag weathered silver-grey (it shows against the dark spruces), a few last needle tufts */
+/** a dead spruce on the play layer: weathered grey-brown bark (dark against the sky, a step over the dark spruces), bare stubs */
 function snag(/** @type {any} */ P, /** @type {number} */ x, /** @type {number} */ foot, /** @type {number} */ h, /** @type {number} */ lean, /** @type {number} */ z, seed = 1) {
   const F = new Plate(W, H);
   snagSil(F, x, foot, h, lean, seed);
   P.brush({ z, occ: 0 });
-  F.flush(P, [STONE[2], STONE[4], STONE[6], SPRUCE[1]]);
+  F.flush(P, BARK);
 }
 
 /** @param {any} ctx */
@@ -502,18 +520,33 @@ function paintPlay(ctx) {
   const vEdge = []; for (let X = 0; X <= W; X += 2) vEdge.push(X, vTop(X));
   const verge = shapePoly([...vEdge, W, ROAD_T + 2, 0, ROAD_T + 2]);
   paintSurface(P, verge, plane, { ramp: GRASS, body: 3, pattern: patternOf('clumps', { cell: px(7), gap: 0.1, seed: 101 }), occ: 0, seed: 101 }, { z: ZP.verge });
+  // its back rows a step lighter, thinning out downward in a dither, so the hazy meadow behind meets it without a step
+  P.brush({ z: ZP.verge - 0.001, occ: 0 });
+  for (let X = 0; X < W; X++) {
+    const y0 = vTop(X), n = px(4) + Math.round(valueNoise(X * 0.05, 2.5, 107) * px(5));
+    for (let j = 0; j < n; j++) {
+      if (!P.has(X, y0 + j)) continue;
+      const d = 1 - (j + 0.5) / n, b = [0, 0.5, 0.75, 0.25][(X & 1) + 2 * ((y0 + j) & 1)];
+      if (d > b + 0.12) P.put(X, y0 + j, GRASS[4]);
+    }
+  }
   P.brush({ z: ZP.verge - 0.004, occ: 0 });
   for (let X = 0; X < W; X += px(4)) {
     if (hash2(X, 1, 104) > 0.42) continue;
     const x = X + Math.round(hash2(X, 2, 104) * px(3));
     bladeFan(P, x, vTop(x) + px(2), { n: 3 + Math.round(hash2(X, 3, 104) * 3), len: [px(3), px(8)], width: px(2), spread: 1.3, droop: 0.2, ramp: GRASS, body: 3, lightX: -1, seed: X + 104 });
   }
-  P.brush({ z: ZP.verge - 0.002, occ: 0, nx: 0, ny: -0.8 });      // a trodden path off the road past the milestone, out into the meadow
-  for (let y = vTop(mx(1084)); y <= ROAD_T + 1; y++) {
-    const t = (y - vTop(mx(1084))) / (ROAD_T + 1 - vTop(mx(1084))), cx = Math.round(mx(1084) - t * px(30) + Math.sin(t * 3) * px(3)), hw = 1 + Math.round(t * px(4));
-    for (let X = cx - hw; X <= cx + hw; X++) if (hash2(X, y, 105) > 0.1) P.put(X, y, Math.abs(X - cx) === hw ? SOIL[2] : (X * 3 + y) % 7 ? SOIL[3] : SOIL[4]);
+  // a trodden path off the road past the milestone toward the meadow, all of it on the walk plane: it narrows and the
+  // grass takes it back (ever more gaps) before the verge's back edge, a tuft standing over its end
+  const pEnd = mx(1082), pY0 = vTop(pEnd) + px(7);
+  P.brush({ z: ZP.verge - 0.002, occ: 0, nx: 0, ny: -0.8 });
+  for (let y = pY0; y <= ROAD_T + 1; y++) {
+    const t = (y - pY0) / (ROAD_T + 1 - pY0), cx = Math.round(pEnd - t * px(28) + Math.sin(t * 3) * px(3)), hw = Math.round(0.6 + t * px(4) + t * 0.4);
+    const worn = t < 0.4 ? 0.1 + 0.75 * ((0.4 - t) / 0.4) ** 1.3 : 0.1;
+    for (let X = cx - hw; X <= cx + hw; X++) if (hash2(X, y, 105) > worn) P.put(X, y, Math.abs(X - cx) === hw && hw > 1 ? SOIL[2] : (X * 3 + y) % 7 ? SOIL[3] : SOIL[4]);
   }
-  P.brush({ nx: 0, ny: 0 });
+  P.brush({ z: ZP.verge - 0.006, occ: 0, nx: 0, ny: 0 });
+  for (const [dx, dy, n] of [[1, 1, 5], [-px(3), px(4), 3]]) bladeFan(P, pEnd + dx, pY0 + dy, { n, len: [px(3), px(6)], width: px(2), spread: 1.3, droop: 0.2, ramp: GRASS, body: 3, lightX: -1, seed: 106 + dy });
   const road = shapeEdge(shapeEdge(shapeRect(0, ROAD_T - 2, W, ROAD_B - ROAD_T + 4), { kind: 'wobble', sides: 'top', amp: 2, cell: px(14), seed: 102 }), { kind: 'wobble', sides: 'bottom', amp: 2, cell: px(14), seed: 103 });
   paintSurface(P, road, plane, { ramp: SOIL, body: 3, pattern: patternOf('marks', { amount: 0.3, seed: 104 }), occ: 0, seed: 104 }, { z: ZP.road, ztest: false });
   const gateC = mx(890);
