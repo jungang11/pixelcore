@@ -7,7 +7,7 @@ import { BANNED } from './spec.mjs';
 import { loadEngine, engineHash } from './engine.mjs';
 import { openScene, RUNTIME_HALO_ENV } from './scene-capture.mjs';
 import { emissiveMask, sceneLights, cropGlowForScroll, lightsImage } from './scene-lights.mjs';
-import { createDecomposer, recompose, compareFrames, cropForScroll, scrollCover, scrollMargin } from './scene-decompose.mjs';
+import { createDecomposer, recompose, compareFrames, cropForScroll, scrollCover, scrollMargin, pageEnds } from './scene-decompose.mjs';
 import { makeSceneManifest, verifySceneIntegrity, sceneManifestProblems, SCENE_FORMAT } from './scene-pack.mjs';
 import { manifestClean } from './gates.mjs';
 import { writeAtomic, readIf } from './io.mjs';
@@ -269,7 +269,11 @@ export async function captureScene(ws, model, png, log = () => {}) {
       dec.warnings.push(...L.warnings);
     }
     meas.recompose = { frames: per.length, pctDifferMean: mean('pctDiffer'), pctDifferMax: Math.max(...per.map((c) => c.pctDiffer)), pctOver8Mean: mean('pctOver8'), meanAbs: mean('mean'), maxAbs: Math.max(...per.map((c) => c.max)), worstFrame: worst.f };
-    if (sx) {
+    if (sx && model.scroll.layers === 'full') {
+      // every layer as wide as the bake: the whole scene shows in the editor and in a wider view (no crop)
+      meas.pageEnds = pageEnds(dec.elements, W);
+      meas.scrollCover = scrollCover(dec.elements, W, H, VW, sx);
+    } else if (sx) {
       // keep of each static layer only the columns the camera can reach; then nothing within the travel may be empty
       const c = cropForScroll(dec.elements, W, VW, sx);
       dec.elements = c.elements;
@@ -321,6 +325,12 @@ export function sceneGates(model, cap, packed) {
       first: sc.worst ? `${sc.worst} view px show no static layer with the camera moved ${sc.at} px`
         : `${e0.id} reaches the side of the view at rest but its painted band ends with the camera moved ${e0.at} px${sc.edges.length > 1 ? ` (${sc.edges.length - 1} more element(s))` : ''}`,
       fix: 'paint every layer across the whole page width (the page must take its width from ?width=), or reduce scroll.x' });
+    if (model.scroll.layers === 'full') {
+      const pe = cap.meas.pageEnds ?? [], p0 = pe[0];
+      g('page-cover', 'T0', !pe.length, pe.length ? {
+        first: `${p0.id} is painted over columns ${p0.from}..${p0.to} of 0..${model.size[0] - 1}${pe.length > 1 ? ` (${pe.length - 1} more layer(s))` : ''}`,
+        fix: 'paint the layer across the whole page width (the page takes its width from ?width=), or leave scroll.layers at "reach"' } : { layers: 'full' });
+    }
   }
   const probs = sceneManifestProblems(packed.manifest);
   g('names-unique', 'T0', !probs.length, probs.length ? { first: probs[0], fix: 'rename the mover / fx, or the engine layer in the page (element ids are the layer names, lower-case letters, digits and _, at most 48; split layers add _back / _front)' } : {});

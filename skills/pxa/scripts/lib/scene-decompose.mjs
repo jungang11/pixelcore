@@ -296,6 +296,27 @@ export function scrollWindow(p, bw, viewW, x) {
   return [c0, c0 + w];
 }
 
+/**
+ * `scroll.layers: "full"`: the static elements whose painted columns do not reach both sides of the bake `bw` wide,
+ * as { id, from, to } (first and last painted column). A gap inside a layer is fine; an end short of a side is a layer
+ * cut off in the editor's scene view (and in a view wider than declared).
+ */
+export function pageEnds(elements, bw) {
+  const out = [];
+  for (const e of elements) {
+    if (e.kind !== 'static') continue;
+    const c = e.cells[0], ax = e.at[0];
+    let from = -1, to = -1;
+    for (let i = 0; i < c.width; i++) {
+      let any = false;
+      for (let y = 0; y < c.height && !any; y++) if (c.data[(y * c.width + i) * 4 + 3]) any = true;
+      if (any) { if (from < 0) from = ax + i; to = ax + i; }
+    }
+    if (from !== 0 || to !== bw - 1) out.push({ id: e.id, from, to });
+  }
+  return out;
+}
+
 /** static elements cropped to their scroll window (others unchanged); an element wholly outside it is dropped */
 export function cropForScroll(elements, bw, viewW, x) {
   const out = [], dropped = [];

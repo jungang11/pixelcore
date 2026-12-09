@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { tmpDir, writeJSON } from './helpers.mjs';
 import { loadScene, planSceneWrite, sceneGates, isSceneAsset, followLights } from '../scripts/lib/scene.mjs';
-import { createDecomposer, recompose, compareFrames, addedLinear, addLinear, srgb8, cellsOf, scrollWindow, scrollMargin, cropForScroll, scrollCover, scrollSteps, roundEven } from '../scripts/lib/scene-decompose.mjs';
+import { createDecomposer, recompose, compareFrames, addedLinear, addLinear, srgb8, cellsOf, scrollWindow, scrollMargin, cropForScroll, scrollCover, scrollSteps, roundEven, pageEnds } from '../scripts/lib/scene-decompose.mjs';
 import { recomposeView } from '../scripts/lib/scene-preview.mjs';
 import { makeSceneManifest, verifySceneIntegrity, sceneManifestProblems, packCells, runsOf } from '../scripts/lib/scene-pack.mjs';
 import { serveScene, INDEX_HTML, indexHtml } from '../scripts/lib/scene-capture.mjs';
@@ -320,6 +320,12 @@ test('scrolling scenes: per-layer windows, crop, coverage over the declared trav
   // an element wholly outside its window is dropped
   const far = { ...els[0], id: 'far', at: [0, 0], cells: [{ width: 2, height: 1, data: new Uint8Array(8).fill(255) }] };
   assert.deepEqual(cropForScroll([far], bw, VW, x).dropped, ['far']);
+  // scroll.layers "full": the uncropped layers reach both sides; the cropped ones, the narrow one and a gap-only layer
+  assert.deepEqual(pageEnds(els, bw), []);
+  assert.deepEqual(pageEnds(c.elements, bw).map((e) => [e.id, e.from, e.to]), [['L0', 5, 32], ['L1', 3, 34]]);
+  assert.deepEqual(pageEnds([narrow], bw).map((e) => [e.from, e.to]), [[9, 28]]);
+  const gap = { ...els[1], cells: [{ ...els[1].cells[0], data: els[1].cells[0].data.map((v, i) => ((i >> 2) % bw >= 10 && (i >> 2) % bw < 20 ? 0 : v)) }] };
+  assert.deepEqual(pageEnds([gap], bw), [], 'a gap inside a layer is not an end');
   // the view at d = 0 is the bake's centre; at d the parallax-0.5 layer has moved half as far as the play layer
   const ramp = (p) => ({ id: `r${p}`, kind: 'static', layer: 'r', li: 0, parallax: [p, p], depth: 0, at: [0, 0], cells: [{ width: bw, height: 1, data: Uint8Array.from({ length: bw * 4 }, (_, i) => (i % 4 === 3 ? 255 : i >> 2)) }] });
   const v0 = recomposeView([ramp(1)], 0, bw, 1, VW, 0), v4 = recomposeView([ramp(1)], 0, bw, 1, VW, 4), h4 = recomposeView([ramp(0.5)], 0, bw, 1, VW, 4);

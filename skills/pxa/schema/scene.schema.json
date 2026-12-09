@@ -14,7 +14,10 @@
     "scroll": {
       "type": "object", "required": ["x"], "additionalProperties": false,
       "description": "a scrolling scene: the camera may move x px (play-layer px) in all, x/2 each side of the start. pxa renders the page wider (the page reads its width from the URL parameter `width`) and keeps of each static layer the view + parallax × x",
-      "properties": { "x": { "type": "integer", "minimum": 2, "maximum": 4096 } }
+      "properties": {
+        "x": { "type": "integer", "minimum": 2, "maximum": 4096 },
+        "layers": { "enum": ["reach", "full"], "description": "reach (default): each static layer keeps the columns the camera can reach. full: every layer as wide as the bake, so the whole scene shows in the editor and in a wider view (gate page-cover: each layer painted across the whole page)" }
+      }
     },
     "loop": {
       "type": "object", "required": ["seconds", "fps"], "additionalProperties": false,

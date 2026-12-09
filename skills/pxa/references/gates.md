@@ -49,6 +49,7 @@ A build writes nothing unless every gate passes (exit 1). Warnings never fail a 
 | T0 | `texture-size` | an element texture exceeds `maxTextureSize` | fewer `steps`, a higher `influence.min` |
 | T1 | `memory` | all textures > `gates.maxMemoryMB` (RGBA8) | fewer steps / frames, raise the limit |
 | T0 | `scroll-cover` | with `scroll`: an empty view px, or a layer touching the view's side ends inside the travel | paint every layer across the page width (`?width=`), or a smaller `scroll.x` |
+| T0 | `page-cover` | with `scroll.layers: "full"`: a static layer whose painted columns do not reach both sides of the bake (a layer cut off in the editor) | paint the layer across the whole page width, or `scroll.layers: "reach"` |
 | T0 | `names-unique` | element / sprite names clash | rename the mover / fx or the engine layer |
 | T0 | `manifest-clean` | as for characters | report it |
 
