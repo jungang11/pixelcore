@@ -60,17 +60,19 @@ const EMBER = [0x341409, 0x4c1c0c, 0x66260f];                                   
 const SMOKE = [0x5a4a44, 0x76645a, 0x968274, 0xb4a08e];
 // warm late-afternoon cloud: dusky rose shade → ochre body → gold underside lit by the low sun → pale rim
 const CLOUD = [0xa65c44, 0xc07050, 0xd88e5c, 0xeaac6a, 0xf6cc8a, 0xfde6b8];
-const SUNDISC = [0xffd88e, 0xfff8e2];
+const SUNDISC = [0xffbc62, 0xffdc98, 0xfff8e2];                                    // warm rim, inner ring / glow band, disc
 
 // ---- light: a low hot sun from the right, warm fill, deep brown darks; the forge and the inn as lamps
 const SUNC = hexToLinear(0xffc890), FORGE = hexToLinear(0xff8a3c), INN = hexToLinear(0xffb060);
 const AMB = [0.34, 0.25, 0.19];
 // lights.levels 4: the lamps' falloff in four flat steps. With dither 0 / wobble 0 (as before) the smooth falloff went
 // through the palette snap as 6-8 concentric contour rings round the forge and the inn, baked into the layers; the
-// world-fixed wobble (coarse cells) bends the step edges into an uneven pool, a 0.02 seam dithers them
+// world-fixed wobble (coarse cells) bends the step edges into an uneven pool, a 0.02 seam dithers them.
+// gi.emissiveGain 0: the lit panes' GI drew round blotches on the inn's upper plaster; the light round lit windows and
+// out of the forge bay is painted instead (windowGlow, doorSpill)
 const ENV = withUrlEnv(STACK.apply(mergeEnv({
   palette: 'market', sun: { color: SUNC, intensity: 1.0 }, ambient: { near: AMB, far: [0.62, 0.48, 0.36] },
-  gi: { sky: [0.2, 0.15, 0.1], emissiveGain: 1.6 }, bloom: { threshold: 0.9, intensity: 0.8, radius: S.len(6), halo: 0 },
+  gi: { sky: [0.2, 0.15, 0.1], emissiveGain: 0 }, bloom: { threshold: 0.9, intensity: 0.8, radius: S.len(6), halo: 0 },
   lights: { breath: 0, dither: 0.02, wobble: 0.5, wobbleScale: px(14), levels: 4 },
   grade: { dither: 0, ditherFar: 0 }, litClamp: 0.9, emissiveGain: 0.5,
 }, keyLight({ azimuth: 50, elevation: 26 }))));
@@ -93,8 +95,8 @@ registerPalette('market', buildPalette({ ramps: RAMPS }));
 // ---- ground lines (scene px): the house fronts stand on BASE, a flagged pavement to the kerb, the road, a front kerb
 const BASE = 298, KERB = 306, ROAD_B = 340;
 // the low sun: on the sky plane, just behind the alley's vista when the camera stands at the alley (it sinks into the far hills)
-const SUN_XY = [vx(ALLEY_C - 30, 0.05), 204];
-const LIGHTS = /** @type {{ name: string, x: number, y: number, color: number[], intensity: number, radius: number, soft?: boolean }[]} */ ([]);
+const SUN_XY = [vx(ALLEY_C - 30, 0.05) - px(16), 204];            // left of the far spire (not behind it) when the camera looks down the alley
+const LIGHTS = /** @type {{ name: string, x: number, y: number, color: number[], intensity: number, radius: number, soft?: boolean, aspect?: number }[]} */ ([]);
 
 // ---------------------------------------------------------------------------------------------------------------
 /** @param {any} ctx  a hot late-afternoon sky: banded gradient brightening toward the low sun, long cloud streets lit
@@ -102,12 +104,17 @@ const LIGHTS = /** @type {{ name: string, x: number, y: number, color: number[],
 function paintSky(ctx) {
   const L = ctx.layers.sky, [sx, sy] = SUN_XY;
   skyGradient(L, 0, 0, W, 300, SKY, { seam: 3, warp: 5, curve: 0.9, glow: { x: sx, y: sy, r: px(320), ry: px(120), steps: 3 }, seed: 1 });
-  // the sun: a pale disc in a flat halo, the halo's edge dithered (no smooth gradient)
-  for (let y = sy - px(26); y <= sy + px(26); y++) for (let x = sx - px(40); x <= sx + px(40); x++) {
+  // the sun: a pale disc with a warm gold rim, in a flat halo and a low gold glow band lying across it (the haze it
+  // sets into); every edge dithered, no smooth gradient
+  for (let y = sy - px(26); y <= sy + px(26); y++) for (let x = sx - px(60); x <= sx + px(60); x++) {
     const d = Math.hypot((x - sx) / px(36), (y - sy) / px(22));
     if (d < 1 && ditherStep(x, y, (1 - d) * 2.2, { width: 0.5 }) >= 1) L.put(x, y, SKY[7]);
+    const b = Math.hypot((x - sx) / px(56), (y - sy - px(2)) / px(8));
+    if (b < 1 && ditherStep(x, y, (1 - b) * 1.6, { width: 0.6 }) >= 1) L.put(x, y, SUNDISC[1]);
     const r = Math.hypot(x - sx, y - sy);
-    if (r <= px(9)) L.put(x, y, r <= px(7) ? SUNDISC[1] : SUNDISC[0]);
+    if (r <= px(6.5)) L.put(x, y, SUNDISC[2]);
+    else if (r <= px(7.8)) L.put(x, y, SUNDISC[1]);
+    else if (r <= px(9.5)) L.put(x, y, y > sy - px(6) ? SUNDISC[0] : SUNDISC[1]);   // a gold rim, its top paler (the lower limb sits in the haze)
   }
   // three cloud decks: long thin streets high up, broader banks in the middle, low haze bands near the sun.
   // Light from below (the sun is under them): gold undersides, rose-brown tops
@@ -129,6 +136,7 @@ function paintSky(ctx) {
     for (let x = x0; x < x0 + len; x++) {
       const u = (x - x0) / len, edge = Math.min(u, 1 - u) * len;
       if (edge < px(10) && ((x + y) & 1)) continue;          // the ends break up into a dither
+      if (Math.hypot(x - sx, y - sy) <= px(9.5)) continue;     // the disc stays whole
       L.put(x, y, Math.abs(k) <= 2 ? CLOUD[5] : CLOUD[4]);
     }
   }
@@ -672,24 +680,42 @@ function paintPlay(ctx) {
   // the hearth: a stone bed at the back, its hood rising into the chimney, a mound of coals and an orange fire on it.
   // The warmth is in the art (the coals' and the spill's value steps); the forge light only adds to it
   const hx = bx + px(18), hw = px(46), hy = BASE - px(30), fcx = hx + hw / 2, fcy = hy - px(6);
-  P.brush({ z: ZP.wall + 0.013, occ: 0 });                   // the fire's spill on the soot-dark back wall: three warm steps, dithered edges
+  // the fire's spill on the soot-dark back wall: three warm steps with dithered edges, climbing under the hood and
+  // ragged (a low noise bends its edge: no clean disc)
+  P.brush({ z: ZP.wall + 0.013, occ: 0 });
   for (let y = BASE - bh; y < BASE; y++) for (let x = bx; x < bx + bw; x++) {
-    const d = Math.hypot((x - fcx) / px(44), (y - fcy) / px(30));
+    const up = y < fcy ? 0.8 : 1, d = Math.hypot((x - fcx) / px(40), (y - fcy) / (px(30) / up)) * (0.85 + 0.3 * valueNoise(x / px(9), y / px(7), 408));
     if (d >= 1) continue;
     const s = ditherStep(x, y, (1 - d) * 3.1, { width: 0.5 });
     if (s > 0) P.put(x, y, EMBER[Math.min(2, s - 1)]);
   }
   block(P, hx, hy, hw, px(30), ZP.wall + 0.01, 406, 2);
-  P.brush({ z: ZP.wall + 0.0095, occ: 0 });                  // the hearth's lip and the ash pit under the fire, lit from within
+  P.brush({ z: ZP.wall + 0.0095, occ: 0 });                  // the hearth's lip lit by the fire
   P.rect(hx + 1, hy, hw - 2, 2, FIRE[2]); P.rect(hx + 1, hy + 2, hw - 2, 1, FIRE[1]);
-  const apx = Math.round(fcx) - px(8), apy = BASE - px(15), apw = px(16), aph = px(11);
+  // the ash pit: one low, wide mouth left of centre with a sloping head, a ragged band of embers at its back (one
+  // line, no separate spots), grey ash spilling over its lip and drifting right across the floor
+  const apx = hx + px(6), apy = BASE - px(12), apw = px(20), aph = px(8);
   for (let j = 0; j < aph; j++) for (let i = 0; i < apw; i++) {
-    if (j < 2 && (i < 2 - j || i >= apw - 2 + j)) continue;  // a rounded head
-    const t = j < 3 ? 0 : j < 6 ? 1 : j < 8 ? 2 : 3 + (hash2(i >> 1, j, 420) < 0.4 ? 1 : 0);
-    P.brush({ z: ZP.wall + 0.0095, occ: 0, emis: t >= 3 ? 40 : 0 });
+    if (i < 3 - j || i > apw - 1 - Math.max(0, 4 - j * 2)) continue;   // the head: a short slope left, a longer one right
+    const ember = j >= aph - 3 - (hash2(i >> 1, 1, 420) < 0.45 ? 1 : 0) - (i > apw * 0.55 ? 1 : 0);
+    const t = !ember ? (j < 2 ? 0 : 1) : 2 + (hash2(i, j, 421) < 0.35 && j < aph - 1 ? 1 : 0);
+    P.brush({ z: ZP.wall + 0.0095, occ: 0, emis: t >= 3 ? 40 : t === 2 ? 15 : 0 });
     P.put(apx + i, apy + j, FIRE[t]);
   }
-  P.brush({ emis: 0 });
+  P.brush({ z: ZP.wall + 0.009, occ: 0, emis: 0 });
+  for (let i = -px(2); i < apw + px(12); i++) {               // the ash lip and its drift on the floor
+    const u = (i + px(2)) / (apw + px(14)), h = Math.max(0, Math.round((1 - u) * 3 * Math.sin(Math.PI * Math.min(1, u * 1.6)) + hash2(i, 2, 422) * 1.2));
+    for (let j = 0; j < h; j++) P.put(apx + i, BASE - 1 - j, j === h - 1 ? SMOKE[3] : SMOKE[1 + (hash2(i, j, 423) < 0.5 ? 1 : 0)]);
+  }
+  // a coal bucket at the hearth's left foot, a poker leaning on its left side (iron)
+  const bkx = hx - px(14);
+  paintSurface(P, shapePoly([bkx, BASE - px(9), bkx + px(10), BASE - px(9), bkx + px(9), BASE, bkx + 1, BASE]), formRound({ of: 'cylinder', box: [bkx, BASE - px(9), px(10), px(9)], light: [1, -0.4] }),
+    { ramp: IRON, body: 2, occ: 0, seed: 424 }, { z: ZP.wall + 0.008, ztest: false });
+  P.brush({ z: ZP.wall + 0.0075, occ: 0 });
+  P.rect(bkx, BASE - px(9), px(10), 1, IRON[3]); P.rect(bkx + 1, BASE - px(10), px(8), 1, FIRE[0]); P.rect(bkx + 2, BASE - px(11), px(3), 1, FIRE[0]);
+  for (let k = 0; k < 2; k++) P.rect(bkx + 1, BASE - px(9) + px(3) + k * px(3), px(8), 1, IRON[1]);
+  beam(P, hx - px(3), BASE, hx + px(4), hy - px(6), 2, ZP.wall + 0.007, 425, IRON, 2);
+  P.brush({ z: ZP.wall + 0.0065, occ: 0 }); P.rect(hx + px(3), hy - px(8), px(3), 2, IRON[2]);
   const hood = shapePoly([hx + px(12), BASE - bh, hx + hw - px(12), BASE - bh, hx + hw + px(2), hy - px(24), hx - px(2), hy - px(24)]);
   paintSurface(P, hood, formBevel(hood, { width: 2, profile: 'round' }), { ramp: STONE, body: 2, pattern: patternOf('courses', { cell: [px(8), px(5)], jitter: 0.3, seed: 406 }), occ: 0, seed: 406 }, { z: ZP.wall + 0.009, ztest: false });
   beam(P, hx - px(4), hy - px(23), hx + hw + px(4), hy - px(23), px(4), ZP.wall + 0.008, 407, STONE, 3);
@@ -723,7 +749,10 @@ function paintPlay(ctx) {
   }
   P.put(core[0], core[1] - 2, FIRE[7]); P.put(core[0], core[1] - 3, FIRE[7]);
   P.brush({ emis: 0 });
-  LIGHTS.push({ name: 'forge', x: Math.round(fcx), y: fcy, color: FORGE, intensity: 1.0, radius: px(64) });
+  // the pool stays inside the bay (outer step ~1.07 × radius: short of the jambs and the lintel); the light thrown out
+  // of the doorway onto the pavement and the road is painted (doorSpill, at the end), so no disc edge lands on the
+  // façade or the road
+  LIGHTS.push({ name: 'forge', x: Math.round(fcx), y: fcy, color: FORGE, intensity: 1.0, radius: px(36) });
   // tools on the wall, a grindstone, the pent roof over the bay
   P.brush({ z: ZP.wall + 0.012, occ: 0 });
   for (let k = 0; k < 5; k++) { const tx = bx + px(74) + k * px(5); P.rect(tx, BASE - bh + px(12), 1, px(16) + (k % 2) * px(5), IRON[2]); P.rect(tx - 1, BASE - bh + px(12), 3, 2, IRON[1]); }
@@ -778,9 +807,13 @@ function paintPlay(ctx) {
   const I = townHouse(P, iX, iW, { ground: px(88), floors: [px(60), px(56)], jetty: px(8), stone: true, roofH: px(64), gable: false, z: ZP.wall + 0.002, seed: 1001, door: px(106), lit: true, wins: 3, chimney: px(190) });
   windowAt(P, iX + px(26), BASE - px(66), px(26), px(30), ZP.wall + 0.002, { lit: true });
   windowAt(P, iX + px(176), BASE - px(66), px(26), px(30), ZP.wall + 0.002, { lit: true });
-  // radii kept short of the upper floor: the outer step of a wider pool drew an arc across the sunlit plaster there
-  LIGHTS.push({ name: 'inn', x: iX + px(121), y: BASE - px(80), color: INN, intensity: 0.8, radius: px(56) });
-  LIGHTS.push({ name: 'innwin', x: iX + px(39), y: BASE - px(52), color: INN, intensity: 0.5, radius: px(50), soft: true });
+  // both pools lie low and wide (aspect < 1) on the threshold and the bench under the window: light falling out of the
+  // door and the window onto the pavement, no disc on the wall. The windows' light on the walls is painted
+  // (windowGlow, at the end). A lit crack under the door: the inn light's own emitter, so it keeps the play band
+  // (a light takes the band of its nearest emitter; without it a lit window of the village behind was nearer)
+  P.brush({ z: ZP.wall - 0.012, occ: 0, emis: 60 }); P.rect(iX + px(108), BASE - 1, px(26), 1, GLOW[2]); P.brush({ emis: 0 });
+  LIGHTS.push({ name: 'inn', x: iX + px(121), y: BASE - px(4), color: INN, intensity: 0.7, radius: px(38), aspect: 0.4 });
+  LIGHTS.push({ name: 'innwin', x: iX + px(39), y: BASE - px(16), color: INN, intensity: 0.5, radius: px(26), aspect: 0.5, soft: true });
   // the sign: an iron bracket out from the wall, a board on two rings, a tankard painted on it (no lettering)
   const sy = BASE - px(118), sx0 = iX + px(60);
   P.brush({ z: ZP.line, occ: 0 });
@@ -816,7 +849,43 @@ function paintPlay(ctx) {
     [C.x0 + px(70), BASE - px(146), D.x1 - px(20), BASE - px(142)], [I.x1 - px(10), BASE - px(146), F.x1 - px(12), BASE - px(140)]];
   spans.forEach(([x0, y0, x1, y1], k) => lanterns(P, x0, y0, x1, y1, ZP.line, 1400 + k));
 
+  // ---- painted light: the forge's glow thrown out of the doorway, the inn's windows on their walls
+  doorSpill(P, Math.round(fcx), fcy, bx, bx + bw, BASE - px(2), ROAD_B + px(2));
+  for (const [wx, wy, ww, wh, k] of [[iX + px(26), BASE - px(66), px(26), px(30), 2], [iX + px(176), BASE - px(66), px(26), px(30), 2],
+    [iX + px(106), BASE - px(84), px(30), px(8), 1], [iX + px(47), BASE - px(133), px(18), px(24), 1]]) windowGlow(P, wx, wy, ww, wh, k);   // ground windows, fanlight, the lit upstairs window
   bakeOcclusion(P, { reach: px(4), contact: 0.8, crevice: 0.5 });
+}
+
+/** warm an existing px toward the fire's orange by `k` steps: painted light (the albedo carries it, a scene light only adds) */
+function warmPx(/** @type {any} */ P, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ k) {
+  if (k <= 0 || !P.has(x, y)) return;
+  const i = (y * P.w + x) * 4, a = P.albedo, m = 0.17 * k, g = 1 + 0.04 * k, F = [0xf4, 0x96, 0x2e];
+  const c = (/** @type {number} */ j) => Math.min(255, Math.round((a[i + j] + (F[j] - a[i + j]) * m) * g));
+  P.tint(x, y, (c(0) << 16) | (c(1) << 8) | c(2));
+}
+
+/** light from (lx, ly) thrown through an opening x0..x1 whose sill is the row `top`, on the rows top..y1: a trapezoid
+ *  between the jambs' shadow lines, fading toward the viewer, in two warm steps with dithered edges */
+function doorSpill(/** @type {any} */ P, /** @type {number} */ lx, /** @type {number} */ ly, /** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ top, /** @type {number} */ y1) {
+  for (let Y = top; Y < y1; Y++) {
+    const s = (Y - ly) / (BASE - ly), xl = lx + (x0 - lx) * s, xr = lx + (x1 - lx) * s, t = (Y - top) / (y1 - top);
+    for (let X = Math.floor(xl) - px(10); X <= Math.ceil(xr) + px(10); X++) {
+      const e = Math.min(smooth((X - xl) / px(16) + 0.5), smooth((xr - X) / px(16) + 0.5));
+      const c = Math.max(0, 1 - Math.abs(X - lx) / ((xr - xl) / 2 + px(12)));
+      warmPx(P, X, Y, ditherStep(X, Y, e * (1 - t) ** 1.2 * (0.55 + 0.45 * c) * 2.2, { width: 0.6 }));
+    }
+  }
+}
+
+/** window-cast light: a soft rectangle round a lit window (the glass left as it is), longer below the sill, its edge
+ *  dithered; `steps` 1 or 2 */
+function windowGlow(/** @type {any} */ P, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h, steps = 2) {
+  const side = px(7), below = px(16);
+  for (let Y = y - side; Y < y + h + below; Y++) for (let X = x - side; X < x + w + side; X++) {
+    if (X > x && X < x + w - 1 && Y > y && Y < y + h - 1) continue;
+    const dx = Math.max(x - X, X - (x + w - 1), 0) / side, dy = Y < y ? (y - Y) / side : Y > y + h - 1 ? (Y - (y + h - 1)) / below : 0;
+    warmPx(P, X, Y, ditherStep(X, Y, (1 - Math.max(dx, dy)) * steps * 1.1, { width: 0.6 }));
+  }
 }
 
 /** @param {any} ctx  the foreground: a low strip of the near kerb, straw and a few cobbles along the bottom edge (unlit tones) */
@@ -847,7 +916,7 @@ const app = await createApp({ canvas: /** @type {HTMLCanvasElement} */ (document
     },
     update() {}, time() {},
     render(/** @type {any} */ r) {
-      for (const l of LIGHTS) r.addLight({ name: l.name, x: l.x, y: l.y, color: l.color, intensity: l.intensity, radius: l.radius, kind: 'point', important: !l.soft, soft: !!l.soft });
+      for (const l of LIGHTS) r.addLight({ name: l.name, x: l.x, y: l.y, color: l.color, intensity: l.intensity, radius: l.radius, kind: 'point', important: !l.soft, soft: !!l.soft, aspect: l.aspect ?? 1 });
     },
     inspect: () => ({ palette: BUDGET.count, still: true }),
     boxes: () => [],
