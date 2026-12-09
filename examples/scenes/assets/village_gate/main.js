@@ -34,7 +34,7 @@ const SKY = [0x56626a, 0x606c72, 0x6a767c, 0x768286, 0x828c90, 0x8e989a, 0x9aa4a
 const CLOUD = [0x46525a, 0x56626a, 0x6a767c, 0x808a8e, 0x96a0a2, 0xadb4b4];
 const FARH = [0x5c6a6e, 0x687678, 0x748282, 0x808e8c];
 const HILL = [0x34423e, 0x404e48, 0x4c5c52, 0x5a6a5e, 0x68786a];
-const MIST = [0x84928e, 0x909e9a, 0x9caaa6, 0xa8b4b0, 0xb4bebb];
+const MIST = [0x62706a, 0x6c7a74, 0x76847e, 0x808e89, 0x8b9894];   // only a few steps over the hills: a veil, not a lake
 const SPRUCE = rampFrom([0x101814, 0x18241e, 0x223028, 0x2c3c32, 0x3a4a3e], 6);
 const LEAF = rampFrom([0x1c2820, 0x2a3a2a, 0x3c4e36, 0x526442, 0x6a7a52], 6);
 const GRASS = rampFrom([0x262e22, 0x36422c, 0x4a5638, 0x5e6a44, 0x767e56], 8);
@@ -98,24 +98,35 @@ function paintSky(ctx) {
 
 /**
  * A spruce as tone indices on a Plate: tiers of drooping, ragged skirts widening downward, a leader on top; the left
- * (lit) flank a tone lighter, each tier's hem a tone darker. t = [dark, body, lit] tones.
+ * (lit) flank a tone lighter, each tier's hem a tone darker. Each tier's two sides differ in reach and droop, the tier
+ * spacing wanders, and now and then a side has broken off (a short side, a bare twig past it). t = [dark, body, lit].
  */
 function spruceSil(/** @type {Plate} */ F, /** @type {number} */ x, /** @type {number} */ foot, /** @type {number} */ h, /** @type {number} */ w, /** @type {number} */ seed, t = [1, 2, 3]) {
-  const n = Math.max(3, Math.round(h / px(12))), top = foot - h;
+  const n = Math.max(3, Math.round(h / px(12))), top = foot - h, gap = h / n;
   F.rect(x, top - 2, 1, 4, t[1]);
+  if (hash2(0, 14, seed) < 0.5) F.put(x + (hash2(0, 15, seed) < 0.5 ? -1 : 1), top - 3, t[1]);   // a leader that bends
   for (let k = 0; k < n; k++) {
-    const u = (k + 1) / n, y0 = Math.round(top + (k / n) * h * 0.9), th = Math.max(3, Math.round((h / n) * 1.7));
-    const hw = Math.max(1, (w / 2) * (0.1 + 0.9 * u) * (0.9 + 0.2 * hash2(k, 1, seed)));
-    for (let j = 0; j < th; j++) {
-      const v = j / th, half = hw * Math.pow(v, 0.8) * (0.92 + 0.16 * hash2(j, k, seed));
-      for (let X = Math.round(x - half); X <= Math.round(x + half); X++) {
-        const e = (X - x) / Math.max(1, half);
-        F.put(X, y0 + j, v > 0.78 ? t[0] : e < -0.45 ? t[2] : t[1]);
+    const u = (k + 1) / n, base = Math.max(1, (w / 2) * (0.1 + 0.9 * u));
+    const y0 = Math.round(top + (k / n) * h * 0.9 + (k ? (hash2(k, 6, seed) - 0.5) * gap * 0.55 : 0));
+    const th = Math.max(3, Math.round(gap * (1.4 + 0.55 * hash2(k, 7, seed))));
+    for (const s of [-1, 1]) {
+      const full = base * (0.72 + 0.5 * hash2(k, s < 0 ? 1 : 8, seed));
+      const broken = k > 1 && k < n - 1 && full > px(8) && hash2(k, s < 0 ? 9 : 12, seed) < 0.13;
+      const hw = broken ? full * 0.5 : full, droop = 0.15 + 0.85 * hash2(k, s < 0 ? 10 : 13, seed), R = Math.max(1, Math.round(hw));
+      for (let d = 0; d <= R; d++) {
+        const e = d / Math.max(1, hw), X = x + s * d;
+        const hang = droop * e * e * e * th * 0.5;                                                  // the branch tip bends down
+        const yT = y0 + Math.round(Math.pow(Math.min(1, e), 1.25) * th * 0.9 + hang);              // the slope of the tier
+        let yB = y0 + th + Math.round(droop * e * e * th * 0.4 - (1 - e));                          // the hem
+        if (e > 0.7) yB = Math.max(yT, Math.round(yB - (yB - yT) * ((e - 0.7) / 0.3) ** 1.5));     // tapering to the tip
+        for (let y = yT; y <= yB; y++) {
+          const v = (y - yT) / Math.max(1, yB - yT);
+          F.put(X, y, v > 0.72 && yB - yT > 2 ? t[0] : s < 0 && e > 0.38 + 0.3 * hash2(d, k, seed) ? t[2] : t[1]);
+        }
+        if (e > 0.25 && e < 0.9 && hash2(X, k + 31, seed) < 0.3) F.put(X, yB + 1, t[0]);            // a ragged hem, a needle tuft here and there
+        if (e > 0.4 && e < 0.85 && hash2(X, k + 37, seed) < 0.1) F.put(X, yB + 2, t[0]);
       }
-    }
-    for (let X = Math.round(x - hw); X <= Math.round(x + hw); X += 2) {      // the hem: needles hanging off the tips
-      const e = Math.abs(X - x) / hw, len = 1 + Math.round(hash2(X, k, seed) * 2 + e * 2);
-      for (let j = 0; j < len; j++) F.put(X, y0 + th + j - Math.round((1 - e) * 1), t[0]);
+      if (broken) for (let d = 0, L = Math.min(px(6), Math.round(full - hw) + 2); d < L; d++) F.put(x + s * (R + d), y0 + Math.round(th * 0.75 + d * 0.4), t[0]);   // the bare twig
     }
   }
 }
@@ -142,27 +153,61 @@ function hillPlate(P, o) {
     if (y > o.fade[0]) continue;
     P.poly([x - Math.round(h * 0.28), y, x, y - h, x + Math.round(h * 0.28), y], 1);
   }
-  const [f0, f1] = o.fade, n = MIST.length;
-  for (let y = f0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = y * W + x;
-    if (!P.d[i]) continue;
-    const v = Math.min(1, (y - f0 + valueNoise(x * 0.02, y * 0.05, o.seed + 9) * px(10) - px(5)) / (f1 - f0)) * (n - 1);
-    if (v <= 0) continue;
-    const s = ditherStep(x, y, v - 0.5, { width: 0.4 });
-    if (s >= 0) P.d[i] = 5 + Math.min(n - 1, s);
+  // the mist at the foot: an uneven top that rises in the folds and lets shoulders and spruce tips through, thin layers
+  // over it that thicken downward (no flat band, no hard line)
+  const [f0, f1] = o.fade, n = MIST.length, span = f1 - f0, lay = px(6), edges = new Float32Array(W);
+  for (let x = 0; x < W; x++) {
+    const edge = edges[x] = f0 + (valueNoise(x * 0.009, 0.5, o.seed + 9) - 0.5) * px(38) + (valueNoise(x * 0.045, 1.5, o.seed + 10) - 0.5) * px(10);
+    const ph = valueNoise(x * 0.03, 2.5, o.seed + 11) * lay * 2;
+    for (let y = Math.max(0, Math.floor(edge) - lay); y < H; y++) {
+      const i = y * W + x;
+      if (!P.d[i]) continue;
+      const d = (y - edge) / span, tear = valueNoise(x * 0.06, y * 0.3, o.seed + 12) > 0.5 ? 1 : 0;   // the layers torn short
+      const st = Math.sin(((y + ph) / lay) * 2 * Math.PI) * tear;
+      let v = Math.min(1, d) * (n - 1) + st * 0.85 * Math.max(0, 1 - d) - 0.25;
+      if (P.d[i] === 1) v -= 1.4 * Math.max(0, 1.2 - d);                // spruce tips stand dark through the thin top
+      if (v <= 0) continue;
+      const s = ditherStep(x, y, v, { width: 0.5 });
+      if (s >= 1) P.d[i] = 4 + Math.min(n, s);
+    }
+  }
+  // what stands out of it: low shoulders of the hill and spruce tips, each two steps darker than the mist round it (the
+  // hill tones 3-4 carry on below the mist tones), their feet dissolving into it (no base line)
+  const veil = (/** @type {number} */ X, /** @type {number} */ y, /** @type {number} */ f, /** @type {number} */ seed, /** @type {number} */ onHill) => {
+    const c = P.get(X, y);
+    if (!c || (f > 0.55 && hash2(X, y, seed) < (f - 0.55) / 0.45)) return;
+    if (c >= 5) P.put(X, y, Math.max(3, c - 2)); else if (onHill) P.put(X, y, onHill);
+  };
+  for (let k = 0; k < Math.round(W / px(110)); k++) {
+    const S = o.seed + 15, x = Math.round(hash2(k, 1, S) * W), hwL = px(20) + Math.round(hash2(k, 2, S) * px(36)), hwR = px(20) + Math.round(hash2(k, 5, S) * px(36));
+    const hh = px(6) + Math.round(hash2(k, 3, S) * px(7)), yc = Math.round(edges[Math.min(W - 1, x)] + hash2(k, 4, S) * span * 0.55);
+    for (let X = x - hwL; X <= x + hwR; X++) {
+      const u = X < x ? (x - X) / hwL : (X - x) / hwR, t = yc - Math.round(hh * (1 - u * u) * (0.7 + 0.6 * valueNoise(X * 0.09, k, S + 1)));
+      for (let y = t; y <= yc + px(4); y++) veil(X, y, (y - t) / Math.max(1, yc + px(4) - t), S + 2, 0);
+    }
+  }
+  for (let x = 0; x < W; x += 2) {
+    if (hash2(x, 6, o.seed) > 0.45 || valueNoise(x * 0.01, 3.5, o.seed + 13) < 0.3) continue;
+    const h = o.tMin + Math.round(hash2(x, 8, o.seed) * (o.tMax - o.tMin)), y0 = Math.round(edges[x] + hash2(x, 7, o.seed) * span * 0.75) - h;
+    for (let y = y0; y <= y0 + h; y++) { const f = (y - y0) / h, hw = Math.round(f * h * 0.28); for (let X = x - hw; X <= x + hw; X++) veil(X, y, f, o.seed + 17, 1); }
   }
   return tops;
 }
 
-/** mist lying in layers: long thin wisps tapering to 1 px, tone indices into MIST (from 4) */
+/**
+ * mist lying in layers: thin wisps tapering to 1 px and torn along their length (no long unbroken strip), tone indices
+ * into MIST; the upper wisps the fainter ones
+ */
 function mistWisps(/** @type {Plate} */ F, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ seed, /** @type {number} */ count, /** @type {number[]} */ [xa, xb] = [0, W]) {
   for (let k = 0; k < count; k++) {
-    const len = px(40) + Math.round(hash2(k, 1, seed) ** 1.5 * px(160)), x0 = xa + Math.round(hash2(k, 2, seed) * (xb - xa + len)) - len;
-    const y = y0 + Math.round(hash2(k, 3, seed) * (y1 - y0)), th = hash2(k, 4, seed) < 0.5 ? 2 : 3, tone = hash2(k, 5, seed) < 0.6 ? 5 : 4;
+    const len = px(16) + Math.round(hash2(k, 1, seed) ** 1.5 * px(64)), x0 = xa + Math.round(hash2(k, 2, seed) * (xb - xa + len)) - len;
+    const y = y0 + Math.round(hash2(k, 3, seed) * (y1 - y0)), low = (y - y0) / Math.max(1, y1 - y0);
+    const th = low > 0.5 && hash2(k, 4, seed) < 0.5 ? 2 : 1, tone = low > 0.4 && hash2(k, 5, seed) < 0.5 ? 4 : 3;
     for (let i = 0; i < len; i++) {
-      const u = i / len, t = Math.min(u, 1 - u) * len, h = t < px(8) ? 1 : t < px(20) ? Math.min(2, th) : th;
-      const dy = Math.round(Math.sin((x0 + i) * 0.02 + k) * 1.2);
-      for (let j = 0; j < h; j++) F.put(x0 + i, y + dy + j - (h >> 1), j === 0 && h > 1 ? tone : Math.max(3, tone - 1));
+      if (valueNoise((x0 + i) * 0.07, k * 1.7, seed + 3) < 0.36) continue;                   // torn
+      const u = i / len, t = Math.min(u, 1 - u) * len, h = t < px(10) ? 1 : th;
+      const dy = Math.round(Math.sin((x0 + i) * 0.025 + k) * 1.4);
+      for (let j = 0; j < h; j++) F.put(x0 + i, y + dy + j, j === 0 && t >= px(10) ? tone : tone - 1);
     }
   }
 }
@@ -173,9 +218,9 @@ function paintFar(ctx) {
   hillPlate(P, { base: 0.52, amp: 0.13, seed: 11, trees: 0.6, tMin: 3, tMax: 7, freq: 0.0022, fade: [px(228), px(262)],
     swell: [[vx(300, p), px(150), px(40)], [vx(1000, p), px(110), px(34)], [vx(1300, p), px(90), -px(10)], [vx(1650, p), px(140), px(46)]] });
   L.brush({ z: ZB.far, occ: 0, mat: { unlit: true } });
-  P.flush(L, [...FARH, ...MIST]);
+  P.flush(L, [...FARH, MIST[1], MIST[2], MIST[2], MIST[3], MIST[3]]);   // the far mist about the far hills' own value
   const F = new Plate(W, H);
-  mistWisps(F, px(212), px(246), 12, Math.round(W / 40));
+  mistWisps(F, px(240), px(262), 12, Math.round(W / 60));   // inside the mist, not over the hill
   L.brush({ z: ZB.far - 0.012 });
   F.flush(L, MIST);
   L.brush({ mat: null });
@@ -189,7 +234,7 @@ function paintHills(ctx) {
   L.brush({ z: ZB.hills, occ: 0, mat: { unlit: true } });
   P.flush(L, [HILL[0], HILL[1], HILL[2], HILL[3], ...MIST]);
   const F = new Plate(W, H);
-  mistWisps(F, px(240), px(276), 22, Math.round(W / 30));
+  mistWisps(F, px(266), px(282), 22, Math.round(W / 45));
   L.brush({ z: ZB.hills - 0.012 });
   F.flush(L, MIST);
   L.brush({ mat: null });
@@ -203,7 +248,7 @@ function paintVillage(ctx) {
     const x = vx(m, p), y = base - h;
     L.brush({ z: z - 0.004, occ: 0 });
     buildWall(L, x, y, w, h, { ramp: LOG, body: 3, courses: 'none', pitch: px(4), side: px(5), sideOn: 'right', shadow: 1, eave: 2, deep: true, seed: 60 + k, openings: [] });
-    buildRoof(L, { x: x - 3, y: y - px(20), w: w + px(6), h: px(22), kind: k % 2 ? 'pitched' : 'slope', top: [px(6), px(6)], ramp: ROOF, rows: 'shingle', deep: true, seed: 70 + k });
+    buildRoof(L, { x: x - 3, y: y - px(20), w: w + px(6), h: px(22), kind: k % 2 ? 'hip' : 'slope', top: k % 2 ? [Math.round(w * 0.3), Math.round(w * 0.3)] : [px(6), px(6)], ramp: ROOF, rows: 'shingle', deep: true, seed: 70 + k });
     if (k % 2 === 0) { L.brush({ z: z - 0.008 }); L.rect(x + Math.round(w * 0.7), y - px(26), px(5), px(10), STONE[3]); }
   }
   // spruce stands: behind the village, a lone group out in the meadow, the forest edge on the right (tall, dense)
@@ -216,7 +261,7 @@ function paintVillage(ctx) {
   };
   stand(-120, 720, px(50), px(96), 34, 300);
   stand(1000, 1060, px(26), px(40), 18, 340);
-  stand(1330, 1900, px(120), px(200), 26, 360);
+  stand(1330, 1900, px(100), px(172), 26, 360);   // tips kept clear of the 480 camera's top edge (y 90)
   stand(1290, 1340, px(50), px(80), 22, 380);
   L.brush({ z: z - 0.006, occ: 0 });
   T.flush(L, [SPRUCE[0], SPRUCE[1], SPRUCE[3]]);
@@ -232,7 +277,7 @@ function paintVillage(ctx) {
   }
   // mist at the forest's feet and along the stream
   const F = new Plate(W, H);
-  mistWisps(F, base - px(26), base - px(4), 31, 10, [vx(900, p), W]);
+  mistWisps(F, base - px(20), base - px(6), 31, 6, [vx(1330, p), W]);
   L.brush({ z: z - 0.014, occ: 0, mat: { unlit: true } });
   F.flush(L, MIST);
   L.brush({ mat: null });
@@ -380,11 +425,15 @@ function paintPlay(ctx) {
   // ---- inside, left: a log cabin (its gable to the road) and a stone-and-plank house with a woodshed
   const hX = mx(14), hW = px(120), hH = px(66), hG = px(50);
   P.brush({ z: ZP.roof + 0.01, occ: 0 });
-  buildRoof(P, { x: hX - px(9), y: BASE - hH - hG - px(8), w: hW + px(18), h: hG + px(10), kind: 'pitched', ramp: ROOF, rows: 'shingle', seed: 201 });
+  // the gable end faces the road: two rakes meeting at the apex (no cap line down the middle), barge boards along them, crossed at the top
+  buildRoof(P, { x: hX - px(9), y: BASE - hH - hG - px(8), w: hW + px(18), h: hG + px(10), kind: 'pitched', cap: 0, ramp: ROOF, rows: 'shingle', seed: 201 });
   const cab = shapeRect(hX, BASE - hH, hW, hH);
   paintSurface(P, cab, formRidged(formFlat(), { along: 'u', period: px(6), profile: 'round' }), { ramp: LOG, body: 3, pattern: patternOf('streaks', { along: 'u', seed: 202 }), occ: 0, seed: 202 }, { z: ZP.wall, ztest: false });
   const gab = shapePoly([hX + 2, BASE - hH, hX + hW / 2, BASE - hH - hG + px(6), hX + hW - 2, BASE - hH]);
   paintSurface(P, gab, formRidged(formFlat(), { along: 'v', period: px(5), profile: 'round' }), { ramp: TIMBER, body: 3, occ: 0, seed: 203 }, { z: ZP.wall - 0.002, ztest: false });
+  const apX = hX + Math.round(hW / 2), apY = BASE - hH - hG + px(3);
+  beam(P, hX - px(4), BASE - hH + px(1), apX + px(6), apY - px(5), px(4), ZP.wall - 0.004, 206, TIMBER, 3);
+  beam(P, hX + hW + px(4), BASE - hH + px(1), apX - px(6), apY - px(5), px(4), ZP.wall - 0.005, 207, TIMBER, 2);
   P.brush({ z: ZP.wall - 0.006, occ: 0 });
   for (const cx of [hX + 2, hX + hW - 3]) for (let y = BASE - hH + 3; y < BASE; y += px(6)) { P.ellipse(cx, y, 3, 3, LOG[4]); P.put(cx, y, LOG[2]); }   // the corner log ends
   beam(P, hX - 2, BASE - hH, hX + hW + 2, BASE - hH, px(4), ZP.wall - 0.008, 204, TIMBER, 2);
@@ -453,28 +502,29 @@ function paintPlay(ctx) {
   bush(P, mx(372), BASE + px(4), px(14), px(12), ZP.bush, 430); bush(P, mx(476), BASE + px(4), px(10), px(9), ZP.bush, 431);
   rock(P, mx(592), BASE + px(4), px(7), px(5), ZP.bush, 432);
 
-  // the watchtower: four legs braced in two bays, a boarded platform, a lookout under a pitched roof, a ladder
-  const tX = mx(650), tW = px(88), PY = BASE - px(126);
+  // the watchtower: four legs braced in two bays, a boarded platform, a lookout under a hipped roof, a ladder. Kept low
+  // enough that its roof clears the 480 camera's top edge (y 90 at rest) and still stands over the gate roof
+  const tX = mx(650), tW = px(88), PY = BASE - px(118), mid = Math.round((PY + px(6) + BASE - px(6)) / 2);
   for (const lx of [tX + px(9), tX + tW - px(13)]) beam(P, lx, PY - px(4), lx, BASE - px(3), px(6), ZP.tower + 0.012, 500 + lx, LOG, 1);   // back legs
-  for (const lx of [tX + px(2), tX + tW - px(6)]) beam(P, lx, PY - px(56), lx, BASE + px(2), px(8), ZP.tower, 510 + lx, LOG, 2);          // front legs
-  for (const [ya, yb] of [[PY + px(6), PY + px(62)], [PY + px(62), BASE - px(6)]]) {
+  for (const lx of [tX + px(2), tX + tW - px(6)]) beam(P, lx, PY - px(52), lx, BASE + px(2), px(8), ZP.tower, 510 + lx, LOG, 2);          // front legs
+  for (const [ya, yb] of [[PY + px(6), mid], [mid, BASE - px(6)]]) {
     beam(P, tX + px(5), ya, tX + tW - px(9), yb, px(4), ZP.tower - 0.004, 520 + ya, LOG, 2);
     beam(P, tX + tW - px(9), ya, tX + px(5), yb, px(4), ZP.tower - 0.003, 521 + ya, LOG, 2);
     beam(P, tX, yb, tX + tW, yb, px(4), ZP.tower - 0.005, 522 + ya, LOG, 2);
   }
   beam(P, tX - px(8), PY + 2, tX + tW + px(8), PY + 2, px(7), ZP.tower - 0.008, 530, LOG, 2);
-  const rail = shapeRect(tX - px(6), PY - px(30), tW + px(12), px(30));
+  const rail = shapeRect(tX - px(6), PY - px(28), tW + px(12), px(28));
   paintSurface(P, rail, formRidged(formBevel(rail, { width: 1, profile: 'round' }), { along: 'v', period: px(6), profile: 'round' }), { ramp: LOG, body: 3, pattern: patternOf('streaks', { along: 'v', seed: 531 }), occ: 0, seed: 531 }, { z: ZP.tower - 0.01, ztest: false });
-  beam(P, tX - px(8), PY - px(30), tX + tW + px(8), PY - px(30), px(4), ZP.tower - 0.012, 532, LOG, 3);
-  P.brush({ z: ZP.tower + 0.014, occ: 0 }); P.rect(tX, PY - px(56), tW, px(26), LOG[0]);   // the shadowed lookout behind the posts
-  beam(P, tX + Math.round(tW / 2), PY - px(56), tX + Math.round(tW / 2), PY - px(30), px(4), ZP.tower + 0.01, 533, LOG, 1);
+  beam(P, tX - px(8), PY - px(28), tX + tW + px(8), PY - px(28), px(4), ZP.tower - 0.012, 532, LOG, 3);
+  P.brush({ z: ZP.tower + 0.014, occ: 0 }); P.rect(tX, PY - px(52), tW, px(24), LOG[0]);   // the shadowed lookout behind the posts
+  beam(P, tX + Math.round(tW / 2), PY - px(52), tX + Math.round(tW / 2), PY - px(28), px(4), ZP.tower + 0.01, 533, LOG, 1);
   P.brush({ z: ZP.roof, occ: 0 });
-  buildRoof(P, { x: tX - px(16), y: PY - px(94), w: tW + px(32), h: px(40), kind: 'pitched', ramp: ROOF, rows: 'shingle', seed: 534 });
+  buildRoof(P, { x: tX - px(16), y: PY - px(84), w: tW + px(32), h: px(34), kind: 'hip', top: [px(52), px(52)], ramp: ROOF, rows: 'shingle', seed: 534 });
   for (let k = 0; k < 2; k++) beam(P, tX - px(18) + k * px(10), BASE + px(1), tX - px(8) + k * px(10), PY + px(2), 3, ZP.tower - 0.014, 535 + k, TIMBER, 3);   // the ladder
   for (let y = BASE - px(6); y > PY + px(6); y -= px(9)) { const t = (BASE - y) / (BASE - PY); beam(P, tX - px(18) + Math.round(t * px(10)), y, tX - px(8) + Math.round(t * px(10)), y, 2, ZP.tower - 0.016, 537 + y, TIMBER, 3); }
-  torch(P, tX + tW + px(2), PY - px(40), ZP.tower - 0.02, 'torch_tower', 0.7);
+  torch(P, tX + tW + px(2), PY - px(38), ZP.tower - 0.02, 'torch_tower', 0.7);
 
-  // the gateway: two heavy posts, a lintel with knee braces, a shingled roof over it; both leaves swung back against the wall
+  // the gateway: two heavy posts, a lintel with knee braces, a hipped shingle roof over it; both leaves swung back against the wall
   for (const [lx, side] of [[g0 - px(62), 0], [g1 + px(8), 1]]) {
     const leaf = shapeRect(lx, BASE - px(108), px(54), px(108));
     paintSurface(P, leaf, formRidged(formBevel(leaf, { width: 1, profile: 'round' }), { along: 'v', period: px(7), profile: 'round' }), { ramp: LOG, body: 3, pattern: patternOf('streaks', { along: 'v', seed: 600 + side }), occ: 0, seed: 600 + side }, { z: ZP.gate + 0.008, ztest: false });
@@ -490,7 +540,7 @@ function paintPlay(ctx) {
   beam(P, g0 + px(6), BASE - px(92), g0 + px(30), BASE - px(117), px(5), ZP.gate - 0.002, 640, LOG, 2);
   beam(P, g1 - px(6), BASE - px(92), g1 - px(30), BASE - px(117), px(5), ZP.gate - 0.002, 641, LOG, 2);
   P.brush({ z: ZP.roof - 0.004, occ: 0 });
-  buildRoof(P, { x: g0 - px(30), y: BASE - px(196), w: g1 - g0 + px(60), h: px(50), kind: 'pitched', ramp: ROOF, rows: 'shingle', seed: 642 });
+  buildRoof(P, { x: g0 - px(30), y: BASE - px(184), w: g1 - g0 + px(60), h: px(38), kind: 'hip', top: [px(50), px(50)], ramp: ROOF, rows: 'shingle', seed: 642 });   // a level ridge, lower than the tower's
   torch(P, g0 - px(10), BASE - px(84), ZP.gate - 0.02, 'torch_gate_l');
   torch(P, g1 + px(9), BASE - px(84), ZP.gate - 0.02, 'torch_gate_r');
   rock(P, g1 + px(70), BASE + px(4), px(10), px(7), ZP.bush, 650);
@@ -499,24 +549,77 @@ function paintPlay(ctx) {
   // ---- outside: a milestone, the mossy arch bridge over the stream (behind the road), the culvert under the road
   block(P, mx(1092), BASE - px(24), px(12), px(26), ZP.prop, 700, 3);
   P.brush({ z: ZP.prop - 0.004, occ: 0 }); P.rect(mx(1092), BASE - px(24), px(12), 2, MOSS[3]);
-  const bc = mx(1226), bh = px(106), deck = (/** @type {number} */ X) => Math.round(BASE - px(48) + px(38) * ((X - bc) / bh) ** 2);
+  const bc = mx(1226), bh = px(106), AB = BASE - px(3);       // the arch springs on the water, a little behind the building line
+  const deck = (/** @type {number} */ X) => Math.round(AB - px(45) + px(38) * ((X - bc) / bh) ** 2);
   const top = []; for (let X = bc - bh; X <= bc + bh; X += 3) top.push(X, deck(X));
-  const arch = shapeEllipse(bc, BASE + 1, px(50), px(33));
-  const body = shapeOp(shapePoly([...top, bc + bh, BASE + 1, bc - bh, BASE + 1]), arch, 'sub');
-  // under the arch: dark stone, the water running through
-  paintSurface(P, shapeOp(arch, shapeRect(bc - px(50), BASE - px(34), px(100), px(35)), 'and'), formFlat(), { ramp: STONE, body: 0, occ: 0, seed: 701 }, { z: ZP.bridge + 0.02, ztest: false });
-  P.brush({ z: ZP.bridge + 0.01, occ: 0, nx: 0, ny: -1 });
-  for (let y = BASE - px(9); y <= BASE + px(1); y++) for (let X = bc - px(48); X <= bc + px(48); X++) {
-    if (!P.has(X, y)) continue;
-    P.put(X, y, (X * 3 + y * 7) % 13 === 0 ? WATER[5] : y < BASE - px(6) ? WATER[1] : WATER[3]);
+  const AR = px(50), AY = px(33);                               // the near arch
+  const arch = shapeEllipse(bc, AB, AR, AY);
+  const body = shapeOp(shapePoly([...top, bc + bh, AB, bc - bh, AB]), arch, 'sub');
+  // under the arch: the barrel vault in shade, its courses running back to the far mouth; daylight through the far
+  // mouth (a misty bank); the water under it all, light where it mirrors the far mouth, with a few glints
+  const FC = bc - px(4), FR = px(37), FY = px(23), WL = AB - px(8);
+  const ell = (/** @type {number} */ X, /** @type {number} */ Y, /** @type {number} */ s) => ((X - bc - (FC - bc) * s) / (AR + (FR - AR) * s)) ** 2 + ((Y - AB) / (AY + (FY - AY) * s)) ** 2;
+  for (let Y = AB - AY; Y <= AB; Y++) for (let X = bc - AR; X <= bc + AR; X++) {
+    if (ell(X, Y, 0) > 1) continue;
+    const far = ell(X, Y, 1) <= 1, inFar = far && ell(X, Y, 1) <= 0.86;
+    if (Y >= WL) {                                              // the water
+      const mirror = Math.abs(X - FC) < FR * (0.92 - 0.012 * (Y - WL)) - hash2(Y, 3, 793) * 2, g = hash2((X + (Y & 1) * 2) >> 2, Y, 790), row = Y - WL;
+      P.brush({ z: ZP.bridge + 0.01, occ: 0, nx: 0, ny: -1 });
+      let c = mirror ? (row === 0 ? WATER[4] : WATER[3]) : row === 0 ? STONE[0] : WATER[1];
+      if (mirror && g < 0.06 + row * 0.012) c = WATER[5]; else if (!mirror && g < 0.03) c = WATER[3];
+      if (row > 0 && ((X + Y * 3) % 9 === 0)) c = mirror ? WATER[2] : WATER[0];   // ripples
+      P.put(X, Y, c);
+    } else if (inFar) {                                         // daylight through the far mouth: mist, then the far bank
+      const bank = Y >= WL - px(4) - Math.round(hash2(X >> 2, 1, 791) * 2);
+      P.brush({ z: ZP.bridge + 0.012, occ: 0, nx: -0.2, ny: -0.8 });
+      P.put(X, Y, bank ? (Y === WL - 1 ? GRASS[2] : GRASS[3]) : Y < AB - FY + px(8) ? MIST[2] : MIST[3]);
+    } else if (far) {                                           // the far mouth's rim, dark against the daylight
+      P.brush({ z: ZP.bridge + 0.012, occ: 0, nx: 0, ny: 0.6 });
+      P.put(X, Y, STONE[0]);
+    } else {                                                    // the soffit
+      let lo = 0, hi = 1;
+      for (let k = 0; k < 10; k++) { const m = (lo + hi) / 2; if (ell(X, Y, m) <= 1) lo = m; else hi = m; }
+      const s = lo, cx = bc + (FC - bc) * s, th = Math.atan2((Y - AB) / (AY + (FY - AY) * s), (X - cx) / (AR + (FR - AR) * s));
+      const ring = Math.floor(s * 4), fr = s * 4 - ring, ang = (th + Math.PI) / Math.PI * 11 + (ring & 1) * 0.5, af = ang - Math.floor(ang);
+      const crown = Math.sin(-th), algae = Y >= WL - px(3) - Math.round(hash2(X, 2, 792) * 2);
+      let c = s < 0.14 ? (X < bc ? STONE[3] : STONE[2]) : crown > 0.6 && s > 0.4 ? STONE[0] : STONE[1];
+      if ((fr < 0.16 && s > 0.14) || (af < 0.09 && s > 0.14) || (s >= 0.12 && s < 0.16)) c = STONE[0];
+      if (algae) c = (X + Y) & 1 ? MOSS[0] : c === STONE[0] ? STONE[0] : MOSS[1];
+      P.brush({ z: ZP.bridge + 0.014, occ: 0, nx: Math.cos(th) * -0.4, ny: 0.75 });
+      P.put(X, Y, c);
+    }
   }
-  paintSurface(P, body, formBevel(body, { width: 2, profile: 'round' }), { ramp: STONE, body: 4, pattern: patternOf('courses', { cell: [px(11), px(6)], jitter: 0.35, seed: 702 }), occ: 0, seed: 702 }, { z: ZP.bridge, ztest: false });
-  for (let k = 0; k < 13; k++) {                            // the voussoirs round the arch
-    const a0 = Math.PI + (k / 13) * Math.PI + 0.02, a1 = Math.PI + ((k + 1) / 13) * Math.PI - 0.02;
-    const pt = (/** @type {number} */ a, /** @type {number} */ r) => [bc + Math.cos(a) * (px(50) + r), BASE + 1 + Math.sin(a) * (px(33) + r)];
-    const v = shapePoly([...pt(a0, 0), ...pt(a1, 0), ...pt(a1, px(7)), ...pt(a0, px(7))]);
-    paintSurface(P, v, formBevel(v, { width: 1, profile: 'round' }), { ramp: STONE, body: k % 2 ? 5 : 4, occ: 0, seed: 703 + k }, { z: ZP.bridge - 0.004, ztest: false });
+  P.brush({ nx: 0, ny: 0 });
+  paintSurface(P, body, formBevel(body, { width: 2, profile: 'round' }), { ramp: STONE, body: 3, pattern: patternOf('courses', { cell: [px(11), px(6)], jitter: 0.35, seed: 702 }), occ: 0, seed: 702 }, { z: ZP.bridge, ztest: false });
+  // the arch ring: voussoirs a step lighter than the spandrels, dark joints and a dark line round the extrados, a big
+  // keystone standing proud of the ring, moss on the haunches
+  const pt = (/** @type {number} */ a, /** @type {number} */ r) => [bc + Math.cos(a) * (AR + r), AB + Math.sin(a) * (AY + r)];
+  const ringPoly = (/** @type {number} */ a0, /** @type {number} */ a1, /** @type {number} */ r0, /** @type {number} */ r1) => {
+    const o = [], n = Math.max(2, Math.round((a1 - a0) * 12));
+    for (let i = 0; i <= n; i++) o.push(...pt(a0 + (a1 - a0) * i / n, r1));
+    for (let i = n; i >= 0; i--) o.push(...pt(a0 + (a1 - a0) * i / n, r0));
+    return shapePoly(o);
+  };
+  paintSurface(P, ringPoly(Math.PI, 2 * Math.PI, 0, px(8)), formFlat(), { ramp: STONE, body: 1, occ: 0, seed: 709 }, { z: ZP.bridge - 0.002, ztest: false });
+  const NV = 13, KS = 6;
+  for (let k = 0; k < NV; k++) {
+    if (k === KS) continue;
+    const a0 = Math.PI + (k / NV) * Math.PI + 0.025, a1 = Math.PI + ((k + 1) / NV) * Math.PI - 0.025;
+    const v = ringPoly(a0, a1, 0, px(7));
+    paintSurface(P, v, formBevel(v, { width: 1, profile: 'round' }), { ramp: STONE, body: k % 2 ? 4 : 5, occ: 0, seed: 703 + k }, { z: ZP.bridge - 0.004, ztest: false });
   }
+  const ka0 = Math.PI + (KS / NV) * Math.PI - 0.01, ka1 = Math.PI + ((KS + 1) / NV) * Math.PI + 0.01;
+  paintSurface(P, ringPoly(ka0 - 0.03, ka1 + 0.03, 0, px(12)), formFlat(), { ramp: STONE, body: 1, occ: 0, seed: 710 }, { z: ZP.bridge - 0.005, ztest: false });
+  const key = ringPoly(ka0, ka1, 0, px(11));
+  paintSurface(P, key, formBevel(key, { width: 1, profile: 'round' }), { ramp: STONE, body: 6, occ: 0, seed: 711 }, { z: ZP.bridge - 0.006, ztest: false });
+  P.brush({ z: ZP.bridge - 0.007, occ: 0 });
+  for (let a = Math.PI + 0.12; a < 2 * Math.PI - 0.12; a += 0.012) {
+    const m = valueNoise(a * 9, 0.5, 712);
+    if (m < 0.5 || Math.abs(a - 1.5 * Math.PI) < 0.16) continue;
+    const [ex, ey] = pt(a, px(8)), d = 1 + Math.round((m - 0.5) * 6);
+    for (let j = 0; j < d; j++) P.put(Math.round(ex), Math.round(ey) - 1 + j, j === 0 ? MOSS[3] : MOSS[2]);
+  }
+  { const [kx, ky] = pt(1.5 * Math.PI, px(11)); P.rect(Math.round(kx) - 2, Math.round(ky), 4, 1, MOSS[3]); P.put(Math.round(kx) + 1, Math.round(ky) + 1, MOSS[2]); }
   for (let X = bc - bh; X < bc + bh; X += px(10)) beam(P, X, deck(X) - 1, Math.min(bc + bh, X + px(10)), deck(Math.min(bc + bh, X + px(10))) - 1, px(5), ZP.bridge - 0.006, 720 + X, STONE, 6);   // the coping
   P.brush({ z: ZP.bridge - 0.008, occ: 0 });
   for (let X = bc - bh; X < bc + bh; X++) {                  // moss on the coping and running down the spandrels
@@ -526,8 +629,29 @@ function paintPlay(ctx) {
     for (let j = 0; j < d; j++) if (P.has(X, deck(X) - 3 + j)) P.put(X, deck(X) - 3 + j, j === 0 ? MOSS[3] : MOSS[1 + (j % 3 === 1 ? 1 : 0)]);
   }
   rock(P, bc - bh + px(4), BASE + px(3), px(12), px(8), ZP.bush, 740); rock(P, bc + bh - px(2), BASE + px(3), px(14), px(9), ZP.bush, 741);
-  rock(P, bc - px(38), BASE + px(3), px(7), px(5), ZP.bush, 742); rock(P, bc + px(44), BASE + px(4), px(8), px(5), ZP.bush, 743);
-  // the culvert: a stone lip along the road's front edge, the stream coming out from under it toward the viewer
+  rock(P, bc - px(44), BASE + px(3), px(7), px(5), ZP.bush, 742); rock(P, bc + px(47), BASE + px(4), px(8), px(5), ZP.bush, 743);
+  // the stream runs out from under the arch across the verge, narrowing, and drops under the road below a stone kerb
+  // (the culvert's mouth)
+  P.brush({ z: ZP.bridge + 0.008, occ: 0, nx: 0, ny: -1 });
+  const sEnd = ROAD_T + px(2);
+  for (let Y = AB + 1; Y <= sEnd; Y++) {
+    const t = (Y - AB) / (sEnd - AB), hw = Math.round(px(44) + (px(22) - px(44)) * t), c0 = bc - Math.round(px(3) * t);
+    for (let X = c0 - hw; X <= c0 + hw; X++) {
+      const e = Math.abs(X - c0) / hw;
+      let c = e > 0.93 ? MOSS[1] : WATER[2 + ((Y + (X >> 3)) & 1)];
+      if (e <= 0.93 && hash2(X, Y >> 1, 795) < 0.07) c = WATER[5];               // the current's glints, drawn out toward the viewer
+      else if (e <= 0.93 && hash2(X, Y, 796) < 0.05) c = WATER[1];
+      P.put(X, Y, c);
+    }
+  }
+  const kw = px(26), kx0 = bc - px(3) - kw;
+  P.brush({ z: ZP.road - 0.008, occ: 0, nx: 0, ny: -0.7 });
+  for (let X = kx0 - 1; X <= kx0 + 2 * kw; X++) P.put(X, ROAD_T - px(4), WATER[0]);   // where the water drops under
+  for (let X = kx0; X < kx0 + 2 * kw; X++) {
+    const joint = (X - kx0) % px(13) === 0 || X === kx0 + 2 * kw - 1;
+    for (let j = 0; j < px(4); j++) P.put(X, ROAD_T - px(3) + j, joint ? STONE[1] : j === 0 ? (hash2(X, 1, 797) < 0.3 ? MOSS[3] : STONE[6]) : j === px(4) - 1 ? STONE[2] : STONE[4]);
+  }
+  // the culvert's outlet: a stone lip along the road's front edge, the stream coming out from under it toward the viewer
   const cw = px(34);
   P.brush({ z: ZP.front - 0.006, occ: 0 });
   for (let y = ROAD_B + px(3); y < H; y++) {
@@ -540,11 +664,13 @@ function paintPlay(ctx) {
   rock(P, bc + px(8), H + 4, px(6), px(5), ZP.front - 0.014, 753);
 
   // ---- the right end: the road runs on into the spruce forest
+  // the 480 camera's top edge is y 90 at rest: a spruce either shows its whole tip (top >= 110) or runs well out of the
+  // frame through its broad crown (top <= 50), never a tip clipped by a few px
   spruce(P, mx(1412), BASE + px(1), px(84), px(40), ZP.back, 800);
-  spruce(P, mx(1452), BASE - px(1), px(236), px(92), ZP.back + 0.006, 801);
-  spruce(P, mx(1520), BASE + px(1), px(196), px(78), ZP.back + 0.002, 802);
-  spruce(P, mx(1574), BASE - px(2), px(262), px(100), ZP.back + 0.008, 803);
-  spruce(P, mx(1626), BASE + px(1), px(214), px(84), ZP.back + 0.003, 804);
+  spruce(P, mx(1452), BASE - px(1), px(268), px(100), ZP.back + 0.006, 801);
+  spruce(P, mx(1520), BASE + px(1), px(184), px(76), ZP.back + 0.002, 802);
+  spruce(P, mx(1574), BASE - px(2), px(292), px(108), ZP.back + 0.008, 803);
+  spruce(P, mx(1626), BASE + px(1), px(256), px(96), ZP.back + 0.003, 804);
   bush(P, mx(1490), BASE + px(4), px(14), px(9), ZP.bush, 805); bush(P, mx(1600), BASE + px(4), px(16), px(10), ZP.bush, 806);
   rock(P, mx(1548), BASE + px(4), px(9), px(6), ZP.bush, 807);
   bakeOcclusion(P, { reach: px(4), contact: 0.8, crevice: 0.5 });
