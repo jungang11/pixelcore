@@ -85,7 +85,7 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
                 new MapDef
                 {
                     sceneId = "village_gate", left = "village_market", walkBandPx = new Vector2(308, 340),
-                    ambient = new Color32(0xb4, 0xb8, 0xb8, 0xff), ambientIntensity = 0.95f,
+                    ambient = new Color32(0xb4, 0xb8, 0xb8, 0xff), ambientIntensity = 0.95f, glowIntensity = 1.6f,   // torches: orange flames, not a white bloom
                     npcs = new[] { new NpcDef("knight", 0.62f, 0.3f, PxaView.Side, true), new NpcDef("mage", 0.85f, 0.5f, PxaView.Side, true) },
                 },
             };
