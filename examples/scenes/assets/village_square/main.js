@@ -1,8 +1,10 @@
 // @ts-check
 // RPG village, map 1: the opening village square on an early morning (static wide background, 05 §13.4 / §13.5).
-// Cool pale-blue mist, a low soft sun from the left, a pastel palette. Six layers: sky, far hills, near hills (each
-// fading into mist at its foot), the village behind (a wood, roofs, hedges, low mist), the play layer (cottages, the
-// oak and the well, the cobbled square, the church, the road) and a thin foreground strip of grass and flowers.
+// Cool pale-blue mist, a low soft sun from the left, a pastel palette. Six layers: sky, far hills, near hills (banks of
+// mist in front of, between and at the foot of them), the village behind (copses, houses of many shapes, a windmill,
+// mist behind the wood and round its feet), the play layer (cottages, the oak and the well, the cobbled square, the
+// church, the road) and a thin foreground strip of grass and flowers. Every landmark top on the play layer stays at
+// y >= 96, inside a 480x270 follow camera resting at the bottom of the scene.
 // Nothing moves. The page is rendered wider than the view (`scroll`): pxa passes the bake width as ?width=.
 // Everything on the play layer is placed in MAP px: map x 0 = the left end of the play layer's scroll window
 // (view + margin(1, scroll.x), centred in the bake), so the layout does not depend on the other layers' parallax.
@@ -10,7 +12,7 @@ import {
   createApp, withUrlEnv, mergeEnv, setFrame, bakeScene, layerStack, Z, rampFrom, buildPalette, registerPalette, paletteBudget,
   hexToLinear, airRamps, mixRamps, keyLight, hash2, valueNoise, ditherStep, shapeRect, shapePoly, shapeEllipse, shapeEdge, shapeOp,
   formFlat, formPlane, formRound, formBevel, formRidged, patternOf, paintSurface, skyGradient, cloudField, Plate, bakeOcclusion,
-  buildWall, buildRoof, treeTrunk, crownMass, ridgeline, bladeFan,
+  buildWall, buildRoof, treeTrunk, crownMass, ridgeline, bladeFan, fogBank, ditherThreshold,
 } from './engine/pixelcore.js';
 
 const VW = 640, H = 360, SCROLL = 1000;
@@ -34,6 +36,13 @@ const CLOUD = [0xc4d6e0, 0xd6e2e6, 0xe8eeec, 0xf6f4ec];
 const FARH = [0x88a4ba, 0x98b2c4, 0xa8bece, 0xb8cad8];
 const HILL = [0x5e8088, 0x709094, 0x84a2a2, 0x98b2ae, 0xaec2b8];
 const MIST = [0xbccfda, 0xc8d8e0, 0xd4e0e6, 0xe0e8ea, 0xeaf0ee];
+// the morning mist banks: a lavender-blue shade, the body, a pale lit rim, a peach rim on the sun side. MISTF for the
+// banks among the hills is drawn with more colour: the depth haze takes most of it, and what is left reads pastel
+const MISTP = [0xbcc4da, 0xccd2e4, 0xdcdce8, 0xece8ec, 0xf6ebe0];
+const MISTF = [0xa8b0d6, 0xbcc0e4, 0xd2d0ec, 0xeee4ee, 0xffe0c8];
+// mist banks at five depths: in front of the far hills' foot, between the far and near hills, in front of the near
+// hills' foot (valley copses poke out of it), behind the village wood, and over the village's ground
+const ZM = { far: ZB.far - 0.012, between: ZB.hills + 0.04, valley: ZB.hills - 0.012, back: ZB.village + 0.03, ground: ZB.village - 0.02 };
 const LEAF = rampFrom([0x22362c, 0x3a5842, 0x587a52, 0x7c9a62, 0xa4b87c], 7);
 const GRASS = rampFrom([0x34482e, 0x4e6a42, 0x6e8a54, 0x92a86a, 0xb8c88a], 8);
 const SOIL = rampFrom([0x5e4a38, 0x86704e, 0xa89070, 0xc6b08e, 0xdecaa8], 7);
@@ -43,6 +52,7 @@ const PLASTER = rampFrom([0x8c8068, 0xb4a888, 0xd4c8a6, 0xe8dec0, 0xf6eed6], 7);
 const TIMBER = rampFrom([0x2e2420, 0x4a3a2e, 0x6a5440, 0x8a7058, 0xa88c70], 6);
 const ROOF = rampFrom([0x3e3a3a, 0x5c5854, 0x7c766e, 0x9c9486, 0xb8b0a0], 7);
 const SLATE = rampFrom([0x363a42, 0x50565e, 0x6c727a, 0x8a8e94, 0xa8aaac], 7);
+const ROSE = rampFrom([0x4e3c40, 0x6c5458, 0x8c7074, 0xac9090, 0xc8b0aa], 7);   // dusty rose tiles (far roofs only)
 const GLASS = [0x2a323e, 0x3e4a58, 0x5c6c7a, 0x8a9ea8];
 const IRON = [0x2c2c32, 0x4a4a52, 0x6c6c74];
 const BRONZE = [0x4a3a26, 0x7a6038, 0xa88a50];
@@ -56,13 +66,16 @@ const ENV = withUrlEnv(STACK.apply(mergeEnv({
   litClamp: 0.92,
 }, keyLight({ azimuth: 140, elevation: 30 }))));
 const LO = { steps: 5, from: 0, to: 1, litClamp: 0.92, fill: [0.44, 0.47, 0.54] };
-const RAMPS = [SKY, CLOUD, FARH, HILL, MIST, LEAF, GRASS, SOIL, COBBLE, STONE, PLASTER, TIMBER, ROOF, SLATE, GLASS, IRON, BRONZE, FLOWER,
+const RAMPS = [SKY, CLOUD, FARH, HILL, MIST, MISTP, MISTF, LEAF, GRASS, SOIL, COBBLE, STONE, PLASTER, TIMBER, ROOF, SLATE, ROSE, GLASS, IRON, BRONZE, FLOWER,
   ...mixRamps([GRASS.slice(2, 7), STONE.slice(3, 8), PLASTER.slice(2, 6), LEAF.slice(2, 6)], [SUNC.map((c) => c * 1.5)], LO),
   ...airRamps(SKY, ENV, { fogAt: [ZB.village, ZB.hills, ZB.far] }),
   ...airRamps(FARH, ENV, { fogAt: [ZB.far], sky: false }), ...airRamps(HILL, ENV, { fogAt: [ZB.hills], sky: false }),
   ...airRamps(MIST, ENV, { fogAt: [ZB.hills, ZB.far, ZB.village], sky: false }),
+  ...airRamps(MISTF, ENV, { fogAt: [ZM.far, ZM.between, ZM.valley], sky: false }), ...airRamps(MISTP, ENV, { fogAt: [ZM.back, ZM.ground], sky: false }),
   ...airRamps(LEAF.slice(1, 6), ENV, { fogAt: [ZB.village], sky: false }), ...airRamps(GRASS.slice(2, 7), ENV, { fogAt: [ZB.village], sky: false }), ...airRamps(ROOF.slice(1, 6), ENV, { fogAt: [ZB.village], sky: false }),
   ...airRamps(PLASTER.slice(1, 6), ENV, { fogAt: [ZB.village], sky: false }), ...airRamps(STONE.slice(2, 7), ENV, { fogAt: [ZB.village], sky: false }),
+  ...airRamps(SLATE.slice(1, 6), ENV, { fogAt: [ZB.village], sky: false }), ...airRamps(ROSE.slice(1, 6), ENV, { fogAt: [ZB.village], sky: false }),
+  ...airRamps(TIMBER.slice(1, 5), ENV, { fogAt: [ZB.village], sky: false }),
 ];
 const BUDGET = paletteBudget({ ramps: RAMPS });
 registerPalette('village', buildPalette({ ramps: RAMPS }));
@@ -136,72 +149,200 @@ function mistWisps(/** @type {Plate} */ F, /** @type {number} */ y0, /** @type {
   }
 }
 
+/**
+ * A bank of morning mist on layer L at depth z: rolling lobes (fogBank) whose top rises and sinks along x in big
+ * swells (thick in the hollows, thin over the rises, broken where `breaks` > 0), a lit rim toward the low sun (peach
+ * on the sun's side, pale further off), a lavender shade line on the lobes turned away from it, a denser, paler lower
+ * part (mist lies thickest on the ground: never a dark cloud belly) and a dithered fringe of 2..3 px over the top edge
+ * so the edge reads soft at 1x without any smooth blur. Tones index the ramp (MISTF far, MISTP near: 1 shade, 2 body, 3 pale,
+ * 4 lit, 5 sun rim).
+ * @param {any} L @param {number} z
+ * @param {{ top: number, depth: number, seed: number, ramp?: number[], swell?: number, breaks?: number, roll?: number, cell?: number, fringe?: number, x0?: number, x1?: number }} o
+ */
+function mistBank(L, z, o) {
+  const F = new Plate(W, H), sw = o.swell ?? px(10);
+  fogBank(F, { top: o.top, depth: o.depth, seed: o.seed, roll: o.roll ?? Math.round(o.depth * 0.3), cell: o.cell ?? px(80), x0: o.x0, x1: o.x1,
+    light: [-1, -0.35], wisps: 0.3, fringe: o.fringe ?? Math.round(o.depth * 0.2), tones: { deep: 4, body: 3, lit: 4, glow: 0 } });
+  for (let x = 0; x < W; x++) {
+    // breaks: where the noise falls under `breaks` the top sinks gradually until the bank thins out to nothing
+    const g = valueNoise(x * 0.0045, 0.5, o.seed + 3), tb = o.breaks ? Math.max(0, Math.min(1, (o.breaks + 0.08 - valueNoise(x * 0.009, 1.5, o.seed + 5)) / 0.16)) : 0;
+    const cut = Math.round((1 - g) * sw + tb * (o.depth * 1.6));
+    let top = -1;
+    for (let y = 0; y < H; y++) if (F.get(x, y)) { top = y; break; }
+    if (top < 0) continue;
+    for (let y = top; y < Math.min(H, top + cut); y++) F.put(x, y, 0);        // sink the top here
+    let t2 = -1;
+    for (let y = top; y < H; y++) if (F.get(x, y)) { t2 = y; break; }
+    if (t2 < 0) continue;
+    // the rim: peach on the sun's side; a lobe turned away from the sun gets a lavender shade line instead
+    if (F.get(x, t2) === 4 && Math.abs(x - SUN_XY[0]) < px(260) + hash2(x, 1, o.seed) * px(60)) F.put(x, t2, 5);
+    else if (F.get(x, t2) === 3) F.put(x, t2, 2);
+    // paler below: a 4 px dithered seam from the body to the dense lower mist
+    const yd = t2 + Math.round(o.depth * 0.4);
+    for (let y = yd; y < Math.min(H, t2 + o.depth * 1.5); y++) if (F.get(x, y) === 3 && ditherThreshold(x, y, 'bayer4') < (y - yd) / px(4)) F.put(x, y, 4);
+    // a dithered fringe over the edge: the body tone, thinning out over 3 px
+    for (let k = 1; k <= 3; k++) if (ditherThreshold(x, t2 - k, 'bayer4') < 0.62 - k * 0.18) F.put(x, t2 - k, 3);
+  }
+  L.brush({ z, occ: 0, mat: { unlit: true } });
+  F.flush(L, o.ramp ?? MISTF);
+  L.brush({ mat: null });
+}
+
 /** @param {any} ctx  far hills: pale blue, tree-lined ridges, dissolving into mist */
 function paintFar(ctx) {
   const L = ctx.layers.far, P = new Plate(W, H);
   hillPlate(P, { base: 0.52, amp: 0.09, seed: 11, trees: 0.6, rMin: 3, rMax: 6, freq: 0.0032, fade: [px(222), px(262)], mist: 0, swell: [[OX + px(560), px(150), px(44)], [OX + px(230), px(140), -px(14)], [OX - px(60), px(120), px(16)]] });
   L.brush({ z: ZB.far, occ: 0, mat: { unlit: true } });
   P.flush(L, [...FARH, ...MIST]);
+  // the first bank: high and pale, lying in front of the far hills' foot
+  mistBank(L, ZM.far, { top: px(204), depth: px(26), seed: 13, swell: px(12), cell: px(110) });
   const F = new Plate(W, H);
-  mistWisps(F, px(214), px(250), 12, Math.round(W / 40));
-  L.brush({ z: ZB.far - 0.012 });
+  mistWisps(F, px(186), px(206), 12, Math.round(W / 60));
+  L.brush({ z: ZM.far - 0.004, occ: 0, mat: { unlit: true } });
   F.flush(L, MIST);
   L.brush({ mat: null });
 }
 
-/** @param {any} ctx  near hills: sage-blue, wooded, a mist bank lying in front of their feet */
+/** @param {any} ctx  near hills: sage-blue, wooded; mist behind them (between the two hill planes) and at their foot */
 function paintHills(ctx) {
   const L = ctx.layers.hills, P = new Plate(W, H);
   hillPlate(P, { base: 0.62, amp: 0.07, seed: 21, trees: 0.7, rMin: 5, rMax: 11, freq: 0.0045, fade: [px(250), px(282)], mist: 0, swell: [[OX + px(640), px(130), px(30)], [OX + px(260), px(120), -px(12)], [OX - px(180), px(110), px(18)]] });
   L.brush({ z: ZB.hills, occ: 0, mat: { unlit: true } });
   P.flush(L, [HILL[0], HILL[1], HILL[2], HILL[3], ...MIST]);
-  const F = new Plate(W, H);
-  mistWisps(F, px(244), px(274), 22, Math.round(W / 34));
-  L.brush({ z: ZB.hills - 0.012 });
-  F.flush(L, MIST);
-  L.brush({ mat: null });
+  // the second bank lies BEHIND the near hills: it fills the valley between the planes and shows over their dips
+  mistBank(L, ZM.between, { top: px(214), depth: px(40), seed: 23, swell: px(14), cell: px(100) });
+  // valley copses standing in the mist at the hills' foot: only their crowns come out of the bank in front
+  const C = new Plate(W, H);
+  for (let x = 0; x < W; x += px(5)) {
+    const g = valueNoise(x * 0.006, 2.5, 24);
+    if (g < 0.5 || hash2(x, 1, 25) > 0.55) continue;
+    const r = px(4) + Math.round(hash2(x, 2, 25) * px(5) * g), y = px(250) - Math.round((g - 0.5) * px(16)) - Math.round(hash2(x, 3, 25) * px(4));
+    C.ellipse(x, y, r, Math.round(r * 1.1), 2);
+    C.ellipse(x - 1, y - Math.round(r * 0.5), Math.max(1, r - 2), Math.max(1, Math.round(r * 0.5)), 3, true);
+  }
+  L.brush({ z: ZB.hills - 0.006, occ: 0, mat: { unlit: true } });
+  C.flush(L, [HILL[1], HILL[2], HILL[3]]);
+  // the third bank: in front of the hills' foot, round the copses
+  mistBank(L, ZM.valley, { top: px(246), depth: px(30), seed: 27, swell: px(8), cell: px(70) });
 }
 
-/** @param {any} ctx  the village behind: a wood of round crowns and poplars, small houses among them, hedges, low mist */
+/**
+ * A house of the village behind: a wall (plaster, stone or dark boards), two small windows, a roof of a kind and colour
+ * of its own, an optional chimney. Values alternate along the street (light plaster / mid stone / dark boards; dark
+ * slate / pale weathered / dusty rose roofs) so the far village does not read as one repeated band.
+ * @param {any} L @param {number} z @param {number} base
+ * @param {{ x: number, w: number, h: number, wall: 'plaster' | 'stone' | 'boards', roof: 'slope' | 'pitched' | 'hip', rh: number, tile: number[], tb?: number, chim?: number, win?: number, door?: boolean, seed: number }} o
+ */
+function farHouse(L, z, base, o) {
+  const y = base - o.h, wr = o.wall === 'plaster' ? PLASTER : o.wall === 'stone' ? STONE : TIMBER;
+  const wins = [];
+  const nw = o.win ?? (o.w > px(40) ? 3 : 2);
+  for (let i = 0; i < nw; i++) wins.push({ x: Math.round(o.w * (0.18 + 0.64 * (nw > 1 ? i / (nw - 1) : 0.5))) - px(2), y: Math.round(o.h * 0.3), w: px(5), h: px(6), kind: 'window' });
+  if (o.h > px(30)) for (let i = 0; i < nw; i++) wins.push({ x: wins[i].x, y: Math.round(o.h * 0.62), w: px(5), h: px(6), kind: 'window' });
+  if (o.door) wins.push({ x: Math.round(o.w * 0.5) - px(4), y: o.h - px(14), w: px(8), h: px(14), kind: 'door' });
+  L.brush({ z: z - 0.004, occ: 0 });
+  buildWall(L, o.x, y, o.w, o.h, { ramp: wr, body: o.wall === 'plaster' ? 4 : o.wall === 'stone' ? 4 : 2, courses: o.wall === 'plaster' ? 'none' : o.wall === 'stone' ? 'block' : 'board',
+    pitch: px(4), side: px(6), sideOn: 'right', shadow: 1, eave: 2, deep: true, seed: o.seed, openings: wins });
+  const ov = px(3);
+  if (o.roof === 'pitched') buildRoof(L, { x: o.x - ov, y: y - o.rh, w: o.w + px(6) + 2 * ov, h: o.rh + 1, kind: 'pitched', ramp: o.tile, body: o.tb, rows: 'shingle', deep: true, seed: o.seed + 1 });
+  else buildRoof(L, { x: o.x - ov, y: y - o.rh, w: o.w + px(6) + 2 * ov, h: o.rh + 1, kind: o.roof, top: [px(5), px(5)], ramp: o.tile, body: o.tb, rows: 'shingle', deep: true, seed: o.seed + 1 });
+  if (o.chim !== undefined) {
+    const cx = o.x + Math.round(o.w * o.chim), cy = y - Math.round(o.rh * (o.roof === 'pitched' ? 1 - Math.abs(o.chim - 0.5) * 1.6 : 0.85)) - px(5);
+    L.brush({ z: z - 0.008 }); L.rect(cx, cy, px(4), y - cy - 2, STONE[3]); L.rect(cx - 1, cy - 1, px(4) + 2, 2, STONE[5]);
+  }
+}
+
+/** a windmill of the village behind: a whitewashed tapering tower, a cap, four lattice sails standing still */
+function farMill(/** @type {any} */ L, /** @type {number} */ z, /** @type {number} */ x, /** @type {number} */ base, /** @type {number} */ h) {
+  const top = base - h, b0 = px(13), b1 = px(8);
+  const body = shapePoly([x - b0, base, x - b1, top, x + b1, top, x + b0, base]);
+  paintSurface(L, body, formRound({ of: 'cone', box: [x - b0, top, 2 * b0, h], light: [-1, -0.3] }), { ramp: PLASTER, body: 3, occ: 0, seed: 1201 }, { z: z - 0.004 });
+  L.brush({ z: z - 0.014, occ: 0 });
+  for (const [dy, w] of [[px(10), px(4)], [px(26), px(4)]]) { L.rect(x - px(2), top + dy, w, px(6), GLASS[0]); L.rect(x - px(2), top + dy, w, 1, TIMBER[1]); }
+  const gy = top + Math.round(h * 0.62), gw = Math.round(b1 + (b0 - b1) * 0.62) + px(4);
+  L.rect(x - gw, gy, 2 * gw, px(2), TIMBER[2]); L.rect(x - gw, gy + px(2), 2 * gw, 1, TIMBER[0]);   // the reefing stage
+  L.rect(x - px(3), base - px(11), px(6), px(11), TIMBER[1]); L.rect(x - px(3), base - px(11), px(6), 1, TIMBER[0]);
+  buildRoof(L, { x: x - b1 - px(3), y: top - px(9), w: 2 * b1 + px(6), h: px(10), kind: 'pitched', ramp: ROOF, rows: 'none', deep: true, seed: 1202 });
+  // the sails: a spar each and a lattice frame on one side, the hub a little in front of the cap
+  const hx = x, hy = top - px(2), len = px(30);
+  L.brush({ z: z - 0.018, occ: 0 });
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * Math.PI * 2 + 0.42, ca = Math.cos(a), sa = Math.sin(a), nx = -sa, ny = ca;
+    for (let t = 0; t <= len; t++) {
+      const sx = Math.round(hx + ca * t), sy = Math.round(hy + sa * t);
+      L.put(sx, sy, TIMBER[1]);
+      if (t > px(7)) for (let q = 1; q <= px(5); q++) {
+        const fx = Math.round(hx + ca * t + nx * q), fy = Math.round(hy + sa * t + ny * q);
+        L.put(fx, fy, (t % 4 === 0 || q === px(5)) ? TIMBER[2] : PLASTER[3]);
+      }
+    }
+  }
+  L.rect(hx - 1, hy - 1, 3, 3, IRON[1]);
+}
+
+/** @param {any} ctx  the village behind: copses and poplars in groups, houses of many shapes, a windmill, mist round their feet */
 function paintVillage(ctx) {
   const L = ctx.layers.village, z = ZB.village, base = px(286);
-  // the wood: overlapping crowns of very unequal size, a few tall poplars; the farther row a step darker
-  // row 0 (back) is one continuous wood; row 1 (front) stands in groups with gaps where the houses show
+  // the wood: overlapping crowns of very unequal size. A slow envelope `g` groups them: tall copses where it is high,
+  // low hedgerow and open meadow (the mist and hills show through) where it is low; poplars stand in twos and threes
+  const env = (/** @type {number} */ x) => valueNoise(x * 0.0042, 2.5, 35);
   for (let row = 0; row < 2; row++) {
     let x = -px(20) + row * px(23), i = 0;
     while (x < W + px(30)) {
-      const sd = 300 + row * 97 + i, poplar = hash2(i, 9, sd) < 0.16, open = row === 1 && valueNoise(x * 0.007, 1.5, 33) < 0.42;
-      const r = poplar ? px(7) : px(12) + Math.round(hash2(i, 2, sd) * px(row ? 10 : 16));
+      const g = env(x), sd = 300 + row * 97 + i;
+      const poplar = hash2(i, 9, sd) < (valueNoise(x * 0.012, 4.5, 36) > 0.62 ? 0.55 : 0.08);
+      const open = row === 1 ? valueNoise(x * 0.007, 1.5, 33) < 0.42 : g < 0.13;
+      const r = poplar ? px(6) + Math.round(hash2(i, 7, sd) * px(2)) : Math.round((px(9) + hash2(i, 2, sd) * px(row ? 10 : 14)) * (0.7 + 0.7 * g));
       if (!open) {
-        const ry = poplar ? px(26) + Math.round(hash2(i, 3, sd) * px(12)) : Math.round(r * (0.75 + hash2(i, 4, sd) * 0.3));
-        const y = base - px(row ? 10 : 16) - ry + Math.round(valueNoise(x * 0.01, row, 34) * px(8)) - Math.round(hash2(i, 5, sd) * px(row ? 8 : 18));
+        const ry = poplar ? px(22) + Math.round(hash2(i, 3, sd) * px(16) * (0.6 + g)) : Math.round(r * (0.75 + hash2(i, 4, sd) * 0.3));
+        const y = base - px(row ? 10 : 16) - ry + Math.round(valueNoise(x * 0.01, row, 34) * px(8)) - Math.round(hash2(i, 5, sd) * px(row ? 8 : 12) * g) - Math.round(g * px(row ? 4 : 12));
         L.brush({ z: z + (row ? 0.004 : 0.016), occ: 0 });
         if (row) L.rect(x - 1, y + ry - 2, 3, base - y - ry + 2, TIMBER[1]);
-        crownMass(L, { x, y, rx: r, ry, ramp: LEAF, body: row ? 3 : 2, clumps: poplar ? 2 : 3, gaps: 0.1, droop: poplar ? 0.05 : 0.2, flat: poplar ? 0 : 0.1, marks: 0.05, seed: sd });
+        crownMass(L, { x, y, rx: r, ry, ramp: LEAF, body: row ? (g > 0.6 ? 2 : 3) : 2, clumps: poplar ? 2 : 3, gaps: 0.1, droop: poplar ? 0.05 : 0.2, flat: poplar ? 0 : 0.1, marks: 0.05, seed: sd });
       }
-      x += Math.round(r * (poplar ? 1.5 : row ? 1.35 : 1.05)) + Math.round(hash2(i, 6, sd) * px(row ? 12 : 8)) + (open ? px(24) : 0);
+      x += Math.round(r * (poplar ? 1.3 : row ? 1.35 : 1.05)) + Math.round(hash2(i, 6, sd) * px(row ? 12 : 8)) + (open ? px(row ? 24 : 14) : 0);
       i++;
     }
   }
-  // houses among the trees: plaster or stone walls, two windows, slate-grey roofs, a chimney on every other one
-  let x = px(30), k = 0;
-  while (x < W) {
-    const w = px(30) + Math.round(hash2(k, 1, 51) * px(34)), h = px(18) + Math.round(hash2(k, 2, 51) * px(14));
-    const gap = px(60) + Math.round(hash2(k, 3, 51) * px(110));
-    const y = base - h, plaster = hash2(k, 5, 51) < 0.55, rh = px(13) + Math.round(hash2(k, 6, 51) * px(9));
-    L.brush({ z: z - 0.004, occ: 0 });
-    buildWall(L, x, y, w, h, { ramp: plaster ? PLASTER : STONE, body: plaster ? 3 : 4, courses: plaster ? 'none' : 'block', pitch: px(4), side: px(6), sideOn: 'right', shadow: 1, eave: 2, deep: true, seed: 60 + k,
-      openings: [{ x: Math.round(w * 0.2), y: Math.round(h * 0.3), w: px(5), h: px(6), kind: 'window' }, { x: Math.round(w * 0.62), y: Math.round(h * 0.3), w: px(5), h: px(6), kind: 'window' }] });
-    buildRoof(L, { x: x - 3, y: y - rh, w: w + px(6) + 6, h: rh, kind: k % 3 === 1 ? 'hip' : 'slope', top: [px(6), px(6)], ramp: ROOF, rows: 'shingle', deep: true, seed: 70 + k });
-    if (k % 2 === 0) { const cx = x + Math.round(w * 0.7); L.brush({ z: z - 0.008 }); L.rect(cx, y - rh - px(4), px(4), px(9), STONE[3]); L.rect(cx - 1, y - rh - px(5), px(4) + 2, 2, STONE[5]); }
-    x += w + gap; k++;
+  // the mist behind the wood: the hills' foot is hidden in it, the gaps between the crowns fill with it
+  mistBank(L, ZM.back, { top: px(244), depth: px(30), seed: 37, swell: px(10), cell: px(64), ramp: MISTP });
+  // the village: clusters and single houses, gaps of meadow between; px from OX (the camera reaches about OX - 345 ..
+  // OX + 985; the rest of the page, OX - 551 .. OX + 1191, is painted too: scroll.layers full keeps it)
+  const T = { dark: [SLATE, 3], slate: [SLATE, 4], pale: [ROOF, 5], mid: [ROOF, 3], rose: [ROSE, 4], roseD: [ROSE, 3] };
+  /** @type {[number, number, number, 'plaster' | 'stone' | 'boards', 'slope' | 'pitched' | 'hip', number, string, number?, boolean?][]} */
+  const HOUSES = [
+    // x, w, h, wall, roof, roof h, tiles, chimney at, door
+    // beyond the camera's reach (scroll.layers full: the editor and a wide view show the whole page)
+    [-540, 52, 22, 'boards', 'hip', 24, 'slate', undefined, true], [-470, 26, 30, 'plaster', 'pitched', 20, 'rose', 0.3], [-420, 30, 18, 'stone', 'slope', 12, 'pale'],
+    [-330, 34, 20, 'stone', 'slope', 14, 'mid', 0.7],
+    [-262, 24, 36, 'plaster', 'pitched', 24, 'dark'], [-240, 20, 18, 'boards', 'slope', 10, 'pale'],
+    [-150, 64, 20, 'boards', 'hip', 28, 'pale', undefined, true],
+    [-40, 30, 28, 'plaster', 'pitched', 22, 'rose', 0.3], [-6, 22, 16, 'stone', 'slope', 10, 'dark'],
+    [70, 42, 24, 'stone', 'hip', 18, 'slate', 0.25], [118, 18, 44, 'stone', 'pitched', 18, 'slate'],
+    [186, 28, 34, 'plaster', 'pitched', 24, 'mid', 0.75], [216, 36, 20, 'stone', 'slope', 16, 'rose'],
+    [350, 22, 26, 'boards', 'pitched', 18, 'pale'], [400, 70, 20, 'plaster', 'slope', 16, 'dark', 0.2, true],
+    [520, 34, 24, 'plaster', 'hip', 18, 'roseD', 0.6],
+    [640, 46, 36, 'plaster', 'pitched', 24, 'mid', 0.3], [688, 40, 18, 'boards', 'slope', 20, 'slate'],
+    [790, 26, 22, 'stone', 'pitched', 18, 'rose', 0.6],
+    [860, 60, 22, 'boards', 'hip', 26, 'pale', undefined, true], [940, 30, 30, 'plaster', 'pitched', 20, 'dark', 0.7],
+    [1030, 40, 24, 'stone', 'hip', 18, 'roseD', 0.7], [1100, 20, 40, 'plaster', 'pitched', 18, 'mid'], [1150, 44, 18, 'boards', 'slope', 18, 'slate'],
+  ];
+  for (const [k, h] of HOUSES.entries()) {
+    const [hx, w, hh, wall, roof, rh, tile, chim, door] = h, [tr, tb] = T[/** @type {keyof typeof T} */ (tile)];
+    farHouse(L, z, base, { x: OX + px(hx), w: px(w), h: px(hh), wall, roof, rh: px(rh), tile: tr, tb, chim, door, seed: 60 + k * 7 });
   }
+  farMill(L, z, OX + px(300), base - px(2), px(62));
+  // hay ricks in the field beside the long barn
+  L.brush({ z: z - 0.006, occ: 0 });
+  for (const [rx, rr] of [[-172, 7], [-188, 5]]) crownMass(L, { x: OX + px(rx), y: base - px(rr) - 2, rx: px(rr + 2), ry: px(rr), ramp: SOIL, body: 4, clumps: 2, gaps: 0, droop: 0.3, flat: 0.2, marks: 0.1, seed: 1300 + rx });
   // hedges along the field edges, in front of the houses' feet
   const P = new Plate(W, H);
   for (let hx = 0; hx < W; hx += px(4)) if (valueNoise(hx * 0.008, 1.5, 81) > 0.42) P.disc(hx, base - px(3) - Math.round(hash2(hx, 1, 82) * 3), px(5) + Math.round(hash2(hx, 2, 82) * 3), hash2(hx, 3, 82) < 0.3 ? 1 : 2);
   L.brush({ z: z - 0.014, occ: 0, mat: { unlit: true } });
   P.flush(L, [LEAF[2], LEAF[3]]);
   L.brush({ mat: null });
+  // ground mist round the feet of the houses, trunks and hedges (low: the walls and roofs stay clear above it)
+  mistBank(L, ZM.ground, { top: px(266), depth: px(14), seed: 39, swell: px(6), cell: px(44), breaks: 0.42, fringe: px(2), ramp: MISTP });
   // the meadow the village stands in (behind everything already painted on this plane)
   const field = shapeEdge(shapeRect(0, base - px(18), W, H - base + px(18)), { kind: 'wobble', sides: 'top', amp: 3, cell: px(40), seed: 92 });
   paintSurface(L, field, formPlane({ origin: [0, base - px(18)], pitch: 75, horizon: px(200) }), { ramp: GRASS, body: 4, pattern: patternOf('clumps', { cell: px(8), gap: 0.1, seed: 92 }), detail: P_VIL.detail, occ: 0, seed: 92 }, { z: z + 0.024 });
@@ -413,8 +554,8 @@ function paintPlay(ctx) {
   }
 
   // ---- the left end: a stand of trees, a hedge and a fence end closing the map
-  bigTree(P, mx(-36), BASE - px(6), { h: px(96), w: px(20), span: px(76), tall: px(200), n: 14, z: ZP.back - 0.006, seed: 201, lean: px(6) });
-  bigTree(P, mx(30), BASE - px(2), { h: px(86), w: px(13), span: px(48), tall: px(150), n: 10, z: ZP.back - 0.002, seed: 205, lean: -px(5) });
+  bigTree(P, mx(-36), BASE - px(6), { h: px(80), w: px(20), span: px(76), tall: px(140), n: 14, z: ZP.back - 0.006, seed: 201, lean: px(6) });
+  bigTree(P, mx(30), BASE - px(2), { h: px(70), w: px(13), span: px(48), tall: px(118), n: 10, z: ZP.back - 0.002, seed: 205, lean: -px(5) });
   bigTree(P, mx(66), BASE + px(3), { h: px(60), w: px(11), span: px(36), tall: px(96), n: 8, z: ZP.oak, seed: 202, lean: -px(3) });
   for (let k = 0; k < 7; k++) bush(P, mx(-6 + k * 13), BASE + px(5), px(16) + Math.round(hash2(k, 1, 206) * px(8)), px(18) + Math.round(hash2(k, 2, 206) * px(14)), ZP.bush - k * 0.001, 207 + k, k % 3 ? 0 : 3);
   for (let k = 0; k < 3; k++) beam(P, mx(74 + k * 9), BASE - px(22), mx(74 + k * 9), BASE + px(3), 4, ZP.fence, 220 + k, TIMBER, 2);
@@ -448,7 +589,7 @@ function paintPlay(ctx) {
 
   // ---- the oak and the well
   const oakX = mx(492);
-  bigTree(P, oakX, BASE - px(3), { h: px(96), w: px(30), span: px(124), tall: px(180), n: 19, r: px(42), gaps: 0.24, z: ZP.oak, seed: 501, lean: px(4) });
+  bigTree(P, oakX, BASE - px(3), { h: px(78), w: px(30), span: px(128), tall: px(140), n: 19, r: px(38), gaps: 0.24, z: ZP.oak, seed: 501, lean: px(4) });
   P.brush({ z: ZP.oak - 0.002, occ: 0 });                 // roots running into the grass
   for (const [dx, len] of [[-1, 18], [-1, 10], [1, 14], [1, 22]]) {
     const rx = oakX + dx * px(10), r = shapePoly([rx, BASE - px(10), rx + dx * px(len), BASE - 1, rx + dx * px(len) - dx * px(3), BASE + 1, rx - dx * px(4), BASE - px(2)]);
@@ -501,46 +642,78 @@ function paintPlay(ctx) {
   windowAt(P, nX + px(20), BASE - px(40), px(14), px(18), ZP.wall, {});
   doorAt(P, nX + px(60), BASE, px(30), px(70), ZP.wall, { step: true });
   P.brush({ z: ZP.roof, occ: 0 });
-  buildRoof(P, { x: nX - px(12), y: nY - px(46), w: nW + px(24), h: px(48), kind: 'hip', ramp: ROOF, rows: 'shingle', seed: 710 });
-  block(P, nX + px(32), nY - px(64), px(12), px(32), ZP.roof - 0.004, 711);
-  block(P, nX + px(30), nY - px(66), px(16), px(4), ZP.roof - 0.008, 712, 6);
+  buildRoof(P, { x: nX - px(12), y: nY - px(40), w: nW + px(24), h: px(42), kind: 'hip', ramp: ROOF, rows: 'shingle', seed: 710 });
+  block(P, nX + px(32), nY - px(54), px(12), px(26), ZP.roof - 0.004, 711);
+  block(P, nX + px(30), nY - px(56), px(16), px(4), ZP.roof - 0.008, 712, 6);
   bush(P, nX - px(14), BASE + px(3), px(16), px(13), ZP.bush, 713, 6);
   bush(P, nX + nW + px(12), BASE + px(3), px(20), px(15), ZP.bush, 714, 4);
 
-  // ---- the church: a tall bell tower with a spire, a nave with an eave-side roof, a gabled porch
-  const tX = mx(1204), tW = px(64), tTop = px(100);
+  // ---- the church: a slender bell tower (corner pinnacles, a needle spire), a low nave, a gabled porch.
+  // The whole landmark stays under y 96 so the 480x270 follow camera (top edge at y ~90) shows it from cross to step;
+  // it reads tall by its slenderness and the vertical marks (buttress, stacked openings), not by its height alone.
+  const tX = mx(1210), tW = px(44), tTop = px(160), tS = px(6);
   P.brush({ z: ZP.wall + 0.004, occ: 0 });
-  buildWall(P, tX, tTop, tW, BASE - tTop, { ramp: STONE, body: 4, courses: 'block', pitch: px(8), side: px(8), sideOn: 'right', shadow: 1, plinth: px(6), seed: 801, openings: [] });
+  buildWall(P, tX, tTop, tW, BASE - tTop, { ramp: STONE, body: 4, courses: 'block', pitch: px(8), side: tS, sideOn: 'right', shadow: 1, plinth: px(6), seed: 801, openings: [] });
+  // a stepped buttress up the tower's lit corner
+  for (const [y0, w0] of [[BASE - px(70), px(7)], [BASE - px(118), px(5)]]) {
+    block(P, tX - w0, y0, w0, BASE - y0, ZP.wall - 0.004, 816 + w0, 5);
+    beam(P, tX - w0 - 1, y0, tX, y0, px(3), ZP.wall - 0.006, 818 + w0, STONE, 6);
+  }
   // the belfry: a round-arched opening, dark inside, the bell hanging in it
-  const bx = tX + px(20), by = tTop + px(14), bw = px(24), bh = px(36);
+  const bx = tX + px(11), by = tTop + px(10), bw = px(22), bh = px(30);
   const bel = shapeOp(shapeRect(bx, by + (bw >> 1), bw, bh - (bw >> 1)), shapeEllipse(bx + bw / 2 - 0.5, by + (bw >> 1), bw / 2, bw / 2), 'or');
   paintSurface(P, bel, formFlat(), { ramp: STONE, body: 0, occ: 0, seed: 802 }, { z: ZP.wall - 0.002, ztest: false });
   P.brush({ z: ZP.wall - 0.006, occ: 0 });
-  P.rect(bx + (bw >> 1) - 1, by + 2, 2, px(6), IRON[1]);
-  const bell = shapePoly([bx + px(8), by + px(9), bx + px(16), by + px(9), bx + px(18), by + px(22), bx + px(20), by + px(25), bx + px(4), by + px(25), bx + px(6), by + px(22)]);
-  paintSurface(P, bell, formRound({ of: 'cylinder', box: [bx + px(4), by + px(9), px(16), px(16)], light: [-1, -0.3] }), { ramp: BRONZE, body: 1, occ: 0, light: { gloss: 0.4 }, seed: 803 }, { z: ZP.wall - 0.008, ztest: false });
+  P.rect(bx + (bw >> 1) - 1, by + 2, 2, px(5), IRON[1]);
+  const bell = shapePoly([bx + px(7), by + px(8), bx + px(15), by + px(8), bx + px(17), by + px(19), bx + px(19), by + px(22), bx + px(3), by + px(22), bx + px(5), by + px(19)]);
+  paintSurface(P, bell, formRound({ of: 'cylinder', box: [bx + px(3), by + px(8), px(16), px(14)], light: [-1, -0.3] }), { ramp: BRONZE, body: 1, occ: 0, light: { gloss: 0.4 }, seed: 803 }, { z: ZP.wall - 0.008, ztest: false });
   beam(P, bx - px(3), by + bh + 1, bx + bw + px(3), by + bh + 1, px(4), ZP.wall - 0.006, 804, STONE, 6);
-  lancet(P, tX + px(27), tTop + px(96), px(10), px(26), ZP.wall);
-  beam(P, tX - px(3), tTop + px(62), tX + tW + px(11), tTop + px(62), px(4), ZP.wall - 0.006, 805, STONE, 6);
-  beam(P, tX - px(4), tTop, tX + tW + px(12), tTop, px(6), ZP.wall - 0.006, 806, STONE, 6);
-  P.brush({ z: ZP.roof, occ: 0 });
-  buildRoof(P, { x: tX - px(9), y: tTop - px(92), w: tW + px(26), h: px(90), kind: 'pitched', ramp: SLATE, rows: 'shingle', seed: 807 });
-  P.brush({ z: ZP.roof - 0.006, occ: 0 });                  // the finial: an iron rod with a cross
-  const fx0 = tX + Math.round((tW + px(8)) / 2);
-  P.rect(fx0, tTop - px(104), 2, px(14), IRON[1]); P.rect(fx0 - px(3), tTop - px(101), px(8), 2, IRON[1]); P.put(fx0, tTop - px(104), IRON[2]);
-  const nvX = tX + tW + px(8), nvW = px(196), nvH = px(104);
+  // the clock under the belfry: a pale dial in a stone ring, the hands at seven
+  const ckX = tX + (tW >> 1), ckY = tTop + px(62), ckR = px(8);
+  const ring = shapeEllipse(ckX, ckY, ckR + 2, ckR + 2), dial = shapeEllipse(ckX, ckY, ckR - 1, ckR - 1);
+  paintSurface(P, ring, formBevel(ring, { width: 1, profile: 'round' }), { ramp: STONE, body: 6, occ: 0, seed: 820 }, { z: ZP.wall - 0.006, ztest: false });
+  paintSurface(P, dial, formFlat(), { ramp: PLASTER, body: 4, occ: 0, seed: 821 }, { z: ZP.wall - 0.008, ztest: false });
+  // the minute hand at 12, the hour hand at 7 as a 2 px stair (single px marks drop out of the quiet planes at 1x)
+  /** @type {number[][]} */ const ink = [];
+  for (let k = 0; k < px(6); k++) ink.push([ckX, ckY - k, 0]);
+  for (let k = 1; k < px(5); k++) { const hx = ckX - (k > 2 ? 2 : 1); ink.push([hx, ckY + k, 0], [hx + 1, ckY + k, 0]); }
+  P.brush({ z: ZP.wall - 0.01, occ: 0, ztest: false });
+  for (const [ix, iy, t] of ink) P.put(ix, iy, IRON[t]);
+  P.brush({ ztest: true });
+  lancet(P, tX + (tW >> 1) - px(5), tTop + px(88), px(10), px(24), ZP.wall);
+  beam(P, tX - px(3), tTop + px(47), tX + tW + tS + px(3), tTop + px(47), px(4), ZP.wall - 0.006, 805, STONE, 6);
+  // the parapet, four corner pinnacles, and the needle spire between them
+  beam(P, tX - px(4), tTop, tX + tW + tS + px(4), tTop, px(6), ZP.wall - 0.006, 806, STONE, 6);
+  block(P, tX - px(2), tTop - px(8), tW + tS + px(4), px(6), ZP.wall - 0.004, 822, 4);
+  P.brush({ z: ZP.roof - 0.002, occ: 0 });
+  buildRoof(P, { x: tX + px(14), y: px(108), w: tW + tS - px(28), h: tTop - px(108) - px(6), kind: 'pitched', ramp: SLATE, rows: 'shingle', pitch: px(4), seed: 807 });
+  // a small gabled louvre (lucarne) on the spire's foot
+  const lu = tX + ((tW + tS) >> 1);
+  P.brush({ z: ZP.roof - 0.03, occ: 0 });                  // nearer than the spire's lifted depth
+  buildRoof(P, { x: lu - px(6), y: tTop - px(25), w: px(12), h: px(9), kind: 'pitched', ramp: SLATE, rows: 'none', seed: 823 });
+  P.brush({ z: ZP.roof - 0.034, occ: 0 });
+  P.rect(lu - px(3), tTop - px(16), px(6), px(9), STONE[5]); P.rect(lu - px(1), tTop - px(14), px(2), px(7), STONE[0]);
+  for (const pxL of [tX - px(4), tX + tW + tS - px(4)]) {
+    block(P, pxL, tTop - px(18), px(8), px(12), ZP.wall - 0.008, 824 + pxL, 5);
+    P.brush({ z: ZP.roof - 0.01, occ: 0 });
+    buildRoof(P, { x: pxL - 1, y: tTop - px(30), w: px(10), h: px(12), kind: 'pitched', ramp: SLATE, rows: 'none', seed: 826 + pxL });
+  }
+  P.brush({ z: ZP.roof - 0.012, occ: 0 });                  // the finial: an iron rod with a cross, its tip at y 98
+  const fx0 = tX + ((tW + tS) >> 1) - 1;
+  P.rect(fx0, px(98), 2, px(12), IRON[1]); P.rect(fx0 - px(3), px(101), px(8), 2, IRON[1]); P.put(fx0, px(98), IRON[2]);
+  const nvX = tX + tW + tS, nvW = px(204), nvH = px(76);
   P.brush({ z: ZP.wall + 0.02, occ: 0 });
   buildWall(P, nvX, BASE - nvH, nvW, nvH, { ramp: STONE, body: 4, courses: 'block', pitch: px(8), shadow: 1, eave: 2, plinth: px(6), seed: 808, openings: [] });
-  lancet(P, nvX + px(112), BASE - nvH + px(24), px(14), px(40), ZP.wall + 0.02);
-  lancet(P, nvX + px(160), BASE - nvH + px(24), px(14), px(40), ZP.wall + 0.02);
+  lancet(P, nvX + px(120), BASE - nvH + px(18), px(13), px(34), ZP.wall + 0.02);
+  lancet(P, nvX + px(166), BASE - nvH + px(18), px(13), px(34), ZP.wall + 0.02);
   P.brush({ z: ZP.roof + 0.02, occ: 0 });
-  buildRoof(P, { x: nvX - px(4), y: BASE - nvH - px(52), w: nvW + px(12), h: px(54), kind: 'slope', top: [px(4), px(18)], ramp: SLATE, rows: 'shingle', seed: 809 });
-  const poX = nvX + px(16), poW = px(70), poH = px(84);
+  buildRoof(P, { x: nvX - px(4), y: BASE - nvH - px(36), w: nvW + px(12), h: px(38), kind: 'slope', top: [px(2), px(16)], ramp: SLATE, rows: 'shingle', seed: 809 });
+  const poX = nvX + px(18), poW = px(68), poH = px(72);
   P.brush({ z: ZP.wall - 0.008, occ: 0 });
   buildWall(P, poX, BASE - poH, poW, poH, { ramp: STONE, body: 5, courses: 'block', pitch: px(8), shadow: 1, plinth: px(6), seed: 810, openings: [] });
-  doorAt(P, poX + px(19), BASE, px(32), px(66), ZP.wall - 0.008, { arch: true, step: true, frame: STONE });
+  doorAt(P, poX + px(18), BASE, px(32), px(60), ZP.wall - 0.008, { arch: true, step: true, frame: STONE });
   P.brush({ z: ZP.roof - 0.012, occ: 0 });
-  buildRoof(P, { x: poX - px(8), y: BASE - poH - px(40), w: poW + px(16), h: px(42), kind: 'pitched', ramp: SLATE, rows: 'shingle', seed: 811 });
+  buildRoof(P, { x: poX - px(8), y: BASE - poH - px(32), w: poW + px(16), h: px(34), kind: 'pitched', ramp: SLATE, rows: 'shingle', seed: 811 });
   bush(P, nvX + nvW - px(14), BASE + px(3), px(20), px(14), ZP.bush, 812, 3);
   bush(P, tX - px(6), BASE + px(3), px(14), px(10), ZP.bush, 813);
   // a low churchyard wall to the right
