@@ -1669,24 +1669,6 @@ export function createRenderer(canvas, opts = {}) {
     get environment() { return env; },
 
     /**
-     * pxa fork patch (opt-in; nothing changes until it is called). Render only part of the scene while every light
-     * term is computed for the WHOLE scene: the extract (emitters, occluders, point lights), GI and shafts see
-     * everything; then the G-buffer is drawn again with only `layers` (baked layer names; `sky` / `batch`: also the sky
-     * and the Batch primitives, default false) and the key's shadow term, composite, fx, bloom and grade run on that.
-     * A layer's px hidden behind other layers come out lit as in the full scene (depth-offset shadows of left-out
-     * layers excepted: the key's shadow is marched over the masked G-buffer; world-space casters stay whole).
-     * null = off (default).
-     * @param {{ layers: string[], sky?: boolean, batch?: boolean }|null} mask
-     */
-    setRenderMask(mask) {
-      renderMask = mask ? { layers: new Set(mask.layers || []), sky: !!mask.sky, batch: !!mask.batch } : null;
-    },
-    /** the mask of setRenderMask as plain data, or null */
-    get renderMask() { return renderMask ? { layers: [...renderMask.layers], sky: renderMask.sky, batch: renderMask.batch } : null; },
-    /** pxa fork patch: the names the 'layer' view's ids stand for: [null (0: sky / nothing), layer 1, layer 2, …] */
-    layerIdNames() { return [null, ...gbuffer.layerNames()]; },
-
-    /**
      * The lights queued since the last begin(), as plain rows in world px: [{ name, x, y, radius, kind, intensity,
      * color }] (color: linear rgb). For tools and checks (the page contract's lights()): it allocates, so never per frame.
      */
@@ -2109,6 +2091,24 @@ export function createRenderer(canvas, opts = {}) {
         passMs.total = performance.now() - F[T_FRAME];
       }
     },
+
+    /**
+     * pxa fork patch (opt-in; nothing changes until it is called). Render only part of the scene while every light
+     * term is computed for the WHOLE scene: the extract (emitters, occluders, point lights), GI and shafts see
+     * everything; then the G-buffer is drawn again with only `layers` (baked layer names; `sky` / `batch`: also the sky
+     * and the Batch primitives, default false) and the key's shadow term, composite, fx, bloom and grade run on that.
+     * A layer's px hidden behind other layers come out lit as in the full scene (depth-offset shadows of left-out
+     * layers excepted: the key's shadow is marched over the masked G-buffer; world-space casters stay whole).
+     * null = off (default).
+     * @param {{ layers: string[], sky?: boolean, batch?: boolean }|null} mask
+     */
+    setRenderMask(mask) {
+      renderMask = mask ? { layers: new Set(mask.layers || []), sky: !!mask.sky, batch: !!mask.batch } : null;
+    },
+    /** the mask of setRenderMask as plain data, or null */
+    get renderMask() { return renderMask ? { layers: [...renderMask.layers], sky: renderMask.sky, batch: renderMask.batch } : null; },
+    /** pxa fork patch: the names the 'layer' view's ids stand for: [null (0: sky / nothing), layer 1, layer 2, …] */
+    layerIdNames() { return [null, ...gbuffer.layerNames()]; },
 
     /**
      * Read back the W×H view of the last frame (pad cropped, integer camera, no sub-pixel
