@@ -158,7 +158,7 @@ const KINDS = {
 };
 /** key fields per plan (05 §4.2 keys; every key resets the others) */
 const KEY_FIELDS = {
-  biped: ['dur', 'tween', 'ease', 'hands', 'handsZ', 'feet', 'bow', 'lean', 'crouch', 'nod', 'look', 'blink', 'dx', 'flash', 'smear', 'parts', 'notes'],
+  biped: ['dur', 'tween', 'ease', 'spin', 'show', 'sweep', 'feetUp', 'hands', 'handsZ', 'feet', 'bow', 'lean', 'crouch', 'nod', 'look', 'blink', 'dx', 'flash', 'smear', 'parts', 'notes'],
   quadruped: ['dur', 'head', 'tail', 'ear', 'pitch', 'lift', 'look', 'blink', 'dx', 'flash', 'notes'],
   plan: ['dur', 'crouch', 'lean', 'nod', 'look', 'bob', 'blink', 'dx', 'flash', 'notes'],
 };
@@ -536,6 +536,7 @@ export function loadAsset(ws, id) {
     if (kind === 'custom' && !a.module) E(`${p}.motion.kind`, '"custom" needs a module (asset.js) with pose(rig, anim, i, n)');
     for (const f of ['keys', 'seq']) if (m[f] !== undefined && kind !== (f === 'keys' ? 'keys' : 'states')) E(`${p}.motion.${f}`, `is only for kind "${f === 'keys' ? 'keys' : 'states'}"`);
     for (const f of ['breath', 'blink']) if (m[f] !== undefined && kind !== 'stand') E(`${p}.motion.${f}`, 'is only for kind "stand"');
+    if (m.bow !== undefined && kind !== 'run') E(`${p}.motion.bow`, 'is only for kind "run" (stand: motion.pose.bow, keys: each key\'s bow)');
     if (m.air !== undefined && kind !== 'run') E(`${p}.motion.air`, 'is only for kind "run"');
     if (m.stride !== undefined && kind !== 'walk') E(`${p}.motion.stride`, 'is only for kind "walk"');
     if (m.strides !== undefined && kind !== 'walk') E(`${p}.motion.strides`, 'is only for kind "walk"');

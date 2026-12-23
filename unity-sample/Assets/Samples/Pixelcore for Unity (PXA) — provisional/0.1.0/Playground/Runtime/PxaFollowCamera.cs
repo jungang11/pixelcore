@@ -40,6 +40,11 @@ namespace PixelcoreUnity.Pxa.Samples
             Place(t);
         }
 
+        float m_ShakeAt = -100, m_ShakeFor, m_ShakePixels;
+
+        /// <summary>Shakes the view by whole pixels for a moment (a hit).</summary>
+        public void Shake(float pixels, float seconds) { m_ShakeAt = Time.time; m_ShakeFor = seconds; m_ShakePixels = pixels; }
+
         /// <summary>Jumps to the target (after a teleport or a cut), no easing.</summary>
         public void SnapToTarget() => OnEnable();
 
@@ -66,6 +71,7 @@ namespace PixelcoreUnity.Pxa.Samples
                 p = PxaCharacterMotion.SnapFollow(body, m_Pos - o, pixelsPerUnit) + o;
                 p = PxaCharacterMotion.Snap(Clamp(p), pixelsPerUnit);
             }
+            p += PxaActionRules.Shake(Time.time - m_ShakeAt, m_ShakeFor, m_ShakePixels, pixelsPerUnit);
             transform.position = new Vector3(p.x, p.y, transform.position.z);
         }
     }

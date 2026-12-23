@@ -178,3 +178,33 @@ the lo bar and left out of Q9. A generated ramp too close to black or white for 
   Decide views and facing before the art is referenced in scenes.
 - `facing.flip: "runtime"`: mirroring a sprite whose pivot sits on a column edge shifts it by 1 px against a drawn
   left view (S0); compensate in the controller or use `drawn`.
+
+## Characters of game quality: patches, attitude, tweens (tier `hd`)
+
+What makes a sprite read like one from a good game is, in this order: silhouette and attitude, layered clothes, then
+shading. More frames come last (free run cycles that look smooth have 8). Look at `examples/sd-hero/assets/adventurer`
+(style `adventure_hd`: `proportion` normal, `outlineMode` material) and copy from it.
+
+**Drawings as text (`body.patches`).** The rig moves; you place the px that matter (a head, a cape, a scabbard) as rows of
+characters. Each character is a step of a style ramp, so colours follow the style. All rows of a view are equally long.
+
+| Field | Meaning |
+|---|---|
+| `anchor`, `views.<front/side/back>.at` | the joint (`head` `neck` `chest` `hip` `hand`) and the top left px from it, facing right |
+| `rows`, `keys` | `.` nothing, `#` outline, else `keys`: character → `"<ramp>:<step>"`, 0 = darkest |
+| `replaces` / `over` / `hides` | parts cleared first / parts it may cover (`[]` = behind the figure) / parts that never show behind its rear edge |
+| `blink`, `sway` | rows while the eyes are closed / rows that follow one frame late |
+| `stream`, `wave`, `root` | cloth: how far it trails at a run, how much it waves, fastened at the `top` or `bottom` row |
+| `when` / `unless` | only on / not on keys whose `show` has that name; `when: "sheathed"` = while the weapon is not in the hand |
+
+**Attitude.** `motion.pose` of a `stand` (hands, feet, bow …) is how the character stands. Keys take `feet` (stance) and
+`feetUp` (soles off the ground, for a jump).
+
+**Tweens.** `tween: n` on a key draws n frames up to the next key, `ease: in` speeds up into it (a blow), `out` settles
+(a recovery). Give both hands numbers, not `null`, where a tween starts or ends. A blow needs: a slow anticipation held 3+
+units, a strike of 2 units with `smear: 1`, a tail with `smear: 0.5`, a hold of 4+, an eased recovery. `sweep: "short"` when
+the blade must not pass over the head. `spin` (turns) rolls the whole drawn figure over without breaking its px.
+
+**Cost.** You write the keys and the drawings once; the rig draws every frame. `adventurer` has 347 frames from about ten
+thousand drawn characters. Leave colour variants and repeated builds to a cheaper model; keep faces, poses and the final
+look for the best one, and let a person judge the look.

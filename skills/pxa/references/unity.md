@@ -160,3 +160,15 @@ Never edit generated PNGs or manifests: the importer applies a hand-edited manif
   Unity is found from `ProjectSettings/ProjectVersion.txt` in the Unity Hub folders, or `--unity` / `PXA_UNITY`.
   `--assets <id,…>` picks other assets (character, scrolling scene, prop). The first run imports the copy from
   scratch (minutes); later runs reuse its Library (`--clean` drops it).
+
+## Action sample (jump, dash, roll, combo)
+
+**PXA > Playground > Create Village Scene** uses the example hero `adventurer` and puts `PxaActionController` on it when its
+sheet has the clips. Space jump (again in the air: somersault), J / left mouse three-hit combo (in the air: air slash),
+K / right mouse roll, L / Left Ctrl dash; braking and turning round play by themselves. Gamepad: south, north, east, right
+shoulder. The barrels near the start have `PxaHitTarget`.
+
+Clip names it looks for (side view): `stop` `turn` `jump` `fall` `land` `flip` `dash` `roll` `attack` `attack2` `attack3`
+`attack_air`. A missing clip switches that action off. `PxaActionSetup.Attach` wires another hero; `Blow.hitAt` is the second
+the strike key starts at in your clip. `turn` is drawn braking first, then pushing off: the sample mirrors the sprite at
+`turnMirrorAt`.

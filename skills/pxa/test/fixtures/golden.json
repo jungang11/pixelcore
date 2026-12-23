@@ -2,6 +2,15 @@
   "note": "PXA_UPDATE_GOLDEN=1 node --test skills/pxa/test rewrites this file",
   "engineHash": "sha256:96a353e7599fd333ea8d3a8c191d30990573bb33bd5ac4800b224c475c1d97cb",
   "assets": {
+    "adventurer": {
+      "pixels": "sha256:4dcd38f724ded447a4a88965b8b114ba8a2bc931010a0197f90039640a18fe6b",
+      "size": [
+        2385,
+        3751
+      ],
+      "sprites": 347,
+      "integrity": "sha256:def33d2b6a2196e144fa2c5a182b695501d6b5827679af7b6a0c136674ce1e26"
+    },
     "blacksmith": {
       "pixels": "sha256:cac1fe988660b84d69fc85aae405b37a6d0a8a095e5647982ce771f45f84d5bc",
       "size": [

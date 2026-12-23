@@ -51,11 +51,12 @@
             "type": "object", "required": ["id", "anchor", "keys", "views"], "additionalProperties": false,
             "properties": {
               "id": { "$ref": "#/$defs/id" },
-              "anchor": { "enum": ["head", "neck", "chest", "hip"], "description": "the joint `at` counts from" },
+              "anchor": { "enum": ["head", "neck", "chest", "hip", "hand"], "description": "the joint `at` counts from" },
               "replaces": { "type": "array", "items": { "$ref": "#/$defs/patchPart" }, "uniqueItems": true, "description": "drawn parts cleared first" },
               "over": { "type": "array", "items": { "$ref": "#/$defs/patchPart" }, "uniqueItems": true, "description": "parts the patch may draw over; every other part stays in front" },
               "hides": { "type": "array", "items": { "$ref": "#/$defs/patchPart" }, "uniqueItems": true, "description": "side view: parts cleared where they would show behind the drawing's rear edge (an elbow under a cape)" },
-              "when": { "enum": ["sheathed"], "description": "sheathed: only while the weapon is not in the hand (a scabbard with its hilt)" },
+              "when": { "$ref": "#/$defs/id", "description": "sheathed: only while the weapon is not in the hand; any other name: only on keys whose `show` is that name" },
+              "unless": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true, "description": "not on keys whose `show` is one of these" },
               "part": { "$ref": "#/$defs/patchPart", "description": "the part its px belong to (default: the first of replaces, else body)" },
               "keys": { "type": "object", "additionalProperties": { "type": "string" }, "description": "character -> \"<style ramp>:<step>\", 0 = darkest" },
               "views": { "type": "object", "additionalProperties": false, "properties": { "front": { "$ref": "#/$defs/patchView" }, "side": { "$ref": "#/$defs/patchView" }, "back": { "$ref": "#/$defs/patchView" } } }
@@ -95,6 +96,8 @@
         "at": { "type": "array", "items": { "type": "integer", "minimum": -64, "maximum": 64 }, "minItems": 2, "maxItems": 2, "description": "top left px from the anchor, facing right" },
         "rows": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 96 }, "minItems": 1, "maxItems": 96, "description": "'.' nothing, '#' outline, else a character of keys; all rows equally long" },
         "over": { "type": "array", "items": { "$ref": "#/$defs/patchPart" }, "uniqueItems": true, "description": "this view's own `over` ([] = behind the whole figure)" },
+        "root": { "enum": ["top", "bottom"], "default": "top", "description": "cloth: the row it is fastened at (bottom = it blows upward in a fall)" },
+        "wave": { "type": "number", "minimum": 0, "maximum": 4, "default": 0.6, "description": "cloth: px it waves at rest" },
         "stream": { "type": "integer", "minimum": 1, "maximum": 24, "description": "cloth: px the last row trails behind at a run (walk 0.4 of it), with a wave" },
         "sway": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 95 }, "minItems": 2, "maxItems": 2, "description": "[first, last] row that follows one frame late by 1 px" },
         "blink": { "type": "object", "additionalProperties": { "type": "string" }, "description": "row index -> the row shown while the eyes are closed" }
@@ -111,6 +114,7 @@
         "strides": { "type": "integer", "minimum": 1, "maximum": 4, "default": 1 },
         "stride": { "type": "number", "minimum": 0.1, "maximum": 0.3, "description": "walk: half stride as a share of the body height (default 0.19 with a tier, 0.18 legacy)" },
         "pose": { "type": "object", "additionalProperties": false, "description": "stand (biped): the attitude the breath rides on: hands, handsZ, feet, bow, lean, crouch, nod, look as in a key", "properties": { "hands": { "type": "array", "items": { "$ref": "#/$defs/hand" }, "minItems": 4, "maxItems": 4 }, "handsZ": { "type": "array", "items": { "anyOf": [{ "type": "number", "minimum": -1, "maximum": 1 }, { "type": "null" }] }, "minItems": 2, "maxItems": 2 }, "feet": { "$ref": "#/$defs/feet" }, "bow": { "type": "number", "minimum": -1.5, "maximum": 1.5 }, "lean": { "type": "number", "minimum": -1, "maximum": 1 }, "crouch": { "type": "number", "minimum": -8, "maximum": 16 }, "nod": { "type": "number", "minimum": -1, "maximum": 1 }, "look": { "type": "number", "minimum": -1, "maximum": 1 } } },
+        "bow": { "type": "number", "minimum": -0.6, "maximum": 0.6, "description": "run: extra forward bend of the upper body, radians" },
         "air": { "type": "integer", "minimum": 0, "maximum": 12, "description": "run: px the whole figure rises between the footfalls (flight); 0 = createStates' own bob only" },
         "durs": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 64 }, "minItems": 1, "maxItems": 64, "description": "stand / walk / run / climb: length of each frame in 1/fps units (hold the extremes); keys and states give dur per item" },
         "seq": { "type": "array", "minItems": 1, "maxItems": 64, "items": { "anyOf": [{ "$ref": "#/$defs/poseState" }, { "type": "object", "required": ["state"], "additionalProperties": false, "properties": { "state": { "$ref": "#/$defs/poseState" }, "k": { "type": "number", "minimum": 0, "maximum": 1 }, "dur": { "type": "integer", "minimum": 1, "maximum": 64 } } }] } },
@@ -126,6 +130,10 @@
       "description": "one held pose; every field not given is reset to its default",
       "properties": {
         "dur": { "type": "integer", "minimum": 1, "maximum": 64, "default": 1, "description": "length in 1/fps units" },
+        "show": { "$ref": "#/$defs/id", "description": "biped: names the drawings (body.patches when / unless) this key uses" },
+        "sweep": { "enum": ["over", "short"], "default": "over", "description": "which way round a smear goes: over the top, or the short way" },
+        "feetUp": { "type": "array", "items": { "type": "number", "minimum": 0, "maximum": 0.6 }, "minItems": 2, "maxItems": 2, "description": "biped, with feet: [near, far] sole above the ground, share of H (a figure in the air)" },
+        "spin": { "type": "number", "minimum": -4, "maximum": 4, "description": "biped: the whole drawn figure turned, in turns (+ = forward), set down on the ground row: a roll, a flip" },
         "tween": { "type": "integer", "minimum": 0, "maximum": 12, "default": 0, "description": "biped: frames drawn between this key and the next (1/fps each)" },
         "ease": { "enum": ["linear", "in", "out", "inout"], "default": "inout", "description": "how the in-betweens move: in = speeds up into the next key, out = settles into it" },
         "hands": { "type": "array", "items": { "$ref": "#/$defs/hand" }, "minItems": 4, "maxItems": 4, "description": "biped: [near u, near v, far u, far v], share of H; null = the arm hangs" },

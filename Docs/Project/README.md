@@ -4,7 +4,7 @@ pixelcore(upstream, MIT)를 외부 생성기로 써서 **Unity 6 URP 2D 게임 �
 upstream 원본 문서는 `skills/pixelcore/`(SKILL.md, references/)에 있다. 이 폴더는 신규 개발 부분만 다룬다.
 
 ## 현재 상태 (2026-12-23)
-- **최신**: 엔진 pixelcore 0.3.0 병합, 저장소 안 Unity 프로젝트 `unity-sample/`, 배포 방향 `18` (WORK_LOG (40)). M0–M4, M5a, M6c(3맵 마을)까지 커밋·push됨 (0.3.0 이후는 로컬). **다음**: C 캐릭터 품질 시범 판정 → 마을 게임 요소 (대화·상호작용·UI)
+- **최신**: 주인공 `adventurer`와 액션 (점프 · 대시 · 구르기 · 3연속 베기, WORK_LOG (41)–(43)), 엔진 pixelcore 0.3.0, 저장소 안 Unity 프로젝트 `unity-sample/`, 배포 방향 `18`. **다음**: 기사 · 마법사 · NPC를 같은 방식으로 → 마을 게임 요소 (대화 · 상호작용 · UI)
 - Phase 0~3, S0, S1 완료 → **M0 + M1 구현 완료**: `skills/pxa` CLI, 예제 `examples/sd-hero`, 테스트 61개
 - 계약: `05` v1 (M1 반영, 결정 기록 §12). 실행: `node skills/pxa/scripts/pxa.mjs --help`, 테스트 `node --test skills/pxa/test`
 - **M2 Unity Import 코어 구현**: `unity/com.pixelcoreunity.pxa`, EditMode 테스트 63개(리뷰 반영), 구현 노트·U1–U13 상태는 `07` §10

@@ -2,7 +2,7 @@
 // its `ease`. The rig draws every frame, so smoother motion costs one number in the spec, not more drawing.
 // Easing is where weight comes from: 'in' speeds up into the next key (a strike), 'out' settles into it (a recovery).
 export const EASES = { linear: (t) => t, in: (t) => t * t, out: (t) => 1 - (1 - t) ** 2, inout: (t) => t * t * (3 - 2 * t) };
-const NUM = { bow: 0, lean: 0, nod: 0, look: 0, flash: 0 }, WHOLE = { crouch: 0, dx: 0 }, LISTS = ['hands', 'handsZ', 'feet'];
+const NUM = { bow: 0, lean: 0, nod: 0, look: 0, flash: 0, spin: 0 }, WHOLE = { crouch: 0, dx: 0 }, LISTS = ['hands', 'handsZ', 'feet', 'feetUp'];
 
 /** @param {any[]} keys @param {boolean} loop the last key's tween leads back to the first @returns {any[]} */
 export function expandKeys(keys, loop) {
@@ -21,6 +21,7 @@ export function expandKeys(keys, loop) {
       for (const n of LISTS) if (k[n] || next[n]) { const near = e < 0.5 ? k[n] : next[n]; f[n] = (k[n] ?? next[n]).map((_, q) => { const a = k[n]?.[q], b = next[n]?.[q]; return typeof a === 'number' && typeof b === 'number' ? mix(a, b) : near?.[q] ?? null; }); }
       if (k.blink && next.blink) f.blink = k.blink;
       if (k.parts) f.parts = k.parts;
+      if (k.show) f.show = k.show;
       out.push(f);
     }
   });

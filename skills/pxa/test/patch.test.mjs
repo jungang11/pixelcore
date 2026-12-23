@@ -6,6 +6,7 @@ import path from 'node:path';
 import { loadWorkspace, loadAsset } from '../scripts/lib/spec.mjs';
 import { renderAsset } from '../scripts/lib/build.mjs';
 import { expandKeys } from '../scripts/lib/tween.mjs';
+import { spinCell } from '../scripts/lib/spin.mjs';
 import { REPO, exampleWorkspace, readJSON, writeJSON } from './helpers.mjs';
 
 const PILOT = path.join(REPO, 'Docs/Project/spikes/s5/hero_drawn/asset.json');
@@ -50,11 +51,7 @@ test('tween: eased in-betweens between keys (count, ends kept, a strike speeds u
 });
 
 test('adventurer: stance, streaming cape, sheathed sword and tweened attack pass every gate and quality measure', async () => {
-  const dir = path.join(REPO, 'Docs/Project/spikes/s5/adventurer');
-  const S = loadWorkspace(exampleWorkspace('sd-hero', (d) => {
-    fs.mkdirSync(path.join(d, 'assets/adventurer')); fs.copyFileSync(path.join(dir, 'asset.json'), path.join(d, 'assets/adventurer/asset.json'));
-    fs.copyFileSync(path.join(dir, 'adventure_hd.json'), path.join(d, 'styles/adventure_hd.json'));
-  }));
+  const S = loadWorkspace(exampleWorkspace('sd-hero'));
   const r = await renderAsset(S, 'adventurer');
   assert.deepEqual((r.gates ?? []).filter((g) => (g.ok ?? g.pass) === false), []);
   assert.deepEqual(Object.entries(r.quality.q).filter(([, q]) => q.ok === false), []);
@@ -63,4 +60,25 @@ test('adventurer: stance, streaming cape, sheathed sword and tweened attack pass
   // the cape trails: its rear edge reaches farther behind in a run than standing
   const [w, h] = r.model.cell, rear = (anim, i) => { const d = frame(r, anim, 'side', i); for (let x = 0; x < w; x++) for (let y = 70; y < h - 12; y++) if (d[(y * w + x) * 4 + 3]) return x; return w; };
   assert.ok(rear('run', 3) < rear('walk', 3), `run ${rear('run', 3)} walk ${rear('walk', 3)}`);
+});
+
+test('adventurer moves: every clip the action sample plays is there; a roll keeps its colours and stands on the ground', async () => {
+  const r = await renderAsset(loadWorkspace(exampleWorkspace('sd-hero')), 'adventurer');
+  const names = r.model.anims.map((a) => a.name);
+  for (const n of ['idle', 'walk', 'run', 'stop', 'turn', 'jump', 'fall', 'land', 'flip', 'dash', 'roll', 'attack', 'attack2', 'attack3', 'attack_air', 'hurt']) assert.ok(names.includes(n), n);
+  const [w, h] = r.model.cell, ground = r.model.pivot[1] - 1, n = r.model.anims.find((a) => a.name === 'roll').frames;
+  const low = (d) => { for (let y = h - 1; y >= 0; y--) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]) return y; return -1; };
+  for (let i = 1; i < n - 3; i++) assert.equal(low(frame(r, 'roll', 'side', i)), ground, `roll ${i} stands on the ground`);
+});
+
+test('spin: a quarter turn moves px without new colours; bits apart from the figure are dropped', () => {
+  const w = 24, h = 24, data = new Uint8Array(w * h * 4), put = (x, y, c) => data.set([c, 40, 80, 255], (y * w + x) * 4);
+  for (let y = 8; y < 16; y++) for (let x = 6; x < 18; x++) put(x, y, x < 12 ? 200 : 90);
+  put(1, 1, 33);
+  const cell = { data, border: 0, lowest: 15, overflow: 0, opaque: 97 };
+  spinCell(cell, w, h, 0.25, 1, 20);
+  const seen = new Set(); let n = 0, low = 0;
+  for (let i = 0; i < w * h; i++) if (data[i * 4 + 3]) { seen.add(data[i * 4]); n++; low = (i / w) | 0; }
+  assert.deepEqual([...seen].sort((a, b) => a - b), [90, 200]);
+  assert.equal(n, 96); assert.equal(low, 20); assert.equal(cell.overflow, 0);
 });

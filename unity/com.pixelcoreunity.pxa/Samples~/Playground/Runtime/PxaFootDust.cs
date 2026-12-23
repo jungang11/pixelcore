@@ -103,14 +103,21 @@ namespace PixelcoreUnity.Pxa.Samples
         void OnStep(PxaGait gait, PxaView view)
         {
             if (gait == PxaGait.Run ? !whenRunning : !whenWalking) return;
+            var v = controller != null ? controller.Velocity : Vector2.zero;
+            Puff(transform.position, -v);
+        }
+
+        /// <summary>One puff at a place on the ground, drifting 3 px along <paramref name="away"/> (a landing, a skid).</summary>
+        public void Puff(Vector2 at, Vector2 away)
+        {
+            if (m_Puffs == null) return;
             int i = m_Next; m_Next = (m_Next + 1) % Pool;
             m_Age[i] = 0;
-            m_Origin[i] = transform.position;
-            var v = controller != null ? controller.Velocity : Vector2.zero;
-            m_Drift[i] = v.sqrMagnitude > 0 ? -v.normalized * (3f / pixelsPerUnit) : Vector2.zero;   // 3 px against the travel
+            m_Origin[i] = at;
+            m_Drift[i] = away.sqrMagnitude > 0 ? away.normalized * (3f / pixelsPerUnit) : Vector2.zero;   // 3 px against the travel
             var r = m_Puffs[i];
             r.sprite = m_Sprites[0];
-            r.flipX = v.x < 0;
+            r.flipX = away.x > 0;
             r.enabled = true;
             Place(i, 0);
         }

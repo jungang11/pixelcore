@@ -2,6 +2,10 @@
 
 ## 0.1.0 — unreleased (M0 + M1, S3 character quality)
 
+- Characters of game quality (opt-in; other examples byte-identical): drawings as text on the rig (`body.patches`), stance and
+  attitude (`motion.pose`, key `feet`, `feetUp`), eased in-betweens (key `tween`, `ease`), whole-figure turns (key `spin`),
+  named drawings per key (`show`), a smear the short way (`sweep`), a run's `bow`, a broad blade with a guard
+  (`weapon.width`). New example `adventurer` on `styles/adventure_hd`: 16 motions, 347 frames.
 - Engine: pixelcore 0.3.0 (upstream `8c77ab4`), pinned version `0.3.0+pxa.9`. Every example asset keeps its pixels
   (golden and `pxa engine update` on Vulkan); manifests differ only in the engine version, hash and integrity. The engine
   now also starts on the default Windows backend (ANGLE D3D11), about twenty times slower than `PX_GPU=vulkan` there.

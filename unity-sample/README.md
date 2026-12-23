@@ -1,13 +1,14 @@
 # unity-sample
 
-A Unity project that uses the PXA package (`unity/com.pixelcoreunity.pxa`) and holds what `pxa` made: 13 characters,
+A Unity project that uses the PXA package (`unity/com.pixelcoreunity.pxa`) and holds what `pxa` made: 14 characters,
 6 props, 6 scenes and a playable village of three maps. Unity 6000.3 LTS, URP 2D.
 
 ## Play it
 
 1. Unity Hub > Add project from disk > this folder. The first import takes a few minutes. Keep the path to the clone
    short on Windows (a long one breaks files of Unity's own packages at 260 characters).
-2. Open `Assets/__PxaDemo__/Village.unity` and press Play. WASD or the arrow keys walk, Shift runs, the open ends of a
+2. Open `Assets/__PxaDemo__/Village.unity` and press Play. WASD or the arrow keys walk, Shift runs, Space jumps (twice:
+   somersault), J or the left mouse button strikes (three in a row; also in the air), K rolls, L dashes. The open ends of a
    map lead to the next one. `Playground.unity` is one harbour scene.
 
 ## Change a sprite

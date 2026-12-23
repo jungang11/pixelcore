@@ -2,6 +2,7 @@
 // albedo). Isolation rules (05 §3, §4.2): setFrame(cellW, cellH, style.unit) before every row, a FRESH rig for every
 // row (animation × view × facing), the rig drawn at (pivot.x, pivot.y − 1) because the pivot is an edge coordinate.
 import { applyPatches } from './patch.mjs';
+import { spinCell } from './spin.mjs';
 import { register } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { parseHex } from './util.mjs';
@@ -387,7 +388,7 @@ function smear(fig, st, b, endOn) {
   let tb = Math.atan2(dot(ub, ey), dot(ub, ua));
   const tu = Math.atan2(ey[1], ua[1]);                          // where 'up' (0, 1, 0) lies in the plane
   const within = (x) => (tb >= 0 ? x >= 0 && x <= tb : x <= 0 && x >= tb);
-  if (!within(tu) && !within(tu - 2 * Math.PI * Math.sign(tu || 1))) tb = tb >= 0 ? tb - 2 * Math.PI : tb + 2 * Math.PI;
+  if (st.sweep !== 'short' && !within(tu) && !within(tu - 2 * Math.PI * Math.sign(tu || 1))) tb = tb >= 0 ? tb - 2 * Math.PI : tb + 2 * Math.PI;
   const dirAt = (t) => { const th = tb * t, c = Math.cos(th), sn = Math.sin(th); return [ua[0] * c + ey[0] * sn, ua[1] * c + ey[1] * sn, ua[2] * c + ey[2] * sn]; };
   const arc = Math.abs(tb) * Math.max(ra, rb);
   const full = st.smear >= 1, t0 = full ? 0.15 : 1 - st.smear, n = Math.ceil(arc * 1.5);
@@ -558,6 +559,7 @@ function applyPose(E, model, rig, row, i, mod, S) {
   const a = row.anim, m = a.motion, n = a.frames, R = rig.R, p = R.pose, plan = model.body.plan;
   const out = { dx: 0, dy: 0, flash: 0 };
   const loopK = (i / n) % 1;
+  R.show = null;
   R.gait = { v: a.kind === 'run' ? 1 : a.kind === 'walk' ? 0.4 : 0, phase: a.loop ? loopK : 0 };   // for cloth patches (patch.mjs)
   if (rig.tiny) {
     p.facing = row.turn; p.walk = a.kind === 'walk' ? 1 : 0; p.phase = a.kind === 'walk' ? ((m.strides ?? 1) * i / n) % 1 : 0;
@@ -594,6 +596,7 @@ function applyPose(E, model, rig, row, i, mod, S) {
       if (a.kind === 'run' && row.view !== 'side') p.yaw = yawOf(E, row.view, row.facing);   // the run cycle seen end-on
       // tiers (17 §4.5): the run leans but its legs extend: a shallower crouch, so the stance leg straightens at a contact
       if (a.kind === 'run' && model.style.tier) p.crouch *= 0.3;
+      if (a.kind === 'run' && m.bow) p.bow += m.bow;
     } else if (a.kind === 'states') {
       const it = m.seq[i], st = typeof it === 'string' ? { state: it } : it;
       S.pose(st.state, st.k ?? 0, row.turn);
@@ -603,9 +606,11 @@ function applyPose(E, model, rig, row, i, mod, S) {
       if (k.hands) { p.hands[0] = H2(k.hands[0], H); p.hands[1] = H2(k.hands[1], H); p.hands[2] = H2(k.hands[2], H); p.hands[3] = H2(k.hands[3], H); }
       if (k.handsZ && p.handZ) { p.handZ[0] = H2(k.handsZ[0], H); p.handZ[1] = H2(k.handsZ[1], H); }
       if (k.feet) feetAt(p, k.feet, H);
+      if (k.feet && k.feetUp) { p.feet[1] = k.feetUp[0] * H; p.feet[3] = k.feetUp[1] * H; }
+      R.show = k.show ?? null;
       p.bow = k.bow ?? 0; p.lean = k.lean ?? 0; p.crouch = k.crouch ?? 0; p.nod = k.nod ?? 0; p.look = k.look ?? 0;
       p.blink = k.blink ? 1 : 0;
-      if (R.weapon) { R.weapon.on = !!(k.parts?.weapon ?? m.parts?.weapon); R.weapon.smear = k.smear ?? 0; }
+      if (R.weapon) { R.weapon.on = !!(k.parts?.weapon ?? m.parts?.weapon); R.weapon.smear = k.smear ?? 0; R.weapon.sweep = k.sweep; }
       out.dx = (k.dx ?? 0) * row.turn; out.flash = k.flash ?? 0;
     }
     // a held stoop (body.options.stoop): the upper body bends forward at the hips in stand, walk and keys (on top of
@@ -767,6 +772,8 @@ export async function renderRows(E, model, order) {
       if (wst?.prev) { rig.R.build(); wst.tip0 = Float64Array.from(wst.tip); }   // this frame's tip, for a smear drawn behind
       const tint = flash > 0 ? (c) => flashColor(c, flash, outline) : null;
       const cell = renderCell(E, model.cell, model.pivot, (t, px, py) => rig.draw(t, px + dx, py + dy), tint, post);
+      const spin = a.kind === 'keys' ? a.motion.keys[i % a.frames]?.spin : 0;
+      if (spin) spinCell(cell, model.cell[0], model.cell[1], spin, row.turn < 0 ? -1 : 1, model.pivot[1] - 1);
       if (rig.R?.detail) cell.accents = rig.R.accents;   // hd: the 1 px accents the detail pass meant (Q5)
       const st = rig.R.fig?.stats?.();
       if (st) dropped += st.dropped;

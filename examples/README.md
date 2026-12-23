@@ -9,6 +9,7 @@ kept for the regression asset).
 | Asset | Style | Content |
 |---|---|---|
 | `hero` | seaside | adventurer with a sword: fringe and tufts, belted tunic; idle 6, walk 8, run 8, attack 6 (blade beside the face from the front), hurt 4; front / side / back |
+| `adventurer` | adventure_hd | the village hero (about 70 px, adult proportions): cape, scabbard, gloves and boots; 16 motions (idle, walk, run, stop, turn, jump, fall, land, flip, dash, roll, three blows, air slash, hurt); head, capes and tucked figure placed as text (`body.patches`) |
 | `hero64` | seaside_hd | the hero at about 64 px: same body, ramps, weapon and clips as `hero` |
 | `knight` | seaside_hd | armoured knight (about 72 px): broad build, plate armour in the `armor` ramp (breastplate with a ridge, pauldrons, belt and faulds, gauntlets, greaves), helmet with a ridge, a grooved rim, cheek and nose guards, sword |
 | `mage` | seaside_hd | robed mage: slim, long robe (`skirt`) with a hem trim, pointed hat with a band, long white hair, staff cast |

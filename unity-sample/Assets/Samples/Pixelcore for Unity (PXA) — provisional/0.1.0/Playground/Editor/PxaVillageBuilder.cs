@@ -55,13 +55,18 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
             [Tooltip("The scene lights' glow (HDR, made into a halo by Bloom); negative = the PxaSceneLights default.")]
             public float glowIntensity = -1;
             public NpcDef[] npcs = Array.Empty<NpcDef>();
+            [Tooltip("Props to strike (PxaHitTarget): sprite <id>__idle__0.")]
+            public NpcDef[] targets = Array.Empty<NpcDef>();
         }
 
         [Serializable]
         public sealed class Config
         {
             public string scenePath = "Assets/__PxaDemo__/Village.unity";
-            public string heroId = "hero64";
+            [Tooltip("The hero's asset id; hero64 is used when it has not been built.")]
+            public string heroId = "adventurer";
+            [Tooltip("The hero's height in pixels: the drawn walk covers 1.25 u/s and the run 4 u/s at 64 px, more for a taller hero.")]
+            public float heroHeightPx = 70;
             public Vector2Int viewPixels = new Vector2Int(480, 270);
             [Tooltip("Exit zones: this many pixels at each open end of a walk area.")]
             public float exitDepthPx = 10;
@@ -75,6 +80,7 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
                     sceneId = "village_square", right = "village_market", startU = 0.093f, walkBandPx = new Vector2(308, 340),   // the road; start at the cottage door (map x 165)
                     ambient = new Color32(0xc4, 0xd2, 0xe6, 0xff), ambientIntensity = 1f,
                     npcs = new[] { new NpcDef("elder", 0.48f, 0.3f), new NpcDef("child", 0.56f, 0.7f, PxaView.Side, true), new NpcDef("villager", 0.8f, 0.35f) },
+                    targets = new[] { new NpcDef("barrel", 0.24f, 0.08f), new NpcDef("barrel", 0.255f, 0.3f) },
                 },
                 new MapDef
                 {
@@ -122,12 +128,20 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
                 Debug.LogWarning($"[PXA] Village: map '{m.sceneId}' skipped (no scene prefab / {m.sceneId}.pxa.json yet: build it with pxa and let Unity import it).");
             if (present.Count == 0) return PxaPlaygroundBuilder.Missing("every map's scene (" + string.Join(", ", cfg.maps.Select(m => m.sceneId)) + ")");
 
-            var heroClips = Clips(cfg.heroId);
-            AnimationClip HeroClip(string gait, string view) => heroClips.TryGetValue($"{cfg.heroId}__{gait}__{view}", out var c) ? c : null;
+            string heroId = cfg.heroId;
+            float heroH = cfg.heroHeightPx;
+            if (heroId != "hero64" && PxaPlaygroundBuilder.SpriteNamed(heroId, $"{heroId}__idle__side__0") == null)
+            {
+                Debug.LogWarning($"[PXA] Village: hero '{heroId}' is not built yet; hero64 is used (no actions).");
+                heroId = "hero64";
+                heroH = 64;
+            }
+            var heroClips = Clips(heroId);
+            AnimationClip HeroClip(string gait, string view) => heroClips.TryGetValue($"{heroId}__{gait}__{view}", out var c) ? c : null;
             foreach (var gait in "idle walk run".Split(' '))
-                if (HeroClip(gait, "side") == null) return PxaPlaygroundBuilder.Missing($"clip {cfg.heroId}__{gait}__side");
-            var heroSprite = PxaPlaygroundBuilder.SpriteNamed(cfg.heroId, $"{cfg.heroId}__idle__side__0");
-            if (heroSprite == null) return PxaPlaygroundBuilder.Missing($"sprite {cfg.heroId}__idle__side__0");
+                if (HeroClip(gait, "side") == null) return PxaPlaygroundBuilder.Missing($"clip {heroId}__{gait}__side");
+            var heroSprite = PxaPlaygroundBuilder.SpriteNamed(heroId, $"{heroId}__idle__side__0");
+            if (heroSprite == null) return PxaPlaygroundBuilder.Missing($"sprite {heroId}__idle__side__0");
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return false;
 
             var unlit = AssetDatabase.LoadAssetAtPath<Material>(PxaPlaygroundBuilder.UnlitPath);
@@ -250,12 +264,15 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
             pc.visual = heroVisual;
             pc.pixelsPerUnit = first.ppu;
             pc.walkArea = first.map.walkArea;
+            pc.walkClipSpeed *= heroH / 64;
+            pc.runClipSpeed *= heroH / 64;
             var dust = hero.AddComponent<PxaFootDust>();
             dust.character = heroAnim;
             dust.controller = pc;
             dust.container = actors.transform;
             dust.pixelsPerUnit = first.ppu;
             follow.target = hero.transform;
+            PxaActionSetup.Attach(pc, follow, actors.transform, HeroClip, unlit);
 
             // ---- standing characters -----------------------------------------------------------------------------
             int npcCount = 0;
@@ -292,6 +309,26 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
                 }
             }
 
+            // ---- things to strike ---------------------------------------------------------------------------------
+            foreach (var b in built)
+            foreach (var n in b.def.targets ?? Array.Empty<NpcDef>())
+            {
+                var spr = PxaPlaygroundBuilder.SpriteNamed(n.id, $"{n.id}__idle__0");
+                if (spr == null) { Debug.LogWarning($"[PXA] Village: prop '{n.id}' on {b.def.sceneId} skipped (not built yet)."); continue; }
+                var a = b.map.walkArea;
+                var go = new GameObject(n.id);
+                go.transform.SetParent(b.map.actors.transform, false);
+                go.transform.position = PxaCharacterMotion.Snap(new Vector2(Mathf.Lerp(a.xMin, a.xMax, n.u), Mathf.Lerp(a.yMax, a.yMin, n.v)), b.ppu);
+                go.AddComponent<SortingGroup>().sortingOrder = PxaCharacterMotion.SortingOrderFor(go.transform.position.y, b.ppu);
+                var foot = go.AddComponent<BoxCollider2D>();
+                foot.size = new Vector2(20, 6) / b.ppu;
+                foot.offset = new Vector2(0, 2) / b.ppu;
+                var sh = PxaPlaygroundBuilder.SpriteNamed(n.id, $"{n.id}__shadow__0") ?? PxaPlaygroundBuilder.SpriteNamed(n.id, $"{n.id}__shadow");
+                if (sh != null) PxaPlaygroundBuilder.Child(go.transform, "Shadow", sh, 0, unlit);
+                PxaPlaygroundBuilder.Child(go.transform, "Sprite", spr, 1, unlit);
+                go.AddComponent<PxaHitTarget>().visual = go.transform.Find("Sprite");
+            }
+
             // ---- switcher ----------------------------------------------------------------------------------------
             var sw = new GameObject("Map Switcher").AddComponent<PxaMapSwitcher>();
             sw.maps = built.Select(b => b.map).ToList();
@@ -316,7 +353,7 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
 
             EditorSceneManager.MarkSceneDirty(scene);
             bool ok = EditorSceneManager.SaveScene(scene, cfg.scenePath);
-            Debug.Log($"[PXA] Village: {(ok ? "saved" : "could not save")} {cfg.scenePath} ({built.Count} maps: {string.Join(", ", built.Select(b => $"{b.def.sceneId} {b.planeW}px, {b.map.exits.Count} exits"))}; {npcCount} NPCs; hero {cfg.heroId})");
+            Debug.Log($"[PXA] Village: {(ok ? "saved" : "could not save")} {cfg.scenePath} ({built.Count} maps: {string.Join(", ", built.Select(b => $"{b.def.sceneId} {b.planeW}px, {b.map.exits.Count} exits"))}; {npcCount} NPCs; hero {heroId})");
             return ok;
         }
 

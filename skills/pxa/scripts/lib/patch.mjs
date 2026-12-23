@@ -8,7 +8,7 @@
 // ends, a scarf's tail) that follow one frame late by 1 px (pose.trail).
 
 const A = new Float64Array(2);
-const ANCHOR = { head: (J) => [J.headU, J.headV], neck: (J) => [J.neckU, J.neckV], chest: (J) => [J.chestU, J.chestV], hip: (J) => [J.hipU, J.hipV] };
+const ANCHOR = { head: (J) => [J.headU, J.headV], neck: (J) => [J.neckU, J.neckV], chest: (J) => [J.chestU, J.chestV], hip: (J) => [J.hipU, J.hipV], hand: (J, R) => (R.weapon?.on ? [R.weapon.grip[0], R.weapon.grip[1]] : [J.handU[0], J.handV[0]]) };
 export const ANCHORS = Object.keys(ANCHOR);
 /** figure parts a patch may replace or draw over */
 export const PATCH_PARTS = ['head', 'face', 'hair', 'hat', 'body', 'armNear', 'armFar', 'armMid', 'handNear', 'handFar', 'handMid', 'legNear', 'legFar', 'shoeNear', 'shoeFar'];
@@ -56,12 +56,12 @@ export function applyPatches(R, ctx, patches) {
   const drawn = new Uint8Array(part.length);          // cells a patch holds: `hides` of a later one leaves them
   for (const p of patches) {
     const d = p.views[view];
-    if (!d || (p.when === 'sheathed' && R.weapon?.on)) continue;
+    if (!d || (p.when === 'sheathed' && R.weapon?.on) || (p.when && p.when !== 'sheathed' && p.when !== R.show) || (R.show && p.unless?.includes(R.show))) continue;
     hit = true;
     const ids = (names) => (names ?? []).map((n) => P[n]).filter((x) => x > 0);
     const gone = new Set(ids(p.replaces)), over = new Set(ids(d.over ?? p.over)), own = P[p.part ?? p.replaces?.[0] ?? 'body'];
     if (gone.size) for (let i = 0; i < part.length; i++) if (gone.has(part[i])) { part[i] = 0; tone[i] = 0; }
-    const [u, v] = ANCHOR[p.anchor](J);
+    const [u, v] = ANCHOR[p.anchor](J, R);
     R.at(u, v, A);
     const ax = Math.round(A[0] + G.ox), ay = Math.round(A[1] + G.oy);
     const tilt = p.anchor === 'head' && !endOn ? Math.tan(Math.max(-0.35, Math.min(0.35, (R.pose.bow ?? 0) * 0.6 + (R.pose.nod ?? 0)))) : 0;
@@ -73,17 +73,20 @@ export function applyPatches(R, ctx, patches) {
     // behind the motion and the more it waves; over a bent back it lies on the back down to the hips; whole px
     const lie = Math.tan(Math.max(-0.7, Math.min(0.7, R.pose.bow ?? 0))), back = Math.max(1, (J.neckV - J.hipV) * 0.9);
     const g = R.gait ?? { v: 0, phase: 0 }, cloth = d.stream ? (ri) => {
-      const t = ri / Math.max(1, d.rows.length - 1);
+      const t = (d.root === 'bottom' ? d.rows.length - 1 - ri : ri) / Math.max(1, d.rows.length - 1);
       const late = endOn || !R.neckAt ? 0 : R.neckAt(0.24 * t)[0];
-      return Math.round((endOn ? 0 : -Math.min(d.at[1] + ri, back) * lie) + late - (endOn ? 0 : d.stream) * g.v * t ** 1.4 + (0.6 + 1.4 * g.v) * t * Math.sin(2 * Math.PI * (g.phase * (g.v > 0 ? 2 : 1) - 0.8 * t)));
+      return Math.round((endOn || d.root === 'bottom' ? 0 : -Math.min(d.at[1] + ri, back) * lie) + late - (endOn ? 0 : d.stream) * g.v * t ** 1.4 + ((d.wave ?? 0.6) + 1.4 * g.v) * t * Math.sin(2 * Math.PI * (g.phase * (g.v > 0 ? 2 : 1) - 0.8 * t)));
     } : () => 0;
+    R.at(0, 0, A);
+    const floor = Math.round(A[1] + G.oy) - 1;
     const hides = new Set(ids(d.hides ?? p.hides));      // parts that never show behind this drawing's rear edge
+    const legs = new Set(ids(['legNear', 'legFar', 'shoeNear', 'shoeFar']));     // below the knee a leg shows again
     const line = (ri, sx, sy) => {
       const row = blink?.[ri] ?? d.rows[ri], dy = d.at[1] + ri, y = ay + dy + sy, sh = Math.round(-dy * tilt) + sx + cloth(ri);
-      if (y < 1 || y >= H - 1) return;
+      if (y < 1 || y >= H - 1 || (d.stream && y > floor)) return;                 // cloth does not hang through the ground
       if (hides.size) {
         const c0 = row.search(/[^.]/), x0 = ax + facing * (d.at[0] + c0 + sh);
-        if (c0 >= 0) for (let x = x0 - facing; x > 0 && x < W - 1; x -= facing) { const i = y * W + x; if (hides.has(part[i]) && !drawn[i]) { part[i] = 0; tone[i] = 0; } }
+        if (c0 >= 0) for (let x = x0 - facing; x > 0 && x < W - 1; x -= facing) { const i = y * W + x; if (hides.has(part[i]) && !drawn[i] && !(legs.has(part[i]) && ri > d.rows.length * 0.62)) { part[i] = 0; tone[i] = 0; } }
       }
       for (let c = 0; c < row.length; c++) {
         const ch = row[c];
@@ -97,6 +100,8 @@ export function applyPatches(R, ctx, patches) {
         if (x < G.bb[0]) G.bb[0] = x; if (x > G.bb[2]) G.bb[2] = x; if (y < G.bb[1]) G.bb[1] = y; if (y > G.bb[3]) G.bb[3] = y;
       }
     };
+    // a collar: what the bent back pushes up over it, behind the neck, stays hidden
+    if (hides.size && p.anchor === 'neck' && !d.stream && !endOn) for (let y = ay + d.at[1] - 1; y > ay + d.at[1] - 9; y--) for (let k = 1; k < 24; k++) { const i = y * W + ax - facing * k; if (i > 0 && hides.has(part[i]) && !drawn[i]) { part[i] = 0; tone[i] = 0; } }
     const swayed = (ri) => sway && ri >= sway[0] && ri <= sway[1];
     for (let ri = 0; ri < d.rows.length; ri++) line(ri, swayed(ri) ? lx : 0, swayed(ri) ? ly : 0);
     // rows moved away from the still ones leave a gap of one row: the nearest swaying row fills it
