@@ -304,13 +304,13 @@ export function createBiped(o) {
   parts.armNear = { ramp: top };
   parts.handNear = { ramp: skin };
   layer('front');
+
+  const GW = Math.ceil(H * 1.7) + 12, GH = Math.ceil(H * 1.3) + 10 + below;
   if (o.topFinish) for (const k of ['body', 'armFar', 'armMid', 'armNear']) if (parts[k]) parts[k].finish = o.topFinish;
   if (o.handTone) {                                    // lighter hands: a small round mass is mostly outline and shadow
     const nS = skin.length, hb = (nS <= 4 ? 1 : 2) + o.handTone;
     for (const k of ['handFar', 'handMid', 'handNear']) if (parts[k]) parts[k].base = Math.min(nS - 1, hb);
   }
-
-  const GW = Math.ceil(H * 1.7) + 12, GH = Math.ceil(H * 1.3) + 10 + below;
   const fig = createFigure({ size: [GW, GH], outline: o.outline, light: o.light ?? [-0.6, -0.8], parts, root: [GW >> 1, GH - 4 - below], selout: o.selout });
   const P = fig.part;
   const W = createWalk({ stance: 0.62, halfStride: H * 0.18, lift: Math.max(1, H * (o.upright ? 0.085 : 0.06)), bob: o.walkBob ?? 1 });
