@@ -1,0 +1,2433 @@
+fileFormatVersion: 2
+guid: 6e9c411e9a653ff4580d34e06766a4f0
+TextureImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 32
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: mage__idle__front__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 1527
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e7f30e342b026b1af81624884f1c05d0
+      internalID: 1533923003
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__idle__front__1
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 1527
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 08eb232d237c6a6a474d3cff3e48e0b1
+      internalID: 1407609477
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__idle__front__2
+      rect:
+        serializedVersion: 2
+        x: 219
+        y: 1527
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e8d7c509b58af32b4d7340de93341e26
+      internalID: 1304372352
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__idle__front__3
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 1527
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 163a711b1042948a80c75551f0ade296
+      internalID: -885392917
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__idle__side__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 1418
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6a567d2da1b41f6686f2cbfab9545f28
+      internalID: -1079963257
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__idle__side__1
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 1418
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0a6be42418029a8e227f5f954410e1c4
+      internalID: -1047774073
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__idle__side__2
+      rect:
+        serializedVersion: 2
+        x: 219
+        y: 1418
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fea11ff1a35cfae8c280f7fa665b8ded
+      internalID: -1635657293
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__idle__side__3
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 1418
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f13dedcdb03fe9c7ed2f2fc023ac8c92
+      internalID: -1196668516
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__idle__back__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 1309
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 713c6aa7ee3a596bed5ae6ef67538ee5
+      internalID: -1295511643
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__idle__back__1
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 1309
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 57e8cbbb1747a295000b9095651123c6
+      internalID: 638146134
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__idle__back__2
+      rect:
+        serializedVersion: 2
+        x: 219
+        y: 1309
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b71301ee7445893b19245f25d784ed35
+      internalID: 1284584072
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__idle__back__3
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 1309
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 31053ee28129248d4e1173210878dba2
+      internalID: -584635109
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__front__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 1200
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f753774b39c8ddf61a42ec1d814b8b72
+      internalID: 424667605
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__front__1
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 1200
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6285f288a090f7a1fdd9b3183327012e
+      internalID: -1058750596
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__front__2
+      rect:
+        serializedVersion: 2
+        x: 219
+        y: 1200
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d70247a8af67c1b8a19bf7c6bf2cce4e
+      internalID: -1569207614
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__front__3
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 1200
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 229244b65c0a232542f953f848f19bdb
+      internalID: -218987281
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__front__4
+      rect:
+        serializedVersion: 2
+        x: 437
+        y: 1200
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: af08602275b15ed88bd073af96556a2a
+      internalID: -2020745684
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__front__5
+      rect:
+        serializedVersion: 2
+        x: 546
+        y: 1200
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 507323c674ed73335aa2c633b4dfc99a
+      internalID: 2106068900
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__front__6
+      rect:
+        serializedVersion: 2
+        x: 655
+        y: 1200
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e9e0eacdb15eee469e0b51e98f975c69
+      internalID: -1669989592
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__front__7
+      rect:
+        serializedVersion: 2
+        x: 764
+        y: 1200
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 574e63308250864896fd302db581b5fc
+      internalID: 256087079
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__side__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 1091
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e5d5332346b1029bf1521a762a23dc40
+      internalID: 1445388483
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__side__1
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 1091
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8121731a325ee88726e6d9f0e4bfc5bb
+      internalID: 1015692631
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__side__2
+      rect:
+        serializedVersion: 2
+        x: 219
+        y: 1091
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d84b50d50e9eee0e5de02bfc63b7d8ee
+      internalID: -1851769258
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__side__3
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 1091
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9295558782c321d65595a1bf1673a836
+      internalID: -537411907
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__side__4
+      rect:
+        serializedVersion: 2
+        x: 437
+        y: 1091
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1871c756f89d0f9a97aa56e8447ad26a
+      internalID: 2073561667
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__side__5
+      rect:
+        serializedVersion: 2
+        x: 546
+        y: 1091
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0a0e48b0b836bd581837c35c4ee78896
+      internalID: 1253650994
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__side__6
+      rect:
+        serializedVersion: 2
+        x: 655
+        y: 1091
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 47a906c1e2a2426d59a2c886a7503421
+      internalID: 2075233809
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__side__7
+      rect:
+        serializedVersion: 2
+        x: 764
+        y: 1091
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1712355c1251a53f774887646e547b97
+      internalID: -1671858119
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__back__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 982
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e215f7eca3f08a66293e792ea9f0ef4c
+      internalID: -1556517492
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__back__1
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 982
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a995244a0f4b2cfb712de523f50d013a
+      internalID: -652323562
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__back__2
+      rect:
+        serializedVersion: 2
+        x: 219
+        y: 982
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 11bcfe06bed18d91db2e4dfac9ebf92e
+      internalID: -1641739845
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__back__3
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 982
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b84f8a614b948f44fc43d74793966129
+      internalID: -1512962871
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__back__4
+      rect:
+        serializedVersion: 2
+        x: 437
+        y: 982
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b52535c1e013a9551f5b4cc5cab37d76
+      internalID: 1237547024
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__back__5
+      rect:
+        serializedVersion: 2
+        x: 546
+        y: 982
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8a6d9fb31c7d425fc373ee2198b5316b
+      internalID: 29574524
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__back__6
+      rect:
+        serializedVersion: 2
+        x: 655
+        y: 982
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 39e6cbf1b3200b8eacb5cf333f942752
+      internalID: 651510125
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__back__7
+      rect:
+        serializedVersion: 2
+        x: 764
+        y: 982
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8e42df0965c8d8eb99401971da4a2406
+      internalID: -1349235138
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__run__front__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 873
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4c00f44a352234adcd41293e56fe46af
+      internalID: 780075038
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__run__front__1
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 873
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: de5efb23155f8e557f138f86981ec204
+      internalID: -1047741238
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__run__front__2
+      rect:
+        serializedVersion: 2
+        x: 219
+        y: 873
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 10316dff1fb5ef2a42510d89ca6582f3
+      internalID: -1844650524
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__run__front__3
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 873
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f22468b835292cc13d28e61b37af0522
+      internalID: 1907272244
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__run__front__4
+      rect:
+        serializedVersion: 2
+        x: 437
+        y: 873
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7aaaed1eef84e8d11c37a31f0bb0daac
+      internalID: -736314448
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__run__front__5
+      rect:
+        serializedVersion: 2
+        x: 546
+        y: 873
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0877a58ecfcac81bea6f780556ee767f
+      internalID: 777842463
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__run__front__6
+      rect:
+        serializedVersion: 2
+        x: 655
+        y: 873
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 438a4fb41d5f7bc5eeeb4b49cb315dd1
+      internalID: -1801018065
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__run__front__7
+      rect:
+        serializedVersion: 2
+        x: 764
+        y: 873
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0454be578e67864ca2593d56f15be3d2
+      internalID: 630066981
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__run__side__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 764
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 81571848084e96feb3dc84154bfaf90d
+      internalID: 1901466675
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__run__side__1
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 764
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ecb149248021fb84f15f0374de073aae
+      internalID: 916204872
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__run__side__2
+      rect:
+        serializedVersion: 2
+        x: 219
+        y: 764
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b6740569cba2a175bc68e8c8b55da936
+      internalID: -1887076073
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__run__side__3
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 764
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 765f8932e5a5dc8b26254850d6f0b2d7
+      internalID: 1513454986
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__run__side__4
+      rect:
+        serializedVersion: 2
+        x: 437
+        y: 764
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 778c434a79fb49a8590c656f44c45e8c
+      internalID: 874407009
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__run__side__5
+      rect:
+        serializedVersion: 2
+        x: 546
+        y: 764
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ca1d3967681c5bf8fc308db49b4960de
+      internalID: -1205467616
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__run__side__6
+      rect:
+        serializedVersion: 2
+        x: 655
+        y: 764
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 05f9d357db86a2160033ea87bd99f1e6
+      internalID: -1122415378
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__run__side__7
+      rect:
+        serializedVersion: 2
+        x: 764
+        y: 764
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: be949f4497244c79407a1051bcaf4caf
+      internalID: 775857305
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__run__back__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 655
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b2755c17687c0bdc3390644417568a9f
+      internalID: -1020761057
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__run__back__1
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 655
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 56ed43f53f2305701ea1d5e8e1a9c6ef
+      internalID: 1496797649
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__run__back__2
+      rect:
+        serializedVersion: 2
+        x: 219
+        y: 655
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5f458e59c0439207f1be7accd70fe8bb
+      internalID: 971360499
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__run__back__3
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 655
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 709718ad5bb6c588fdba1a07d55beb4c
+      internalID: -1000532120
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__run__back__4
+      rect:
+        serializedVersion: 2
+        x: 437
+        y: 655
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8996a0578012841b668d73e837164e3d
+      internalID: -768399123
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__run__back__5
+      rect:
+        serializedVersion: 2
+        x: 546
+        y: 655
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e001425270175e9b0cb372af8f09c240
+      internalID: -789184799
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__run__back__6
+      rect:
+        serializedVersion: 2
+        x: 655
+        y: 655
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ca6b598466d4d0c4e50cd5970ed63442
+      internalID: -1317682884
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__run__back__7
+      rect:
+        serializedVersion: 2
+        x: 764
+        y: 655
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bfcde9aed27901e70f1317a3beed28d4
+      internalID: -1459102023
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__attack__front__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 546
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 07f5bf25d2c1655e28ae8195d5ce498d
+      internalID: -1289758110
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__attack__front__1
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 546
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 03c09bc313c97347a67bb65399072ac6
+      internalID: -806330526
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__attack__front__2
+      rect:
+        serializedVersion: 2
+        x: 219
+        y: 546
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e2673a90b162dcdc93d98a7d033702be
+      internalID: -1720553440
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__attack__front__3
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 546
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ad57754b63aed346f870a18fe8fce422
+      internalID: 1417057169
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__attack__front__4
+      rect:
+        serializedVersion: 2
+        x: 437
+        y: 546
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ada9e656873d645de3f69f9ec8af95f1
+      internalID: 1717679136
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__attack__side__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 437
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6460393fc322c59eff259c6343582679
+      internalID: -688847675
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__attack__side__1
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 437
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 38386439ecf833dc9c7095bf2f865894
+      internalID: -1003316706
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__attack__side__2
+      rect:
+        serializedVersion: 2
+        x: 219
+        y: 437
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7694549c593da7f30d81871394d57a31
+      internalID: 1959697543
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__attack__side__3
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 437
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2c6775c219ed1f5399b6d39f542a8c55
+      internalID: -1668071269
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__attack__side__4
+      rect:
+        serializedVersion: 2
+        x: 437
+        y: 437
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0fe20061da1cf554a81dc2140162710d
+      internalID: 1496484295
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__attack__back__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 328
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 337f785ebbd0492d31d6b22d58674c57
+      internalID: 529445350
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__attack__back__1
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 328
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4ba70ea4edc178bb7fee5324243d5eff
+      internalID: 1467354691
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__attack__back__2
+      rect:
+        serializedVersion: 2
+        x: 219
+        y: 328
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 79a74584540ddfc7e8bed879afad8fa4
+      internalID: -1963952958
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__attack__back__3
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 328
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c9204ee043ac1274b0c8cbac4fe966cb
+      internalID: 34127139
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__attack__back__4
+      rect:
+        serializedVersion: 2
+        x: 437
+        y: 328
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 661b3277ecc9e15f37c8e51e32d18f12
+      internalID: 1214911060
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__hurt__front__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 219
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2be5d637b7e869ca0b995fed29b0f2d0
+      internalID: 1162098491
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__hurt__front__1
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 219
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6dbe469e1b06725947ae7692b3ced273
+      internalID: -2125453616
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__hurt__front__2
+      rect:
+        serializedVersion: 2
+        x: 219
+        y: 219
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 28a28cc73f8803fbde6988238e7490e5
+      internalID: -539308496
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__hurt__side__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 110
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: df2c1bb01ed40a87cb33cfdf3238e8e4
+      internalID: -2000684105
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__hurt__side__1
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 110
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a31c4fcb64f909857a756aab050939a7
+      internalID: -468260233
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__hurt__side__2
+      rect:
+        serializedVersion: 2
+        x: 219
+        y: 110
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f3174abcb972c50791c895b5830257d3
+      internalID: -1916052123
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__hurt__back__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 1
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 31026c7fb4d739ec88efce1b5c28bcfe
+      internalID: -47623823
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__hurt__back__1
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 1
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4acfd18af23b95fd7f1d7b325cd04224
+      internalID: 2109109357
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__hurt__back__2
+      rect:
+        serializedVersion: 2
+        x: 219
+        y: 1
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 196a14029d19b271f05188d727040f33
+      internalID: -1456605427
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__front__8
+      rect:
+        serializedVersion: 2
+        x: 873
+        y: 1200
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c4c73ba8c7fb3d85e7d24593c87da871
+      internalID: -10207414
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__front__9
+      rect:
+        serializedVersion: 2
+        x: 982
+        y: 1200
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c60b586dcdd0b1ae9ab80ed50c2fb270
+      internalID: -948808779
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__front__10
+      rect:
+        serializedVersion: 2
+        x: 1091
+        y: 1200
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cdbc0c87448f0b67555ef6a7b7e1d4c5
+      internalID: -1555486078
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__front__11
+      rect:
+        serializedVersion: 2
+        x: 1200
+        y: 1200
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 60bf35f88ec1a6e438a6eb7788f93c3e
+      internalID: 2036256001
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__side__8
+      rect:
+        serializedVersion: 2
+        x: 873
+        y: 1091
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7e655d6bc75f69c0c35d6e6d888202f6
+      internalID: -524694797
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__side__9
+      rect:
+        serializedVersion: 2
+        x: 982
+        y: 1091
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9c5cc505b25ea9e7aa4a7c7595ffced5
+      internalID: 1885205477
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__side__10
+      rect:
+        serializedVersion: 2
+        x: 1091
+        y: 1091
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 19f9d44cd55530c4a375d90e966a6870
+      internalID: 506626331
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__side__11
+      rect:
+        serializedVersion: 2
+        x: 1200
+        y: 1091
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5373513db05c4510b02830ac9c08270c
+      internalID: -114443796
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__back__8
+      rect:
+        serializedVersion: 2
+        x: 873
+        y: 982
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9c55370d67b7dea906a55a38189fd48e
+      internalID: 1420239962
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__back__9
+      rect:
+        serializedVersion: 2
+        x: 982
+        y: 982
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c8f2a8581fbb9926cf5f5adae10e7f5f
+      internalID: 141035631
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__back__10
+      rect:
+        serializedVersion: 2
+        x: 1091
+        y: 982
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 53410c52dca471442c3d51c82d51046f
+      internalID: -213887132
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__walk__back__11
+      rect:
+        serializedVersion: 2
+        x: 1200
+        y: 982
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d0d9d16bf93c290d57125b9736facfe9
+      internalID: 501341740
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__attack__front__5
+      rect:
+        serializedVersion: 2
+        x: 546
+        y: 546
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9dbb95b4cc4925ea01084bdb2a80a07d
+      internalID: -1234992701
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__attack__side__5
+      rect:
+        serializedVersion: 2
+        x: 546
+        y: 437
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 579df699e7cd31e9d716500f5dddd899
+      internalID: 735930867
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mage__attack__back__5
+      rect:
+        serializedVersion: 2
+        x: 546
+        y: 328
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5a81f5bf966805121ed867277b1cb122
+      internalID: -664197566
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 3519ed8d64c72dc4c976e1d9eae4d9d6
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      mage__attack__back__0: 529445350
+      mage__attack__back__1: 1467354691
+      mage__attack__back__2: -1963952958
+      mage__attack__back__3: 34127139
+      mage__attack__back__4: 1214911060
+      mage__attack__back__5: -664197566
+      mage__attack__front__0: -1289758110
+      mage__attack__front__1: -806330526
+      mage__attack__front__2: -1720553440
+      mage__attack__front__3: 1417057169
+      mage__attack__front__4: 1717679136
+      mage__attack__front__5: -1234992701
+      mage__attack__side__0: -688847675
+      mage__attack__side__1: -1003316706
+      mage__attack__side__2: 1959697543
+      mage__attack__side__3: -1668071269
+      mage__attack__side__4: 1496484295
+      mage__attack__side__5: 735930867
+      mage__hurt__back__0: -47623823
+      mage__hurt__back__1: 2109109357
+      mage__hurt__back__2: -1456605427
+      mage__hurt__front__0: 1162098491
+      mage__hurt__front__1: -2125453616
+      mage__hurt__front__2: -539308496
+      mage__hurt__side__0: -2000684105
+      mage__hurt__side__1: -468260233
+      mage__hurt__side__2: -1916052123
+      mage__idle__back__0: -1295511643
+      mage__idle__back__1: 638146134
+      mage__idle__back__2: 1284584072
+      mage__idle__back__3: -584635109
+      mage__idle__front__0: 1533923003
+      mage__idle__front__1: 1407609477
+      mage__idle__front__2: 1304372352
+      mage__idle__front__3: -885392917
+      mage__idle__side__0: -1079963257
+      mage__idle__side__1: -1047774073
+      mage__idle__side__2: -1635657293
+      mage__idle__side__3: -1196668516
+      mage__run__back__0: -1020761057
+      mage__run__back__1: 1496797649
+      mage__run__back__2: 971360499
+      mage__run__back__3: -1000532120
+      mage__run__back__4: -768399123
+      mage__run__back__5: -789184799
+      mage__run__back__6: -1317682884
+      mage__run__back__7: -1459102023
+      mage__run__front__0: 780075038
+      mage__run__front__1: -1047741238
+      mage__run__front__2: -1844650524
+      mage__run__front__3: 1907272244
+      mage__run__front__4: -736314448
+      mage__run__front__5: 777842463
+      mage__run__front__6: -1801018065
+      mage__run__front__7: 630066981
+      mage__run__side__0: 1901466675
+      mage__run__side__1: 916204872
+      mage__run__side__2: -1887076073
+      mage__run__side__3: 1513454986
+      mage__run__side__4: 874407009
+      mage__run__side__5: -1205467616
+      mage__run__side__6: -1122415378
+      mage__run__side__7: 775857305
+      mage__walk__back__0: -1556517492
+      mage__walk__back__1: -652323562
+      mage__walk__back__10: -213887132
+      mage__walk__back__11: 501341740
+      mage__walk__back__2: -1641739845
+      mage__walk__back__3: -1512962871
+      mage__walk__back__4: 1237547024
+      mage__walk__back__5: 29574524
+      mage__walk__back__6: 651510125
+      mage__walk__back__7: -1349235138
+      mage__walk__back__8: 1420239962
+      mage__walk__back__9: 141035631
+      mage__walk__front__0: 424667605
+      mage__walk__front__1: -1058750596
+      mage__walk__front__10: -1555486078
+      mage__walk__front__11: 2036256001
+      mage__walk__front__2: -1569207614
+      mage__walk__front__3: -218987281
+      mage__walk__front__4: -2020745684
+      mage__walk__front__5: 2106068900
+      mage__walk__front__6: -1669989592
+      mage__walk__front__7: 256087079
+      mage__walk__front__8: -10207414
+      mage__walk__front__9: -948808779
+      mage__walk__side__0: 1445388483
+      mage__walk__side__1: 1015692631
+      mage__walk__side__10: 506626331
+      mage__walk__side__11: -114443796
+      mage__walk__side__2: -1851769258
+      mage__walk__side__3: -537411907
+      mage__walk__side__4: 2073561667
+      mage__walk__side__5: 1253650994
+      mage__walk__side__6: 2075233809
+      mage__walk__side__7: -1671858119
+      mage__walk__side__8: -524694797
+      mage__walk__side__9: 1885205477
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: pxa;v1;sha256:8ff4b674d0f3657cef3d167cb0808bc88b0b47b8ac6f10233892bf9a44d353fa
+  assetBundleName: 
+  assetBundleVariant: 

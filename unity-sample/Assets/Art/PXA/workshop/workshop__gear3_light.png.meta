@@ -1,0 +1,846 @@
+fileFormatVersion: 2
+guid: 7abb31705c6dda64c82737c37f76d0ca
+TextureImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 32
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: workshop__gear3_light__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 399
+        width: 385
+        height: 198
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f21e5651f519f888ff3e79ee400e16fa
+      internalID: -1787505069
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear3_light__1
+      rect:
+        serializedVersion: 2
+        x: 387
+        y: 399
+        width: 385
+        height: 198
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 35be3483b01016ccc6d2c84800576e40
+      internalID: 3549792
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear3_light__2
+      rect:
+        serializedVersion: 2
+        x: 773
+        y: 399
+        width: 385
+        height: 198
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: df0c58af80a6cee319a7ba97bdaad62e
+      internalID: 1284559175
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear3_light__3
+      rect:
+        serializedVersion: 2
+        x: 1159
+        y: 399
+        width: 385
+        height: 198
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 188c98c02134fc83c82a8fe1f0b8f20a
+      internalID: -409658212
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear3_light__4
+      rect:
+        serializedVersion: 2
+        x: 1545
+        y: 399
+        width: 385
+        height: 198
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ff43c6c90bdeccfc89d9b04a876edcfd
+      internalID: -1291683317
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear3_light__5
+      rect:
+        serializedVersion: 2
+        x: 1931
+        y: 399
+        width: 385
+        height: 198
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8c38c1ced72e08e05b4e6e113cfe7386
+      internalID: -6673705
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear3_light__6
+      rect:
+        serializedVersion: 2
+        x: 2317
+        y: 399
+        width: 385
+        height: 198
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f501d8f8bfe9a69eb6d0a1d918c8d28d
+      internalID: 1151466630
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear3_light__7
+      rect:
+        serializedVersion: 2
+        x: 2703
+        y: 399
+        width: 385
+        height: 198
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a0431307407b64afc41b7fc1ea78d71d
+      internalID: -1803791308
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear3_light__8
+      rect:
+        serializedVersion: 2
+        x: 3089
+        y: 399
+        width: 385
+        height: 198
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7901bef1e8196334bde8da9e60ced969
+      internalID: -1640491532
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear3_light__9
+      rect:
+        serializedVersion: 2
+        x: 3475
+        y: 399
+        width: 385
+        height: 198
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 58e35c28cbcf921251e45938097633ed
+      internalID: -2039186356
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear3_light__10
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 200
+        width: 385
+        height: 198
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: efdd779280fe53b5ebbb788d45a251db
+      internalID: -714359844
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear3_light__11
+      rect:
+        serializedVersion: 2
+        x: 387
+        y: 200
+        width: 385
+        height: 198
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0d7bf683ccea851d76c4c2686ee54769
+      internalID: -1265065687
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear3_light__12
+      rect:
+        serializedVersion: 2
+        x: 773
+        y: 200
+        width: 385
+        height: 198
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c9e0b3c837327016ae90f6a405c97049
+      internalID: 1282547445
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear3_light__13
+      rect:
+        serializedVersion: 2
+        x: 1159
+        y: 200
+        width: 385
+        height: 198
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7307c0d3f01fbce2fb9055fce1787a65
+      internalID: 1417456081
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear3_light__14
+      rect:
+        serializedVersion: 2
+        x: 1545
+        y: 200
+        width: 385
+        height: 198
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b57a45d786731fe92d5b326b31d6c611
+      internalID: 1140800790
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear3_light__15
+      rect:
+        serializedVersion: 2
+        x: 1931
+        y: 200
+        width: 385
+        height: 198
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4184deb6c9b02f938eee73c0bb7513d0
+      internalID: 1675609771
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear3_light__16
+      rect:
+        serializedVersion: 2
+        x: 2317
+        y: 200
+        width: 385
+        height: 198
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 29456498205ec75a6362f816f97bb263
+      internalID: 1178119929
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear3_light__17
+      rect:
+        serializedVersion: 2
+        x: 2703
+        y: 200
+        width: 385
+        height: 198
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 01dfbc088184b55d0fdbe92129c0a78b
+      internalID: 793849962
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear3_light__18
+      rect:
+        serializedVersion: 2
+        x: 3089
+        y: 200
+        width: 385
+        height: 198
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6501b186c325033984388f8998a42722
+      internalID: 1714920323
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear3_light__19
+      rect:
+        serializedVersion: 2
+        x: 3475
+        y: 200
+        width: 385
+        height: 198
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f61484650a1026921fd561bb76b7252f
+      internalID: 363104953
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear3_light__20
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 1
+        width: 385
+        height: 198
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6854cada79dd97aee4b860927c100bb8
+      internalID: 1345539464
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear3_light__21
+      rect:
+        serializedVersion: 2
+        x: 387
+        y: 1
+        width: 385
+        height: 198
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 22582de1700f81d93bd1dd8f9ce04e44
+      internalID: -1217542037
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear3_light__22
+      rect:
+        serializedVersion: 2
+        x: 773
+        y: 1
+        width: 385
+        height: 198
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 262fb7fdc995e7fb1bfdffb9f8501178
+      internalID: 572755484
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear3_light__23
+      rect:
+        serializedVersion: 2
+        x: 1159
+        y: 1
+        width: 385
+        height: 198
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 66af8be89d7e2c4cc117d7a4fefccb9e
+      internalID: 1612541252
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear3_light__24
+      rect:
+        serializedVersion: 2
+        x: 1545
+        y: 1
+        width: 385
+        height: 198
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5d144b5e109ccb279b5cfa801ab8ed7f
+      internalID: -970036556
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear3_light__25
+      rect:
+        serializedVersion: 2
+        x: 1931
+        y: 1
+        width: 385
+        height: 198
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bb044fe30d20f0b1b50c6f612a7f06a7
+      internalID: -1668114438
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear3_light__26
+      rect:
+        serializedVersion: 2
+        x: 2317
+        y: 1
+        width: 385
+        height: 198
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b733ec3a93aa47ca7f4ae782de94100b
+      internalID: 1722535816
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear3_light__27
+      rect:
+        serializedVersion: 2
+        x: 2703
+        y: 1
+        width: 385
+        height: 198
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5777fdc3956dfd9cccc0cd238d449f28
+      internalID: -975963348
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear3_light__28
+      rect:
+        serializedVersion: 2
+        x: 3089
+        y: 1
+        width: 385
+        height: 198
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4a7c1240f3698695b903b5096a4c764b
+      internalID: -1370591422
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear3_light__29
+      rect:
+        serializedVersion: 2
+        x: 3475
+        y: 1
+        width: 385
+        height: 198
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ae01795c55ebf14da34ce49981d91a5e
+      internalID: -305260123
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5cce97ca02037bb4a9319bc7579d16e9
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      workshop__gear3_light__0: -1787505069
+      workshop__gear3_light__1: 3549792
+      workshop__gear3_light__10: -714359844
+      workshop__gear3_light__11: -1265065687
+      workshop__gear3_light__12: 1282547445
+      workshop__gear3_light__13: 1417456081
+      workshop__gear3_light__14: 1140800790
+      workshop__gear3_light__15: 1675609771
+      workshop__gear3_light__16: 1178119929
+      workshop__gear3_light__17: 793849962
+      workshop__gear3_light__18: 1714920323
+      workshop__gear3_light__19: 363104953
+      workshop__gear3_light__2: 1284559175
+      workshop__gear3_light__20: 1345539464
+      workshop__gear3_light__21: -1217542037
+      workshop__gear3_light__22: 572755484
+      workshop__gear3_light__23: 1612541252
+      workshop__gear3_light__24: -970036556
+      workshop__gear3_light__25: -1668114438
+      workshop__gear3_light__26: 1722535816
+      workshop__gear3_light__27: -975963348
+      workshop__gear3_light__28: -1370591422
+      workshop__gear3_light__29: -305260123
+      workshop__gear3_light__3: -409658212
+      workshop__gear3_light__4: -1291683317
+      workshop__gear3_light__5: -6673705
+      workshop__gear3_light__6: 1151466630
+      workshop__gear3_light__7: -1803791308
+      workshop__gear3_light__8: -1640491532
+      workshop__gear3_light__9: -2039186356
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: pxa;v1;scene:sha256:a815779bd116dfdcdfa35b5447ee731e927f7115cb82a1b2d727d67bfa7c4804
+  assetBundleName: 
+  assetBundleVariant: 

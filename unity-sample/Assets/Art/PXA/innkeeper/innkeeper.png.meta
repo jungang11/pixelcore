@@ -1,0 +1,1260 @@
+fileFormatVersion: 2
+guid: 73af1eee5267c094c89af42c80eabb9a
+TextureImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 32
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: innkeeper__idle__front__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 546
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4bb6c50d4bb7a09e37200cd353fff201
+      internalID: 752113522
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__idle__front__1
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 546
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e082bf96aee781cd845238e755860d3e
+      internalID: 1299429825
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__idle__front__2
+      rect:
+        serializedVersion: 2
+        x: 219
+        y: 546
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dac9daf09c9d47b9a2489dcafbb4c6fd
+      internalID: 313579805
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__idle__front__3
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 546
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 418580728c3fc4175fcf609aa380489b
+      internalID: -286930385
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__idle__side__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 437
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8dc10dbb55a1120d3b917486a9123c43
+      internalID: 55022888
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__idle__side__1
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 437
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 38988232ea84e63cf472bd9d29fd99b2
+      internalID: -595269792
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__idle__side__2
+      rect:
+        serializedVersion: 2
+        x: 219
+        y: 437
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 09a586f9f07bcbd83c02761b9e70b963
+      internalID: -592450631
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__idle__side__3
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 437
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f4d75709e40523ad84852a95dad782fd
+      internalID: -256051200
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__idle__back__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 328
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: da3a6d199a97f314e90cfd936835676d
+      internalID: -1993248416
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__idle__back__1
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 328
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3f4d6ea876ca2fad18f5b4aa355137ca
+      internalID: -897288338
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__idle__back__2
+      rect:
+        serializedVersion: 2
+        x: 219
+        y: 328
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 05b03358198ef509c3d602148df2054a
+      internalID: 1000745509
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__idle__back__3
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 328
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e68fd20749b675792d7ddf5e17fd1cad
+      internalID: 591226457
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__front__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 219
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f9eb4b7e09f842cf688b9a494f707c2f
+      internalID: 994352601
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__front__1
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 219
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4c6906d6d0cdacf4cf7bcf3716d83fed
+      internalID: 1413158372
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__front__2
+      rect:
+        serializedVersion: 2
+        x: 219
+        y: 219
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b7f9e4eb5178763bc37b8082fadf5628
+      internalID: -294919511
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__front__3
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 219
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8d8afa5a1fd687ae68e4cb5ceeaea674
+      internalID: 1429726905
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__front__4
+      rect:
+        serializedVersion: 2
+        x: 437
+        y: 219
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1fb3f98d8b83cb82778006da2a9d4c7d
+      internalID: 1230688412
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__front__5
+      rect:
+        serializedVersion: 2
+        x: 546
+        y: 219
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d967b398d3618dbe48276e13f9389f0c
+      internalID: 31904175
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__front__6
+      rect:
+        serializedVersion: 2
+        x: 655
+        y: 219
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8bd0583413a9fd44e34482d8a4fae4d3
+      internalID: 1327481125
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__front__7
+      rect:
+        serializedVersion: 2
+        x: 764
+        y: 219
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2df2e5aee010aca511a9ed36360016a0
+      internalID: -1572118430
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__front__8
+      rect:
+        serializedVersion: 2
+        x: 873
+        y: 219
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 32cf13d36dd539007b285747a5f9616c
+      internalID: 667139640
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__front__9
+      rect:
+        serializedVersion: 2
+        x: 982
+        y: 219
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 47368ec2c912a2a19b6fa118b6c31f74
+      internalID: -47963962
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__front__10
+      rect:
+        serializedVersion: 2
+        x: 1091
+        y: 219
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0eff2ab6f9a2c517e8f139cb0439855b
+      internalID: -768140519
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__front__11
+      rect:
+        serializedVersion: 2
+        x: 1200
+        y: 219
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b7e4d91a50ae2cfdbee4674bdad37943
+      internalID: -2105653016
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__side__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 110
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bc8bd726307ef7cec8aa4f49a840d5cc
+      internalID: -483190502
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__side__1
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 110
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 01b5eb33dda32316f3550cf43f9c1492
+      internalID: 1599054829
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__side__2
+      rect:
+        serializedVersion: 2
+        x: 219
+        y: 110
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0c66e2647bad952a084344ec45e4927a
+      internalID: 412331099
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__side__3
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 110
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 71f77e105845beea53091f2d06f83e1f
+      internalID: -2050811417
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__side__4
+      rect:
+        serializedVersion: 2
+        x: 437
+        y: 110
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bc967fdc6776a258401a72cff0ee2678
+      internalID: -414508574
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__side__5
+      rect:
+        serializedVersion: 2
+        x: 546
+        y: 110
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cae8972adc77e65b22bafe3f351b305e
+      internalID: 1881177152
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__side__6
+      rect:
+        serializedVersion: 2
+        x: 655
+        y: 110
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bc957c20f3bcab6d5100c67b9c9120b1
+      internalID: -832821080
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__side__7
+      rect:
+        serializedVersion: 2
+        x: 764
+        y: 110
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 35e838593eda07809add59bcc5796f86
+      internalID: 551447765
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__side__8
+      rect:
+        serializedVersion: 2
+        x: 873
+        y: 110
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e815f18b8479c6367c094e1b11047369
+      internalID: -352358724
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__side__9
+      rect:
+        serializedVersion: 2
+        x: 982
+        y: 110
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b61476b761b80ef02e3e512364b28790
+      internalID: 1940947933
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__side__10
+      rect:
+        serializedVersion: 2
+        x: 1091
+        y: 110
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6ea83b4cc97d12977f2866a103b46d10
+      internalID: -1601101079
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__side__11
+      rect:
+        serializedVersion: 2
+        x: 1200
+        y: 110
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d1178263a4b867f499813b9f7dfaaa8f
+      internalID: -631771295
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__back__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 1
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fd94c94bede20e3b9c2769af3692be62
+      internalID: 1883160579
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__back__1
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 1
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 80fed2261e990cc56466ec4cdf1b47a1
+      internalID: 432472810
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__back__2
+      rect:
+        serializedVersion: 2
+        x: 219
+        y: 1
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e9b7dfa52a8fa7435b1cc3e002efc3dd
+      internalID: 976995789
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__back__3
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 1
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1c268b04cd2a142e3462d7621544ec1b
+      internalID: -1817269673
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__back__4
+      rect:
+        serializedVersion: 2
+        x: 437
+        y: 1
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4402f426dfa2c7862273df41d93848c0
+      internalID: -383434378
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__back__5
+      rect:
+        serializedVersion: 2
+        x: 546
+        y: 1
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e5d70f4e935126d4ea85e872a065ddcd
+      internalID: 623448755
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__back__6
+      rect:
+        serializedVersion: 2
+        x: 655
+        y: 1
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4280320d8a4d3679ab05bb68506e4b7d
+      internalID: 686700155
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__back__7
+      rect:
+        serializedVersion: 2
+        x: 764
+        y: 1
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 201395581427aaa83abdd3ac910f0313
+      internalID: -940322923
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__back__8
+      rect:
+        serializedVersion: 2
+        x: 873
+        y: 1
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1f2862daf9f38ad0ac4e857a84cf88a0
+      internalID: -1721888264
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__back__9
+      rect:
+        serializedVersion: 2
+        x: 982
+        y: 1
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9486938915a2b44e807d07c5863befff
+      internalID: 1878695684
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__back__10
+      rect:
+        serializedVersion: 2
+        x: 1091
+        y: 1
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 733a9663b60d5b7928d86222309911c2
+      internalID: 2081205689
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: innkeeper__walk__back__11
+      rect:
+        serializedVersion: 2
+        x: 1200
+        y: 1
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 85a140ad3e26df2f95e298e497d5e82f
+      internalID: 578185783
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 63825975cdf8ec24d881f912eae04d9f
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      innkeeper__idle__back__0: -1993248416
+      innkeeper__idle__back__1: -897288338
+      innkeeper__idle__back__2: 1000745509
+      innkeeper__idle__back__3: 591226457
+      innkeeper__idle__front__0: 752113522
+      innkeeper__idle__front__1: 1299429825
+      innkeeper__idle__front__2: 313579805
+      innkeeper__idle__front__3: -286930385
+      innkeeper__idle__side__0: 55022888
+      innkeeper__idle__side__1: -595269792
+      innkeeper__idle__side__2: -592450631
+      innkeeper__idle__side__3: -256051200
+      innkeeper__walk__back__0: 1883160579
+      innkeeper__walk__back__1: 432472810
+      innkeeper__walk__back__10: 2081205689
+      innkeeper__walk__back__11: 578185783
+      innkeeper__walk__back__2: 976995789
+      innkeeper__walk__back__3: -1817269673
+      innkeeper__walk__back__4: -383434378
+      innkeeper__walk__back__5: 623448755
+      innkeeper__walk__back__6: 686700155
+      innkeeper__walk__back__7: -940322923
+      innkeeper__walk__back__8: -1721888264
+      innkeeper__walk__back__9: 1878695684
+      innkeeper__walk__front__0: 994352601
+      innkeeper__walk__front__1: 1413158372
+      innkeeper__walk__front__10: -768140519
+      innkeeper__walk__front__11: -2105653016
+      innkeeper__walk__front__2: -294919511
+      innkeeper__walk__front__3: 1429726905
+      innkeeper__walk__front__4: 1230688412
+      innkeeper__walk__front__5: 31904175
+      innkeeper__walk__front__6: 1327481125
+      innkeeper__walk__front__7: -1572118430
+      innkeeper__walk__front__8: 667139640
+      innkeeper__walk__front__9: -47963962
+      innkeeper__walk__side__0: -483190502
+      innkeeper__walk__side__1: 1599054829
+      innkeeper__walk__side__10: -1601101079
+      innkeeper__walk__side__11: -631771295
+      innkeeper__walk__side__2: 412331099
+      innkeeper__walk__side__3: -2050811417
+      innkeeper__walk__side__4: -414508574
+      innkeeper__walk__side__5: 1881177152
+      innkeeper__walk__side__6: -832821080
+      innkeeper__walk__side__7: 551447765
+      innkeeper__walk__side__8: -352358724
+      innkeeper__walk__side__9: 1940947933
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: pxa;v1;sha256:5e6694400240c3836c76654f3fe358dfbc39e93f75129d61e6b6be807fc85f2e
+  assetBundleName: 
+  assetBundleVariant: 

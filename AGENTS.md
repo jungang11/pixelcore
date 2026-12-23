@@ -10,7 +10,7 @@ of an independent Unity 2D asset pipeline (working name **PXA**). It is not an o
 ## Hard rules
 1. **Upstream files may be improved, but every change is a tracked patch** (user decision D-19, 2026-12-07):
    `skills/pixelcore/**`, `LICENSE`, `CHANGELOG.md`, `README.md`, `.gitignore`. Prefer new directories (`skills/pxa/`,
-   `unity/`, `examples/`, `Docs/`). An upstream edit must be a separate commit prefixed `upstream-patch:` and listed in
+   `unity/`, `unity-sample/`, `examples/`, `Docs/`). An upstream edit must be a separate commit prefixed `upstream-patch:` and listed in
    `UPSTREAM.md` (file, reason, how to re-apply after a sync). Never change `LICENSE` or remove MIT notices.
 2. Keep upstream MIT notices intact. New code is MIT in its own directory (see `Docs/Project/08_OSS_LICENSE_AND_RELEASE.md`).
 3. No commits, pushes, tags or releases without the user's explicit approval for that action.
@@ -19,7 +19,9 @@ of an independent Unity 2D asset pipeline (working name **PXA**). It is not an o
 5. No new npm dependencies without approval. Node ≥ 22 built-ins only.
 6. Unity: scene saves, prefab apply, asset deletion and ProjectSettings/package changes need explicit approval;
    use Unity MCP for inspection and tests.
-7. Do not use upstream `scripts/round.mjs` for asset work (it starts a budget clock). Finish on gates, not on time.
+7. `unity-sample/` is a filtered copy written by `tools/unity-sample.mjs`: change the source, then refresh it. Never put
+   bought or third-party assets into the repository.
+8. Do not use upstream `scripts/round.mjs` for asset work (it starts a budget clock). Finish on gates, not on time.
 
 ## Environment notes (Windows)
 - Upstream scripts need `CHROME=<path to chrome.exe>` on Windows (no Windows paths in `harness.mjs`).

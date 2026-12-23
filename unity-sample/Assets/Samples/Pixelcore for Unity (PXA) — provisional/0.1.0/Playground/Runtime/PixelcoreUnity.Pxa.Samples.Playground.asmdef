@@ -1,0 +1,23 @@
+{
+  "name": "PixelcoreUnity.Pxa.Samples.Playground",
+  "rootNamespace": "PixelcoreUnity.Pxa.Samples",
+  "references": [
+    "PixelcoreUnity.Pxa.Runtime",
+    "Unity.InputSystem"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [
+    {
+      "name": "com.unity.inputsystem",
+      "expression": "1.0.0",
+      "define": "PXA_INPUT_SYSTEM"
+    }
+  ],
+  "noEngineReferences": false
+}

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "id": "sign",
+  "type": "prop",
+  "style": "harbour",
+  "size": [36, 40],
+  "pivot": [2, 39],
+  "animations": [{ "name": "swing", "frames": 12, "fps": 12, "notes": "the board swings ±4° under its bracket: a 1 s loop" }],
+  "notes": "A hanging inn sign on a wall bracket (pivot at the wall end of the bracket). The board is drawn per frame."
+}

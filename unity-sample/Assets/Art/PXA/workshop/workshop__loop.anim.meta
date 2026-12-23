@@ -1,0 +1,12 @@
+fileFormatVersion: 2
+guid: 2f24d60c9c1b6a8418f7039b4e8bfb88
+labels:
+- pxa
+- pxa.part.loop
+- pxa.scene.workshop
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 7400000
+  userData: pxa;scene;paths=gear1_light%2Fsprite,gear2_light%2Fsprite,gear3_light%2Fsprite,gear4_light%2Fsprite,gear1%2Fsprite,gear2%2Fsprite,gear3%2Fsprite,gear4%2Fsprite,gear5%2Fsprite,gear6%2Fsprite,pendulum%2Fsprite,gear5_light%2Fsprite,gear6_light%2Fsprite,beams%2Fsprite,motes%2Fsprite,flames%2Fsprite
+  assetBundleName: 
+  assetBundleVariant: 

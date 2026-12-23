@@ -1,0 +1,7079 @@
+{
+  "asset": {
+    "id": "workshop",
+    "sourceHash": "sha256:d2876c9a37c68c63993c18a4328351325b555393094a176c01e1df9a91fcc7f1",
+    "type": "scene"
+  },
+  "format": "pxa-scene",
+  "generator": {
+    "engine": "pixelcore 0.3.0+pxa.9",
+    "engineHash": "sha256:96a353e7599fd333ea8d3a8c191d30990573bb33bd5ac4800b224c475c1d97cb",
+    "gpu": "vulkan",
+    "name": "pxa",
+    "renderer": "gpu",
+    "version": "0.1.0"
+  },
+  "glow": [
+    {
+      "at": [381, 51],
+      "id": "surface_1__glow",
+      "of": "surface_1",
+      "order": 2,
+      "px": 10622,
+      "size": [131, 142],
+      "sprite": "workshop__surface_1__glow",
+      "texture": "workshop__surface_1__glow.png"
+    },
+    {
+      "at": [426, 96],
+      "id": "surface_1__glow__dial",
+      "light": "dial",
+      "of": "surface_1",
+      "order": 2,
+      "px": 1658,
+      "size": [52, 52],
+      "sprite": "workshop__surface_1__glow__dial",
+      "texture": "workshop__surface_1__glow__dial.png"
+    },
+    {
+      "at": [179, 202],
+      "id": "surface_3__glow__bench",
+      "light": "bench",
+      "of": "surface_3",
+      "order": 15,
+      "px": 42,
+      "size": [14, 3],
+      "sprite": "workshop__surface_3__glow__bench",
+      "texture": "workshop__surface_3__glow__bench.png"
+    },
+    {
+      "at": [360, 107],
+      "id": "surface_3__glow__hang",
+      "light": "hang",
+      "of": "surface_3",
+      "order": 15,
+      "px": 55,
+      "size": [11, 5],
+      "sprite": "workshop__surface_3__glow__hang",
+      "texture": "workshop__surface_3__glow__hang.png"
+    },
+    {
+      "at": [193, 54],
+      "id": "surface_3__glow__sconce0",
+      "light": "sconce0",
+      "of": "surface_3",
+      "order": 15,
+      "px": 35,
+      "size": [5, 7],
+      "sprite": "workshop__surface_3__glow__sconce0",
+      "texture": "workshop__surface_3__glow__sconce0.png"
+    },
+    {
+      "at": [455, 273],
+      "id": "surface_3__glow__floor",
+      "light": "floor",
+      "of": "surface_3",
+      "order": 15,
+      "px": 70,
+      "size": [7, 10],
+      "sprite": "workshop__surface_3__glow__floor",
+      "texture": "workshop__surface_3__glow__floor.png"
+    },
+    {
+      "at": [81, 277],
+      "id": "surface_3__glow__floor2",
+      "light": "floor2",
+      "of": "surface_3",
+      "order": 15,
+      "px": 70,
+      "size": [7, 10],
+      "sprite": "workshop__surface_3__glow__floor2",
+      "texture": "workshop__surface_3__glow__floor2.png"
+    }
+  ],
+  "halo": "baked",
+  "integrity": "sha256:e872e387720e19ee28d3159cc4f4ebd3b1271da306b46928c12bcebee09e917b",
+  "layers": [
+    {
+      "at": [0, 0],
+      "blend": "over",
+      "depth": [0, 0],
+      "id": "sky",
+      "kind": "static",
+      "order": 0,
+      "parallax": [0.05, 0.05],
+      "size": [640, 360],
+      "sprite": "workshop__sky",
+      "texture": "workshop__sky.png"
+    },
+    {
+      "at": [38, 154],
+      "blend": "over",
+      "depth": [20, 20],
+      "id": "far",
+      "kind": "static",
+      "order": 1,
+      "parallax": [0.25, 0.25],
+      "size": [128, 51],
+      "sprite": "workshop__far",
+      "texture": "workshop__far.png"
+    },
+    {
+      "at": [0, 0],
+      "blend": "over",
+      "depth": [109, 118],
+      "id": "surface_1",
+      "kind": "static",
+      "order": 2,
+      "parallax": [1, 1],
+      "size": [640, 292],
+      "sprite": "workshop__surface_1",
+      "texture": "workshop__surface_1.png"
+    },
+    {
+      "blend": "over",
+      "cells": [
+        "workshop__gear1_light__0",
+        "workshop__gear1_light__1",
+        "workshop__gear1_light__2",
+        "workshop__gear1_light__3",
+        "workshop__gear1_light__4",
+        "workshop__gear1_light__5",
+        "workshop__gear1_light__6",
+        "workshop__gear1_light__7",
+        "workshop__gear1_light__8",
+        "workshop__gear1_light__9",
+        "workshop__gear1_light__10",
+        "workshop__gear1_light__11",
+        "workshop__gear1_light__12",
+        "workshop__gear1_light__13",
+        "workshop__gear1_light__14",
+        "workshop__gear1_light__15",
+        "workshop__gear1_light__16",
+        "workshop__gear1_light__17",
+        "workshop__gear1_light__18",
+        "workshop__gear1_light__19",
+        "workshop__gear1_light__20",
+        "workshop__gear1_light__21",
+        "workshop__gear1_light__22",
+        "workshop__gear1_light__23",
+        "workshop__gear1_light__24"
+      ],
+      "depth": [118, 118],
+      "follows": "gear1",
+      "frames": [
+        {
+          "at": [0, 0],
+          "cell": -1,
+          "dur": 6
+        },
+        {
+          "at": [230, 82],
+          "cell": 0,
+          "dur": 6
+        },
+        {
+          "at": [230, 82],
+          "cell": 1,
+          "dur": 6
+        },
+        {
+          "at": [230, 82],
+          "cell": 2,
+          "dur": 6
+        },
+        {
+          "at": [230, 82],
+          "cell": 3,
+          "dur": 6
+        },
+        {
+          "at": [230, 82],
+          "cell": 4,
+          "dur": 6
+        },
+        {
+          "at": [230, 82],
+          "cell": 5,
+          "dur": 6
+        },
+        {
+          "at": [230, 82],
+          "cell": 6,
+          "dur": 6
+        },
+        {
+          "at": [0, 0],
+          "cell": -1,
+          "dur": 6
+        },
+        {
+          "at": [230, 82],
+          "cell": 7,
+          "dur": 6
+        },
+        {
+          "at": [230, 82],
+          "cell": 8,
+          "dur": 6
+        },
+        {
+          "at": [230, 82],
+          "cell": 9,
+          "dur": 6
+        },
+        {
+          "at": [230, 82],
+          "cell": 10,
+          "dur": 6
+        },
+        {
+          "at": [230, 82],
+          "cell": 11,
+          "dur": 6
+        },
+        {
+          "at": [230, 82],
+          "cell": 12,
+          "dur": 6
+        },
+        {
+          "at": [230, 82],
+          "cell": 13,
+          "dur": 12
+        },
+        {
+          "at": [230, 82],
+          "cell": 14,
+          "dur": 6
+        },
+        {
+          "at": [230, 82],
+          "cell": 15,
+          "dur": 6
+        },
+        {
+          "at": [230, 82],
+          "cell": 16,
+          "dur": 6
+        },
+        {
+          "at": [230, 82],
+          "cell": 17,
+          "dur": 6
+        },
+        {
+          "at": [230, 82],
+          "cell": 18,
+          "dur": 6
+        },
+        {
+          "at": [0, 0],
+          "cell": -1,
+          "dur": 12
+        },
+        {
+          "at": [230, 82],
+          "cell": 19,
+          "dur": 6
+        },
+        {
+          "at": [230, 82],
+          "cell": 20,
+          "dur": 6
+        },
+        {
+          "at": [230, 82],
+          "cell": 21,
+          "dur": 6
+        },
+        {
+          "at": [230, 82],
+          "cell": 22,
+          "dur": 6
+        },
+        {
+          "at": [230, 82],
+          "cell": 23,
+          "dur": 6
+        },
+        {
+          "at": [230, 82],
+          "cell": 24,
+          "dur": 6
+        }
+      ],
+      "id": "gear1_light",
+      "kind": "influence",
+      "order": 3,
+      "parallax": [1, 1],
+      "size": [87, 47],
+      "texture": "workshop__gear1_light.png"
+    },
+    {
+      "blend": "over",
+      "cells": [
+        "workshop__gear2_light__0",
+        "workshop__gear2_light__1",
+        "workshop__gear2_light__2",
+        "workshop__gear2_light__3",
+        "workshop__gear2_light__4",
+        "workshop__gear2_light__5",
+        "workshop__gear2_light__6",
+        "workshop__gear2_light__7",
+        "workshop__gear2_light__8",
+        "workshop__gear2_light__9",
+        "workshop__gear2_light__10",
+        "workshop__gear2_light__11",
+        "workshop__gear2_light__12",
+        "workshop__gear2_light__13",
+        "workshop__gear2_light__14",
+        "workshop__gear2_light__15",
+        "workshop__gear2_light__16",
+        "workshop__gear2_light__17",
+        "workshop__gear2_light__18",
+        "workshop__gear2_light__19",
+        "workshop__gear2_light__20",
+        "workshop__gear2_light__21",
+        "workshop__gear2_light__22",
+        "workshop__gear2_light__23",
+        "workshop__gear2_light__24",
+        "workshop__gear2_light__25",
+        "workshop__gear2_light__26",
+        "workshop__gear2_light__27",
+        "workshop__gear2_light__28",
+        "workshop__gear2_light__29"
+      ],
+      "depth": [118, 118],
+      "follows": "gear2",
+      "frames": [
+        {
+          "at": [315, 98],
+          "cell": 0,
+          "dur": 6
+        },
+        {
+          "at": [315, 98],
+          "cell": 1,
+          "dur": 6
+        },
+        {
+          "at": [315, 98],
+          "cell": 2,
+          "dur": 6
+        },
+        {
+          "at": [315, 98],
+          "cell": 3,
+          "dur": 6
+        },
+        {
+          "at": [315, 98],
+          "cell": 4,
+          "dur": 6
+        },
+        {
+          "at": [315, 98],
+          "cell": 5,
+          "dur": 6
+        },
+        {
+          "at": [315, 98],
+          "cell": 6,
+          "dur": 6
+        },
+        {
+          "at": [315, 98],
+          "cell": 7,
+          "dur": 6
+        },
+        {
+          "at": [315, 98],
+          "cell": 8,
+          "dur": 6
+        },
+        {
+          "at": [315, 98],
+          "cell": 9,
+          "dur": 6
+        },
+        {
+          "at": [315, 98],
+          "cell": 10,
+          "dur": 6
+        },
+        {
+          "at": [315, 98],
+          "cell": 11,
+          "dur": 6
+        },
+        {
+          "at": [315, 98],
+          "cell": 12,
+          "dur": 6
+        },
+        {
+          "at": [315, 98],
+          "cell": 13,
+          "dur": 6
+        },
+        {
+          "at": [315, 98],
+          "cell": 14,
+          "dur": 6
+        },
+        {
+          "at": [315, 98],
+          "cell": 15,
+          "dur": 6
+        },
+        {
+          "at": [315, 98],
+          "cell": 16,
+          "dur": 6
+        },
+        {
+          "at": [315, 98],
+          "cell": 17,
+          "dur": 6
+        },
+        {
+          "at": [315, 98],
+          "cell": 18,
+          "dur": 6
+        },
+        {
+          "at": [315, 98],
+          "cell": 19,
+          "dur": 6
+        },
+        {
+          "at": [315, 98],
+          "cell": 20,
+          "dur": 6
+        },
+        {
+          "at": [315, 98],
+          "cell": 21,
+          "dur": 6
+        },
+        {
+          "at": [315, 98],
+          "cell": 22,
+          "dur": 6
+        },
+        {
+          "at": [315, 98],
+          "cell": 23,
+          "dur": 6
+        },
+        {
+          "at": [315, 98],
+          "cell": 24,
+          "dur": 6
+        },
+        {
+          "at": [315, 98],
+          "cell": 25,
+          "dur": 6
+        },
+        {
+          "at": [315, 98],
+          "cell": 26,
+          "dur": 6
+        },
+        {
+          "at": [315, 98],
+          "cell": 27,
+          "dur": 6
+        },
+        {
+          "at": [315, 98],
+          "cell": 28,
+          "dur": 6
+        },
+        {
+          "at": [315, 98],
+          "cell": 29,
+          "dur": 6
+        }
+      ],
+      "id": "gear2_light",
+      "kind": "influence",
+      "order": 4,
+      "parallax": [1, 1],
+      "size": [40, 47],
+      "texture": "workshop__gear2_light.png"
+    },
+    {
+      "blend": "over",
+      "cells": [
+        "workshop__gear3_light__0",
+        "workshop__gear3_light__1",
+        "workshop__gear3_light__2",
+        "workshop__gear3_light__3",
+        "workshop__gear3_light__4",
+        "workshop__gear3_light__5",
+        "workshop__gear3_light__6",
+        "workshop__gear3_light__7",
+        "workshop__gear3_light__8",
+        "workshop__gear3_light__9",
+        "workshop__gear3_light__10",
+        "workshop__gear3_light__11",
+        "workshop__gear3_light__12",
+        "workshop__gear3_light__13",
+        "workshop__gear3_light__14",
+        "workshop__gear3_light__15",
+        "workshop__gear3_light__16",
+        "workshop__gear3_light__17",
+        "workshop__gear3_light__18",
+        "workshop__gear3_light__19",
+        "workshop__gear3_light__20",
+        "workshop__gear3_light__21",
+        "workshop__gear3_light__22",
+        "workshop__gear3_light__23",
+        "workshop__gear3_light__24",
+        "workshop__gear3_light__25",
+        "workshop__gear3_light__26",
+        "workshop__gear3_light__27",
+        "workshop__gear3_light__28",
+        "workshop__gear3_light__29"
+      ],
+      "depth": [118, 118],
+      "follows": "gear3",
+      "frames": [
+        {
+          "at": [42, 23],
+          "cell": 0,
+          "dur": 6
+        },
+        {
+          "at": [42, 23],
+          "cell": 1,
+          "dur": 6
+        },
+        {
+          "at": [42, 23],
+          "cell": 2,
+          "dur": 6
+        },
+        {
+          "at": [42, 23],
+          "cell": 3,
+          "dur": 6
+        },
+        {
+          "at": [42, 23],
+          "cell": 4,
+          "dur": 6
+        },
+        {
+          "at": [42, 23],
+          "cell": 5,
+          "dur": 6
+        },
+        {
+          "at": [42, 23],
+          "cell": 6,
+          "dur": 6
+        },
+        {
+          "at": [42, 23],
+          "cell": 7,
+          "dur": 6
+        },
+        {
+          "at": [42, 23],
+          "cell": 8,
+          "dur": 6
+        },
+        {
+          "at": [42, 23],
+          "cell": 9,
+          "dur": 6
+        },
+        {
+          "at": [42, 23],
+          "cell": 10,
+          "dur": 6
+        },
+        {
+          "at": [42, 23],
+          "cell": 11,
+          "dur": 6
+        },
+        {
+          "at": [42, 23],
+          "cell": 12,
+          "dur": 6
+        },
+        {
+          "at": [42, 23],
+          "cell": 13,
+          "dur": 6
+        },
+        {
+          "at": [42, 23],
+          "cell": 14,
+          "dur": 6
+        },
+        {
+          "at": [42, 23],
+          "cell": 15,
+          "dur": 6
+        },
+        {
+          "at": [42, 23],
+          "cell": 16,
+          "dur": 6
+        },
+        {
+          "at": [42, 23],
+          "cell": 17,
+          "dur": 6
+        },
+        {
+          "at": [42, 23],
+          "cell": 18,
+          "dur": 6
+        },
+        {
+          "at": [42, 23],
+          "cell": 19,
+          "dur": 6
+        },
+        {
+          "at": [42, 23],
+          "cell": 20,
+          "dur": 6
+        },
+        {
+          "at": [42, 23],
+          "cell": 21,
+          "dur": 6
+        },
+        {
+          "at": [42, 23],
+          "cell": 22,
+          "dur": 6
+        },
+        {
+          "at": [42, 23],
+          "cell": 23,
+          "dur": 6
+        },
+        {
+          "at": [42, 23],
+          "cell": 24,
+          "dur": 6
+        },
+        {
+          "at": [42, 23],
+          "cell": 25,
+          "dur": 6
+        },
+        {
+          "at": [42, 23],
+          "cell": 26,
+          "dur": 6
+        },
+        {
+          "at": [42, 23],
+          "cell": 27,
+          "dur": 6
+        },
+        {
+          "at": [42, 23],
+          "cell": 28,
+          "dur": 6
+        },
+        {
+          "at": [42, 23],
+          "cell": 29,
+          "dur": 6
+        }
+      ],
+      "id": "gear3_light",
+      "kind": "influence",
+      "order": 5,
+      "parallax": [1, 1],
+      "size": [385, 198],
+      "texture": "workshop__gear3_light.png"
+    },
+    {
+      "blend": "over",
+      "cells": [
+        "workshop__gear4_light__0",
+        "workshop__gear4_light__1",
+        "workshop__gear4_light__2",
+        "workshop__gear4_light__3",
+        "workshop__gear4_light__4",
+        "workshop__gear4_light__5",
+        "workshop__gear4_light__6",
+        "workshop__gear4_light__7",
+        "workshop__gear4_light__8",
+        "workshop__gear4_light__9",
+        "workshop__gear4_light__10",
+        "workshop__gear4_light__11",
+        "workshop__gear4_light__12",
+        "workshop__gear4_light__13",
+        "workshop__gear4_light__14",
+        "workshop__gear4_light__15",
+        "workshop__gear4_light__16",
+        "workshop__gear4_light__17",
+        "workshop__gear4_light__18",
+        "workshop__gear4_light__19",
+        "workshop__gear4_light__20",
+        "workshop__gear4_light__21",
+        "workshop__gear4_light__22",
+        "workshop__gear4_light__23",
+        "workshop__gear4_light__24",
+        "workshop__gear4_light__25",
+        "workshop__gear4_light__26",
+        "workshop__gear4_light__27",
+        "workshop__gear4_light__28",
+        "workshop__gear4_light__29"
+      ],
+      "depth": [118, 118],
+      "follows": "gear4",
+      "frames": [
+        {
+          "at": [228, 150],
+          "cell": 0,
+          "dur": 6
+        },
+        {
+          "at": [228, 150],
+          "cell": 1,
+          "dur": 6
+        },
+        {
+          "at": [228, 150],
+          "cell": 2,
+          "dur": 6
+        },
+        {
+          "at": [228, 150],
+          "cell": 3,
+          "dur": 6
+        },
+        {
+          "at": [228, 150],
+          "cell": 4,
+          "dur": 6
+        },
+        {
+          "at": [228, 150],
+          "cell": 5,
+          "dur": 6
+        },
+        {
+          "at": [228, 150],
+          "cell": 6,
+          "dur": 6
+        },
+        {
+          "at": [228, 150],
+          "cell": 7,
+          "dur": 6
+        },
+        {
+          "at": [228, 150],
+          "cell": 8,
+          "dur": 6
+        },
+        {
+          "at": [228, 150],
+          "cell": 9,
+          "dur": 6
+        },
+        {
+          "at": [228, 150],
+          "cell": 10,
+          "dur": 6
+        },
+        {
+          "at": [228, 150],
+          "cell": 11,
+          "dur": 6
+        },
+        {
+          "at": [228, 150],
+          "cell": 12,
+          "dur": 6
+        },
+        {
+          "at": [228, 150],
+          "cell": 13,
+          "dur": 6
+        },
+        {
+          "at": [228, 150],
+          "cell": 14,
+          "dur": 6
+        },
+        {
+          "at": [228, 150],
+          "cell": 15,
+          "dur": 6
+        },
+        {
+          "at": [228, 150],
+          "cell": 16,
+          "dur": 6
+        },
+        {
+          "at": [228, 150],
+          "cell": 17,
+          "dur": 6
+        },
+        {
+          "at": [228, 150],
+          "cell": 18,
+          "dur": 6
+        },
+        {
+          "at": [228, 150],
+          "cell": 19,
+          "dur": 6
+        },
+        {
+          "at": [228, 150],
+          "cell": 20,
+          "dur": 6
+        },
+        {
+          "at": [228, 150],
+          "cell": 21,
+          "dur": 6
+        },
+        {
+          "at": [228, 150],
+          "cell": 22,
+          "dur": 6
+        },
+        {
+          "at": [228, 150],
+          "cell": 23,
+          "dur": 6
+        },
+        {
+          "at": [228, 150],
+          "cell": 24,
+          "dur": 6
+        },
+        {
+          "at": [228, 150],
+          "cell": 25,
+          "dur": 6
+        },
+        {
+          "at": [228, 150],
+          "cell": 26,
+          "dur": 6
+        },
+        {
+          "at": [228, 150],
+          "cell": 27,
+          "dur": 6
+        },
+        {
+          "at": [228, 150],
+          "cell": 28,
+          "dur": 6
+        },
+        {
+          "at": [228, 150],
+          "cell": 29,
+          "dur": 6
+        }
+      ],
+      "id": "gear4_light",
+      "kind": "influence",
+      "order": 6,
+      "parallax": [1, 1],
+      "size": [36, 36],
+      "texture": "workshop__gear4_light.png"
+    },
+    {
+      "blend": "over",
+      "cells": [
+        "workshop__gear1__0",
+        "workshop__gear1__1",
+        "workshop__gear1__2",
+        "workshop__gear1__3",
+        "workshop__gear1__4",
+        "workshop__gear1__5",
+        "workshop__gear1__6",
+        "workshop__gear1__7",
+        "workshop__gear1__8",
+        "workshop__gear1__9",
+        "workshop__gear1__10",
+        "workshop__gear1__11",
+        "workshop__gear1__12",
+        "workshop__gear1__13",
+        "workshop__gear1__14",
+        "workshop__gear1__15",
+        "workshop__gear1__16",
+        "workshop__gear1__17",
+        "workshop__gear1__18",
+        "workshop__gear1__19",
+        "workshop__gear1__20",
+        "workshop__gear1__21",
+        "workshop__gear1__22",
+        "workshop__gear1__23",
+        "workshop__gear1__24",
+        "workshop__gear1__25",
+        "workshop__gear1__26",
+        "workshop__gear1__27",
+        "workshop__gear1__28",
+        "workshop__gear1__29"
+      ],
+      "depth": [119, 124],
+      "frames": [
+        {
+          "at": [226, 74],
+          "cell": 0,
+          "dur": 6
+        },
+        {
+          "at": [226, 74],
+          "cell": 1,
+          "dur": 6
+        },
+        {
+          "at": [226, 74],
+          "cell": 2,
+          "dur": 6
+        },
+        {
+          "at": [226, 74],
+          "cell": 3,
+          "dur": 6
+        },
+        {
+          "at": [226, 74],
+          "cell": 4,
+          "dur": 6
+        },
+        {
+          "at": [226, 74],
+          "cell": 5,
+          "dur": 6
+        },
+        {
+          "at": [226, 74],
+          "cell": 6,
+          "dur": 6
+        },
+        {
+          "at": [226, 74],
+          "cell": 7,
+          "dur": 6
+        },
+        {
+          "at": [226, 74],
+          "cell": 8,
+          "dur": 6
+        },
+        {
+          "at": [226, 74],
+          "cell": 9,
+          "dur": 6
+        },
+        {
+          "at": [226, 74],
+          "cell": 10,
+          "dur": 6
+        },
+        {
+          "at": [226, 74],
+          "cell": 11,
+          "dur": 6
+        },
+        {
+          "at": [226, 74],
+          "cell": 12,
+          "dur": 6
+        },
+        {
+          "at": [226, 74],
+          "cell": 13,
+          "dur": 6
+        },
+        {
+          "at": [226, 74],
+          "cell": 14,
+          "dur": 6
+        },
+        {
+          "at": [226, 74],
+          "cell": 15,
+          "dur": 6
+        },
+        {
+          "at": [226, 74],
+          "cell": 16,
+          "dur": 6
+        },
+        {
+          "at": [226, 74],
+          "cell": 17,
+          "dur": 6
+        },
+        {
+          "at": [226, 74],
+          "cell": 18,
+          "dur": 6
+        },
+        {
+          "at": [226, 74],
+          "cell": 19,
+          "dur": 6
+        },
+        {
+          "at": [226, 74],
+          "cell": 20,
+          "dur": 6
+        },
+        {
+          "at": [226, 74],
+          "cell": 21,
+          "dur": 6
+        },
+        {
+          "at": [226, 74],
+          "cell": 22,
+          "dur": 6
+        },
+        {
+          "at": [226, 74],
+          "cell": 23,
+          "dur": 6
+        },
+        {
+          "at": [226, 74],
+          "cell": 24,
+          "dur": 6
+        },
+        {
+          "at": [226, 74],
+          "cell": 25,
+          "dur": 6
+        },
+        {
+          "at": [226, 74],
+          "cell": 26,
+          "dur": 6
+        },
+        {
+          "at": [226, 74],
+          "cell": 27,
+          "dur": 6
+        },
+        {
+          "at": [226, 74],
+          "cell": 28,
+          "dur": 6
+        },
+        {
+          "at": [226, 74],
+          "cell": 29,
+          "dur": 6
+        }
+      ],
+      "id": "gear1",
+      "kind": "mover",
+      "order": 7,
+      "parallax": [1, 1],
+      "size": [89, 89],
+      "texture": "workshop__gear1.png"
+    },
+    {
+      "blend": "over",
+      "cells": [
+        "workshop__gear2__0",
+        "workshop__gear2__1",
+        "workshop__gear2__2",
+        "workshop__gear2__3",
+        "workshop__gear2__4",
+        "workshop__gear2__5",
+        "workshop__gear2__6",
+        "workshop__gear2__7",
+        "workshop__gear2__8",
+        "workshop__gear2__9",
+        "workshop__gear2__10",
+        "workshop__gear2__11",
+        "workshop__gear2__12",
+        "workshop__gear2__13",
+        "workshop__gear2__14",
+        "workshop__gear2__15",
+        "workshop__gear2__16",
+        "workshop__gear2__17",
+        "workshop__gear2__18",
+        "workshop__gear2__19",
+        "workshop__gear2__20",
+        "workshop__gear2__21",
+        "workshop__gear2__22",
+        "workshop__gear2__23",
+        "workshop__gear2__24",
+        "workshop__gear2__25",
+        "workshop__gear2__26",
+        "workshop__gear2__27",
+        "workshop__gear2__28",
+        "workshop__gear2__29"
+      ],
+      "depth": [120, 125],
+      "frames": [
+        {
+          "at": [307, 94],
+          "cell": 0,
+          "dur": 6
+        },
+        {
+          "at": [307, 94],
+          "cell": 1,
+          "dur": 6
+        },
+        {
+          "at": [307, 94],
+          "cell": 2,
+          "dur": 6
+        },
+        {
+          "at": [307, 94],
+          "cell": 3,
+          "dur": 6
+        },
+        {
+          "at": [307, 94],
+          "cell": 4,
+          "dur": 6
+        },
+        {
+          "at": [307, 94],
+          "cell": 5,
+          "dur": 6
+        },
+        {
+          "at": [307, 94],
+          "cell": 6,
+          "dur": 6
+        },
+        {
+          "at": [307, 94],
+          "cell": 7,
+          "dur": 6
+        },
+        {
+          "at": [307, 94],
+          "cell": 8,
+          "dur": 6
+        },
+        {
+          "at": [307, 94],
+          "cell": 9,
+          "dur": 6
+        },
+        {
+          "at": [307, 94],
+          "cell": 10,
+          "dur": 6
+        },
+        {
+          "at": [307, 94],
+          "cell": 11,
+          "dur": 6
+        },
+        {
+          "at": [307, 94],
+          "cell": 12,
+          "dur": 6
+        },
+        {
+          "at": [307, 94],
+          "cell": 13,
+          "dur": 6
+        },
+        {
+          "at": [307, 94],
+          "cell": 14,
+          "dur": 6
+        },
+        {
+          "at": [307, 94],
+          "cell": 15,
+          "dur": 6
+        },
+        {
+          "at": [307, 94],
+          "cell": 16,
+          "dur": 6
+        },
+        {
+          "at": [307, 94],
+          "cell": 17,
+          "dur": 6
+        },
+        {
+          "at": [307, 94],
+          "cell": 18,
+          "dur": 6
+        },
+        {
+          "at": [307, 94],
+          "cell": 19,
+          "dur": 6
+        },
+        {
+          "at": [307, 94],
+          "cell": 20,
+          "dur": 6
+        },
+        {
+          "at": [307, 94],
+          "cell": 21,
+          "dur": 6
+        },
+        {
+          "at": [307, 94],
+          "cell": 22,
+          "dur": 6
+        },
+        {
+          "at": [307, 94],
+          "cell": 23,
+          "dur": 6
+        },
+        {
+          "at": [307, 94],
+          "cell": 24,
+          "dur": 6
+        },
+        {
+          "at": [307, 94],
+          "cell": 25,
+          "dur": 6
+        },
+        {
+          "at": [307, 94],
+          "cell": 26,
+          "dur": 6
+        },
+        {
+          "at": [307, 94],
+          "cell": 27,
+          "dur": 6
+        },
+        {
+          "at": [307, 94],
+          "cell": 28,
+          "dur": 6
+        },
+        {
+          "at": [307, 94],
+          "cell": 29,
+          "dur": 6
+        }
+      ],
+      "id": "gear2",
+      "kind": "mover",
+      "order": 8,
+      "parallax": [1, 1],
+      "size": [48, 49],
+      "texture": "workshop__gear2.png"
+    },
+    {
+      "blend": "over",
+      "cells": [
+        "workshop__gear3__0",
+        "workshop__gear3__1",
+        "workshop__gear3__2",
+        "workshop__gear3__3",
+        "workshop__gear3__4",
+        "workshop__gear3__5",
+        "workshop__gear3__6",
+        "workshop__gear3__7",
+        "workshop__gear3__8",
+        "workshop__gear3__9",
+        "workshop__gear3__10",
+        "workshop__gear3__11",
+        "workshop__gear3__12",
+        "workshop__gear3__13",
+        "workshop__gear3__14",
+        "workshop__gear3__15",
+        "workshop__gear3__16",
+        "workshop__gear3__17",
+        "workshop__gear3__18",
+        "workshop__gear3__19",
+        "workshop__gear3__20",
+        "workshop__gear3__21",
+        "workshop__gear3__22",
+        "workshop__gear3__23",
+        "workshop__gear3__24",
+        "workshop__gear3__25",
+        "workshop__gear3__26",
+        "workshop__gear3__27",
+        "workshop__gear3__28",
+        "workshop__gear3__29"
+      ],
+      "depth": [121, 126],
+      "frames": [
+        {
+          "at": [321, 127],
+          "cell": 0,
+          "dur": 6
+        },
+        {
+          "at": [321, 127],
+          "cell": 1,
+          "dur": 6
+        },
+        {
+          "at": [321, 127],
+          "cell": 2,
+          "dur": 6
+        },
+        {
+          "at": [321, 127],
+          "cell": 3,
+          "dur": 6
+        },
+        {
+          "at": [321, 127],
+          "cell": 4,
+          "dur": 6
+        },
+        {
+          "at": [321, 127],
+          "cell": 5,
+          "dur": 6
+        },
+        {
+          "at": [321, 127],
+          "cell": 6,
+          "dur": 6
+        },
+        {
+          "at": [321, 127],
+          "cell": 7,
+          "dur": 6
+        },
+        {
+          "at": [321, 127],
+          "cell": 8,
+          "dur": 6
+        },
+        {
+          "at": [321, 127],
+          "cell": 9,
+          "dur": 6
+        },
+        {
+          "at": [321, 127],
+          "cell": 10,
+          "dur": 6
+        },
+        {
+          "at": [321, 127],
+          "cell": 11,
+          "dur": 6
+        },
+        {
+          "at": [321, 127],
+          "cell": 12,
+          "dur": 6
+        },
+        {
+          "at": [321, 127],
+          "cell": 13,
+          "dur": 6
+        },
+        {
+          "at": [321, 127],
+          "cell": 14,
+          "dur": 6
+        },
+        {
+          "at": [321, 127],
+          "cell": 15,
+          "dur": 6
+        },
+        {
+          "at": [321, 127],
+          "cell": 16,
+          "dur": 6
+        },
+        {
+          "at": [321, 127],
+          "cell": 17,
+          "dur": 6
+        },
+        {
+          "at": [321, 127],
+          "cell": 18,
+          "dur": 6
+        },
+        {
+          "at": [321, 127],
+          "cell": 19,
+          "dur": 6
+        },
+        {
+          "at": [321, 127],
+          "cell": 20,
+          "dur": 6
+        },
+        {
+          "at": [321, 127],
+          "cell": 21,
+          "dur": 6
+        },
+        {
+          "at": [321, 127],
+          "cell": 22,
+          "dur": 6
+        },
+        {
+          "at": [321, 127],
+          "cell": 23,
+          "dur": 6
+        },
+        {
+          "at": [321, 127],
+          "cell": 24,
+          "dur": 6
+        },
+        {
+          "at": [321, 127],
+          "cell": 25,
+          "dur": 6
+        },
+        {
+          "at": [321, 127],
+          "cell": 26,
+          "dur": 6
+        },
+        {
+          "at": [321, 127],
+          "cell": 27,
+          "dur": 6
+        },
+        {
+          "at": [321, 127],
+          "cell": 28,
+          "dur": 6
+        },
+        {
+          "at": [321, 127],
+          "cell": 29,
+          "dur": 6
+        }
+      ],
+      "id": "gear3",
+      "kind": "mover",
+      "order": 9,
+      "parallax": [1, 1],
+      "size": [69, 69],
+      "texture": "workshop__gear3.png"
+    },
+    {
+      "blend": "over",
+      "cells": [
+        "workshop__gear4__0",
+        "workshop__gear4__1",
+        "workshop__gear4__2",
+        "workshop__gear4__3",
+        "workshop__gear4__4",
+        "workshop__gear4__5",
+        "workshop__gear4__6",
+        "workshop__gear4__7",
+        "workshop__gear4__8",
+        "workshop__gear4__9",
+        "workshop__gear4__10",
+        "workshop__gear4__11",
+        "workshop__gear4__12",
+        "workshop__gear4__13",
+        "workshop__gear4__14",
+        "workshop__gear4__15",
+        "workshop__gear4__16",
+        "workshop__gear4__17",
+        "workshop__gear4__18",
+        "workshop__gear4__19",
+        "workshop__gear4__20",
+        "workshop__gear4__21",
+        "workshop__gear4__22",
+        "workshop__gear4__23",
+        "workshop__gear4__24",
+        "workshop__gear4__25",
+        "workshop__gear4__26",
+        "workshop__gear4__27",
+        "workshop__gear4__28",
+        "workshop__gear4__29"
+      ],
+      "depth": [122, 127],
+      "frames": [
+        {
+          "at": [224, 147],
+          "cell": 0,
+          "dur": 6
+        },
+        {
+          "at": [224, 147],
+          "cell": 1,
+          "dur": 6
+        },
+        {
+          "at": [224, 147],
+          "cell": 2,
+          "dur": 6
+        },
+        {
+          "at": [224, 147],
+          "cell": 3,
+          "dur": 6
+        },
+        {
+          "at": [224, 147],
+          "cell": 4,
+          "dur": 6
+        },
+        {
+          "at": [224, 147],
+          "cell": 5,
+          "dur": 6
+        },
+        {
+          "at": [224, 147],
+          "cell": 6,
+          "dur": 6
+        },
+        {
+          "at": [224, 147],
+          "cell": 7,
+          "dur": 6
+        },
+        {
+          "at": [224, 147],
+          "cell": 8,
+          "dur": 6
+        },
+        {
+          "at": [224, 147],
+          "cell": 9,
+          "dur": 6
+        },
+        {
+          "at": [224, 147],
+          "cell": 10,
+          "dur": 6
+        },
+        {
+          "at": [224, 147],
+          "cell": 11,
+          "dur": 6
+        },
+        {
+          "at": [224, 147],
+          "cell": 12,
+          "dur": 6
+        },
+        {
+          "at": [224, 147],
+          "cell": 13,
+          "dur": 6
+        },
+        {
+          "at": [224, 147],
+          "cell": 14,
+          "dur": 6
+        },
+        {
+          "at": [224, 147],
+          "cell": 15,
+          "dur": 6
+        },
+        {
+          "at": [224, 147],
+          "cell": 16,
+          "dur": 6
+        },
+        {
+          "at": [224, 147],
+          "cell": 17,
+          "dur": 6
+        },
+        {
+          "at": [224, 147],
+          "cell": 18,
+          "dur": 6
+        },
+        {
+          "at": [224, 147],
+          "cell": 19,
+          "dur": 6
+        },
+        {
+          "at": [224, 147],
+          "cell": 20,
+          "dur": 6
+        },
+        {
+          "at": [224, 147],
+          "cell": 21,
+          "dur": 6
+        },
+        {
+          "at": [224, 147],
+          "cell": 22,
+          "dur": 6
+        },
+        {
+          "at": [224, 147],
+          "cell": 23,
+          "dur": 6
+        },
+        {
+          "at": [224, 147],
+          "cell": 24,
+          "dur": 6
+        },
+        {
+          "at": [224, 147],
+          "cell": 25,
+          "dur": 6
+        },
+        {
+          "at": [224, 147],
+          "cell": 26,
+          "dur": 6
+        },
+        {
+          "at": [224, 147],
+          "cell": 27,
+          "dur": 6
+        },
+        {
+          "at": [224, 147],
+          "cell": 28,
+          "dur": 6
+        },
+        {
+          "at": [224, 147],
+          "cell": 29,
+          "dur": 6
+        }
+      ],
+      "id": "gear4",
+      "kind": "mover",
+      "order": 10,
+      "parallax": [1, 1],
+      "size": [39, 39],
+      "texture": "workshop__gear4.png"
+    },
+    {
+      "blend": "over",
+      "cells": [
+        "workshop__gear5__0",
+        "workshop__gear5__1",
+        "workshop__gear5__2",
+        "workshop__gear5__3",
+        "workshop__gear5__4",
+        "workshop__gear5__5",
+        "workshop__gear5__6",
+        "workshop__gear5__7",
+        "workshop__gear5__8",
+        "workshop__gear5__9",
+        "workshop__gear5__10",
+        "workshop__gear5__11",
+        "workshop__gear5__12",
+        "workshop__gear5__13",
+        "workshop__gear5__14",
+        "workshop__gear5__15",
+        "workshop__gear5__16",
+        "workshop__gear5__17",
+        "workshop__gear5__18",
+        "workshop__gear5__19",
+        "workshop__gear5__20",
+        "workshop__gear5__21",
+        "workshop__gear5__22",
+        "workshop__gear5__23",
+        "workshop__gear5__24",
+        "workshop__gear5__25",
+        "workshop__gear5__26",
+        "workshop__gear5__27",
+        "workshop__gear5__28",
+        "workshop__gear5__29"
+      ],
+      "depth": [123, 128],
+      "frames": [
+        {
+          "at": [374, 105],
+          "cell": 0,
+          "dur": 6
+        },
+        {
+          "at": [374, 105],
+          "cell": 1,
+          "dur": 6
+        },
+        {
+          "at": [374, 105],
+          "cell": 2,
+          "dur": 6
+        },
+        {
+          "at": [374, 105],
+          "cell": 3,
+          "dur": 6
+        },
+        {
+          "at": [374, 105],
+          "cell": 4,
+          "dur": 6
+        },
+        {
+          "at": [374, 105],
+          "cell": 5,
+          "dur": 6
+        },
+        {
+          "at": [374, 105],
+          "cell": 6,
+          "dur": 6
+        },
+        {
+          "at": [374, 105],
+          "cell": 7,
+          "dur": 6
+        },
+        {
+          "at": [374, 105],
+          "cell": 8,
+          "dur": 6
+        },
+        {
+          "at": [374, 105],
+          "cell": 9,
+          "dur": 6
+        },
+        {
+          "at": [374, 105],
+          "cell": 10,
+          "dur": 6
+        },
+        {
+          "at": [374, 105],
+          "cell": 11,
+          "dur": 6
+        },
+        {
+          "at": [374, 105],
+          "cell": 12,
+          "dur": 6
+        },
+        {
+          "at": [374, 105],
+          "cell": 13,
+          "dur": 6
+        },
+        {
+          "at": [374, 105],
+          "cell": 14,
+          "dur": 6
+        },
+        {
+          "at": [374, 105],
+          "cell": 15,
+          "dur": 6
+        },
+        {
+          "at": [374, 105],
+          "cell": 16,
+          "dur": 6
+        },
+        {
+          "at": [374, 105],
+          "cell": 17,
+          "dur": 6
+        },
+        {
+          "at": [374, 105],
+          "cell": 18,
+          "dur": 6
+        },
+        {
+          "at": [374, 105],
+          "cell": 19,
+          "dur": 6
+        },
+        {
+          "at": [374, 105],
+          "cell": 20,
+          "dur": 6
+        },
+        {
+          "at": [374, 105],
+          "cell": 21,
+          "dur": 6
+        },
+        {
+          "at": [374, 105],
+          "cell": 22,
+          "dur": 6
+        },
+        {
+          "at": [374, 105],
+          "cell": 23,
+          "dur": 6
+        },
+        {
+          "at": [374, 105],
+          "cell": 24,
+          "dur": 6
+        },
+        {
+          "at": [374, 105],
+          "cell": 25,
+          "dur": 6
+        },
+        {
+          "at": [374, 105],
+          "cell": 26,
+          "dur": 6
+        },
+        {
+          "at": [374, 105],
+          "cell": 27,
+          "dur": 6
+        },
+        {
+          "at": [374, 105],
+          "cell": 28,
+          "dur": 6
+        },
+        {
+          "at": [374, 105],
+          "cell": 29,
+          "dur": 6
+        }
+      ],
+      "id": "gear5",
+      "kind": "mover",
+      "order": 11,
+      "parallax": [1, 1],
+      "size": [59, 59],
+      "texture": "workshop__gear5.png"
+    },
+    {
+      "blend": "over",
+      "cells": [
+        "workshop__gear6__0",
+        "workshop__gear6__1",
+        "workshop__gear6__2",
+        "workshop__gear6__3",
+        "workshop__gear6__4",
+        "workshop__gear6__5",
+        "workshop__gear6__6",
+        "workshop__gear6__7",
+        "workshop__gear6__8",
+        "workshop__gear6__9",
+        "workshop__gear6__10",
+        "workshop__gear6__11",
+        "workshop__gear6__12",
+        "workshop__gear6__13",
+        "workshop__gear6__14",
+        "workshop__gear6__15",
+        "workshop__gear6__16",
+        "workshop__gear6__17",
+        "workshop__gear6__18",
+        "workshop__gear6__19",
+        "workshop__gear6__20",
+        "workshop__gear6__21",
+        "workshop__gear6__22",
+        "workshop__gear6__23",
+        "workshop__gear6__24",
+        "workshop__gear6__25",
+        "workshop__gear6__26",
+        "workshop__gear6__27",
+        "workshop__gear6__28",
+        "workshop__gear6__29"
+      ],
+      "depth": [124, 129],
+      "frames": [
+        {
+          "at": [416, 65],
+          "cell": 0,
+          "dur": 6
+        },
+        {
+          "at": [416, 65],
+          "cell": 1,
+          "dur": 6
+        },
+        {
+          "at": [416, 65],
+          "cell": 2,
+          "dur": 6
+        },
+        {
+          "at": [416, 65],
+          "cell": 3,
+          "dur": 6
+        },
+        {
+          "at": [416, 65],
+          "cell": 4,
+          "dur": 6
+        },
+        {
+          "at": [416, 65],
+          "cell": 5,
+          "dur": 6
+        },
+        {
+          "at": [416, 65],
+          "cell": 6,
+          "dur": 6
+        },
+        {
+          "at": [416, 65],
+          "cell": 7,
+          "dur": 6
+        },
+        {
+          "at": [416, 65],
+          "cell": 8,
+          "dur": 6
+        },
+        {
+          "at": [416, 65],
+          "cell": 9,
+          "dur": 6
+        },
+        {
+          "at": [416, 65],
+          "cell": 10,
+          "dur": 6
+        },
+        {
+          "at": [416, 65],
+          "cell": 11,
+          "dur": 6
+        },
+        {
+          "at": [416, 65],
+          "cell": 12,
+          "dur": 6
+        },
+        {
+          "at": [416, 65],
+          "cell": 13,
+          "dur": 6
+        },
+        {
+          "at": [416, 65],
+          "cell": 14,
+          "dur": 6
+        },
+        {
+          "at": [416, 65],
+          "cell": 15,
+          "dur": 6
+        },
+        {
+          "at": [416, 65],
+          "cell": 16,
+          "dur": 6
+        },
+        {
+          "at": [416, 65],
+          "cell": 17,
+          "dur": 6
+        },
+        {
+          "at": [416, 65],
+          "cell": 18,
+          "dur": 6
+        },
+        {
+          "at": [416, 65],
+          "cell": 19,
+          "dur": 6
+        },
+        {
+          "at": [416, 65],
+          "cell": 20,
+          "dur": 6
+        },
+        {
+          "at": [416, 65],
+          "cell": 21,
+          "dur": 6
+        },
+        {
+          "at": [416, 65],
+          "cell": 22,
+          "dur": 6
+        },
+        {
+          "at": [416, 65],
+          "cell": 23,
+          "dur": 6
+        },
+        {
+          "at": [416, 65],
+          "cell": 24,
+          "dur": 6
+        },
+        {
+          "at": [416, 65],
+          "cell": 25,
+          "dur": 6
+        },
+        {
+          "at": [416, 65],
+          "cell": 26,
+          "dur": 6
+        },
+        {
+          "at": [416, 65],
+          "cell": 27,
+          "dur": 6
+        },
+        {
+          "at": [416, 65],
+          "cell": 28,
+          "dur": 6
+        },
+        {
+          "at": [416, 65],
+          "cell": 29,
+          "dur": 6
+        }
+      ],
+      "id": "gear6",
+      "kind": "mover",
+      "order": 12,
+      "parallax": [1, 1],
+      "size": [79, 79],
+      "texture": "workshop__gear6.png"
+    },
+    {
+      "at": [504, 52],
+      "blend": "over",
+      "depth": [130, 134],
+      "id": "surface_2",
+      "kind": "static",
+      "order": 13,
+      "parallax": [1, 1],
+      "size": [81, 240],
+      "sprite": "workshop__surface_2",
+      "texture": "workshop__surface_2.png"
+    },
+    {
+      "blend": "over",
+      "cells": [
+        "workshop__pendulum__0",
+        "workshop__pendulum__1",
+        "workshop__pendulum__2",
+        "workshop__pendulum__3",
+        "workshop__pendulum__4",
+        "workshop__pendulum__5",
+        "workshop__pendulum__6",
+        "workshop__pendulum__7",
+        "workshop__pendulum__8",
+        "workshop__pendulum__9",
+        "workshop__pendulum__10",
+        "workshop__pendulum__11",
+        "workshop__pendulum__12",
+        "workshop__pendulum__13",
+        "workshop__pendulum__14",
+        "workshop__pendulum__15",
+        "workshop__pendulum__16",
+        "workshop__pendulum__17",
+        "workshop__pendulum__18",
+        "workshop__pendulum__19",
+        "workshop__pendulum__20",
+        "workshop__pendulum__21",
+        "workshop__pendulum__22",
+        "workshop__pendulum__23",
+        "workshop__pendulum__24",
+        "workshop__pendulum__25",
+        "workshop__pendulum__26",
+        "workshop__pendulum__27",
+        "workshop__pendulum__28",
+        "workshop__pendulum__29",
+        "workshop__pendulum__30"
+      ],
+      "depth": [135, 135],
+      "frames": [
+        {
+          "at": [520, 121],
+          "cell": 0,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 1,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 2,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 3,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 4,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 5,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 6,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 7,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 8,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 9,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 10,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 11,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 12,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 13,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 14,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 15,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 14,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 13,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 12,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 11,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 10,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 9,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 8,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 7,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 6,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 5,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 4,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 3,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 2,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 1,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 0,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 16,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 17,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 18,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 19,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 20,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 21,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 22,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 23,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 24,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 25,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 26,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 27,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 28,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 29,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 30,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 29,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 28,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 27,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 26,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 25,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 24,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 23,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 22,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 21,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 20,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 19,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 18,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 17,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 16,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 0,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 1,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 2,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 3,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 4,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 5,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 6,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 7,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 8,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 9,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 10,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 11,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 12,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 13,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 14,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 15,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 14,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 13,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 12,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 11,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 10,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 9,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 8,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 7,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 6,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 5,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 4,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 3,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 2,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 1,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 0,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 16,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 17,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 18,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 19,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 20,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 21,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 22,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 23,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 24,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 25,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 26,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 27,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 28,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 29,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 30,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 29,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 28,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 27,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 26,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 25,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 24,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 23,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 22,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 21,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 20,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 19,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 18,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 17,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 16,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 0,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 1,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 2,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 3,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 4,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 5,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 6,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 7,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 8,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 9,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 10,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 11,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 12,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 13,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 14,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 15,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 14,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 13,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 12,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 11,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 10,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 9,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 8,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 7,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 6,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 5,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 4,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 3,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 2,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 1,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 0,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 16,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 17,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 18,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 19,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 20,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 21,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 22,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 23,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 24,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 25,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 26,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 27,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 28,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 29,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 30,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 29,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 28,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 27,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 26,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 25,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 24,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 23,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 22,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 21,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 20,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 19,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 18,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 17,
+          "dur": 1
+        },
+        {
+          "at": [520, 121],
+          "cell": 16,
+          "dur": 1
+        }
+      ],
+      "id": "pendulum",
+      "kind": "mover",
+      "order": 14,
+      "parallax": [1, 1],
+      "size": [48, 127],
+      "texture": "workshop__pendulum.png"
+    },
+    {
+      "at": [0, 40],
+      "blend": "over",
+      "depth": [136, 156],
+      "id": "surface_3",
+      "kind": "static",
+      "order": 15,
+      "parallax": [1, 1],
+      "size": [640, 320],
+      "sprite": "workshop__surface_3",
+      "texture": "workshop__surface_3.png"
+    },
+    {
+      "blend": "over",
+      "cells": [
+        "workshop__gear5_light__0",
+        "workshop__gear5_light__1",
+        "workshop__gear5_light__2",
+        "workshop__gear5_light__3",
+        "workshop__gear5_light__4",
+        "workshop__gear5_light__5",
+        "workshop__gear5_light__6",
+        "workshop__gear5_light__7",
+        "workshop__gear5_light__8",
+        "workshop__gear5_light__9",
+        "workshop__gear5_light__10",
+        "workshop__gear5_light__11",
+        "workshop__gear5_light__12",
+        "workshop__gear5_light__13",
+        "workshop__gear5_light__14",
+        "workshop__gear5_light__15",
+        "workshop__gear5_light__16",
+        "workshop__gear5_light__17",
+        "workshop__gear5_light__18",
+        "workshop__gear5_light__19",
+        "workshop__gear5_light__20",
+        "workshop__gear5_light__21",
+        "workshop__gear5_light__22",
+        "workshop__gear5_light__23",
+        "workshop__gear5_light__24",
+        "workshop__gear5_light__25",
+        "workshop__gear5_light__26",
+        "workshop__gear5_light__27",
+        "workshop__gear5_light__28",
+        "workshop__gear5_light__29"
+      ],
+      "depth": [156, 156],
+      "follows": "gear5",
+      "frames": [
+        {
+          "at": [28, 20],
+          "cell": 0,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 1,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 2,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 3,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 4,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 5,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 6,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 7,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 8,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 9,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 10,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 11,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 12,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 13,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 14,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 15,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 16,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 17,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 18,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 19,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 20,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 21,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 22,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 23,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 24,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 25,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 26,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 27,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 28,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 29,
+          "dur": 6
+        }
+      ],
+      "id": "gear5_light",
+      "kind": "influence",
+      "order": 16,
+      "parallax": [1, 1],
+      "size": [605, 284],
+      "texture": "workshop__gear5_light.png"
+    },
+    {
+      "blend": "over",
+      "cells": [
+        "workshop__gear6_light__0",
+        "workshop__gear6_light__1",
+        "workshop__gear6_light__2",
+        "workshop__gear6_light__3",
+        "workshop__gear6_light__4",
+        "workshop__gear6_light__5",
+        "workshop__gear6_light__6",
+        "workshop__gear6_light__7",
+        "workshop__gear6_light__8",
+        "workshop__gear6_light__9",
+        "workshop__gear6_light__10",
+        "workshop__gear6_light__11",
+        "workshop__gear6_light__12",
+        "workshop__gear6_light__13",
+        "workshop__gear6_light__14",
+        "workshop__gear6_light__15",
+        "workshop__gear6_light__16",
+        "workshop__gear6_light__17",
+        "workshop__gear6_light__18",
+        "workshop__gear6_light__19",
+        "workshop__gear6_light__20",
+        "workshop__gear6_light__21",
+        "workshop__gear6_light__22",
+        "workshop__gear6_light__23",
+        "workshop__gear6_light__24",
+        "workshop__gear6_light__25",
+        "workshop__gear6_light__26",
+        "workshop__gear6_light__27",
+        "workshop__gear6_light__28",
+        "workshop__gear6_light__29"
+      ],
+      "depth": [156, 156],
+      "follows": "gear6",
+      "frames": [
+        {
+          "at": [28, 20],
+          "cell": 0,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 1,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 2,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 3,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 4,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 5,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 6,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 7,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 8,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 9,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 10,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 11,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 12,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 13,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 14,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 15,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 16,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 17,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 18,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 19,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 20,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 21,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 22,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 23,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 24,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 25,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 26,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 27,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 28,
+          "dur": 6
+        },
+        {
+          "at": [28, 20],
+          "cell": 29,
+          "dur": 6
+        }
+      ],
+      "id": "gear6_light",
+      "kind": "influence",
+      "order": 17,
+      "parallax": [1, 1],
+      "size": [612, 284],
+      "texture": "workshop__gear6_light.png"
+    },
+    {
+      "blend": "over",
+      "cells": ["workshop__beams__0"],
+      "depth": [178.5, 178.5],
+      "frames": [
+        {
+          "at": [50, 32],
+          "cell": 0,
+          "dur": 180
+        }
+      ],
+      "id": "beams",
+      "kind": "fx",
+      "order": 18,
+      "parallax": [1, 1],
+      "size": [579, 281],
+      "texture": "workshop__beams.png"
+    },
+    {
+      "blend": "over",
+      "cells": [
+        "workshop__motes__0",
+        "workshop__motes__1",
+        "workshop__motes__2",
+        "workshop__motes__3",
+        "workshop__motes__4",
+        "workshop__motes__5",
+        "workshop__motes__6",
+        "workshop__motes__7",
+        "workshop__motes__8",
+        "workshop__motes__9",
+        "workshop__motes__10",
+        "workshop__motes__11",
+        "workshop__motes__12",
+        "workshop__motes__13",
+        "workshop__motes__14",
+        "workshop__motes__15",
+        "workshop__motes__16",
+        "workshop__motes__17",
+        "workshop__motes__18",
+        "workshop__motes__19",
+        "workshop__motes__20",
+        "workshop__motes__21",
+        "workshop__motes__22",
+        "workshop__motes__23",
+        "workshop__motes__24",
+        "workshop__motes__25",
+        "workshop__motes__26",
+        "workshop__motes__27",
+        "workshop__motes__28",
+        "workshop__motes__29"
+      ],
+      "depth": [178.5, 178.5],
+      "frames": [
+        {
+          "at": [87, 90],
+          "cell": 0,
+          "dur": 6
+        },
+        {
+          "at": [87, 90],
+          "cell": 1,
+          "dur": 6
+        },
+        {
+          "at": [87, 90],
+          "cell": 2,
+          "dur": 6
+        },
+        {
+          "at": [87, 90],
+          "cell": 3,
+          "dur": 6
+        },
+        {
+          "at": [87, 90],
+          "cell": 4,
+          "dur": 6
+        },
+        {
+          "at": [87, 90],
+          "cell": 5,
+          "dur": 6
+        },
+        {
+          "at": [87, 90],
+          "cell": 6,
+          "dur": 6
+        },
+        {
+          "at": [87, 90],
+          "cell": 7,
+          "dur": 6
+        },
+        {
+          "at": [87, 90],
+          "cell": 8,
+          "dur": 6
+        },
+        {
+          "at": [87, 90],
+          "cell": 9,
+          "dur": 6
+        },
+        {
+          "at": [87, 90],
+          "cell": 10,
+          "dur": 6
+        },
+        {
+          "at": [87, 90],
+          "cell": 11,
+          "dur": 6
+        },
+        {
+          "at": [87, 90],
+          "cell": 12,
+          "dur": 6
+        },
+        {
+          "at": [87, 90],
+          "cell": 13,
+          "dur": 6
+        },
+        {
+          "at": [87, 90],
+          "cell": 14,
+          "dur": 6
+        },
+        {
+          "at": [87, 90],
+          "cell": 15,
+          "dur": 6
+        },
+        {
+          "at": [87, 90],
+          "cell": 16,
+          "dur": 6
+        },
+        {
+          "at": [87, 90],
+          "cell": 17,
+          "dur": 6
+        },
+        {
+          "at": [87, 90],
+          "cell": 18,
+          "dur": 6
+        },
+        {
+          "at": [87, 90],
+          "cell": 19,
+          "dur": 6
+        },
+        {
+          "at": [87, 90],
+          "cell": 20,
+          "dur": 6
+        },
+        {
+          "at": [87, 90],
+          "cell": 21,
+          "dur": 6
+        },
+        {
+          "at": [87, 90],
+          "cell": 22,
+          "dur": 6
+        },
+        {
+          "at": [87, 90],
+          "cell": 23,
+          "dur": 6
+        },
+        {
+          "at": [87, 90],
+          "cell": 24,
+          "dur": 6
+        },
+        {
+          "at": [87, 90],
+          "cell": 25,
+          "dur": 6
+        },
+        {
+          "at": [87, 90],
+          "cell": 26,
+          "dur": 6
+        },
+        {
+          "at": [87, 90],
+          "cell": 27,
+          "dur": 6
+        },
+        {
+          "at": [87, 90],
+          "cell": 28,
+          "dur": 6
+        },
+        {
+          "at": [87, 90],
+          "cell": 29,
+          "dur": 6
+        }
+      ],
+      "id": "motes",
+      "kind": "fx",
+      "order": 19,
+      "parallax": [1, 1],
+      "size": [240, 173],
+      "texture": "workshop__motes.png"
+    },
+    {
+      "blend": "over",
+      "cells": ["workshop__flames__0", "workshop__flames__1", "workshop__flames__2"],
+      "depth": [191.25, 191.25],
+      "frames": [
+        {
+          "at": [588, 136],
+          "cell": 0,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 1,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 2,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 1,
+          "dur": 3
+        },
+        {
+          "at": [588, 136],
+          "cell": 0,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 1,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 2,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 1,
+          "dur": 3
+        },
+        {
+          "at": [588, 136],
+          "cell": 0,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 1,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 2,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 1,
+          "dur": 3
+        },
+        {
+          "at": [588, 136],
+          "cell": 0,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 1,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 2,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 1,
+          "dur": 3
+        },
+        {
+          "at": [588, 136],
+          "cell": 0,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 1,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 2,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 1,
+          "dur": 3
+        },
+        {
+          "at": [588, 136],
+          "cell": 0,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 1,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 2,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 1,
+          "dur": 3
+        },
+        {
+          "at": [588, 136],
+          "cell": 0,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 1,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 2,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 1,
+          "dur": 3
+        },
+        {
+          "at": [588, 136],
+          "cell": 0,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 1,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 2,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 1,
+          "dur": 3
+        },
+        {
+          "at": [588, 136],
+          "cell": 0,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 1,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 2,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 1,
+          "dur": 3
+        },
+        {
+          "at": [588, 136],
+          "cell": 0,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 1,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 2,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 1,
+          "dur": 3
+        },
+        {
+          "at": [588, 136],
+          "cell": 0,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 1,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 2,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 1,
+          "dur": 3
+        },
+        {
+          "at": [588, 136],
+          "cell": 0,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 1,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 2,
+          "dur": 4
+        },
+        {
+          "at": [588, 136],
+          "cell": 1,
+          "dur": 3
+        }
+      ],
+      "id": "flames",
+      "kind": "fx",
+      "order": 20,
+      "parallax": [1, 1],
+      "size": [28, 31],
+      "texture": "workshop__flames.png"
+    },
+    {
+      "at": [0, 0],
+      "blend": "over",
+      "depth": [219, 219],
+      "id": "fore",
+      "kind": "static",
+      "order": 21,
+      "parallax": [1.1, 1.1],
+      "size": [640, 360],
+      "sprite": "workshop__fore",
+      "texture": "workshop__fore.png"
+    }
+  ],
+  "lighting": "baked",
+  "lights": [
+    {
+      "at": [186, 204],
+      "color": {
+        "linear": [1, 0.4969, 0.1878],
+        "space": "linear",
+        "srgb": "#ffbb78"
+      },
+      "glow": ["surface_3__glow__bench"],
+      "id": "bench",
+      "important": true,
+      "intensity": 1.35,
+      "kind": "point",
+      "layer": "surface_3",
+      "parallax": [1, 1],
+      "radius": 125
+    },
+    {
+      "at": [365, 111],
+      "color": {
+        "linear": [1, 0.4969, 0.1878],
+        "space": "linear",
+        "srgb": "#ffbb78"
+      },
+      "glow": ["surface_3__glow__hang"],
+      "id": "hang",
+      "important": true,
+      "intensity": 1.215,
+      "kind": "point",
+      "layer": "surface_3",
+      "parallax": [1, 1],
+      "radius": 90
+    },
+    {
+      "at": [195, 58],
+      "color": {
+        "linear": [1, 0.4969, 0.1878],
+        "space": "linear",
+        "srgb": "#ffbb78"
+      },
+      "glow": ["surface_3__glow__sconce0"],
+      "id": "sconce0",
+      "intensity": 0.945,
+      "kind": "point",
+      "layer": "surface_3",
+      "parallax": [1, 1],
+      "radius": 70
+    },
+    {
+      "at": [458, 278],
+      "color": {
+        "linear": [1, 0.4969, 0.1878],
+        "space": "linear",
+        "srgb": "#ffbb78"
+      },
+      "glow": ["surface_3__glow__floor"],
+      "id": "floor",
+      "intensity": 1.08,
+      "kind": "point",
+      "layer": "surface_3",
+      "parallax": [1, 1],
+      "radius": 80
+    },
+    {
+      "at": [84, 282],
+      "color": {
+        "linear": [1, 0.4969, 0.1878],
+        "space": "linear",
+        "srgb": "#ffbb78"
+      },
+      "glow": ["surface_3__glow__floor2"],
+      "id": "floor2",
+      "intensity": 1.08,
+      "kind": "point",
+      "layer": "surface_3",
+      "parallax": [1, 1],
+      "radius": 90
+    },
+    {
+      "at": [602, 151],
+      "color": {
+        "linear": [1, 0.4969, 0.1878],
+        "space": "linear",
+        "srgb": "#ffbb78"
+      },
+      "glow": [],
+      "id": "candle",
+      "intensity": 1.4,
+      "kind": "point",
+      "layer": "surface_3",
+      "parallax": [1, 1],
+      "radius": 70
+    },
+    {
+      "at": [452, 122],
+      "color": {
+        "linear": [1, 0.4969, 0.1878],
+        "space": "linear",
+        "srgb": "#ffbb78"
+      },
+      "glow": ["surface_1__glow__dial"],
+      "id": "dial",
+      "intensity": 0.9,
+      "kind": "point",
+      "layer": "surface_1",
+      "parallax": [1, 1],
+      "radius": 110,
+      "soft": true
+    },
+    {
+      "aspect": 0.4,
+      "at": [265, 217],
+      "color": {
+        "linear": [1, 0.3231, 0.1441],
+        "space": "linear",
+        "srgb": "#ff9a6a"
+      },
+      "gi": 0.25,
+      "glow": [],
+      "id": "landing",
+      "intensity": 0.7,
+      "kind": "point",
+      "layer": "surface_3",
+      "parallax": [1, 1],
+      "radius": 90,
+      "soft": true
+    }
+  ],
+  "loop": { "fps": 30, "frames": 180, "seconds": 6 },
+  "palette": [
+    "#170d1b",
+    "#1e1624",
+    "#221b29",
+    "#291e2d",
+    "#2a1e46",
+    "#2a2030",
+    "#2a252e",
+    "#2e1f3a",
+    "#2f2030",
+    "#362544",
+    "#372839",
+    "#391f1b",
+    "#3b261d",
+    "#3b2a3c",
+    "#3c3540",
+    "#3e261e",
+    "#3e2a5e",
+    "#3f2b4c",
+    "#41211d",
+    "#46261e",
+    "#462721",
+    "#4b201d",
+    "#4b2720",
+    "#4e3223",
+    "#503224",
+    "#51250e",
+    "#563121",
+    "#573126",
+    "#584351",
+    "#593b28",
+    "#5a3020",
+    "#5a4a48",
+    "#5b2b0f",
+    "#5b4d67",
+    "#5c3d2d",
+    "#5d3228",
+    "#5e3a74",
+    "#604343",
+    "#612d19",
+    "#623629",
+    "#63402a",
+    "#634030",
+    "#65280f",
+    "#693d26",
+    "#693d2d",
+    "#6a5360",
+    "#6c6272",
+    "#6e3312",
+    "#6e4932",
+    "#6f3815",
+    "#704d3e",
+    "#755036",
+    "#755558",
+    "#773816",
+    "#775d42",
+    "#794333",
+    "#795032",
+    "#7a4533",
+    "#7b564c",
+    "#7c482d",
+    "#7c5751",
+    "#7e4a2c",
+    "#7e6e64",
+    "#805638",
+    "#806771",
+    "#813c0a",
+    "#813d09",
+    "#854022",
+    "#855a3e",
+    "#86461a",
+    "#8a4a20",
+    "#8a4c82",
+    "#8b645f",
+    "#8e603e",
+    "#90623c",
+    "#906343",
+    "#91471a",
+    "#92553d",
+    "#94543e",
+    "#946755",
+    "#987c84",
+    "#9b664d",
+    "#9c633b",
+    "#9d6b49",
+    "#9e4c1d",
+    "#9e6d4f",
+    "#a06d47",
+    "#a17366",
+    "#a39483",
+    "#a45310",
+    "#a6745e",
+    "#a7562c",
+    "#a8510f",
+    "#a9734a",
+    "#a97849",
+    "#ad6647",
+    "#b1674a",
+    "#b37a51",
+    "#b75d23",
+    "#b8607e",
+    "#b9804c",
+    "#bd9359",
+    "#c29058",
+    "#c5b8a2",
+    "#c6723d",
+    "#ca7e44",
+    "#d16b28",
+    "#d39e63",
+    "#d48059",
+    "#d77119",
+    "#e08474",
+    "#e09257",
+    "#e0d6c0",
+    "#e3b55c",
+    "#e6bb82",
+    "#f0b070",
+    "#f4b47a",
+    "#f4d5a4",
+    "#f6ac78",
+    "#f6d27c",
+    "#fcecc8",
+    "#ffc890",
+    "#ffd6a0",
+    "#ffd9a3",
+    "#ffe4b8",
+    "#fff4d8"
+  ],
+  "ppu": 32,
+  "schema": 1,
+  "size": [640, 360],
+  "textures": [
+    {
+      "alpha": "binary",
+      "file": "workshop__sky.png",
+      "filter": "point",
+      "height": 360,
+      "pixels": "sha256:cde533d5e0ba55badef484ae2cd8297abd6eeb2ad2333c91876d4b212f5c6b16",
+      "sha256": "8a3bfb49b79c614f2964f3e3cae2d4b9aab34996b24588ef0919188b14bc2c70",
+      "sprites": [
+        {
+          "id": "7a2c30c29d51443721390aa569aba4b6",
+          "name": "workshop__sky",
+          "pivot": [0, 0],
+          "rect": [0, 0, 640, 360]
+        }
+      ],
+      "width": 640
+    },
+    {
+      "alpha": "binary",
+      "file": "workshop__far.png",
+      "filter": "point",
+      "height": 51,
+      "pixels": "sha256:a5d695b675d60424b73e7309b89ce84b5d31db515d2c51528da5bf5545a2a7bd",
+      "sha256": "547a38f5189fce23ad5acdaadc84de9cb190e5f75397ac42b30a7691962946aa",
+      "sprites": [
+        {
+          "id": "e99cb178711a897487a7ae9bf3faeece",
+          "name": "workshop__far",
+          "pivot": [0, 0],
+          "rect": [0, 0, 128, 51]
+        }
+      ],
+      "width": 128
+    },
+    {
+      "alpha": "binary",
+      "file": "workshop__surface_1.png",
+      "filter": "point",
+      "height": 292,
+      "pixels": "sha256:635057a94d09b67cae150a7200b00ba4ebcebb7d73ea86e7b5499961626fa2ac",
+      "sha256": "d25e60af9641916b6d7c2ff001481942d41c2af64192ac9bd61732cfe0f920c9",
+      "sprites": [
+        {
+          "id": "39b75191d43fab07e4cb162e04dc521d",
+          "name": "workshop__surface_1",
+          "pivot": [0, 0],
+          "rect": [0, 0, 640, 292]
+        }
+      ],
+      "width": 640
+    },
+    {
+      "alpha": "binary",
+      "file": "workshop__gear1_light.png",
+      "filter": "point",
+      "height": 49,
+      "pixels": "sha256:70ab21d9e495ff0f08972c9cd961fb320bc6bc152bccac9f796e4bc7b9a0a9fb",
+      "sha256": "16d7cf29d3ea1ef5cbce9e9cdc4c754b735b1616dd1da3bdb77cc86ec84ec417",
+      "sprites": [
+        {
+          "id": "59bd92dc086084d811f74c68e36da8f8",
+          "name": "workshop__gear1_light__0",
+          "pivot": [0, 0],
+          "rect": [1, 1, 87, 47]
+        },
+        {
+          "id": "fa3d25ac259e288b9381b8a20d0e4942",
+          "name": "workshop__gear1_light__1",
+          "pivot": [0, 0],
+          "rect": [89, 1, 87, 47]
+        },
+        {
+          "id": "82873c3cb77f5dd873d6e882beb107f0",
+          "name": "workshop__gear1_light__2",
+          "pivot": [0, 0],
+          "rect": [177, 1, 87, 47]
+        },
+        {
+          "id": "5b9a04d14b59ef6bc690bba6e016e66e",
+          "name": "workshop__gear1_light__3",
+          "pivot": [0, 0],
+          "rect": [265, 1, 87, 47]
+        },
+        {
+          "id": "f22a64cdbe373492d29850d36d3b2bc0",
+          "name": "workshop__gear1_light__4",
+          "pivot": [0, 0],
+          "rect": [353, 1, 87, 47]
+        },
+        {
+          "id": "29186932b19b5f85adb0351ed2f52c47",
+          "name": "workshop__gear1_light__5",
+          "pivot": [0, 0],
+          "rect": [441, 1, 87, 47]
+        },
+        {
+          "id": "82e6d9074c1c9071c058396162fe5d41",
+          "name": "workshop__gear1_light__6",
+          "pivot": [0, 0],
+          "rect": [529, 1, 87, 47]
+        },
+        {
+          "id": "0839e791731a0761ed2c676a31399889",
+          "name": "workshop__gear1_light__7",
+          "pivot": [0, 0],
+          "rect": [617, 1, 87, 47]
+        },
+        {
+          "id": "a1ffdbb7db751879974a85447ea07cd8",
+          "name": "workshop__gear1_light__8",
+          "pivot": [0, 0],
+          "rect": [705, 1, 87, 47]
+        },
+        {
+          "id": "54206b47b53772fdf4ab0a2f8b7910db",
+          "name": "workshop__gear1_light__9",
+          "pivot": [0, 0],
+          "rect": [793, 1, 87, 47]
+        },
+        {
+          "id": "7337a67291c43a1bae1b3d07ba37daba",
+          "name": "workshop__gear1_light__10",
+          "pivot": [0, 0],
+          "rect": [881, 1, 87, 47]
+        },
+        {
+          "id": "f9aafdfb2304523123a6d81ee7a82acb",
+          "name": "workshop__gear1_light__11",
+          "pivot": [0, 0],
+          "rect": [969, 1, 87, 47]
+        },
+        {
+          "id": "b8be61cbeea2b656ae9747896da8de35",
+          "name": "workshop__gear1_light__12",
+          "pivot": [0, 0],
+          "rect": [1057, 1, 87, 47]
+        },
+        {
+          "id": "007e3c0128512278cf3c2eea3541e32f",
+          "name": "workshop__gear1_light__13",
+          "pivot": [0, 0],
+          "rect": [1145, 1, 87, 47]
+        },
+        {
+          "id": "f18ab287fec477d4e7d67fd116d976ec",
+          "name": "workshop__gear1_light__14",
+          "pivot": [0, 0],
+          "rect": [1233, 1, 87, 47]
+        },
+        {
+          "id": "62d9cd2336d05b25575a2770333b9ed4",
+          "name": "workshop__gear1_light__15",
+          "pivot": [0, 0],
+          "rect": [1321, 1, 87, 47]
+        },
+        {
+          "id": "ca65fbcce74c4f1185460fa5a463201d",
+          "name": "workshop__gear1_light__16",
+          "pivot": [0, 0],
+          "rect": [1409, 1, 87, 47]
+        },
+        {
+          "id": "1ac39e9fd8b5805744c58a38100a372c",
+          "name": "workshop__gear1_light__17",
+          "pivot": [0, 0],
+          "rect": [1497, 1, 87, 47]
+        },
+        {
+          "id": "3390a6a59d3b862e1838b9481935b7ce",
+          "name": "workshop__gear1_light__18",
+          "pivot": [0, 0],
+          "rect": [1585, 1, 87, 47]
+        },
+        {
+          "id": "105aca8bd39e95d5f1cfb2da5409bfcf",
+          "name": "workshop__gear1_light__19",
+          "pivot": [0, 0],
+          "rect": [1673, 1, 87, 47]
+        },
+        {
+          "id": "4e13d6d899615e6d995d5b7b25d1cd3b",
+          "name": "workshop__gear1_light__20",
+          "pivot": [0, 0],
+          "rect": [1761, 1, 87, 47]
+        },
+        {
+          "id": "63a917529bf9b214636c7191e6bae878",
+          "name": "workshop__gear1_light__21",
+          "pivot": [0, 0],
+          "rect": [1849, 1, 87, 47]
+        },
+        {
+          "id": "f4ac4343379fc9dc64ce1ef54c7b68a1",
+          "name": "workshop__gear1_light__22",
+          "pivot": [0, 0],
+          "rect": [1937, 1, 87, 47]
+        },
+        {
+          "id": "d4d7fd3530b43571457762e84f7c545c",
+          "name": "workshop__gear1_light__23",
+          "pivot": [0, 0],
+          "rect": [2025, 1, 87, 47]
+        },
+        {
+          "id": "d0d729903e0fdc7d2d1ed5a4c3358600",
+          "name": "workshop__gear1_light__24",
+          "pivot": [0, 0],
+          "rect": [2113, 1, 87, 47]
+        }
+      ],
+      "width": 2201
+    },
+    {
+      "alpha": "binary",
+      "file": "workshop__gear2_light.png",
+      "filter": "point",
+      "height": 49,
+      "pixels": "sha256:4fb1533d6f421416b37838aeee95ffe609114d755f2ba4dba369fe52a5cc7f00",
+      "sha256": "cd7065609280e4be6e1d03f2a491cb0723ef1fa079ad08bc2bd71b3d554eacaa",
+      "sprites": [
+        {
+          "id": "837c42628410d45de67857ca956e8ab2",
+          "name": "workshop__gear2_light__0",
+          "pivot": [0, 0],
+          "rect": [1, 1, 40, 47]
+        },
+        {
+          "id": "5269e5957a2cf64b1002a53f9b2a50bc",
+          "name": "workshop__gear2_light__1",
+          "pivot": [0, 0],
+          "rect": [42, 1, 40, 47]
+        },
+        {
+          "id": "cbc01ae5a12f7b8b9a9a247eaae777ef",
+          "name": "workshop__gear2_light__2",
+          "pivot": [0, 0],
+          "rect": [83, 1, 40, 47]
+        },
+        {
+          "id": "dabc4d30890710bb1cd6c42d9ea731c3",
+          "name": "workshop__gear2_light__3",
+          "pivot": [0, 0],
+          "rect": [124, 1, 40, 47]
+        },
+        {
+          "id": "89bfd84c9853bfcfcaa496570d833fbc",
+          "name": "workshop__gear2_light__4",
+          "pivot": [0, 0],
+          "rect": [165, 1, 40, 47]
+        },
+        {
+          "id": "85e3ee9de2514c1ee5a656dbacd901db",
+          "name": "workshop__gear2_light__5",
+          "pivot": [0, 0],
+          "rect": [206, 1, 40, 47]
+        },
+        {
+          "id": "e4e41316fa60717f57603a794777fc8e",
+          "name": "workshop__gear2_light__6",
+          "pivot": [0, 0],
+          "rect": [247, 1, 40, 47]
+        },
+        {
+          "id": "0a7ad9a8bdf8b6f0ddbdf83aad23bcc5",
+          "name": "workshop__gear2_light__7",
+          "pivot": [0, 0],
+          "rect": [288, 1, 40, 47]
+        },
+        {
+          "id": "3a686d5a1def75892e0369489514d1c1",
+          "name": "workshop__gear2_light__8",
+          "pivot": [0, 0],
+          "rect": [329, 1, 40, 47]
+        },
+        {
+          "id": "8ea7d8101e25d1944f418113ea852e3f",
+          "name": "workshop__gear2_light__9",
+          "pivot": [0, 0],
+          "rect": [370, 1, 40, 47]
+        },
+        {
+          "id": "52189d43a4f51ea239537df6048d1544",
+          "name": "workshop__gear2_light__10",
+          "pivot": [0, 0],
+          "rect": [411, 1, 40, 47]
+        },
+        {
+          "id": "a146140eae0a00acb6d62f04816a7094",
+          "name": "workshop__gear2_light__11",
+          "pivot": [0, 0],
+          "rect": [452, 1, 40, 47]
+        },
+        {
+          "id": "63256a0d1221ec330f3b6fd2c8f7ec74",
+          "name": "workshop__gear2_light__12",
+          "pivot": [0, 0],
+          "rect": [493, 1, 40, 47]
+        },
+        {
+          "id": "daa9d396a9e498027d61f76ae3775275",
+          "name": "workshop__gear2_light__13",
+          "pivot": [0, 0],
+          "rect": [534, 1, 40, 47]
+        },
+        {
+          "id": "d9f03a882909cecc18dedae92d0766a6",
+          "name": "workshop__gear2_light__14",
+          "pivot": [0, 0],
+          "rect": [575, 1, 40, 47]
+        },
+        {
+          "id": "d99815cdadc621d8f59cab253a23f4b4",
+          "name": "workshop__gear2_light__15",
+          "pivot": [0, 0],
+          "rect": [616, 1, 40, 47]
+        },
+        {
+          "id": "533458a44feaf5d4a6ecb917ca693c1c",
+          "name": "workshop__gear2_light__16",
+          "pivot": [0, 0],
+          "rect": [657, 1, 40, 47]
+        },
+        {
+          "id": "5cbeac3893e6af360364c3b2173a9a6b",
+          "name": "workshop__gear2_light__17",
+          "pivot": [0, 0],
+          "rect": [698, 1, 40, 47]
+        },
+        {
+          "id": "8fa7af997a3f13cd8704ef10d55c244d",
+          "name": "workshop__gear2_light__18",
+          "pivot": [0, 0],
+          "rect": [739, 1, 40, 47]
+        },
+        {
+          "id": "7d4df61e90eb2fcfc796649c067ba795",
+          "name": "workshop__gear2_light__19",
+          "pivot": [0, 0],
+          "rect": [780, 1, 40, 47]
+        },
+        {
+          "id": "0614225478437c3c0defe0189dbb4dff",
+          "name": "workshop__gear2_light__20",
+          "pivot": [0, 0],
+          "rect": [821, 1, 40, 47]
+        },
+        {
+          "id": "63dcd904663a87e7e38babf88c37de2e",
+          "name": "workshop__gear2_light__21",
+          "pivot": [0, 0],
+          "rect": [862, 1, 40, 47]
+        },
+        {
+          "id": "35717cd2c5f2b4bc1290ba8ad71b051a",
+          "name": "workshop__gear2_light__22",
+          "pivot": [0, 0],
+          "rect": [903, 1, 40, 47]
+        },
+        {
+          "id": "5cf3445ded6e84d43616a26ce98a7ffa",
+          "name": "workshop__gear2_light__23",
+          "pivot": [0, 0],
+          "rect": [944, 1, 40, 47]
+        },
+        {
+          "id": "be4335cbb5fe152bbc48686ef4d55a83",
+          "name": "workshop__gear2_light__24",
+          "pivot": [0, 0],
+          "rect": [985, 1, 40, 47]
+        },
+        {
+          "id": "7e89ea94e8762d626ab07e02591530b4",
+          "name": "workshop__gear2_light__25",
+          "pivot": [0, 0],
+          "rect": [1026, 1, 40, 47]
+        },
+        {
+          "id": "81873f660e73cfde0d7990ab8d71545c",
+          "name": "workshop__gear2_light__26",
+          "pivot": [0, 0],
+          "rect": [1067, 1, 40, 47]
+        },
+        {
+          "id": "fad93dd869edf66874f4e7990db92582",
+          "name": "workshop__gear2_light__27",
+          "pivot": [0, 0],
+          "rect": [1108, 1, 40, 47]
+        },
+        {
+          "id": "53dcdb65b4b8a01da70f215b19747da2",
+          "name": "workshop__gear2_light__28",
+          "pivot": [0, 0],
+          "rect": [1149, 1, 40, 47]
+        },
+        {
+          "id": "d3675986cce08affa7bc1c2e08d0b954",
+          "name": "workshop__gear2_light__29",
+          "pivot": [0, 0],
+          "rect": [1190, 1, 40, 47]
+        }
+      ],
+      "width": 1231
+    },
+    {
+      "alpha": "binary",
+      "file": "workshop__gear3_light.png",
+      "filter": "point",
+      "height": 598,
+      "pixels": "sha256:fc1c6ce03724fe7ee8d7fd77c61bacc78af78efe37ef524d77daf30421e25d30",
+      "sha256": "26dc728196eb2c4d745d84eb9f3becebe517d7dca857e7c0e4867b84f1a915d3",
+      "sprites": [
+        {
+          "id": "f21e5651f519f888ff3e79ee400e16fa",
+          "name": "workshop__gear3_light__0",
+          "pivot": [0, 0],
+          "rect": [1, 1, 385, 198]
+        },
+        {
+          "id": "35be3483b01016ccc6d2c84800576e40",
+          "name": "workshop__gear3_light__1",
+          "pivot": [0, 0],
+          "rect": [387, 1, 385, 198]
+        },
+        {
+          "id": "df0c58af80a6cee319a7ba97bdaad62e",
+          "name": "workshop__gear3_light__2",
+          "pivot": [0, 0],
+          "rect": [773, 1, 385, 198]
+        },
+        {
+          "id": "188c98c02134fc83c82a8fe1f0b8f20a",
+          "name": "workshop__gear3_light__3",
+          "pivot": [0, 0],
+          "rect": [1159, 1, 385, 198]
+        },
+        {
+          "id": "ff43c6c90bdeccfc89d9b04a876edcfd",
+          "name": "workshop__gear3_light__4",
+          "pivot": [0, 0],
+          "rect": [1545, 1, 385, 198]
+        },
+        {
+          "id": "8c38c1ced72e08e05b4e6e113cfe7386",
+          "name": "workshop__gear3_light__5",
+          "pivot": [0, 0],
+          "rect": [1931, 1, 385, 198]
+        },
+        {
+          "id": "f501d8f8bfe9a69eb6d0a1d918c8d28d",
+          "name": "workshop__gear3_light__6",
+          "pivot": [0, 0],
+          "rect": [2317, 1, 385, 198]
+        },
+        {
+          "id": "a0431307407b64afc41b7fc1ea78d71d",
+          "name": "workshop__gear3_light__7",
+          "pivot": [0, 0],
+          "rect": [2703, 1, 385, 198]
+        },
+        {
+          "id": "7901bef1e8196334bde8da9e60ced969",
+          "name": "workshop__gear3_light__8",
+          "pivot": [0, 0],
+          "rect": [3089, 1, 385, 198]
+        },
+        {
+          "id": "58e35c28cbcf921251e45938097633ed",
+          "name": "workshop__gear3_light__9",
+          "pivot": [0, 0],
+          "rect": [3475, 1, 385, 198]
+        },
+        {
+          "id": "efdd779280fe53b5ebbb788d45a251db",
+          "name": "workshop__gear3_light__10",
+          "pivot": [0, 0],
+          "rect": [1, 200, 385, 198]
+        },
+        {
+          "id": "0d7bf683ccea851d76c4c2686ee54769",
+          "name": "workshop__gear3_light__11",
+          "pivot": [0, 0],
+          "rect": [387, 200, 385, 198]
+        },
+        {
+          "id": "c9e0b3c837327016ae90f6a405c97049",
+          "name": "workshop__gear3_light__12",
+          "pivot": [0, 0],
+          "rect": [773, 200, 385, 198]
+        },
+        {
+          "id": "7307c0d3f01fbce2fb9055fce1787a65",
+          "name": "workshop__gear3_light__13",
+          "pivot": [0, 0],
+          "rect": [1159, 200, 385, 198]
+        },
+        {
+          "id": "b57a45d786731fe92d5b326b31d6c611",
+          "name": "workshop__gear3_light__14",
+          "pivot": [0, 0],
+          "rect": [1545, 200, 385, 198]
+        },
+        {
+          "id": "4184deb6c9b02f938eee73c0bb7513d0",
+          "name": "workshop__gear3_light__15",
+          "pivot": [0, 0],
+          "rect": [1931, 200, 385, 198]
+        },
+        {
+          "id": "29456498205ec75a6362f816f97bb263",
+          "name": "workshop__gear3_light__16",
+          "pivot": [0, 0],
+          "rect": [2317, 200, 385, 198]
+        },
+        {
+          "id": "01dfbc088184b55d0fdbe92129c0a78b",
+          "name": "workshop__gear3_light__17",
+          "pivot": [0, 0],
+          "rect": [2703, 200, 385, 198]
+        },
+        {
+          "id": "6501b186c325033984388f8998a42722",
+          "name": "workshop__gear3_light__18",
+          "pivot": [0, 0],
+          "rect": [3089, 200, 385, 198]
+        },
+        {
+          "id": "f61484650a1026921fd561bb76b7252f",
+          "name": "workshop__gear3_light__19",
+          "pivot": [0, 0],
+          "rect": [3475, 200, 385, 198]
+        },
+        {
+          "id": "6854cada79dd97aee4b860927c100bb8",
+          "name": "workshop__gear3_light__20",
+          "pivot": [0, 0],
+          "rect": [1, 399, 385, 198]
+        },
+        {
+          "id": "22582de1700f81d93bd1dd8f9ce04e44",
+          "name": "workshop__gear3_light__21",
+          "pivot": [0, 0],
+          "rect": [387, 399, 385, 198]
+        },
+        {
+          "id": "262fb7fdc995e7fb1bfdffb9f8501178",
+          "name": "workshop__gear3_light__22",
+          "pivot": [0, 0],
+          "rect": [773, 399, 385, 198]
+        },
+        {
+          "id": "66af8be89d7e2c4cc117d7a4fefccb9e",
+          "name": "workshop__gear3_light__23",
+          "pivot": [0, 0],
+          "rect": [1159, 399, 385, 198]
+        },
+        {
+          "id": "5d144b5e109ccb279b5cfa801ab8ed7f",
+          "name": "workshop__gear3_light__24",
+          "pivot": [0, 0],
+          "rect": [1545, 399, 385, 198]
+        },
+        {
+          "id": "bb044fe30d20f0b1b50c6f612a7f06a7",
+          "name": "workshop__gear3_light__25",
+          "pivot": [0, 0],
+          "rect": [1931, 399, 385, 198]
+        },
+        {
+          "id": "b733ec3a93aa47ca7f4ae782de94100b",
+          "name": "workshop__gear3_light__26",
+          "pivot": [0, 0],
+          "rect": [2317, 399, 385, 198]
+        },
+        {
+          "id": "5777fdc3956dfd9cccc0cd238d449f28",
+          "name": "workshop__gear3_light__27",
+          "pivot": [0, 0],
+          "rect": [2703, 399, 385, 198]
+        },
+        {
+          "id": "4a7c1240f3698695b903b5096a4c764b",
+          "name": "workshop__gear3_light__28",
+          "pivot": [0, 0],
+          "rect": [3089, 399, 385, 198]
+        },
+        {
+          "id": "ae01795c55ebf14da34ce49981d91a5e",
+          "name": "workshop__gear3_light__29",
+          "pivot": [0, 0],
+          "rect": [3475, 399, 385, 198]
+        }
+      ],
+      "width": 3861
+    },
+    {
+      "alpha": "binary",
+      "file": "workshop__gear4_light.png",
+      "filter": "point",
+      "height": 38,
+      "pixels": "sha256:e5e13376b09b88ba56f272a3758e907411df0691ba680166624a57d7ee4e6406",
+      "sha256": "8997bb23b6f36cb1e090ba47001fd056117ab0a1921aa4e10d0ba00028ad8ff4",
+      "sprites": [
+        {
+          "id": "9878c303604d8360a901d82699e63a7b",
+          "name": "workshop__gear4_light__0",
+          "pivot": [0, 0],
+          "rect": [1, 1, 36, 36]
+        },
+        {
+          "id": "bcb86adff41e25744590511bbcb5d9fa",
+          "name": "workshop__gear4_light__1",
+          "pivot": [0, 0],
+          "rect": [38, 1, 36, 36]
+        },
+        {
+          "id": "d713b8c7dd8e8079752e3d633ca6941a",
+          "name": "workshop__gear4_light__2",
+          "pivot": [0, 0],
+          "rect": [75, 1, 36, 36]
+        },
+        {
+          "id": "e86b5352aaf782667c7023ff47ba19d1",
+          "name": "workshop__gear4_light__3",
+          "pivot": [0, 0],
+          "rect": [112, 1, 36, 36]
+        },
+        {
+          "id": "9e421413eaa162295cd7e0ba9984f8da",
+          "name": "workshop__gear4_light__4",
+          "pivot": [0, 0],
+          "rect": [149, 1, 36, 36]
+        },
+        {
+          "id": "645349c0c74df35cef33c1b696721c6d",
+          "name": "workshop__gear4_light__5",
+          "pivot": [0, 0],
+          "rect": [186, 1, 36, 36]
+        },
+        {
+          "id": "329632f13eb862fb8e06c2b03a916a27",
+          "name": "workshop__gear4_light__6",
+          "pivot": [0, 0],
+          "rect": [223, 1, 36, 36]
+        },
+        {
+          "id": "700ccf09c9c196b793e64115c2d2c9d9",
+          "name": "workshop__gear4_light__7",
+          "pivot": [0, 0],
+          "rect": [260, 1, 36, 36]
+        },
+        {
+          "id": "63e1e60e1ac1417c5dc5dbf96a0962df",
+          "name": "workshop__gear4_light__8",
+          "pivot": [0, 0],
+          "rect": [297, 1, 36, 36]
+        },
+        {
+          "id": "d3e00d4b96de94579190d9e951d1f898",
+          "name": "workshop__gear4_light__9",
+          "pivot": [0, 0],
+          "rect": [334, 1, 36, 36]
+        },
+        {
+          "id": "c6ae7f9565e0e27869ef9a26332f3169",
+          "name": "workshop__gear4_light__10",
+          "pivot": [0, 0],
+          "rect": [371, 1, 36, 36]
+        },
+        {
+          "id": "e571a93c60e7bed3e4e2c8f0aa0f7c34",
+          "name": "workshop__gear4_light__11",
+          "pivot": [0, 0],
+          "rect": [408, 1, 36, 36]
+        },
+        {
+          "id": "ccd32c6d2da3337bb5c9ba60ef093fff",
+          "name": "workshop__gear4_light__12",
+          "pivot": [0, 0],
+          "rect": [445, 1, 36, 36]
+        },
+        {
+          "id": "91bb4b9bafc0039b7db9e79e81aae51a",
+          "name": "workshop__gear4_light__13",
+          "pivot": [0, 0],
+          "rect": [482, 1, 36, 36]
+        },
+        {
+          "id": "4c1de4d36ab75362e6ad12b6a4a768c3",
+          "name": "workshop__gear4_light__14",
+          "pivot": [0, 0],
+          "rect": [519, 1, 36, 36]
+        },
+        {
+          "id": "7c0d7f3ad86f4083f607a3305db80ff6",
+          "name": "workshop__gear4_light__15",
+          "pivot": [0, 0],
+          "rect": [556, 1, 36, 36]
+        },
+        {
+          "id": "3b8c8838c8922552c2ba6e267febb9d9",
+          "name": "workshop__gear4_light__16",
+          "pivot": [0, 0],
+          "rect": [593, 1, 36, 36]
+        },
+        {
+          "id": "c858cfa7b8d6bc75706c8e06c13ae864",
+          "name": "workshop__gear4_light__17",
+          "pivot": [0, 0],
+          "rect": [630, 1, 36, 36]
+        },
+        {
+          "id": "3ceaaeb0c7d23e2dd35dde67df458076",
+          "name": "workshop__gear4_light__18",
+          "pivot": [0, 0],
+          "rect": [667, 1, 36, 36]
+        },
+        {
+          "id": "6913d82f8711cac431008593d8ced541",
+          "name": "workshop__gear4_light__19",
+          "pivot": [0, 0],
+          "rect": [704, 1, 36, 36]
+        },
+        {
+          "id": "1f192d6ac0aa722ec1f25af088f3ba84",
+          "name": "workshop__gear4_light__20",
+          "pivot": [0, 0],
+          "rect": [741, 1, 36, 36]
+        },
+        {
+          "id": "abd3934ce4411e62ba25ef5b41aacbde",
+          "name": "workshop__gear4_light__21",
+          "pivot": [0, 0],
+          "rect": [778, 1, 36, 36]
+        },
+        {
+          "id": "300b88a244330383dafbf025f4f4ba55",
+          "name": "workshop__gear4_light__22",
+          "pivot": [0, 0],
+          "rect": [815, 1, 36, 36]
+        },
+        {
+          "id": "a3606dd393053070868e9b71a386ccc5",
+          "name": "workshop__gear4_light__23",
+          "pivot": [0, 0],
+          "rect": [852, 1, 36, 36]
+        },
+        {
+          "id": "98f76e5fc9e3397f192bdf1710da785b",
+          "name": "workshop__gear4_light__24",
+          "pivot": [0, 0],
+          "rect": [889, 1, 36, 36]
+        },
+        {
+          "id": "9e07c53fb8287d7491d0585ef750ca77",
+          "name": "workshop__gear4_light__25",
+          "pivot": [0, 0],
+          "rect": [926, 1, 36, 36]
+        },
+        {
+          "id": "ca65bf47ee779ec4dae0b4fc16824322",
+          "name": "workshop__gear4_light__26",
+          "pivot": [0, 0],
+          "rect": [963, 1, 36, 36]
+        },
+        {
+          "id": "7e73eb65f2a5027f33530d831c66b8b1",
+          "name": "workshop__gear4_light__27",
+          "pivot": [0, 0],
+          "rect": [1000, 1, 36, 36]
+        },
+        {
+          "id": "a685a436fe4eb08a9f8013ffeebe6901",
+          "name": "workshop__gear4_light__28",
+          "pivot": [0, 0],
+          "rect": [1037, 1, 36, 36]
+        },
+        {
+          "id": "7fd5ed455b648a8361a544d20eabe992",
+          "name": "workshop__gear4_light__29",
+          "pivot": [0, 0],
+          "rect": [1074, 1, 36, 36]
+        }
+      ],
+      "width": 1111
+    },
+    {
+      "alpha": "binary",
+      "file": "workshop__gear1.png",
+      "filter": "point",
+      "height": 91,
+      "pixels": "sha256:1aa390ecef29bf07acdec27dd72dbde4c0c78801e3775ce3de0ffe3b8f40358f",
+      "sha256": "909db0347b572c60955db26c4dd60e450cefa8542aca2f75c6afee5621e9bd14",
+      "sprites": [
+        {
+          "id": "39f3d7a15117b26c0137695b1648dcb2",
+          "name": "workshop__gear1__0",
+          "pivot": [0, 0],
+          "rect": [1, 1, 89, 89]
+        },
+        {
+          "id": "560d9f6166bbdfbe26af8f71fbd66020",
+          "name": "workshop__gear1__1",
+          "pivot": [0, 0],
+          "rect": [91, 1, 89, 89]
+        },
+        {
+          "id": "e3455e7a4bcd85f8c9e24f2e152a930b",
+          "name": "workshop__gear1__2",
+          "pivot": [0, 0],
+          "rect": [181, 1, 89, 89]
+        },
+        {
+          "id": "a4c12e0d6e504b7b3ccc658e5e527e46",
+          "name": "workshop__gear1__3",
+          "pivot": [0, 0],
+          "rect": [271, 1, 89, 89]
+        },
+        {
+          "id": "1ae603d74e17ddb2d8298ce977fef67a",
+          "name": "workshop__gear1__4",
+          "pivot": [0, 0],
+          "rect": [361, 1, 89, 89]
+        },
+        {
+          "id": "a749bfdb10380324326cd24ba696f296",
+          "name": "workshop__gear1__5",
+          "pivot": [0, 0],
+          "rect": [451, 1, 89, 89]
+        },
+        {
+          "id": "93b7e943e470e365490be08d7cb91b24",
+          "name": "workshop__gear1__6",
+          "pivot": [0, 0],
+          "rect": [541, 1, 89, 89]
+        },
+        {
+          "id": "fcb9f2b174362fbdee8763ef3f779960",
+          "name": "workshop__gear1__7",
+          "pivot": [0, 0],
+          "rect": [631, 1, 89, 89]
+        },
+        {
+          "id": "f9ba63738448ee9a4254e8a0bfcf4f21",
+          "name": "workshop__gear1__8",
+          "pivot": [0, 0],
+          "rect": [721, 1, 89, 89]
+        },
+        {
+          "id": "a1076576b1651919c63407d137a4841d",
+          "name": "workshop__gear1__9",
+          "pivot": [0, 0],
+          "rect": [811, 1, 89, 89]
+        },
+        {
+          "id": "381f659c8111e897b112ae83ef6a0e95",
+          "name": "workshop__gear1__10",
+          "pivot": [0, 0],
+          "rect": [901, 1, 89, 89]
+        },
+        {
+          "id": "2b05233d23e60f3275ba4eb6f1e6d143",
+          "name": "workshop__gear1__11",
+          "pivot": [0, 0],
+          "rect": [991, 1, 89, 89]
+        },
+        {
+          "id": "d5f182d12c37a36dd7701db85494b204",
+          "name": "workshop__gear1__12",
+          "pivot": [0, 0],
+          "rect": [1081, 1, 89, 89]
+        },
+        {
+          "id": "248008148242d5209ce16df7ceddcac7",
+          "name": "workshop__gear1__13",
+          "pivot": [0, 0],
+          "rect": [1171, 1, 89, 89]
+        },
+        {
+          "id": "57dd92cce678299696f232a9aa5e4f12",
+          "name": "workshop__gear1__14",
+          "pivot": [0, 0],
+          "rect": [1261, 1, 89, 89]
+        },
+        {
+          "id": "15e0bd0c8dc89cfb0353e44d4bfb76df",
+          "name": "workshop__gear1__15",
+          "pivot": [0, 0],
+          "rect": [1351, 1, 89, 89]
+        },
+        {
+          "id": "f54070e5b42d5239ef8c1f625988d124",
+          "name": "workshop__gear1__16",
+          "pivot": [0, 0],
+          "rect": [1441, 1, 89, 89]
+        },
+        {
+          "id": "a1735f986b20e9a07f7439acc38e1068",
+          "name": "workshop__gear1__17",
+          "pivot": [0, 0],
+          "rect": [1531, 1, 89, 89]
+        },
+        {
+          "id": "c8869be705933d2094bdff1b1fa46028",
+          "name": "workshop__gear1__18",
+          "pivot": [0, 0],
+          "rect": [1621, 1, 89, 89]
+        },
+        {
+          "id": "4f3183b6232917babb0d7ed49fadc571",
+          "name": "workshop__gear1__19",
+          "pivot": [0, 0],
+          "rect": [1711, 1, 89, 89]
+        },
+        {
+          "id": "42c152be416a771cc95c0af67cfceb55",
+          "name": "workshop__gear1__20",
+          "pivot": [0, 0],
+          "rect": [1801, 1, 89, 89]
+        },
+        {
+          "id": "d732a3d7a95963b18fc2f7b0e029632f",
+          "name": "workshop__gear1__21",
+          "pivot": [0, 0],
+          "rect": [1891, 1, 89, 89]
+        },
+        {
+          "id": "0cd3be9ccea2b171790d9e64b282c00c",
+          "name": "workshop__gear1__22",
+          "pivot": [0, 0],
+          "rect": [1981, 1, 89, 89]
+        },
+        {
+          "id": "037b8dce7784bbe8798f2e3d699f2fdb",
+          "name": "workshop__gear1__23",
+          "pivot": [0, 0],
+          "rect": [2071, 1, 89, 89]
+        },
+        {
+          "id": "bdbf466ad5acc4ad8d2d37f1db82c508",
+          "name": "workshop__gear1__24",
+          "pivot": [0, 0],
+          "rect": [2161, 1, 89, 89]
+        },
+        {
+          "id": "f81b39d70f6fe255fe377ff2c35eafbd",
+          "name": "workshop__gear1__25",
+          "pivot": [0, 0],
+          "rect": [2251, 1, 89, 89]
+        },
+        {
+          "id": "a29dad47829fffdcf33783b5007b949e",
+          "name": "workshop__gear1__26",
+          "pivot": [0, 0],
+          "rect": [2341, 1, 89, 89]
+        },
+        {
+          "id": "9d6fb63bd2670adbbae58de1df67b258",
+          "name": "workshop__gear1__27",
+          "pivot": [0, 0],
+          "rect": [2431, 1, 89, 89]
+        },
+        {
+          "id": "a6db9d17ae9e7e94127894ed25b6be3e",
+          "name": "workshop__gear1__28",
+          "pivot": [0, 0],
+          "rect": [2521, 1, 89, 89]
+        },
+        {
+          "id": "d31bcec8cfd8a77ff5b5cb5f07c6bd5e",
+          "name": "workshop__gear1__29",
+          "pivot": [0, 0],
+          "rect": [2611, 1, 89, 89]
+        }
+      ],
+      "width": 2701
+    },
+    {
+      "alpha": "binary",
+      "file": "workshop__gear2.png",
+      "filter": "point",
+      "height": 51,
+      "pixels": "sha256:5da0c8355ac9b0e96095c9757b51794065acd4129a2254fb8f6fca38fecfaaa1",
+      "sha256": "e5621b776aed42a5eb07f3ad4536f882f3e1b6525dcf688da8f5674bfacdf120",
+      "sprites": [
+        {
+          "id": "bf6e52ac4c8975592a96128cf99c1c1b",
+          "name": "workshop__gear2__0",
+          "pivot": [0, 0],
+          "rect": [1, 1, 48, 49]
+        },
+        {
+          "id": "d114cb496e04ba9f9d6448ca990192ce",
+          "name": "workshop__gear2__1",
+          "pivot": [0, 0],
+          "rect": [50, 1, 48, 49]
+        },
+        {
+          "id": "247d75f58f6da9949950c83e211e5e73",
+          "name": "workshop__gear2__2",
+          "pivot": [0, 0],
+          "rect": [99, 1, 48, 49]
+        },
+        {
+          "id": "2dc6147706711e4ebc931d14ffa7f58c",
+          "name": "workshop__gear2__3",
+          "pivot": [0, 0],
+          "rect": [148, 1, 48, 49]
+        },
+        {
+          "id": "5a733a713aa58ea280e818a3b2de6173",
+          "name": "workshop__gear2__4",
+          "pivot": [0, 0],
+          "rect": [197, 1, 48, 49]
+        },
+        {
+          "id": "81da594e02e627cfb534a9b44219b888",
+          "name": "workshop__gear2__5",
+          "pivot": [0, 0],
+          "rect": [246, 1, 48, 49]
+        },
+        {
+          "id": "2fea86bb64533aa4c1c37b98abbbb850",
+          "name": "workshop__gear2__6",
+          "pivot": [0, 0],
+          "rect": [295, 1, 48, 49]
+        },
+        {
+          "id": "714dffadfa089a89c37a75e1b5011b4d",
+          "name": "workshop__gear2__7",
+          "pivot": [0, 0],
+          "rect": [344, 1, 48, 49]
+        },
+        {
+          "id": "860bed37d2db46ee886897ae2b1bc3d2",
+          "name": "workshop__gear2__8",
+          "pivot": [0, 0],
+          "rect": [393, 1, 48, 49]
+        },
+        {
+          "id": "5464eee6d49be012e760ecd9c65a4258",
+          "name": "workshop__gear2__9",
+          "pivot": [0, 0],
+          "rect": [442, 1, 48, 49]
+        },
+        {
+          "id": "c57c2580300d87715d7e99d7c95280e0",
+          "name": "workshop__gear2__10",
+          "pivot": [0, 0],
+          "rect": [491, 1, 48, 49]
+        },
+        {
+          "id": "d0fa27ec9f66832e64b2f5ef2b0650c2",
+          "name": "workshop__gear2__11",
+          "pivot": [0, 0],
+          "rect": [540, 1, 48, 49]
+        },
+        {
+          "id": "6f74e0d7c5efe89fd74f0b31b12c7508",
+          "name": "workshop__gear2__12",
+          "pivot": [0, 0],
+          "rect": [589, 1, 48, 49]
+        },
+        {
+          "id": "73d20d79077122fd9b9cfbf6d9f8453d",
+          "name": "workshop__gear2__13",
+          "pivot": [0, 0],
+          "rect": [638, 1, 48, 49]
+        },
+        {
+          "id": "2e5443431d9c986eff6ffdd40a9906e1",
+          "name": "workshop__gear2__14",
+          "pivot": [0, 0],
+          "rect": [687, 1, 48, 49]
+        },
+        {
+          "id": "2bbd78c90eae2185c16e4a7c8ef1db7b",
+          "name": "workshop__gear2__15",
+          "pivot": [0, 0],
+          "rect": [736, 1, 48, 49]
+        },
+        {
+          "id": "d57d640065290163154871b766966291",
+          "name": "workshop__gear2__16",
+          "pivot": [0, 0],
+          "rect": [785, 1, 48, 49]
+        },
+        {
+          "id": "f24957d4c49b69de8262d32ccb967b83",
+          "name": "workshop__gear2__17",
+          "pivot": [0, 0],
+          "rect": [834, 1, 48, 49]
+        },
+        {
+          "id": "b6c9f14609274d3a951e324fe7b01887",
+          "name": "workshop__gear2__18",
+          "pivot": [0, 0],
+          "rect": [883, 1, 48, 49]
+        },
+        {
+          "id": "e9f921b694114ef048afe5ac3f85d00c",
+          "name": "workshop__gear2__19",
+          "pivot": [0, 0],
+          "rect": [932, 1, 48, 49]
+        },
+        {
+          "id": "297b18cf8321f9a607ee0d9c0fd8be45",
+          "name": "workshop__gear2__20",
+          "pivot": [0, 0],
+          "rect": [981, 1, 48, 49]
+        },
+        {
+          "id": "b7b48f15332eed6bbd925ff7e3fc8428",
+          "name": "workshop__gear2__21",
+          "pivot": [0, 0],
+          "rect": [1030, 1, 48, 49]
+        },
+        {
+          "id": "648ef59fc4dea7f5177faccf2b87c2e4",
+          "name": "workshop__gear2__22",
+          "pivot": [0, 0],
+          "rect": [1079, 1, 48, 49]
+        },
+        {
+          "id": "9db8ab03456344ff66ee3b00d4dd4f85",
+          "name": "workshop__gear2__23",
+          "pivot": [0, 0],
+          "rect": [1128, 1, 48, 49]
+        },
+        {
+          "id": "9b61e0677b2171b2b4beca9177a43179",
+          "name": "workshop__gear2__24",
+          "pivot": [0, 0],
+          "rect": [1177, 1, 48, 49]
+        },
+        {
+          "id": "a113df65bb771c25fbd70e38348d6407",
+          "name": "workshop__gear2__25",
+          "pivot": [0, 0],
+          "rect": [1226, 1, 48, 49]
+        },
+        {
+          "id": "47a14a44053b332c39641f6189e89335",
+          "name": "workshop__gear2__26",
+          "pivot": [0, 0],
+          "rect": [1275, 1, 48, 49]
+        },
+        {
+          "id": "80efc694697fef1cef555dfd3c993d26",
+          "name": "workshop__gear2__27",
+          "pivot": [0, 0],
+          "rect": [1324, 1, 48, 49]
+        },
+        {
+          "id": "85f755d6fad6d7a097fef02085e3af2a",
+          "name": "workshop__gear2__28",
+          "pivot": [0, 0],
+          "rect": [1373, 1, 48, 49]
+        },
+        {
+          "id": "fc0799ac79ab2e7a51853474ddb11d30",
+          "name": "workshop__gear2__29",
+          "pivot": [0, 0],
+          "rect": [1422, 1, 48, 49]
+        }
+      ],
+      "width": 1471
+    },
+    {
+      "alpha": "binary",
+      "file": "workshop__gear3.png",
+      "filter": "point",
+      "height": 71,
+      "pixels": "sha256:817317727170acfe6cb4b08b61a1ccf1cda302784b9b6eb1219cdb9e80132293",
+      "sha256": "bfe1df7e3a281dc365e238f9dfafe730065f5967a4c854e0160384fcfb28e3e5",
+      "sprites": [
+        {
+          "id": "a22280a7d7768a476ca50c40f174e567",
+          "name": "workshop__gear3__0",
+          "pivot": [0, 0],
+          "rect": [1, 1, 69, 69]
+        },
+        {
+          "id": "eafdef0b7fe05c55035eed29009d2fd0",
+          "name": "workshop__gear3__1",
+          "pivot": [0, 0],
+          "rect": [71, 1, 69, 69]
+        },
+        {
+          "id": "29c0f69c5b39512c8d97750b560d7e29",
+          "name": "workshop__gear3__2",
+          "pivot": [0, 0],
+          "rect": [141, 1, 69, 69]
+        },
+        {
+          "id": "703ba4c11d0621757b863fc23dd28a80",
+          "name": "workshop__gear3__3",
+          "pivot": [0, 0],
+          "rect": [211, 1, 69, 69]
+        },
+        {
+          "id": "fda9acbb4682c73b9da5b68e5fd2a2ac",
+          "name": "workshop__gear3__4",
+          "pivot": [0, 0],
+          "rect": [281, 1, 69, 69]
+        },
+        {
+          "id": "be47936ff7c5d129a8d5ad3bde07030a",
+          "name": "workshop__gear3__5",
+          "pivot": [0, 0],
+          "rect": [351, 1, 69, 69]
+        },
+        {
+          "id": "e95f2ad80ed14daa95fe7df12d7a1f1a",
+          "name": "workshop__gear3__6",
+          "pivot": [0, 0],
+          "rect": [421, 1, 69, 69]
+        },
+        {
+          "id": "8b6d664352e5e89cb65d2ef82784a848",
+          "name": "workshop__gear3__7",
+          "pivot": [0, 0],
+          "rect": [491, 1, 69, 69]
+        },
+        {
+          "id": "2ac6d1632d5d9953ffe59b03e12bedb0",
+          "name": "workshop__gear3__8",
+          "pivot": [0, 0],
+          "rect": [561, 1, 69, 69]
+        },
+        {
+          "id": "9510658332cb185d9af6fd7070ee37ac",
+          "name": "workshop__gear3__9",
+          "pivot": [0, 0],
+          "rect": [631, 1, 69, 69]
+        },
+        {
+          "id": "713608df599f3bfdd6b6654c8c83473f",
+          "name": "workshop__gear3__10",
+          "pivot": [0, 0],
+          "rect": [701, 1, 69, 69]
+        },
+        {
+          "id": "8615a3bba14ad4f92e61c0d1f6fc624b",
+          "name": "workshop__gear3__11",
+          "pivot": [0, 0],
+          "rect": [771, 1, 69, 69]
+        },
+        {
+          "id": "2b91f673caf267c7b64292ff839b0a21",
+          "name": "workshop__gear3__12",
+          "pivot": [0, 0],
+          "rect": [841, 1, 69, 69]
+        },
+        {
+          "id": "b9c870889ef4dd1bda77dac5e94655bf",
+          "name": "workshop__gear3__13",
+          "pivot": [0, 0],
+          "rect": [911, 1, 69, 69]
+        },
+        {
+          "id": "24faca39bb78420fd27cbaa0d1f6167d",
+          "name": "workshop__gear3__14",
+          "pivot": [0, 0],
+          "rect": [981, 1, 69, 69]
+        },
+        {
+          "id": "a54cf8925cdd1ce5eeb3d9a4d53a9612",
+          "name": "workshop__gear3__15",
+          "pivot": [0, 0],
+          "rect": [1051, 1, 69, 69]
+        },
+        {
+          "id": "66863f272c56645cedf549f60e21f319",
+          "name": "workshop__gear3__16",
+          "pivot": [0, 0],
+          "rect": [1121, 1, 69, 69]
+        },
+        {
+          "id": "659a1c7b7effd5ab72f992ecf0050eb4",
+          "name": "workshop__gear3__17",
+          "pivot": [0, 0],
+          "rect": [1191, 1, 69, 69]
+        },
+        {
+          "id": "1e9a878f400f67733a1dbd0a4e97a7e4",
+          "name": "workshop__gear3__18",
+          "pivot": [0, 0],
+          "rect": [1261, 1, 69, 69]
+        },
+        {
+          "id": "7796493e88d50233d5416aaaf35d292b",
+          "name": "workshop__gear3__19",
+          "pivot": [0, 0],
+          "rect": [1331, 1, 69, 69]
+        },
+        {
+          "id": "86c4f7e0b780641844b6b2b52c12e768",
+          "name": "workshop__gear3__20",
+          "pivot": [0, 0],
+          "rect": [1401, 1, 69, 69]
+        },
+        {
+          "id": "4594339bced1812afa13ade85aa32dd0",
+          "name": "workshop__gear3__21",
+          "pivot": [0, 0],
+          "rect": [1471, 1, 69, 69]
+        },
+        {
+          "id": "1a1e6eb2ca1fa3745d8f7120ae4a3580",
+          "name": "workshop__gear3__22",
+          "pivot": [0, 0],
+          "rect": [1541, 1, 69, 69]
+        },
+        {
+          "id": "fca1821dacbc4b5102c669799ca02f97",
+          "name": "workshop__gear3__23",
+          "pivot": [0, 0],
+          "rect": [1611, 1, 69, 69]
+        },
+        {
+          "id": "86a92fa2ebf918794798287f000e63e9",
+          "name": "workshop__gear3__24",
+          "pivot": [0, 0],
+          "rect": [1681, 1, 69, 69]
+        },
+        {
+          "id": "86db9430a81faf4f4cdd38cb06d5a802",
+          "name": "workshop__gear3__25",
+          "pivot": [0, 0],
+          "rect": [1751, 1, 69, 69]
+        },
+        {
+          "id": "ff20bf1b44be64e9ea9c3697e0d92fa0",
+          "name": "workshop__gear3__26",
+          "pivot": [0, 0],
+          "rect": [1821, 1, 69, 69]
+        },
+        {
+          "id": "cd16c1ce5f10cf86a17411d18b1b7c85",
+          "name": "workshop__gear3__27",
+          "pivot": [0, 0],
+          "rect": [1891, 1, 69, 69]
+        },
+        {
+          "id": "259510609d8298fd0fa8a1f92f93a6f3",
+          "name": "workshop__gear3__28",
+          "pivot": [0, 0],
+          "rect": [1961, 1, 69, 69]
+        },
+        {
+          "id": "8ded0562b9b64aa33cb5bb51a50ae8a3",
+          "name": "workshop__gear3__29",
+          "pivot": [0, 0],
+          "rect": [2031, 1, 69, 69]
+        }
+      ],
+      "width": 2101
+    },
+    {
+      "alpha": "binary",
+      "file": "workshop__gear4.png",
+      "filter": "point",
+      "height": 41,
+      "pixels": "sha256:825d7dbc6a4063a9ffb9297e78fc2baecd07c69687a2b32d99bf71703bd68925",
+      "sha256": "2df265301b10136daf5eef2c3384df9048cda8e46f27fd2db01ef0aea945d5a5",
+      "sprites": [
+        {
+          "id": "f2d6b09d55b092b55040a4158d408e50",
+          "name": "workshop__gear4__0",
+          "pivot": [0, 0],
+          "rect": [1, 1, 39, 39]
+        },
+        {
+          "id": "369a97c7aa6d5c0e3f55f17acb3e807a",
+          "name": "workshop__gear4__1",
+          "pivot": [0, 0],
+          "rect": [41, 1, 39, 39]
+        },
+        {
+          "id": "a4b5dcfc43aff8125d373bb6e216ac13",
+          "name": "workshop__gear4__2",
+          "pivot": [0, 0],
+          "rect": [81, 1, 39, 39]
+        },
+        {
+          "id": "28897a141905ea17e8aeab74664b2e5d",
+          "name": "workshop__gear4__3",
+          "pivot": [0, 0],
+          "rect": [121, 1, 39, 39]
+        },
+        {
+          "id": "3b9b1de0eb26031eb7718452da89afde",
+          "name": "workshop__gear4__4",
+          "pivot": [0, 0],
+          "rect": [161, 1, 39, 39]
+        },
+        {
+          "id": "e445a9a7b412659cec09e04e5f53ea18",
+          "name": "workshop__gear4__5",
+          "pivot": [0, 0],
+          "rect": [201, 1, 39, 39]
+        },
+        {
+          "id": "dfe3b63656585169f711c9fa814cc111",
+          "name": "workshop__gear4__6",
+          "pivot": [0, 0],
+          "rect": [241, 1, 39, 39]
+        },
+        {
+          "id": "b703b03447306fa0a17facf3fa76aaf2",
+          "name": "workshop__gear4__7",
+          "pivot": [0, 0],
+          "rect": [281, 1, 39, 39]
+        },
+        {
+          "id": "048fa4a323c4486693cd84ef0dc9b6c3",
+          "name": "workshop__gear4__8",
+          "pivot": [0, 0],
+          "rect": [321, 1, 39, 39]
+        },
+        {
+          "id": "24c2ee776a86e595c4cfd15ef2a28b9c",
+          "name": "workshop__gear4__9",
+          "pivot": [0, 0],
+          "rect": [361, 1, 39, 39]
+        },
+        {
+          "id": "13ff3eb38d77b3d689859f0baea40419",
+          "name": "workshop__gear4__10",
+          "pivot": [0, 0],
+          "rect": [401, 1, 39, 39]
+        },
+        {
+          "id": "0c1f4928bc84f12b9844464c579c13f5",
+          "name": "workshop__gear4__11",
+          "pivot": [0, 0],
+          "rect": [441, 1, 39, 39]
+        },
+        {
+          "id": "d9c631128601f3d01c1b87eb7db76fc7",
+          "name": "workshop__gear4__12",
+          "pivot": [0, 0],
+          "rect": [481, 1, 39, 39]
+        },
+        {
+          "id": "efbd116511306bb421dee96f0bfa8590",
+          "name": "workshop__gear4__13",
+          "pivot": [0, 0],
+          "rect": [521, 1, 39, 39]
+        },
+        {
+          "id": "e5a7c699a89dac7db825f7464aa30838",
+          "name": "workshop__gear4__14",
+          "pivot": [0, 0],
+          "rect": [561, 1, 39, 39]
+        },
+        {
+          "id": "e315f86387dea45eab75841b92a7fd48",
+          "name": "workshop__gear4__15",
+          "pivot": [0, 0],
+          "rect": [601, 1, 39, 39]
+        },
+        {
+          "id": "065c89687397b9c552530c89ade13d43",
+          "name": "workshop__gear4__16",
+          "pivot": [0, 0],
+          "rect": [641, 1, 39, 39]
+        },
+        {
+          "id": "10f1cc3c76cd183b4766216acccbb151",
+          "name": "workshop__gear4__17",
+          "pivot": [0, 0],
+          "rect": [681, 1, 39, 39]
+        },
+        {
+          "id": "cc33f1baf49694c826c5fdf68c55f9bd",
+          "name": "workshop__gear4__18",
+          "pivot": [0, 0],
+          "rect": [721, 1, 39, 39]
+        },
+        {
+          "id": "2b7205352f73bcfcabec605f862e3f33",
+          "name": "workshop__gear4__19",
+          "pivot": [0, 0],
+          "rect": [761, 1, 39, 39]
+        },
+        {
+          "id": "c044048ff61382cce63b29a2815fad7e",
+          "name": "workshop__gear4__20",
+          "pivot": [0, 0],
+          "rect": [801, 1, 39, 39]
+        },
+        {
+          "id": "9624f01dd66086cf32a257c50a4ff968",
+          "name": "workshop__gear4__21",
+          "pivot": [0, 0],
+          "rect": [841, 1, 39, 39]
+        },
+        {
+          "id": "779aabb870d66ccee52ef528c2281afe",
+          "name": "workshop__gear4__22",
+          "pivot": [0, 0],
+          "rect": [881, 1, 39, 39]
+        },
+        {
+          "id": "0e09287d52ad61d094c68d52a2487f20",
+          "name": "workshop__gear4__23",
+          "pivot": [0, 0],
+          "rect": [921, 1, 39, 39]
+        },
+        {
+          "id": "4416c6074f25b29055fa0d151d602135",
+          "name": "workshop__gear4__24",
+          "pivot": [0, 0],
+          "rect": [961, 1, 39, 39]
+        },
+        {
+          "id": "cd0d5dc61a65b4456108dde2336cb70b",
+          "name": "workshop__gear4__25",
+          "pivot": [0, 0],
+          "rect": [1001, 1, 39, 39]
+        },
+        {
+          "id": "933113af3e28ed083b1d2415b483417e",
+          "name": "workshop__gear4__26",
+          "pivot": [0, 0],
+          "rect": [1041, 1, 39, 39]
+        },
+        {
+          "id": "6ec5450f87ccebb5a95d1e2d32b32936",
+          "name": "workshop__gear4__27",
+          "pivot": [0, 0],
+          "rect": [1081, 1, 39, 39]
+        },
+        {
+          "id": "5f3d6a289e1a794a37b75998d19cc62f",
+          "name": "workshop__gear4__28",
+          "pivot": [0, 0],
+          "rect": [1121, 1, 39, 39]
+        },
+        {
+          "id": "3aa756724a5ae32707f134b86eca1fd3",
+          "name": "workshop__gear4__29",
+          "pivot": [0, 0],
+          "rect": [1161, 1, 39, 39]
+        }
+      ],
+      "width": 1201
+    },
+    {
+      "alpha": "binary",
+      "file": "workshop__gear5.png",
+      "filter": "point",
+      "height": 61,
+      "pixels": "sha256:f21bf213188506641578809b18592abcb4c92403ae8a4bfaa5b4a8e9d008609c",
+      "sha256": "0e4562405515350c95a36b6111ffff344b20d2806ae6fb4ca7b5f2f03f2e0fd8",
+      "sprites": [
+        {
+          "id": "e90f99118e57988b07fe5e65d9074a4d",
+          "name": "workshop__gear5__0",
+          "pivot": [0, 0],
+          "rect": [1, 1, 59, 59]
+        },
+        {
+          "id": "519d5383873344e4ca50fb36be24cee0",
+          "name": "workshop__gear5__1",
+          "pivot": [0, 0],
+          "rect": [61, 1, 59, 59]
+        },
+        {
+          "id": "00caaa34f71f6d302e96e192e63d1c05",
+          "name": "workshop__gear5__2",
+          "pivot": [0, 0],
+          "rect": [121, 1, 59, 59]
+        },
+        {
+          "id": "e518049275a92a357b8c6d115dd3fa7b",
+          "name": "workshop__gear5__3",
+          "pivot": [0, 0],
+          "rect": [181, 1, 59, 59]
+        },
+        {
+          "id": "667bacf92657eb2d3ee240ee2a4d2ca8",
+          "name": "workshop__gear5__4",
+          "pivot": [0, 0],
+          "rect": [241, 1, 59, 59]
+        },
+        {
+          "id": "0b613706bc59efbd5e9835f69c9a026d",
+          "name": "workshop__gear5__5",
+          "pivot": [0, 0],
+          "rect": [301, 1, 59, 59]
+        },
+        {
+          "id": "52613f5cfd763ce0afac7ed24fb966e6",
+          "name": "workshop__gear5__6",
+          "pivot": [0, 0],
+          "rect": [361, 1, 59, 59]
+        },
+        {
+          "id": "08c646c37f0a72cd3a67e3f036c6c4fa",
+          "name": "workshop__gear5__7",
+          "pivot": [0, 0],
+          "rect": [421, 1, 59, 59]
+        },
+        {
+          "id": "0a12739e821696c6d7f2191c73bff2f7",
+          "name": "workshop__gear5__8",
+          "pivot": [0, 0],
+          "rect": [481, 1, 59, 59]
+        },
+        {
+          "id": "4a8dada291b70508535550a0af8f0df9",
+          "name": "workshop__gear5__9",
+          "pivot": [0, 0],
+          "rect": [541, 1, 59, 59]
+        },
+        {
+          "id": "2c29fc85d50babec2f30c8357fad1233",
+          "name": "workshop__gear5__10",
+          "pivot": [0, 0],
+          "rect": [601, 1, 59, 59]
+        },
+        {
+          "id": "57b25031211d79df63db6898ffc34b88",
+          "name": "workshop__gear5__11",
+          "pivot": [0, 0],
+          "rect": [661, 1, 59, 59]
+        },
+        {
+          "id": "b59d7c0fd552c9cbac32739e75ad0d4b",
+          "name": "workshop__gear5__12",
+          "pivot": [0, 0],
+          "rect": [721, 1, 59, 59]
+        },
+        {
+          "id": "a26616f2cd89b230acaac55170653da9",
+          "name": "workshop__gear5__13",
+          "pivot": [0, 0],
+          "rect": [781, 1, 59, 59]
+        },
+        {
+          "id": "2d258c3046f92db187e59091b316a054",
+          "name": "workshop__gear5__14",
+          "pivot": [0, 0],
+          "rect": [841, 1, 59, 59]
+        },
+        {
+          "id": "66862992ce31137da869baf37e0b4f1d",
+          "name": "workshop__gear5__15",
+          "pivot": [0, 0],
+          "rect": [901, 1, 59, 59]
+        },
+        {
+          "id": "755d7d79e116f7ec6016e63fd7923cc0",
+          "name": "workshop__gear5__16",
+          "pivot": [0, 0],
+          "rect": [961, 1, 59, 59]
+        },
+        {
+          "id": "796b0f758ef45f4f496e7a6e9734ad15",
+          "name": "workshop__gear5__17",
+          "pivot": [0, 0],
+          "rect": [1021, 1, 59, 59]
+        },
+        {
+          "id": "26141d5657c038b7309ecf1be7d1f1df",
+          "name": "workshop__gear5__18",
+          "pivot": [0, 0],
+          "rect": [1081, 1, 59, 59]
+        },
+        {
+          "id": "d0a69a912bfcc05a6e3ae9085ccaf4d8",
+          "name": "workshop__gear5__19",
+          "pivot": [0, 0],
+          "rect": [1141, 1, 59, 59]
+        },
+        {
+          "id": "b5c6d16b9502e5585333901c030720bb",
+          "name": "workshop__gear5__20",
+          "pivot": [0, 0],
+          "rect": [1201, 1, 59, 59]
+        },
+        {
+          "id": "02f17c2f5d3f58eb58cb3afe5cadaed4",
+          "name": "workshop__gear5__21",
+          "pivot": [0, 0],
+          "rect": [1261, 1, 59, 59]
+        },
+        {
+          "id": "996a772a77359165c685544e64ea5542",
+          "name": "workshop__gear5__22",
+          "pivot": [0, 0],
+          "rect": [1321, 1, 59, 59]
+        },
+        {
+          "id": "35ea51afb0f4afe487f40c9fab8852b7",
+          "name": "workshop__gear5__23",
+          "pivot": [0, 0],
+          "rect": [1381, 1, 59, 59]
+        },
+        {
+          "id": "cc9fc0190327f6abb7b9b8e9d292b411",
+          "name": "workshop__gear5__24",
+          "pivot": [0, 0],
+          "rect": [1441, 1, 59, 59]
+        },
+        {
+          "id": "524babb568bde93d3518cbbead8b1243",
+          "name": "workshop__gear5__25",
+          "pivot": [0, 0],
+          "rect": [1501, 1, 59, 59]
+        },
+        {
+          "id": "48884d2bdf3295f95fd46e789bf79f95",
+          "name": "workshop__gear5__26",
+          "pivot": [0, 0],
+          "rect": [1561, 1, 59, 59]
+        },
+        {
+          "id": "d8108006aa4b90081a047aa869c4737e",
+          "name": "workshop__gear5__27",
+          "pivot": [0, 0],
+          "rect": [1621, 1, 59, 59]
+        },
+        {
+          "id": "8c9c8816c232632a0199048df353f461",
+          "name": "workshop__gear5__28",
+          "pivot": [0, 0],
+          "rect": [1681, 1, 59, 59]
+        },
+        {
+          "id": "08cd26026cbc690d65ac13d72314acdc",
+          "name": "workshop__gear5__29",
+          "pivot": [0, 0],
+          "rect": [1741, 1, 59, 59]
+        }
+      ],
+      "width": 1801
+    },
+    {
+      "alpha": "binary",
+      "file": "workshop__gear6.png",
+      "filter": "point",
+      "height": 81,
+      "pixels": "sha256:9cb712588030703a9a80ec81531cc512f91e520c6a4b57ecaede4de82252f7c2",
+      "sha256": "cd70f151998cda43cdee46118e9b22baddca439c3c016192b533aee0d599a1db",
+      "sprites": [
+        {
+          "id": "c612db3c8f2c5a8885f2ec96c75671c4",
+          "name": "workshop__gear6__0",
+          "pivot": [0, 0],
+          "rect": [1, 1, 79, 79]
+        },
+        {
+          "id": "017be039915442292531ebceb625a6a1",
+          "name": "workshop__gear6__1",
+          "pivot": [0, 0],
+          "rect": [81, 1, 79, 79]
+        },
+        {
+          "id": "4fbf90c36d537fa1ded0b495c331a7da",
+          "name": "workshop__gear6__2",
+          "pivot": [0, 0],
+          "rect": [161, 1, 79, 79]
+        },
+        {
+          "id": "37344ca21b4c49b05c7413027c697bee",
+          "name": "workshop__gear6__3",
+          "pivot": [0, 0],
+          "rect": [241, 1, 79, 79]
+        },
+        {
+          "id": "777987b6f01845f05d534edebbaaa97c",
+          "name": "workshop__gear6__4",
+          "pivot": [0, 0],
+          "rect": [321, 1, 79, 79]
+        },
+        {
+          "id": "02f443fb731251771a7a9319e28bf5cb",
+          "name": "workshop__gear6__5",
+          "pivot": [0, 0],
+          "rect": [401, 1, 79, 79]
+        },
+        {
+          "id": "6464a2952166db2eb4dbe046cb88df60",
+          "name": "workshop__gear6__6",
+          "pivot": [0, 0],
+          "rect": [481, 1, 79, 79]
+        },
+        {
+          "id": "55a9b38a6e3c3b42c6134b8e2f9e945c",
+          "name": "workshop__gear6__7",
+          "pivot": [0, 0],
+          "rect": [561, 1, 79, 79]
+        },
+        {
+          "id": "e728209468d6141f54f731202363f74f",
+          "name": "workshop__gear6__8",
+          "pivot": [0, 0],
+          "rect": [641, 1, 79, 79]
+        },
+        {
+          "id": "81e669c203d349a8c78b12bd5fdba3c7",
+          "name": "workshop__gear6__9",
+          "pivot": [0, 0],
+          "rect": [721, 1, 79, 79]
+        },
+        {
+          "id": "5369f2022f95c34a90fa4407a6ac0903",
+          "name": "workshop__gear6__10",
+          "pivot": [0, 0],
+          "rect": [801, 1, 79, 79]
+        },
+        {
+          "id": "008d6af51ef02a8d87fe369778bf26ff",
+          "name": "workshop__gear6__11",
+          "pivot": [0, 0],
+          "rect": [881, 1, 79, 79]
+        },
+        {
+          "id": "e684f8198b786e8f540703d3f22694a2",
+          "name": "workshop__gear6__12",
+          "pivot": [0, 0],
+          "rect": [961, 1, 79, 79]
+        },
+        {
+          "id": "5334c7ad93404e63ad2c16a3f8cd8741",
+          "name": "workshop__gear6__13",
+          "pivot": [0, 0],
+          "rect": [1041, 1, 79, 79]
+        },
+        {
+          "id": "a61feaa3688fa4ab5819a43c35ee7bee",
+          "name": "workshop__gear6__14",
+          "pivot": [0, 0],
+          "rect": [1121, 1, 79, 79]
+        },
+        {
+          "id": "fc146325d1c6a6f4220f3f557dc5bc09",
+          "name": "workshop__gear6__15",
+          "pivot": [0, 0],
+          "rect": [1201, 1, 79, 79]
+        },
+        {
+          "id": "9c3fa3d828c4ca44520e8041070b5e95",
+          "name": "workshop__gear6__16",
+          "pivot": [0, 0],
+          "rect": [1281, 1, 79, 79]
+        },
+        {
+          "id": "26a39f5ea403965d39a45a719c63cfec",
+          "name": "workshop__gear6__17",
+          "pivot": [0, 0],
+          "rect": [1361, 1, 79, 79]
+        },
+        {
+          "id": "bbe684eb908deed889aedd3651ec0207",
+          "name": "workshop__gear6__18",
+          "pivot": [0, 0],
+          "rect": [1441, 1, 79, 79]
+        },
+        {
+          "id": "3913893c989b11c76cf3f52166033cd3",
+          "name": "workshop__gear6__19",
+          "pivot": [0, 0],
+          "rect": [1521, 1, 79, 79]
+        },
+        {
+          "id": "ea787fdb2b288dc2103378d6eb4f7dfa",
+          "name": "workshop__gear6__20",
+          "pivot": [0, 0],
+          "rect": [1601, 1, 79, 79]
+        },
+        {
+          "id": "b3b35a4abd05bedb01f9ba1650e241c4",
+          "name": "workshop__gear6__21",
+          "pivot": [0, 0],
+          "rect": [1681, 1, 79, 79]
+        },
+        {
+          "id": "919bedbc03157589186f033b69f732eb",
+          "name": "workshop__gear6__22",
+          "pivot": [0, 0],
+          "rect": [1761, 1, 79, 79]
+        },
+        {
+          "id": "d2f7be3daca829690dbff393e95be575",
+          "name": "workshop__gear6__23",
+          "pivot": [0, 0],
+          "rect": [1841, 1, 79, 79]
+        },
+        {
+          "id": "285a8339fc0ee37308df56e6ccb9e8f0",
+          "name": "workshop__gear6__24",
+          "pivot": [0, 0],
+          "rect": [1921, 1, 79, 79]
+        },
+        {
+          "id": "e30d81a76a9db653267c9e1c529b78a4",
+          "name": "workshop__gear6__25",
+          "pivot": [0, 0],
+          "rect": [2001, 1, 79, 79]
+        },
+        {
+          "id": "f87e507e3213c3e09526c3158ece97c6",
+          "name": "workshop__gear6__26",
+          "pivot": [0, 0],
+          "rect": [2081, 1, 79, 79]
+        },
+        {
+          "id": "097f0a10cca98514a41f5928028d2bdf",
+          "name": "workshop__gear6__27",
+          "pivot": [0, 0],
+          "rect": [2161, 1, 79, 79]
+        },
+        {
+          "id": "5a070eb5beefd5f7a2649c425153aa37",
+          "name": "workshop__gear6__28",
+          "pivot": [0, 0],
+          "rect": [2241, 1, 79, 79]
+        },
+        {
+          "id": "fbbddd1ac6b4bba57519560c6ef9da92",
+          "name": "workshop__gear6__29",
+          "pivot": [0, 0],
+          "rect": [2321, 1, 79, 79]
+        }
+      ],
+      "width": 2401
+    },
+    {
+      "alpha": "binary",
+      "file": "workshop__surface_2.png",
+      "filter": "point",
+      "height": 240,
+      "pixels": "sha256:cd23698bbd0c7928ca81c061b8f3c67b2caae5a2ed1f65b9f2666e26179fefdf",
+      "sha256": "effc3d1fa2dfe575dff353befc29b992d97ff127f6165bbd7ea501964220fbda",
+      "sprites": [
+        {
+          "id": "c27678a9a1c4660553e6dc546a48d9ba",
+          "name": "workshop__surface_2",
+          "pivot": [0, 0],
+          "rect": [0, 0, 81, 240]
+        }
+      ],
+      "width": 81
+    },
+    {
+      "alpha": "binary",
+      "file": "workshop__pendulum.png",
+      "filter": "point",
+      "height": 129,
+      "pixels": "sha256:f2c35a57149c128e806ce36d3115f33bc9515344da97a703f2373bc0c570c3f2",
+      "sha256": "b442ad55f250315f3e2580845af7243133648cce117e42a5aecbada773bc7d4b",
+      "sprites": [
+        {
+          "id": "afca6d4f7989ca651d05f21071a2419b",
+          "name": "workshop__pendulum__0",
+          "pivot": [0, 0],
+          "rect": [1, 1, 48, 127]
+        },
+        {
+          "id": "26e62407237c2e449a93f988ab0ada53",
+          "name": "workshop__pendulum__1",
+          "pivot": [0, 0],
+          "rect": [50, 1, 48, 127]
+        },
+        {
+          "id": "acb9cf0e536105a650dfabf9001d7d5b",
+          "name": "workshop__pendulum__2",
+          "pivot": [0, 0],
+          "rect": [99, 1, 48, 127]
+        },
+        {
+          "id": "006927c5073c12f323a8c408aa673f0b",
+          "name": "workshop__pendulum__3",
+          "pivot": [0, 0],
+          "rect": [148, 1, 48, 127]
+        },
+        {
+          "id": "ed8c5ed004b9daf9da33965b26c9f3d6",
+          "name": "workshop__pendulum__4",
+          "pivot": [0, 0],
+          "rect": [197, 1, 48, 127]
+        },
+        {
+          "id": "6de9b47ad1f85ec5946ee32c38cc387a",
+          "name": "workshop__pendulum__5",
+          "pivot": [0, 0],
+          "rect": [246, 1, 48, 127]
+        },
+        {
+          "id": "f735ca77a43e5f20e42cccfce6150b3d",
+          "name": "workshop__pendulum__6",
+          "pivot": [0, 0],
+          "rect": [295, 1, 48, 127]
+        },
+        {
+          "id": "ca2bdcbfbf3819e9f5fafd09ee6822e9",
+          "name": "workshop__pendulum__7",
+          "pivot": [0, 0],
+          "rect": [344, 1, 48, 127]
+        },
+        {
+          "id": "c8af58455c1abda7aebea587b0990f23",
+          "name": "workshop__pendulum__8",
+          "pivot": [0, 0],
+          "rect": [393, 1, 48, 127]
+        },
+        {
+          "id": "fe1ac4affc9d06560f26f75246a467ae",
+          "name": "workshop__pendulum__9",
+          "pivot": [0, 0],
+          "rect": [442, 1, 48, 127]
+        },
+        {
+          "id": "2ccb0d4f46d5df5340828194e193527a",
+          "name": "workshop__pendulum__10",
+          "pivot": [0, 0],
+          "rect": [491, 1, 48, 127]
+        },
+        {
+          "id": "331cb4d3c3de1168ab379f7533cb090f",
+          "name": "workshop__pendulum__11",
+          "pivot": [0, 0],
+          "rect": [540, 1, 48, 127]
+        },
+        {
+          "id": "031c9512ace89458abc229c074637d8b",
+          "name": "workshop__pendulum__12",
+          "pivot": [0, 0],
+          "rect": [589, 1, 48, 127]
+        },
+        {
+          "id": "51d3ec96c99b90e9afbab1e918c8a2f7",
+          "name": "workshop__pendulum__13",
+          "pivot": [0, 0],
+          "rect": [638, 1, 48, 127]
+        },
+        {
+          "id": "f4c4aa709ee2d923f5d61b3ec70bee03",
+          "name": "workshop__pendulum__14",
+          "pivot": [0, 0],
+          "rect": [687, 1, 48, 127]
+        },
+        {
+          "id": "b255521da5de97f426a18f1fead2667e",
+          "name": "workshop__pendulum__15",
+          "pivot": [0, 0],
+          "rect": [736, 1, 48, 127]
+        },
+        {
+          "id": "ab5404ffd78af086d94bf0aeb8053cf2",
+          "name": "workshop__pendulum__16",
+          "pivot": [0, 0],
+          "rect": [785, 1, 48, 127]
+        },
+        {
+          "id": "23eaa27c2d9bb9e5382ec28fe0b90f4f",
+          "name": "workshop__pendulum__17",
+          "pivot": [0, 0],
+          "rect": [834, 1, 48, 127]
+        },
+        {
+          "id": "05b0feb5a95acd552894f973aad6dc47",
+          "name": "workshop__pendulum__18",
+          "pivot": [0, 0],
+          "rect": [883, 1, 48, 127]
+        },
+        {
+          "id": "bfacc9616aef3d68e562087e89a1a452",
+          "name": "workshop__pendulum__19",
+          "pivot": [0, 0],
+          "rect": [932, 1, 48, 127]
+        },
+        {
+          "id": "9fef56e4966f2060fe8e2276ab128724",
+          "name": "workshop__pendulum__20",
+          "pivot": [0, 0],
+          "rect": [981, 1, 48, 127]
+        },
+        {
+          "id": "ab4aa60d7d07312f2ee63f7e2eb131f1",
+          "name": "workshop__pendulum__21",
+          "pivot": [0, 0],
+          "rect": [1030, 1, 48, 127]
+        },
+        {
+          "id": "7768d87a0062e951fe74d65d9c06977e",
+          "name": "workshop__pendulum__22",
+          "pivot": [0, 0],
+          "rect": [1079, 1, 48, 127]
+        },
+        {
+          "id": "3d505baac35b2f38546ef7d9410a01fd",
+          "name": "workshop__pendulum__23",
+          "pivot": [0, 0],
+          "rect": [1128, 1, 48, 127]
+        },
+        {
+          "id": "fce04429f7a38339f9fc734fae4b4e56",
+          "name": "workshop__pendulum__24",
+          "pivot": [0, 0],
+          "rect": [1177, 1, 48, 127]
+        },
+        {
+          "id": "d8e4cac6eec2759f33cd57e12b849e07",
+          "name": "workshop__pendulum__25",
+          "pivot": [0, 0],
+          "rect": [1226, 1, 48, 127]
+        },
+        {
+          "id": "2d2858fb2ebfe2091d24fecb787f8f5d",
+          "name": "workshop__pendulum__26",
+          "pivot": [0, 0],
+          "rect": [1275, 1, 48, 127]
+        },
+        {
+          "id": "bb2c073b6a2b001010424ae88773d152",
+          "name": "workshop__pendulum__27",
+          "pivot": [0, 0],
+          "rect": [1324, 1, 48, 127]
+        },
+        {
+          "id": "5fe4961943508f86bb3972a6f5c17ce5",
+          "name": "workshop__pendulum__28",
+          "pivot": [0, 0],
+          "rect": [1373, 1, 48, 127]
+        },
+        {
+          "id": "5a241d023f377cb7472f2fc3d7ded320",
+          "name": "workshop__pendulum__29",
+          "pivot": [0, 0],
+          "rect": [1422, 1, 48, 127]
+        },
+        {
+          "id": "83cc49872d3b771dfc4a448ce2bacfe2",
+          "name": "workshop__pendulum__30",
+          "pivot": [0, 0],
+          "rect": [1471, 1, 48, 127]
+        }
+      ],
+      "width": 1520
+    },
+    {
+      "alpha": "binary",
+      "file": "workshop__surface_3.png",
+      "filter": "point",
+      "height": 320,
+      "pixels": "sha256:ea4f04ba2a1eedfcbe762f53eb3be82655bfcd41020ceddef6e8a09a92297239",
+      "sha256": "e29c803c5053fb9a3bef76444ead82857f7446cc10f0bf89ffaab85bf9c97e5c",
+      "sprites": [
+        {
+          "id": "089313d096571c90340b97bf73be16d3",
+          "name": "workshop__surface_3",
+          "pivot": [0, 0],
+          "rect": [0, 0, 640, 320]
+        }
+      ],
+      "width": 640
+    },
+    {
+      "alpha": "binary",
+      "file": "workshop__gear5_light.png",
+      "filter": "point",
+      "height": 1426,
+      "pixels": "sha256:4791b40bd378c7cf8a271343210aaa5cdedfacbec37892009afdc2ab048f98c0",
+      "sha256": "07d229485a5230ac571a7c2c5a349fab21948ad4df3b1dd55c1c6a3119e65bdc",
+      "sprites": [
+        {
+          "id": "9592524a5515d859b8f2f53345abf8e6",
+          "name": "workshop__gear5_light__0",
+          "pivot": [0, 0],
+          "rect": [1, 1, 605, 284]
+        },
+        {
+          "id": "99e7235271ce6122ca30bbd59aaeeac8",
+          "name": "workshop__gear5_light__1",
+          "pivot": [0, 0],
+          "rect": [607, 1, 605, 284]
+        },
+        {
+          "id": "161235d8279d549eaa4c96880223382b",
+          "name": "workshop__gear5_light__2",
+          "pivot": [0, 0],
+          "rect": [1213, 1, 605, 284]
+        },
+        {
+          "id": "0f82796eec9beb8c9d0a5ec4a2c8e289",
+          "name": "workshop__gear5_light__3",
+          "pivot": [0, 0],
+          "rect": [1819, 1, 605, 284]
+        },
+        {
+          "id": "d06073419380b76af777288461143099",
+          "name": "workshop__gear5_light__4",
+          "pivot": [0, 0],
+          "rect": [2425, 1, 605, 284]
+        },
+        {
+          "id": "2e71bcf92f590f6391c9b1905de29864",
+          "name": "workshop__gear5_light__5",
+          "pivot": [0, 0],
+          "rect": [3031, 1, 605, 284]
+        },
+        {
+          "id": "271b1b1a6ce1c6a0b3f08776df9046c2",
+          "name": "workshop__gear5_light__6",
+          "pivot": [0, 0],
+          "rect": [1, 286, 605, 284]
+        },
+        {
+          "id": "b8f3e3cd1c69209d766c8fa6630f54f7",
+          "name": "workshop__gear5_light__7",
+          "pivot": [0, 0],
+          "rect": [607, 286, 605, 284]
+        },
+        {
+          "id": "14d2b7321dc36f462f65c85a36523347",
+          "name": "workshop__gear5_light__8",
+          "pivot": [0, 0],
+          "rect": [1213, 286, 605, 284]
+        },
+        {
+          "id": "58cfb8ea72d002d0510aa1fd4e99dabd",
+          "name": "workshop__gear5_light__9",
+          "pivot": [0, 0],
+          "rect": [1819, 286, 605, 284]
+        },
+        {
+          "id": "ae57449acace2a98a77cc3e7a8218e5e",
+          "name": "workshop__gear5_light__10",
+          "pivot": [0, 0],
+          "rect": [2425, 286, 605, 284]
+        },
+        {
+          "id": "c8642a712851edf9b86f9b4449acc601",
+          "name": "workshop__gear5_light__11",
+          "pivot": [0, 0],
+          "rect": [3031, 286, 605, 284]
+        },
+        {
+          "id": "dd439b38f6619af4072595fc309aae47",
+          "name": "workshop__gear5_light__12",
+          "pivot": [0, 0],
+          "rect": [1, 571, 605, 284]
+        },
+        {
+          "id": "4b0accfd155ac387ba289a8f7f923f79",
+          "name": "workshop__gear5_light__13",
+          "pivot": [0, 0],
+          "rect": [607, 571, 605, 284]
+        },
+        {
+          "id": "8fe128d93fc4fac4d971f261891f6e26",
+          "name": "workshop__gear5_light__14",
+          "pivot": [0, 0],
+          "rect": [1213, 571, 605, 284]
+        },
+        {
+          "id": "645aea7eedd859c88c221671f0258002",
+          "name": "workshop__gear5_light__15",
+          "pivot": [0, 0],
+          "rect": [1819, 571, 605, 284]
+        },
+        {
+          "id": "235cccb484b6646e1ff5bcda3f45ada3",
+          "name": "workshop__gear5_light__16",
+          "pivot": [0, 0],
+          "rect": [2425, 571, 605, 284]
+        },
+        {
+          "id": "88c81b231abf5d008bbbb84b79c17564",
+          "name": "workshop__gear5_light__17",
+          "pivot": [0, 0],
+          "rect": [3031, 571, 605, 284]
+        },
+        {
+          "id": "d2fcec07682863364fa15fcfa910eeb0",
+          "name": "workshop__gear5_light__18",
+          "pivot": [0, 0],
+          "rect": [1, 856, 605, 284]
+        },
+        {
+          "id": "bd5ce2739bfa54c6700f0b251ed908c1",
+          "name": "workshop__gear5_light__19",
+          "pivot": [0, 0],
+          "rect": [607, 856, 605, 284]
+        },
+        {
+          "id": "bbdaf12545bd2de86fd6664b036718b7",
+          "name": "workshop__gear5_light__20",
+          "pivot": [0, 0],
+          "rect": [1213, 856, 605, 284]
+        },
+        {
+          "id": "da8dbe098f97929a7a6f07be26adf30f",
+          "name": "workshop__gear5_light__21",
+          "pivot": [0, 0],
+          "rect": [1819, 856, 605, 284]
+        },
+        {
+          "id": "7bccaad9c10aba3d9b4b1f95ee0c3f0d",
+          "name": "workshop__gear5_light__22",
+          "pivot": [0, 0],
+          "rect": [2425, 856, 605, 284]
+        },
+        {
+          "id": "c95072241af6a360323d7403d72f4b76",
+          "name": "workshop__gear5_light__23",
+          "pivot": [0, 0],
+          "rect": [3031, 856, 605, 284]
+        },
+        {
+          "id": "5b35c7512c6cd71d222225fdb6890dba",
+          "name": "workshop__gear5_light__24",
+          "pivot": [0, 0],
+          "rect": [1, 1141, 605, 284]
+        },
+        {
+          "id": "99b70ce292261ccd45528cadbf3c6fcd",
+          "name": "workshop__gear5_light__25",
+          "pivot": [0, 0],
+          "rect": [607, 1141, 605, 284]
+        },
+        {
+          "id": "ea34fbc1d55debfa68fddfd8593f8f09",
+          "name": "workshop__gear5_light__26",
+          "pivot": [0, 0],
+          "rect": [1213, 1141, 605, 284]
+        },
+        {
+          "id": "7f66aff81810e5252fbb657582e1e5a0",
+          "name": "workshop__gear5_light__27",
+          "pivot": [0, 0],
+          "rect": [1819, 1141, 605, 284]
+        },
+        {
+          "id": "4c055bfc43030b51992acf543b45f48c",
+          "name": "workshop__gear5_light__28",
+          "pivot": [0, 0],
+          "rect": [2425, 1141, 605, 284]
+        },
+        {
+          "id": "cc3d16975e90d8aad4f0d682f5e5b38c",
+          "name": "workshop__gear5_light__29",
+          "pivot": [0, 0],
+          "rect": [3031, 1141, 605, 284]
+        }
+      ],
+      "width": 3637
+    },
+    {
+      "alpha": "binary",
+      "file": "workshop__gear6_light.png",
+      "filter": "point",
+      "height": 1426,
+      "pixels": "sha256:15bd291ec0b0bf65e20bd6200e0e00ba8593e46bcf1ce20d7b22b087f1933e96",
+      "sha256": "cae00b2480c53c59a4728be08d2d21258f3001ec57369a1450e18cf297ed0e6c",
+      "sprites": [
+        {
+          "id": "41e6151326da3a0de256b3acde04ad35",
+          "name": "workshop__gear6_light__0",
+          "pivot": [0, 0],
+          "rect": [1, 1, 612, 284]
+        },
+        {
+          "id": "aa31cff18f30fe7881035abee02b08f3",
+          "name": "workshop__gear6_light__1",
+          "pivot": [0, 0],
+          "rect": [614, 1, 612, 284]
+        },
+        {
+          "id": "faefe12188850b3ef1019f399174f43b",
+          "name": "workshop__gear6_light__2",
+          "pivot": [0, 0],
+          "rect": [1227, 1, 612, 284]
+        },
+        {
+          "id": "b34d8ac28969608249746d2791d97127",
+          "name": "workshop__gear6_light__3",
+          "pivot": [0, 0],
+          "rect": [1840, 1, 612, 284]
+        },
+        {
+          "id": "1a5e270a292cf71660f7ad597cfd03bb",
+          "name": "workshop__gear6_light__4",
+          "pivot": [0, 0],
+          "rect": [2453, 1, 612, 284]
+        },
+        {
+          "id": "ab72dc3653998e4b377f0757861fa85b",
+          "name": "workshop__gear6_light__5",
+          "pivot": [0, 0],
+          "rect": [3066, 1, 612, 284]
+        },
+        {
+          "id": "2e0a70c2214b2e8a4b2cfc6bb6853553",
+          "name": "workshop__gear6_light__6",
+          "pivot": [0, 0],
+          "rect": [1, 286, 612, 284]
+        },
+        {
+          "id": "3c9737afe72fe3817090ebc3e060d012",
+          "name": "workshop__gear6_light__7",
+          "pivot": [0, 0],
+          "rect": [614, 286, 612, 284]
+        },
+        {
+          "id": "8c48a9d08daeeb6b215a6f361fafa301",
+          "name": "workshop__gear6_light__8",
+          "pivot": [0, 0],
+          "rect": [1227, 286, 612, 284]
+        },
+        {
+          "id": "6425891ff8942fdc2728ae4f254fd79c",
+          "name": "workshop__gear6_light__9",
+          "pivot": [0, 0],
+          "rect": [1840, 286, 612, 284]
+        },
+        {
+          "id": "1db13331572ba8e134ee3ef95ca02df5",
+          "name": "workshop__gear6_light__10",
+          "pivot": [0, 0],
+          "rect": [2453, 286, 612, 284]
+        },
+        {
+          "id": "5f4a2cccd2d437ed627dd8775b546ac0",
+          "name": "workshop__gear6_light__11",
+          "pivot": [0, 0],
+          "rect": [3066, 286, 612, 284]
+        },
+        {
+          "id": "d419278b91a700471b5cc8419be0e45c",
+          "name": "workshop__gear6_light__12",
+          "pivot": [0, 0],
+          "rect": [1, 571, 612, 284]
+        },
+        {
+          "id": "2ce2bd89e7864b2484729ef98343962e",
+          "name": "workshop__gear6_light__13",
+          "pivot": [0, 0],
+          "rect": [614, 571, 612, 284]
+        },
+        {
+          "id": "02a16a00a36d5860c8d1b46698afc769",
+          "name": "workshop__gear6_light__14",
+          "pivot": [0, 0],
+          "rect": [1227, 571, 612, 284]
+        },
+        {
+          "id": "7e603dfe62421f0d6d67ef35ec7dc03a",
+          "name": "workshop__gear6_light__15",
+          "pivot": [0, 0],
+          "rect": [1840, 571, 612, 284]
+        },
+        {
+          "id": "be4dd074feaf602943b46f2d662a9366",
+          "name": "workshop__gear6_light__16",
+          "pivot": [0, 0],
+          "rect": [2453, 571, 612, 284]
+        },
+        {
+          "id": "95ac583afcc6488e9b1702a941d57840",
+          "name": "workshop__gear6_light__17",
+          "pivot": [0, 0],
+          "rect": [3066, 571, 612, 284]
+        },
+        {
+          "id": "9fd66854fd1f9214eae781560c242718",
+          "name": "workshop__gear6_light__18",
+          "pivot": [0, 0],
+          "rect": [1, 856, 612, 284]
+        },
+        {
+          "id": "8d1d37df75c0bb7c87a6608e48ea5c67",
+          "name": "workshop__gear6_light__19",
+          "pivot": [0, 0],
+          "rect": [614, 856, 612, 284]
+        },
+        {
+          "id": "0e36a146e0511e20da940cdddbfd5e67",
+          "name": "workshop__gear6_light__20",
+          "pivot": [0, 0],
+          "rect": [1227, 856, 612, 284]
+        },
+        {
+          "id": "8cc3465220818a1e63c3aa1eec06a05a",
+          "name": "workshop__gear6_light__21",
+          "pivot": [0, 0],
+          "rect": [1840, 856, 612, 284]
+        },
+        {
+          "id": "562e9f54028186f52200b4e098af2c32",
+          "name": "workshop__gear6_light__22",
+          "pivot": [0, 0],
+          "rect": [2453, 856, 612, 284]
+        },
+        {
+          "id": "bc452c362c72a8a1c797614700fb23cf",
+          "name": "workshop__gear6_light__23",
+          "pivot": [0, 0],
+          "rect": [3066, 856, 612, 284]
+        },
+        {
+          "id": "0bba8555e4de6ea8f8f9713bf9411c94",
+          "name": "workshop__gear6_light__24",
+          "pivot": [0, 0],
+          "rect": [1, 1141, 612, 284]
+        },
+        {
+          "id": "3f8bd30f3f9631a33d718da4b1d2bf8e",
+          "name": "workshop__gear6_light__25",
+          "pivot": [0, 0],
+          "rect": [614, 1141, 612, 284]
+        },
+        {
+          "id": "45eef600d9d6360cb11389eebacc5113",
+          "name": "workshop__gear6_light__26",
+          "pivot": [0, 0],
+          "rect": [1227, 1141, 612, 284]
+        },
+        {
+          "id": "b8fb16cdcb6fc74e126135ba7804bd05",
+          "name": "workshop__gear6_light__27",
+          "pivot": [0, 0],
+          "rect": [1840, 1141, 612, 284]
+        },
+        {
+          "id": "710458891322c63bfd588475711b5b18",
+          "name": "workshop__gear6_light__28",
+          "pivot": [0, 0],
+          "rect": [2453, 1141, 612, 284]
+        },
+        {
+          "id": "33b59c122ff1f09803a130186ea7d39f",
+          "name": "workshop__gear6_light__29",
+          "pivot": [0, 0],
+          "rect": [3066, 1141, 612, 284]
+        }
+      ],
+      "width": 3679
+    },
+    {
+      "alpha": "binary",
+      "file": "workshop__beams.png",
+      "filter": "point",
+      "height": 283,
+      "pixels": "sha256:c080b8b346c6b3b411454208230b164fee201f7c6d19b31d5a2ec6d6f7655a09",
+      "sha256": "23b1400df1b8b8301004f947f3e59aefba2dd39aff03a2bbf28510f3c6e1d544",
+      "sprites": [
+        {
+          "id": "17acc07114541453be81c0bb2c8d4e87",
+          "name": "workshop__beams__0",
+          "pivot": [0, 0],
+          "rect": [1, 1, 579, 281]
+        }
+      ],
+      "width": 581
+    },
+    {
+      "alpha": "binary",
+      "file": "workshop__motes.png",
+      "filter": "point",
+      "height": 349,
+      "pixels": "sha256:48dd1c1911b3ac263544fb063b8b98dfa49529afa7292f322231568df15d4f6a",
+      "sha256": "cc1830b0164dc1cb29c397a320393a91cd78eff0005e998f975dcc65d3d08aec",
+      "sprites": [
+        {
+          "id": "28375d81180e60eb94aafeec44b0dee9",
+          "name": "workshop__motes__0",
+          "pivot": [0, 0],
+          "rect": [1, 1, 240, 173]
+        },
+        {
+          "id": "8fbb7fcd99710cebc24ae3167d477125",
+          "name": "workshop__motes__1",
+          "pivot": [0, 0],
+          "rect": [242, 1, 240, 173]
+        },
+        {
+          "id": "f45f7ef8ae7ea27c77862e5116f55eb0",
+          "name": "workshop__motes__2",
+          "pivot": [0, 0],
+          "rect": [483, 1, 240, 173]
+        },
+        {
+          "id": "e9247ebca03c8903a120ce595c5e83fd",
+          "name": "workshop__motes__3",
+          "pivot": [0, 0],
+          "rect": [724, 1, 240, 173]
+        },
+        {
+          "id": "e42459959a1b1787601ab9960254f388",
+          "name": "workshop__motes__4",
+          "pivot": [0, 0],
+          "rect": [965, 1, 240, 173]
+        },
+        {
+          "id": "98c55892ffd5c48bdb57b781f29a43b9",
+          "name": "workshop__motes__5",
+          "pivot": [0, 0],
+          "rect": [1206, 1, 240, 173]
+        },
+        {
+          "id": "d3cbe7348efd557ce8616d51183d8b21",
+          "name": "workshop__motes__6",
+          "pivot": [0, 0],
+          "rect": [1447, 1, 240, 173]
+        },
+        {
+          "id": "a705a25be182221d3b24c3c893fcd0a5",
+          "name": "workshop__motes__7",
+          "pivot": [0, 0],
+          "rect": [1688, 1, 240, 173]
+        },
+        {
+          "id": "1f9503fb6761f3e467403d9ffe848e68",
+          "name": "workshop__motes__8",
+          "pivot": [0, 0],
+          "rect": [1929, 1, 240, 173]
+        },
+        {
+          "id": "c2e8aa2fd6d5cf393d2475623c7cd5d0",
+          "name": "workshop__motes__9",
+          "pivot": [0, 0],
+          "rect": [2170, 1, 240, 173]
+        },
+        {
+          "id": "71b5d5e85dd6c91bb208585ac0dc9cf0",
+          "name": "workshop__motes__10",
+          "pivot": [0, 0],
+          "rect": [2411, 1, 240, 173]
+        },
+        {
+          "id": "dd97ceb522da3742c8df559dee67203f",
+          "name": "workshop__motes__11",
+          "pivot": [0, 0],
+          "rect": [2652, 1, 240, 173]
+        },
+        {
+          "id": "9a313500e32371b434456a7faf72feb8",
+          "name": "workshop__motes__12",
+          "pivot": [0, 0],
+          "rect": [2893, 1, 240, 173]
+        },
+        {
+          "id": "b5c19eeddf90ea7779a628bfb7cf9481",
+          "name": "workshop__motes__13",
+          "pivot": [0, 0],
+          "rect": [3134, 1, 240, 173]
+        },
+        {
+          "id": "bb6e4bd96d1fa97d532fcb491aba375a",
+          "name": "workshop__motes__14",
+          "pivot": [0, 0],
+          "rect": [3375, 1, 240, 173]
+        },
+        {
+          "id": "be1173d53713a9cb1dd9284f57dd7190",
+          "name": "workshop__motes__15",
+          "pivot": [0, 0],
+          "rect": [3616, 1, 240, 173]
+        },
+        {
+          "id": "f05ba10ce41069f67f1401978e2c1944",
+          "name": "workshop__motes__16",
+          "pivot": [0, 0],
+          "rect": [1, 175, 240, 173]
+        },
+        {
+          "id": "70fbe7932f2aa97ea33ea807f90d60df",
+          "name": "workshop__motes__17",
+          "pivot": [0, 0],
+          "rect": [242, 175, 240, 173]
+        },
+        {
+          "id": "b3645e6719ed5828cdea01df14b9cacc",
+          "name": "workshop__motes__18",
+          "pivot": [0, 0],
+          "rect": [483, 175, 240, 173]
+        },
+        {
+          "id": "3a1c40c311f67157f0e175434a26e9d3",
+          "name": "workshop__motes__19",
+          "pivot": [0, 0],
+          "rect": [724, 175, 240, 173]
+        },
+        {
+          "id": "01c82acaa713054a5aef4cd943fac5c4",
+          "name": "workshop__motes__20",
+          "pivot": [0, 0],
+          "rect": [965, 175, 240, 173]
+        },
+        {
+          "id": "ba9f3ef70a251086a4ace3e4b1851c4f",
+          "name": "workshop__motes__21",
+          "pivot": [0, 0],
+          "rect": [1206, 175, 240, 173]
+        },
+        {
+          "id": "486318dc750fa12239c3cc6f0e7f15c3",
+          "name": "workshop__motes__22",
+          "pivot": [0, 0],
+          "rect": [1447, 175, 240, 173]
+        },
+        {
+          "id": "674d69835a2523bfd7ff52c1e07f60e9",
+          "name": "workshop__motes__23",
+          "pivot": [0, 0],
+          "rect": [1688, 175, 240, 173]
+        },
+        {
+          "id": "5861f532fa279faba6d8de7db91fb0e2",
+          "name": "workshop__motes__24",
+          "pivot": [0, 0],
+          "rect": [1929, 175, 240, 173]
+        },
+        {
+          "id": "b493cc1921cb86815aa0d5c529b8cd24",
+          "name": "workshop__motes__25",
+          "pivot": [0, 0],
+          "rect": [2170, 175, 240, 173]
+        },
+        {
+          "id": "3461e45d3af24770279e653b4476d9d4",
+          "name": "workshop__motes__26",
+          "pivot": [0, 0],
+          "rect": [2411, 175, 240, 173]
+        },
+        {
+          "id": "611f815b41f68d19da5e5e642f60a172",
+          "name": "workshop__motes__27",
+          "pivot": [0, 0],
+          "rect": [2652, 175, 240, 173]
+        },
+        {
+          "id": "a31ae7d823f76349c33ca845e0198d2e",
+          "name": "workshop__motes__28",
+          "pivot": [0, 0],
+          "rect": [2893, 175, 240, 173]
+        },
+        {
+          "id": "de6d67520d70c4629ae85107d42fbd60",
+          "name": "workshop__motes__29",
+          "pivot": [0, 0],
+          "rect": [3134, 175, 240, 173]
+        }
+      ],
+      "width": 3857
+    },
+    {
+      "alpha": "binary",
+      "file": "workshop__flames.png",
+      "filter": "point",
+      "height": 33,
+      "pixels": "sha256:aa398c1ac5cc83289ea63d396f57926b4548b60c5804b06167045d73016669ec",
+      "sha256": "cebe453b51b9d6c2d558bb24a67873478ab1242bcb585fffabb082f6c4412254",
+      "sprites": [
+        {
+          "id": "61e080e9d953a364190662fa493aef41",
+          "name": "workshop__flames__0",
+          "pivot": [0, 0],
+          "rect": [1, 1, 28, 31]
+        },
+        {
+          "id": "9524f5ae790d64013fdf6dd1dc9b2a36",
+          "name": "workshop__flames__1",
+          "pivot": [0, 0],
+          "rect": [30, 1, 28, 31]
+        },
+        {
+          "id": "72527d12b6ee529dc1f15f382aac58e0",
+          "name": "workshop__flames__2",
+          "pivot": [0, 0],
+          "rect": [59, 1, 28, 31]
+        }
+      ],
+      "width": 88
+    },
+    {
+      "alpha": "binary",
+      "file": "workshop__fore.png",
+      "filter": "point",
+      "height": 360,
+      "pixels": "sha256:f48125739f18efb26e746b6db784b32e2d83777013df6500fc20cc9bedc216c3",
+      "sha256": "a6554c891e9dce2fc4c1a4b2bb1dbb960c29f3d77df5ffdcba35726e2ae87171",
+      "sprites": [
+        {
+          "id": "ef79d99bc9a29a7543f63cdf044eff9e",
+          "name": "workshop__fore",
+          "pivot": [0, 0],
+          "rect": [0, 0, 640, 360]
+        }
+      ],
+      "width": 640
+    },
+    {
+      "alpha": "binary",
+      "file": "workshop__surface_1__glow.png",
+      "filter": "point",
+      "height": 142,
+      "pixels": "sha256:2e1af5332be734adebee8e04addf6e24633b99d166d14eb3f856b9279cc79446",
+      "sha256": "8ba86cb1c31aafb6c61858114cc82290963f23936b6f0a46c006a0aa512646d7",
+      "sprites": [
+        {
+          "id": "c494aa918ac10e52c00e423c00ca9250",
+          "name": "workshop__surface_1__glow",
+          "pivot": [0, 0],
+          "rect": [0, 0, 131, 142]
+        }
+      ],
+      "width": 131
+    },
+    {
+      "alpha": "binary",
+      "file": "workshop__surface_1__glow__dial.png",
+      "filter": "point",
+      "height": 52,
+      "pixels": "sha256:4619fcce0513ebdf9817dd2a798a97f379bdf08d44cab1ebad8337781e2e8d5a",
+      "sha256": "48d44175077312c7fedacaf7045567d29ad92eb58b34f01bc5d2cd12e87c5a44",
+      "sprites": [
+        {
+          "id": "480fd143445fcce68e11c6019ab6aacb",
+          "name": "workshop__surface_1__glow__dial",
+          "pivot": [0, 0],
+          "rect": [0, 0, 52, 52]
+        }
+      ],
+      "width": 52
+    },
+    {
+      "alpha": "binary",
+      "file": "workshop__surface_3__glow__bench.png",
+      "filter": "point",
+      "height": 3,
+      "pixels": "sha256:d17ff18d39392f00e28ef58d1ac54d679c6bf9fa8a45205cf24bf06f53c729b8",
+      "sha256": "033d398432e0d3e27e1627a0b6db71b7900cee089664b3caf9d6d65c6e29f239",
+      "sprites": [
+        {
+          "id": "6206ae4123e6ce89525c51a683479537",
+          "name": "workshop__surface_3__glow__bench",
+          "pivot": [0, 0],
+          "rect": [0, 0, 14, 3]
+        }
+      ],
+      "width": 14
+    },
+    {
+      "alpha": "binary",
+      "file": "workshop__surface_3__glow__hang.png",
+      "filter": "point",
+      "height": 5,
+      "pixels": "sha256:cfafde9c769c604ea046b133afe0be7f68ba4b8e93685b960b6fb1d5f051f0c5",
+      "sha256": "2ec703e42d44037f605cf9fae8c3b7aefc7ed713d4cf1f6614be86a38c4c03c1",
+      "sprites": [
+        {
+          "id": "0a48fa3b1c234c59742cdbab1362f7e9",
+          "name": "workshop__surface_3__glow__hang",
+          "pivot": [0, 0],
+          "rect": [0, 0, 11, 5]
+        }
+      ],
+      "width": 11
+    },
+    {
+      "alpha": "binary",
+      "file": "workshop__surface_3__glow__sconce0.png",
+      "filter": "point",
+      "height": 7,
+      "pixels": "sha256:f5693fe4ec8712fedf324b0883ff240cd64a6a874a5970cc77784d9cbd16e7e6",
+      "sha256": "7f5256fe88cc52e3c0cb7598aac2646af1c9c1c72f970cf8f52e02d864845001",
+      "sprites": [
+        {
+          "id": "294929fcb943ce075e8c95a3acc7eee3",
+          "name": "workshop__surface_3__glow__sconce0",
+          "pivot": [0, 0],
+          "rect": [0, 0, 5, 7]
+        }
+      ],
+      "width": 5
+    },
+    {
+      "alpha": "binary",
+      "file": "workshop__surface_3__glow__floor.png",
+      "filter": "point",
+      "height": 10,
+      "pixels": "sha256:481b14bcc423f10a73e692551ed7a9a51b9723ea6e70ae9061028a289e1e6442",
+      "sha256": "c6f9def8b1445d83ca0f517f219a3123c689257696149d7fa290810e72917daf",
+      "sprites": [
+        {
+          "id": "eeec35589f1568ea3d8b447889db8cdd",
+          "name": "workshop__surface_3__glow__floor",
+          "pivot": [0, 0],
+          "rect": [0, 0, 7, 10]
+        }
+      ],
+      "width": 7
+    },
+    {
+      "alpha": "binary",
+      "file": "workshop__surface_3__glow__floor2.png",
+      "filter": "point",
+      "height": 10,
+      "pixels": "sha256:481b14bcc423f10a73e692551ed7a9a51b9723ea6e70ae9061028a289e1e6442",
+      "sha256": "c6f9def8b1445d83ca0f517f219a3123c689257696149d7fa290810e72917daf",
+      "sprites": [
+        {
+          "id": "2a9486dfe2a490af29b454ad83be11c3",
+          "name": "workshop__surface_3__glow__floor2",
+          "pivot": [0, 0],
+          "rect": [0, 0, 7, 10]
+        }
+      ],
+      "width": 7
+    }
+  ]
+}

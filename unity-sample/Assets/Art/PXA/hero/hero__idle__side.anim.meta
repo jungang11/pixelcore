@@ -1,0 +1,13 @@
+fileFormatVersion: 2
+guid: 24d7d80b509d5b9428fb1127171270e7
+labels:
+- pxa
+- pxa.asset.hero
+- pxa.clip.idle__side
+- pxa.tex.90540a8a4b355b047a9dec9a6e44af50
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 7400000
+  userData: pxa;guid=24d7d80b509d5b9428fb1127171270e7;path=
+  assetBundleName: 
+  assetBundleVariant: 

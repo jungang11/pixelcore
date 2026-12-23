@@ -1,0 +1,283 @@
+{
+  "schema": 1,
+  "id": "hero64",
+  "type": "character",
+  "style": "seaside_hd",
+  "cell": [
+    108,
+    108
+  ],
+  "pivot": [
+    48,
+    105
+  ],
+  "views": [
+    "front",
+    "side",
+    "back"
+  ],
+  "facing": {
+    "draw": "right",
+    "flip": "runtime"
+  },
+  "body": {
+    "plan": "biped",
+    "options": {
+      "belt": true
+    },
+    "ramps": {
+      "skin": "skin",
+      "hair": "hair_brown",
+      "top": "tunic",
+      "legs": "trousers",
+      "shoes": "leather"
+    },
+    "weapon": {
+      "ramp": "steel",
+      "hilt": "leather",
+      "len": 0.3
+    }
+  },
+  "animations": [
+    {
+      "name": "idle",
+      "frames": 6,
+      "fps": 10,
+      "motion": {
+        "kind": "stand",
+        "breath": [
+          -1,
+          0,
+          1,
+          2,
+          1,
+          0
+        ],
+        "blink": [
+          5
+        ],
+        "durs": [
+          4,
+          2,
+          2,
+          4,
+          2,
+          2
+        ]
+      }
+    },
+    {
+      "name": "walk",
+      "frames": 12,
+      "fps": 12,
+      "motion": {
+        "kind": "walk",
+        "strides": 1
+      }
+    },
+    {
+      "name": "run",
+      "frames": 8,
+      "fps": 13,
+      "views": [
+        "front",
+        "side",
+        "back"
+      ],
+      "motion": {
+        "kind": "run",
+        "air": 4
+      }
+    },
+    {
+      "name": "attack",
+      "fps": 25,
+      "views": [
+        "front",
+        "side",
+        "back"
+      ],
+      "motion": {
+        "kind": "keys",
+        "grounded": true,
+        "parts": {
+          "weapon": true
+        },
+        "keys": [
+          {
+            "hands": [
+              -0.3,
+              0.78,
+              null,
+              null
+            ],
+            "handsZ": [
+              0.34,
+              null
+            ],
+            "bow": -0.15,
+            "lean": -0.08,
+            "crouch": 1,
+            "dur": 3,
+            "notes": "anticipation: drawn back and up (beside the head from the front)"
+          },
+          {
+            "hands": [
+              0.5,
+              0.5,
+              null,
+              null
+            ],
+            "handsZ": [
+              -0.12,
+              null
+            ],
+            "bow": 0.24,
+            "lean": 0.12,
+            "smear": 1,
+            "dur": 2,
+            "notes": "strike: blade forward in the picture plane, smear behind it"
+          },
+          {
+            "hands": [
+              0.42,
+              0.28,
+              null,
+              null
+            ],
+            "handsZ": [
+              -0.22,
+              null
+            ],
+            "bow": 0.3,
+            "lean": 0.12,
+            "smear": 0.5,
+            "dur": 2,
+            "notes": "follow-through, low across the body, smear tail"
+          },
+          {
+            "hands": [
+              0.42,
+              0.28,
+              null,
+              null
+            ],
+            "handsZ": [
+              -0.22,
+              null
+            ],
+            "bow": 0.3,
+            "lean": 0.12,
+            "crouch": 1,
+            "dur": 3,
+            "notes": "hold (impact)"
+          },
+          {
+            "hands": [
+              0.34,
+              0.32,
+              null,
+              null
+            ],
+            "handsZ": [
+              -0.1,
+              null
+            ],
+            "bow": 0.2,
+            "lean": 0.08,
+            "crouch": 1,
+            "dur": 2,
+            "notes": "recover"
+          },
+          {
+            "hands": [
+              0.26,
+              0.38,
+              null,
+              null
+            ],
+            "bow": 0.08,
+            "dur": 2
+          },
+          {
+            "hands": [
+              0.18,
+              0.44,
+              null,
+              null
+            ],
+            "bow": -0.03,
+            "lean": -0.02,
+            "dur": 2,
+            "notes": "overshoot past the stand, then idle"
+          }
+        ]
+      }
+    },
+    {
+      "name": "hurt",
+      "fps": 12,
+      "views": [
+        "front",
+        "side",
+        "back"
+      ],
+      "motion": {
+        "kind": "keys",
+        "keys": [
+          {
+            "hands": [
+              0.12,
+              0.72,
+              0.08,
+              0.7
+            ],
+            "bow": -0.22,
+            "lean": -0.14,
+            "nod": -0.3,
+            "blink": true,
+            "crouch": 1,
+            "dx": -1,
+            "flash": 0.7
+          },
+          {
+            "hands": [
+              0.12,
+              0.72,
+              0.08,
+              0.7
+            ],
+            "bow": -0.22,
+            "lean": -0.14,
+            "nod": -0.3,
+            "blink": true,
+            "crouch": 1,
+            "dx": -2,
+            "dur": 2
+          },
+          {
+            "hands": [
+              0.18,
+              0.5,
+              null,
+              null
+            ],
+            "bow": -0.08,
+            "lean": -0.06,
+            "nod": -0.1,
+            "dx": -1
+          },
+          {
+            "hands": [
+              0.22,
+              0.42,
+              null,
+              null
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "notes": "The hero on tier hd (D-29, about 64 px): the same body, ramps, weapon and animations as assets/hero, so its clip and sprite names match hero's (hero__<clip>__<i> becomes hero64__<clip>__<i>); moving hero itself to seaside_hd later keeps every hero sprite name. Cell and pivot scaled by 64 / 48 (sword reach of the attack included)."
+}

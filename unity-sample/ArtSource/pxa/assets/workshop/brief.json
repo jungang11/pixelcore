@@ -1,0 +1,352 @@
+{
+ "size": [
+  640,
+  360
+ ],
+ "scene": [
+  1,
+  1
+ ],
+ "planes": [
+  "mid",
+  "far"
+ ],
+ "backdrop": true,
+ "shapes": [
+  {
+   "id": "wall",
+   "plane": "far",
+   "box": [
+    0,
+    0,
+    1,
+    0.82
+   ],
+   "tone": "#3e2e3c",
+   "form": "flat",
+   "pattern": {
+    "kind": "courses",
+    "cell": 0.03
+   },
+   "role": "mass"
+  },
+  {
+   "id": "window",
+   "plane": "far",
+   "box": [
+    0.06,
+    0.13,
+    0.2,
+    0.44
+   ],
+   "tone": "#8a6a9a",
+   "form": "flat",
+   "role": "opening"
+  },
+  {
+   "id": "beam",
+   "plane": "far",
+   "box": [
+    0,
+    0.06,
+    1,
+    0.05
+   ],
+   "tone": "#3a2a24",
+   "form": "flat",
+   "pattern": "boards",
+   "role": "mass"
+  },
+  {
+   "id": "gearframe",
+   "plane": "mid",
+   "box": [
+    0.33,
+    0.12,
+    0.36,
+    0.5
+   ],
+   "tone": "#4a3426",
+   "form": "flat",
+   "pattern": "boards",
+   "role": "mass"
+  },
+  {
+   "id": "gear1",
+   "plane": "mid",
+   "box": [
+    0.36,
+    0.16,
+    0.19,
+    0.34
+   ],
+   "tone": "#a8783c",
+   "form": {
+    "kind": "round",
+    "of": "cylinder"
+   },
+   "role": "accent",
+   "moves": "turn"
+  },
+  {
+   "id": "gear2",
+   "plane": "mid",
+   "box": [
+    0.53,
+    0.3,
+    0.12,
+    0.22
+   ],
+   "tone": "#8a6a3a",
+   "form": {
+    "kind": "round",
+    "of": "cylinder"
+   },
+   "role": "accent",
+   "moves": "turn"
+  },
+  {
+   "id": "longcase",
+   "plane": "mid",
+   "box": [
+    0.79,
+    0.16,
+    0.12,
+    0.66
+   ],
+   "tone": "#4a2a1e",
+   "form": "flat",
+   "pattern": "boards",
+   "role": "mass"
+  },
+  {
+   "id": "pendulum",
+   "plane": "mid",
+   "box": [
+    0.83,
+    0.42,
+    0.04,
+    0.3
+   ],
+   "tone": "#c09040",
+   "form": "flat",
+   "role": "accent",
+   "moves": "cycle"
+  },
+  {
+   "id": "shelves",
+   "plane": "mid",
+   "box": [
+    0.67,
+    0.2,
+    0.11,
+    0.42
+   ],
+   "tone": "#4a3426",
+   "form": "flat",
+   "pattern": "boards",
+   "role": "mass"
+  },
+  {
+   "id": "bench",
+   "plane": "play",
+   "box": [
+    0.18,
+    0.62,
+    0.52,
+    0.2
+   ],
+   "tone": "#5a3a26",
+   "form": "flat",
+   "pattern": "boards",
+   "role": "mass"
+  },
+  {
+   "id": "floor",
+   "plane": "play",
+   "box": [
+    0,
+    0.82,
+    1,
+    0.18
+   ],
+   "tone": "#3a2820",
+   "form": {
+    "kind": "plane",
+    "pitch": 70,
+    "horizon": 0.5
+   },
+   "pattern": "boards",
+   "role": "mass"
+  },
+  {
+   "id": "benchlamp",
+   "plane": "play",
+   "box": [
+    0.27,
+    0.52,
+    0.04,
+    0.06
+   ],
+   "tone": "#ffd090",
+   "form": "flat",
+   "role": "light",
+   "emis": 110
+  },
+  {
+   "id": "hanglamp",
+   "plane": "mid",
+   "box": [
+    0.555,
+    0.26,
+    0.03,
+    0.05
+   ],
+   "tone": "#ffd090",
+   "form": "flat",
+   "role": "light",
+   "emis": 110
+  },
+  {
+   "id": "post",
+   "plane": "fore",
+   "box": [
+    0,
+    0,
+    0.035,
+    1
+   ],
+   "tone": "#1a1218",
+   "form": "flat",
+   "role": "mass"
+  },
+  {
+   "id": "rafter",
+   "plane": "fore",
+   "box": [
+    0,
+    0,
+    1,
+    0.07
+   ],
+   "tone": "#1a1218",
+   "form": "flat",
+   "role": "mass"
+  },
+  {
+   "id": "stool",
+   "plane": "fore",
+   "box": [
+    0.86,
+    0.76,
+    0.14,
+    0.24
+   ],
+   "tone": "#1a1218",
+   "form": "flat",
+   "role": "mass"
+  }
+ ],
+ "light": {
+  "key": {
+   "azimuth": 150,
+   "elevation": 28,
+   "behind": false,
+   "color": "#ff9a60",
+   "intensity": 1.2
+  },
+  "fill": {
+   "near": 0.3,
+   "far": 0.36
+  },
+  "haze": {
+   "color": "#5a3a5a",
+   "from": 0.08,
+   "to": 0.3
+  },
+  "lamps": [
+   {
+    "x": 0.29,
+    "y": 0.55,
+    "radius": 0.5,
+    "color": "#ffb066",
+    "plane": "play"
+   },
+   {
+    "x": 0.57,
+    "y": 0.3,
+    "radius": 0.55,
+    "color": "#ffb066",
+    "plane": "mid"
+   },
+   {
+    "x": 0.94,
+    "y": 0.42,
+    "radius": 0.3,
+    "color": "#ffa050",
+    "plane": "mid"
+   }
+  ],
+  "mirrors": []
+ },
+ "motion": [
+  {
+   "shape": "gear1",
+   "op": "turn",
+   "period": 6
+  },
+  {
+   "shape": "gear2",
+   "op": "turn",
+   "period": 6
+  },
+  {
+   "shape": "pendulum",
+   "op": "cycle",
+   "amp": 0.02,
+   "period": 2
+  }
+ ],
+ "regions": [
+  {
+   "name": "gears",
+   "box": [
+    0.33,
+    0.12,
+    0.36,
+    0.5
+   ],
+   "shape": "gear1"
+  },
+  {
+   "name": "window",
+   "box": [
+    0.06,
+    0.13,
+    0.2,
+    0.44
+   ],
+   "shape": "window"
+  },
+  {
+   "name": "bench",
+   "box": [
+    0.18,
+    0.62,
+    0.52,
+    0.2
+   ],
+   "shape": "bench"
+  },
+  {
+   "name": "longcase",
+   "box": [
+    0.79,
+    0.16,
+    0.12,
+    0.66
+   ],
+   "shape": "longcase"
+  }
+ ]
+}

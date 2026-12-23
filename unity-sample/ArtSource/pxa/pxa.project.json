@@ -1,0 +1,10 @@
+{
+  "defaults": { "padding": 1, "ppu": 32, "style": "starter" },
+  "engine": {
+    "hash": "sha256:96a353e7599fd333ea8d3a8c191d30990573bb33bd5ac4800b224c475c1d97cb",
+    "source": "pixelcore",
+    "version": "0.3.0+pxa.9"
+  },
+  "schema": 1,
+  "unity": { "assetsRoot": "../../Assets", "outDir": "Art/PXA" }
+}

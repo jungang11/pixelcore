@@ -1,0 +1,2502 @@
+fileFormatVersion: 2
+guid: 772b79a6e49ba9e41b92d96e25652ba7
+TextureImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 32
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: knight__idle__front__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 1583
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 06d3a0e9efc4c1e17a2943ca75365fda
+      internalID: 2136492922
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__front__1
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 1583
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 127797e7be97caa510420a0012e3640f
+      internalID: 1188218722
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__front__2
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 1583
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fca8ca6accf1bf8a6eb8e091aff750dc
+      internalID: -2128482597
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__front__3
+      rect:
+        serializedVersion: 2
+        x: 358
+        y: 1583
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7385f50e4798baf7caa6af8ae4bdfc7c
+      internalID: -1662994339
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__side__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 1470
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 50f3557bd03ccc827b0d9d84306559b4
+      internalID: -1550237844
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__side__1
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 1470
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 37cea5e283fa9c82ab622097fa70f34f
+      internalID: -2291734
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__side__2
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 1470
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c1bee0fff92b15f8cdef0d30387115af
+      internalID: -419405684
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__side__3
+      rect:
+        serializedVersion: 2
+        x: 358
+        y: 1470
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3dc81d8336ba7b8b19b86f70a515ed24
+      internalID: -1150671349
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__back__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 1357
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6ff1bb350c94b3d8ac6d572cf2454147
+      internalID: -783821741
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__back__1
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 1357
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bc994bf0994a358dc24ee0aa1aa6f55f
+      internalID: 810687083
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__back__2
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 1357
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6482190afca26dd2d70802510431c7ab
+      internalID: 190554544
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__back__3
+      rect:
+        serializedVersion: 2
+        x: 358
+        y: 1357
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ef373836dacb5764613d8004a1661300
+      internalID: 1008338719
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__front__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 1244
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4f7b13fa844e3ddaebff325b5cd901a5
+      internalID: -726670753
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__front__1
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 1244
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7d04ed667d4dce770d74284becab7d24
+      internalID: -1243870366
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__front__2
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 1244
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 243a9f03958039629496a2cd536f8c84
+      internalID: 1841888035
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__front__3
+      rect:
+        serializedVersion: 2
+        x: 358
+        y: 1244
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a1457cc00da945694b0c0fa3bed12763
+      internalID: 97173437
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__front__4
+      rect:
+        serializedVersion: 2
+        x: 477
+        y: 1244
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b8fb2fbe7d7e3dab74c9ce3f7b853749
+      internalID: -1705750012
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__front__5
+      rect:
+        serializedVersion: 2
+        x: 596
+        y: 1244
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c422a8033301191e92e4631a985a6624
+      internalID: -578330485
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__front__6
+      rect:
+        serializedVersion: 2
+        x: 715
+        y: 1244
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1954f31780ccc4d04ebf154850729ff1
+      internalID: 603047860
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__front__7
+      rect:
+        serializedVersion: 2
+        x: 834
+        y: 1244
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2f41185ffadc4f1538ebec4f6a2c3c7c
+      internalID: -201012068
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__side__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 1131
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2dcd216c3044b0d6e0978bcb99dfc7d9
+      internalID: 1404559942
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__side__1
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 1131
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ae52e854162f6748a63139eadf480219
+      internalID: -503694700
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__side__2
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 1131
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3ce12760f1aa843e5af4120260464373
+      internalID: -1091236833
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__side__3
+      rect:
+        serializedVersion: 2
+        x: 358
+        y: 1131
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9bb9439c03c5a718f59514889f8d6b7d
+      internalID: 1045672783
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__side__4
+      rect:
+        serializedVersion: 2
+        x: 477
+        y: 1131
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c16c3c1a3e5924cc7e388f5a9bd85d64
+      internalID: -2135817107
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__side__5
+      rect:
+        serializedVersion: 2
+        x: 596
+        y: 1131
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b378182b259e589205cd6b27a62a92d9
+      internalID: 834126639
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__side__6
+      rect:
+        serializedVersion: 2
+        x: 715
+        y: 1131
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: aac830ba62ed7460f84bc8cc76ed8358
+      internalID: 1912137240
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__side__7
+      rect:
+        serializedVersion: 2
+        x: 834
+        y: 1131
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 10803a7c8fd41210c8c950446dd727b4
+      internalID: 621765775
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__back__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 1018
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 828a330eb62ec0fcff5d90a75405d9ec
+      internalID: 647840349
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__back__1
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 1018
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d75c0ebf5a8bff60a039c6cb42e79591
+      internalID: -401397846
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__back__2
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 1018
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f39df0ce452e0d0a5d38bf261663110c
+      internalID: -1247281033
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__back__3
+      rect:
+        serializedVersion: 2
+        x: 358
+        y: 1018
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 075788d0c7e95ca35732484dba9e3288
+      internalID: -1814873282
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__back__4
+      rect:
+        serializedVersion: 2
+        x: 477
+        y: 1018
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 078bc026a5a8b2fd88fa3d0301749e79
+      internalID: 1006926194
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__back__5
+      rect:
+        serializedVersion: 2
+        x: 596
+        y: 1018
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8ad2d258ee449349d3ea69acd6f2e8a8
+      internalID: 526915866
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__back__6
+      rect:
+        serializedVersion: 2
+        x: 715
+        y: 1018
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 65014cd2f7dd19e1f92c0b282001fcf2
+      internalID: 1415285000
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__back__7
+      rect:
+        serializedVersion: 2
+        x: 834
+        y: 1018
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2fc172edf0ec65b175d87798828c16c9
+      internalID: -1553816970
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__front__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 905
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 51049c5104d75ac3dcde6a61511c6859
+      internalID: -877259899
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__front__1
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 905
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a2973a46845c921fb0f03c0de6817d23
+      internalID: -720949573
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__front__2
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 905
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 021f25b3aa143d149ee6c28abadd7a3a
+      internalID: -77542332
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__front__3
+      rect:
+        serializedVersion: 2
+        x: 358
+        y: 905
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9f867364f7b2eb8693c365fcdbef672f
+      internalID: 1588757394
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__front__4
+      rect:
+        serializedVersion: 2
+        x: 477
+        y: 905
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7763afb5d603272bb9cf42e0fff6bb91
+      internalID: -784570418
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__front__5
+      rect:
+        serializedVersion: 2
+        x: 596
+        y: 905
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4c66516ddd57164a2e8b58594ed01471
+      internalID: -1626134929
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__front__6
+      rect:
+        serializedVersion: 2
+        x: 715
+        y: 905
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1031085bc2e8df523bff8259366cebca
+      internalID: 611307749
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__front__7
+      rect:
+        serializedVersion: 2
+        x: 834
+        y: 905
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3f6699cab4da46c56ba6471bf2a52e4a
+      internalID: 397457341
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__side__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 792
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fdf79b4fa6b39534ac54262f974145d0
+      internalID: -728805222
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__side__1
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 792
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 98947732b9b0c3521e6b7fbb1d093933
+      internalID: -60978982
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__side__2
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 792
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 770f35129a27116245eb605dc64c2118
+      internalID: 944442746
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__side__3
+      rect:
+        serializedVersion: 2
+        x: 358
+        y: 792
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 009cb37f8fa03da8d75cc8cf874d8b72
+      internalID: 1493087577
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__side__4
+      rect:
+        serializedVersion: 2
+        x: 477
+        y: 792
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4badc3e30dfb9f795032cba0cb762215
+      internalID: -372084015
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__side__5
+      rect:
+        serializedVersion: 2
+        x: 596
+        y: 792
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 574345ec938fbb419fad09661d22c749
+      internalID: 1888463180
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__side__6
+      rect:
+        serializedVersion: 2
+        x: 715
+        y: 792
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 58afb4b52fb038ef22e49d4453e74d56
+      internalID: 2059175044
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__side__7
+      rect:
+        serializedVersion: 2
+        x: 834
+        y: 792
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4bf398506ccf4b412131b4938e04a235
+      internalID: 778609824
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__back__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 679
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8c980654daf6737606d1e94d024f8d35
+      internalID: 1766257165
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__back__1
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 679
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2efa9b26937d5b410e87b8cad6633b86
+      internalID: 1651398070
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__back__2
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 679
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 040db7711edf2b36b9e3a0be1bf12066
+      internalID: -941740273
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__back__3
+      rect:
+        serializedVersion: 2
+        x: 358
+        y: 679
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 34655ecf97862acffe979fa1e8cb6cdd
+      internalID: 738277595
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__back__4
+      rect:
+        serializedVersion: 2
+        x: 477
+        y: 679
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 72af6b591ecf43bc29faba404af981b4
+      internalID: -767659548
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__back__5
+      rect:
+        serializedVersion: 2
+        x: 596
+        y: 679
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: aec5330a4431f38b00fa0330949a8d98
+      internalID: -872342817
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__back__6
+      rect:
+        serializedVersion: 2
+        x: 715
+        y: 679
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 14202ae0d82a59179a220bf87ee9ba33
+      internalID: 1606233266
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__back__7
+      rect:
+        serializedVersion: 2
+        x: 834
+        y: 679
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 28521dc54343e79f4ede9c0625750ebb
+      internalID: -485694248
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__front__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 566
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1c83c6d46f156f984e43e6a5f47b77b8
+      internalID: -1468093552
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__front__1
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 566
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a14a192aee3f12d971de77e6e0749c24
+      internalID: 814069841
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__front__2
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 566
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 895436ecb33709549ed928976726793e
+      internalID: 420594688
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__front__3
+      rect:
+        serializedVersion: 2
+        x: 358
+        y: 566
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d315f34a2ee7b6b9e6db81bf35a3a2d2
+      internalID: -395140018
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__front__4
+      rect:
+        serializedVersion: 2
+        x: 477
+        y: 566
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 86eb64dd569f87a8cd6a90e58b341984
+      internalID: -1571501527
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__front__5
+      rect:
+        serializedVersion: 2
+        x: 596
+        y: 566
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3776cd372cf6880a87d5f44954657d39
+      internalID: -1592977264
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__side__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 453
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9603bf45295b1fd5437ef77769852f21
+      internalID: -620288395
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__side__1
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 453
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2d5568081afae9513abe565c2f11658e
+      internalID: 830345806
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__side__2
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 453
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 014f9c21f3aff8bf8de0705915f5d6ca
+      internalID: -1298469906
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__side__3
+      rect:
+        serializedVersion: 2
+        x: 358
+        y: 453
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b6a517e7ba8bcffda5fbde5aad923203
+      internalID: -8579188
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__side__4
+      rect:
+        serializedVersion: 2
+        x: 477
+        y: 453
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b6b985ccb647152df1714442b467fc40
+      internalID: -11563420
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__side__5
+      rect:
+        serializedVersion: 2
+        x: 596
+        y: 453
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4b1f72408a466a7c08ccab7f88dd682f
+      internalID: 68185956
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__back__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 340
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 506adb5bc94a7daab591ca6329add516
+      internalID: 2121884008
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__back__1
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 340
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e2c530cbee7e03e5598cde83bd1773a9
+      internalID: 70378290
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__back__2
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 340
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a543337880386056aee4315c6c29a938
+      internalID: -2014218210
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__back__3
+      rect:
+        serializedVersion: 2
+        x: 358
+        y: 340
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ce543af30a7b62cafae80c651eb3a9f6
+      internalID: -1154005434
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__back__4
+      rect:
+        serializedVersion: 2
+        x: 477
+        y: 340
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0ee28e76998e81e2ac8952e5e09d7397
+      internalID: 1110989997
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__back__5
+      rect:
+        serializedVersion: 2
+        x: 596
+        y: 340
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 98451364f444da67a17333fc4c6af5ed
+      internalID: 1365399308
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__hurt__front__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 227
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c7ba2f9a8e8146668f7389d23c8ee302
+      internalID: 1764153471
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__hurt__front__1
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 227
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2e5046313ab3601b2032a36d0ea67d4c
+      internalID: 1796392635
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__hurt__front__2
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 227
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6fb4779125596ca5b95688a09adff624
+      internalID: 8045394
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__hurt__side__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 114
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a224703e2601a120674d9fd69008ce4c
+      internalID: 1133691319
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__hurt__side__1
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 114
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1ce397d2e64b3b410560437a193f11ce
+      internalID: -1374932166
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__hurt__side__2
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 114
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c6fb5a85c5e9abce8700d44793e71ac0
+      internalID: 600527297
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__hurt__back__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 1
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 95e56e81ee6128774003666465879749
+      internalID: -48259143
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__hurt__back__1
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 1
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3fa2b7e85b01f38bcc593bbe6fbc6a49
+      internalID: -1607261112
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__hurt__back__2
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 1
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 78048678534769c1daf5c3bf88a62fda
+      internalID: 1329870327
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__front__8
+      rect:
+        serializedVersion: 2
+        x: 953
+        y: 1244
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c013e227fe89a552d4bff9a130bdca8b
+      internalID: 1486409041
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__front__9
+      rect:
+        serializedVersion: 2
+        x: 1072
+        y: 1244
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2596c0adc7f8347a208ed1291511a110
+      internalID: -632292355
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__front__10
+      rect:
+        serializedVersion: 2
+        x: 1191
+        y: 1244
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5452d5856f5dd7132ddb7bba6b448fb4
+      internalID: -1973997261
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__front__11
+      rect:
+        serializedVersion: 2
+        x: 1310
+        y: 1244
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e374269d292953b27f84235bcb62ad36
+      internalID: -255050357
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__side__8
+      rect:
+        serializedVersion: 2
+        x: 953
+        y: 1131
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 149c3735a3d302e7b636d3215914d14b
+      internalID: 853886325
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__side__9
+      rect:
+        serializedVersion: 2
+        x: 1072
+        y: 1131
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5eb03747fe8ec3ca9a709cac97e0c845
+      internalID: -871925334
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__side__10
+      rect:
+        serializedVersion: 2
+        x: 1191
+        y: 1131
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 819df65d3eae54e2661549a2320a7067
+      internalID: -412353530
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__side__11
+      rect:
+        serializedVersion: 2
+        x: 1310
+        y: 1131
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f2bfab8c2d5e1de06a0e2792175306b4
+      internalID: 621042542
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__back__8
+      rect:
+        serializedVersion: 2
+        x: 953
+        y: 1018
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0db63e537269f28ed736afc7ba81eafd
+      internalID: -2004118635
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__back__9
+      rect:
+        serializedVersion: 2
+        x: 1072
+        y: 1018
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e8081375bbb64d5362501c319efd62a6
+      internalID: 1816896042
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__back__10
+      rect:
+        serializedVersion: 2
+        x: 1191
+        y: 1018
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 51213270beb04d14d77104d2a5d2ad18
+      internalID: -1461477671
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__back__11
+      rect:
+        serializedVersion: 2
+        x: 1310
+        y: 1018
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: be4b659caa0ab9a4c4a9bf435f18f4b3
+      internalID: 980434204
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__front__6
+      rect:
+        serializedVersion: 2
+        x: 715
+        y: 566
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 43d25322dee662fcb86c1b9f80a5faf9
+      internalID: 1379943086
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__side__6
+      rect:
+        serializedVersion: 2
+        x: 715
+        y: 453
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3e90af6ab316412f1d17b9103760f085
+      internalID: -786759478
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__back__6
+      rect:
+        serializedVersion: 2
+        x: 715
+        y: 340
+        width: 118
+        height: 112
+      alignment: 9
+      pivot: {x: 0.43220338, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a615bb07832cca2c309a461b63cdec5c
+      internalID: 2139644907
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: ae6c795bfaf0d134a893dfc52ee9c56f
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      knight__attack__back__0: 2121884008
+      knight__attack__back__1: 70378290
+      knight__attack__back__2: -2014218210
+      knight__attack__back__3: -1154005434
+      knight__attack__back__4: 1110989997
+      knight__attack__back__5: 1365399308
+      knight__attack__back__6: 2139644907
+      knight__attack__front__0: -1468093552
+      knight__attack__front__1: 814069841
+      knight__attack__front__2: 420594688
+      knight__attack__front__3: -395140018
+      knight__attack__front__4: -1571501527
+      knight__attack__front__5: -1592977264
+      knight__attack__front__6: 1379943086
+      knight__attack__side__0: -620288395
+      knight__attack__side__1: 830345806
+      knight__attack__side__2: -1298469906
+      knight__attack__side__3: -8579188
+      knight__attack__side__4: -11563420
+      knight__attack__side__5: 68185956
+      knight__attack__side__6: -786759478
+      knight__hurt__back__0: -48259143
+      knight__hurt__back__1: -1607261112
+      knight__hurt__back__2: 1329870327
+      knight__hurt__front__0: 1764153471
+      knight__hurt__front__1: 1796392635
+      knight__hurt__front__2: 8045394
+      knight__hurt__side__0: 1133691319
+      knight__hurt__side__1: -1374932166
+      knight__hurt__side__2: 600527297
+      knight__idle__back__0: -783821741
+      knight__idle__back__1: 810687083
+      knight__idle__back__2: 190554544
+      knight__idle__back__3: 1008338719
+      knight__idle__front__0: 2136492922
+      knight__idle__front__1: 1188218722
+      knight__idle__front__2: -2128482597
+      knight__idle__front__3: -1662994339
+      knight__idle__side__0: -1550237844
+      knight__idle__side__1: -2291734
+      knight__idle__side__2: -419405684
+      knight__idle__side__3: -1150671349
+      knight__run__back__0: 1766257165
+      knight__run__back__1: 1651398070
+      knight__run__back__2: -941740273
+      knight__run__back__3: 738277595
+      knight__run__back__4: -767659548
+      knight__run__back__5: -872342817
+      knight__run__back__6: 1606233266
+      knight__run__back__7: -485694248
+      knight__run__front__0: -877259899
+      knight__run__front__1: -720949573
+      knight__run__front__2: -77542332
+      knight__run__front__3: 1588757394
+      knight__run__front__4: -784570418
+      knight__run__front__5: -1626134929
+      knight__run__front__6: 611307749
+      knight__run__front__7: 397457341
+      knight__run__side__0: -728805222
+      knight__run__side__1: -60978982
+      knight__run__side__2: 944442746
+      knight__run__side__3: 1493087577
+      knight__run__side__4: -372084015
+      knight__run__side__5: 1888463180
+      knight__run__side__6: 2059175044
+      knight__run__side__7: 778609824
+      knight__walk__back__0: 647840349
+      knight__walk__back__1: -401397846
+      knight__walk__back__10: -1461477671
+      knight__walk__back__11: 980434204
+      knight__walk__back__2: -1247281033
+      knight__walk__back__3: -1814873282
+      knight__walk__back__4: 1006926194
+      knight__walk__back__5: 526915866
+      knight__walk__back__6: 1415285000
+      knight__walk__back__7: -1553816970
+      knight__walk__back__8: -2004118635
+      knight__walk__back__9: 1816896042
+      knight__walk__front__0: -726670753
+      knight__walk__front__1: -1243870366
+      knight__walk__front__10: -1973997261
+      knight__walk__front__11: -255050357
+      knight__walk__front__2: 1841888035
+      knight__walk__front__3: 97173437
+      knight__walk__front__4: -1705750012
+      knight__walk__front__5: -578330485
+      knight__walk__front__6: 603047860
+      knight__walk__front__7: -201012068
+      knight__walk__front__8: 1486409041
+      knight__walk__front__9: -632292355
+      knight__walk__side__0: 1404559942
+      knight__walk__side__1: -503694700
+      knight__walk__side__10: -412353530
+      knight__walk__side__11: 621042542
+      knight__walk__side__2: -1091236833
+      knight__walk__side__3: 1045672783
+      knight__walk__side__4: -2135817107
+      knight__walk__side__5: 834126639
+      knight__walk__side__6: 1912137240
+      knight__walk__side__7: 621765775
+      knight__walk__side__8: 853886325
+      knight__walk__side__9: -871925334
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: pxa;v1;sha256:82687c73b81544a4acabb753f66aacfec327fb164c90fa21faebe3b758ef7a81
+  assetBundleName: 
+  assetBundleVariant: 

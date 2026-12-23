@@ -1,0 +1,846 @@
+fileFormatVersion: 2
+guid: ea1336e6c373dea449e3dbf1299fe30e
+TextureImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 32
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: workshop__gear6_light__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 1141
+        width: 612
+        height: 284
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 41e6151326da3a0de256b3acde04ad35
+      internalID: 259381229
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear6_light__1
+      rect:
+        serializedVersion: 2
+        x: 614
+        y: 1141
+        width: 612
+        height: 284
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: aa31cff18f30fe7881035abee02b08f3
+      internalID: -470702068
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear6_light__2
+      rect:
+        serializedVersion: 2
+        x: 1227
+        y: 1141
+        width: 612
+        height: 284
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: faefe12188850b3ef1019f399174f43b
+      internalID: 1099680169
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear6_light__3
+      rect:
+        serializedVersion: 2
+        x: 1840
+        y: 1141
+        width: 612
+        height: 284
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b34d8ac28969608249746d2791d97127
+      internalID: -192452998
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear6_light__4
+      rect:
+        serializedVersion: 2
+        x: 2453
+        y: 1141
+        width: 612
+        height: 284
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1a5e270a292cf71660f7ad597cfd03bb
+      internalID: 1758124406
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear6_light__5
+      rect:
+        serializedVersion: 2
+        x: 3066
+        y: 1141
+        width: 612
+        height: 284
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ab72dc3653998e4b377f0757861fa85b
+      internalID: -1238342368
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear6_light__6
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 856
+        width: 612
+        height: 284
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2e0a70c2214b2e8a4b2cfc6bb6853553
+      internalID: 291498919
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear6_light__7
+      rect:
+        serializedVersion: 2
+        x: 614
+        y: 856
+        width: 612
+        height: 284
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3c9737afe72fe3817090ebc3e060d012
+      internalID: 32225492
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear6_light__8
+      rect:
+        serializedVersion: 2
+        x: 1227
+        y: 856
+        width: 612
+        height: 284
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8c48a9d08daeeb6b215a6f361fafa301
+      internalID: -1576621237
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear6_light__9
+      rect:
+        serializedVersion: 2
+        x: 1840
+        y: 856
+        width: 612
+        height: 284
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6425891ff8942fdc2728ae4f254fd79c
+      internalID: -1651827423
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear6_light__10
+      rect:
+        serializedVersion: 2
+        x: 2453
+        y: 856
+        width: 612
+        height: 284
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1db13331572ba8e134ee3ef95ca02df5
+      internalID: 68381642
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear6_light__11
+      rect:
+        serializedVersion: 2
+        x: 3066
+        y: 856
+        width: 612
+        height: 284
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5f4a2cccd2d437ed627dd8775b546ac0
+      internalID: 501588535
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear6_light__12
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 571
+        width: 612
+        height: 284
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d419278b91a700471b5cc8419be0e45c
+      internalID: -1053032140
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear6_light__13
+      rect:
+        serializedVersion: 2
+        x: 614
+        y: 571
+        width: 612
+        height: 284
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2ce2bd89e7864b2484729ef98343962e
+      internalID: -1502940588
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear6_light__14
+      rect:
+        serializedVersion: 2
+        x: 1227
+        y: 571
+        width: 612
+        height: 284
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 02a16a00a36d5860c8d1b46698afc769
+      internalID: -2120797873
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear6_light__15
+      rect:
+        serializedVersion: 2
+        x: 1840
+        y: 571
+        width: 612
+        height: 284
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7e603dfe62421f0d6d67ef35ec7dc03a
+      internalID: -16769747
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear6_light__16
+      rect:
+        serializedVersion: 2
+        x: 2453
+        y: 571
+        width: 612
+        height: 284
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: be4dd074feaf602943b46f2d662a9366
+      internalID: 748182594
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear6_light__17
+      rect:
+        serializedVersion: 2
+        x: 3066
+        y: 571
+        width: 612
+        height: 284
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 95ac583afcc6488e9b1702a941d57840
+      internalID: -382349269
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear6_light__18
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 286
+        width: 612
+        height: 284
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9fd66854fd1f9214eae781560c242718
+      internalID: 424917164
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear6_light__19
+      rect:
+        serializedVersion: 2
+        x: 614
+        y: 286
+        width: 612
+        height: 284
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8d1d37df75c0bb7c87a6608e48ea5c67
+      internalID: -1221269669
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear6_light__20
+      rect:
+        serializedVersion: 2
+        x: 1227
+        y: 286
+        width: 612
+        height: 284
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0e36a146e0511e20da940cdddbfd5e67
+      internalID: 640350402
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear6_light__21
+      rect:
+        serializedVersion: 2
+        x: 1840
+        y: 286
+        width: 612
+        height: 284
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8cc3465220818a1e63c3aa1eec06a05a
+      internalID: 1572315850
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear6_light__22
+      rect:
+        serializedVersion: 2
+        x: 2453
+        y: 286
+        width: 612
+        height: 284
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 562e9f54028186f52200b4e098af2c32
+      internalID: 302666858
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear6_light__23
+      rect:
+        serializedVersion: 2
+        x: 3066
+        y: 286
+        width: 612
+        height: 284
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bc452c362c72a8a1c797614700fb23cf
+      internalID: -1213276975
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear6_light__24
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 1
+        width: 612
+        height: 284
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0bba8555e4de6ea8f8f9713bf9411c94
+      internalID: 1126356490
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear6_light__25
+      rect:
+        serializedVersion: 2
+        x: 614
+        y: 1
+        width: 612
+        height: 284
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3f8bd30f3f9631a33d718da4b1d2bf8e
+      internalID: 1404777664
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear6_light__26
+      rect:
+        serializedVersion: 2
+        x: 1227
+        y: 1
+        width: 612
+        height: 284
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 45eef600d9d6360cb11389eebacc5113
+      internalID: -445945427
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear6_light__27
+      rect:
+        serializedVersion: 2
+        x: 1840
+        y: 1
+        width: 612
+        height: 284
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b8fb16cdcb6fc74e126135ba7804bd05
+      internalID: 1725774905
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear6_light__28
+      rect:
+        serializedVersion: 2
+        x: 2453
+        y: 1
+        width: 612
+        height: 284
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 710458891322c63bfd588475711b5b18
+      internalID: 542411582
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__gear6_light__29
+      rect:
+        serializedVersion: 2
+        x: 3066
+        y: 1
+        width: 612
+        height: 284
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 33b59c122ff1f09803a130186ea7d39f
+      internalID: -481298757
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: ce8570d74091be14da3b029f2883a934
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      workshop__gear6_light__0: 259381229
+      workshop__gear6_light__1: -470702068
+      workshop__gear6_light__10: 68381642
+      workshop__gear6_light__11: 501588535
+      workshop__gear6_light__12: -1053032140
+      workshop__gear6_light__13: -1502940588
+      workshop__gear6_light__14: -2120797873
+      workshop__gear6_light__15: -16769747
+      workshop__gear6_light__16: 748182594
+      workshop__gear6_light__17: -382349269
+      workshop__gear6_light__18: 424917164
+      workshop__gear6_light__19: -1221269669
+      workshop__gear6_light__2: 1099680169
+      workshop__gear6_light__20: 640350402
+      workshop__gear6_light__21: 1572315850
+      workshop__gear6_light__22: 302666858
+      workshop__gear6_light__23: -1213276975
+      workshop__gear6_light__24: 1126356490
+      workshop__gear6_light__25: 1404777664
+      workshop__gear6_light__26: -445945427
+      workshop__gear6_light__27: 1725774905
+      workshop__gear6_light__28: 542411582
+      workshop__gear6_light__29: -481298757
+      workshop__gear6_light__3: -192452998
+      workshop__gear6_light__4: 1758124406
+      workshop__gear6_light__5: -1238342368
+      workshop__gear6_light__6: 291498919
+      workshop__gear6_light__7: 32225492
+      workshop__gear6_light__8: -1576621237
+      workshop__gear6_light__9: -1651827423
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: pxa;v1;scene:sha256:00e6fea55a81b49ba1b99d744a0025436e9eae1c83c1956f4d7413d7685b49ef
+  assetBundleName: 
+  assetBundleVariant: 

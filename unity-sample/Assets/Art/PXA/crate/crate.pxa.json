@@ -1,0 +1,87 @@
+{
+  "animations": [
+    {
+      "clip": "idle",
+      "fps": 8,
+      "frames": [
+        { "dur": 1, "sprite": "crate__idle__0" }
+      ],
+      "loop": true,
+      "name": "idle"
+    }
+  ],
+  "asset": {
+    "id": "crate",
+    "sourceHash": "sha256:2940b3ede59f1301eb18ea0a68f8b297368c94d6d13a1fe809bbce8d89f7bb5c",
+    "type": "prop"
+  },
+  "cell": { "h": 42, "padding": 1, "w": 44 },
+  "facing": { "draw": "right", "flip": "runtime" },
+  "format": "pxa-sheet",
+  "generator": {
+    "engine": "pixelcore 0.3.0+pxa.9",
+    "engineHash": "sha256:96a353e7599fd333ea8d3a8c191d30990573bb33bd5ac4800b224c475c1d97cb",
+    "gpu": "vulkan",
+    "name": "pxa",
+    "renderer": "gpu",
+    "version": "0.1.0"
+  },
+  "integrity": "sha256:6a66c3985ac5112bf91f9ad2b2f3e7039e959bcdec438d4dd486d6ecd3810dcc",
+  "light": {
+    "at": [158, 304],
+    "from": "harbour"
+  },
+  "lighting": "baked",
+  "palette": [
+    "#060408",
+    "#2c2832",
+    "#3c2e3e",
+    "#3d2a2e",
+    "#413236",
+    "#4a332b",
+    "#573836",
+    "#5a3629",
+    "#5b372a",
+    "#5d3928",
+    "#6b371b",
+    "#7a4b31",
+    "#7e3a17",
+    "#7f3b18",
+    "#8a4a20",
+    "#974f27",
+    "#a04b1d",
+    "#a16344",
+    "#a26445",
+    "#a44d20",
+    "#c86e36",
+    "#ca7e44",
+    "#d1662a",
+    "#d46729"
+  ],
+  "schema": 1,
+  "shadow": { "below": true, "blend": "over", "mode": "sprite", "sprite": "crate__shadow" },
+  "sprites": [
+    {
+      "id": "67ef7dbe947ab960532e0c007ea47b69",
+      "name": "crate__idle__0",
+      "pivot": [21, 35],
+      "rect": [1, 1, 44, 42]
+    },
+    {
+      "id": "8258932cdb0b4271fd0ad185f4b59f58",
+      "name": "crate__shadow",
+      "pivot": [21, 35],
+      "rect": [1, 44, 44, 42]
+    }
+  ],
+  "texture": {
+    "alpha": "soft",
+    "file": "crate.png",
+    "filter": "point",
+    "height": 87,
+    "pixels": "sha256:2064c4c31f30750fb79d45d00e3348fc0fdb18df0e619c4b4bdff3eb17eecc62",
+    "ppu": 32,
+    "sha256": "a0ab385896956c8765b9a72e6d9c7af4a55b62b23be946db91d23f7a8408694c",
+    "width": 46
+  }
+}

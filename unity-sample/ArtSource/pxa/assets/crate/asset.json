@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "crate",
+  "type": "prop",
+  "style": "harbour",
+  "size": [44, 42],
+  "pivot": [21, 35],
+  "light": { "from": "harbour", "at": [158, 304] },
+  "height": 0.8,
+  "shadow": { "mode": "sprite", "offset": [4, 0] },
+  "notes": "A cargo crate in three-quarter view: board faces, darker corner battens, a stencilled mark. Built in the harbour scene's light at the foot of the lamp post (HarbourProps). Still."
+}

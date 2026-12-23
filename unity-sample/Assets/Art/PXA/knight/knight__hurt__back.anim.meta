@@ -1,0 +1,13 @@
+fileFormatVersion: 2
+guid: 01ac65cc037328b4c8cc181844db6266
+labels:
+- pxa
+- pxa.asset.knight
+- pxa.clip.hurt__back
+- pxa.tex.772b79a6e49ba9e41b92d96e25652ba7
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 7400000
+  userData: pxa;guid=01ac65cc037328b4c8cc181844db6266;path=
+  assetBundleName: 
+  assetBundleVariant: 

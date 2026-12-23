@@ -1,0 +1,29 @@
+{
+  "name": "PixelcoreUnity.Pxa.Samples.Playground.Editor",
+  "rootNamespace": "PixelcoreUnity.Pxa.Samples.Editor",
+  "references": [
+    "PixelcoreUnity.Pxa.Samples.Playground",
+    "PixelcoreUnity.Pxa.Runtime",
+    "PixelcoreUnity.Pxa.Editor",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Universal.2D.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [
+    {
+      "name": "com.unity.render-pipelines.universal",
+      "expression": "17.0.0",
+      "define": "PXA_URP"
+    }
+  ],
+  "noEngineReferences": false
+}

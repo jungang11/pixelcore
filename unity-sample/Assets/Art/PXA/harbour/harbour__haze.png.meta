@@ -1,0 +1,4296 @@
+fileFormatVersion: 2
+guid: 132f35e54e2152b4f93b03066b32c381
+TextureImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 32
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: harbour__haze__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ce6a51e8d4f669a48143828be24f0555
+      internalID: 261112463
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__1
+      rect:
+        serializedVersion: 2
+        x: 41
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 85372847daa54c0e53eef35cc5d3a5d8
+      internalID: -488701624
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__2
+      rect:
+        serializedVersion: 2
+        x: 81
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d5e28c834f1365f3c8ff86e7e921fbc9
+      internalID: -1063676609
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__3
+      rect:
+        serializedVersion: 2
+        x: 121
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6f63bcbccc67864f5fe0d2779644d2dc
+      internalID: -1502239206
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__4
+      rect:
+        serializedVersion: 2
+        x: 161
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 211ff0c019c5826f2ec52bc4f31753c8
+      internalID: -2120247546
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__5
+      rect:
+        serializedVersion: 2
+        x: 201
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2de4922166c7fec6ab0d33178d8cfed7
+      internalID: 1114732406
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__6
+      rect:
+        serializedVersion: 2
+        x: 241
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 520c121dedd30e92aa5d06d2a6da2b55
+      internalID: -876015825
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__7
+      rect:
+        serializedVersion: 2
+        x: 281
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 14235c648cd22eb732e63d3cc205b33f
+      internalID: 601689686
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__8
+      rect:
+        serializedVersion: 2
+        x: 321
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fbb0011c4f4d58b11e692d38f596bf69
+      internalID: 1652060013
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__9
+      rect:
+        serializedVersion: 2
+        x: 361
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2bb00fac0c86b089bd13dae2c07937c5
+      internalID: 1015629129
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__10
+      rect:
+        serializedVersion: 2
+        x: 401
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7cfd5590665add61745379b449fbd2ff
+      internalID: -755464686
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__11
+      rect:
+        serializedVersion: 2
+        x: 441
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7bb9f09a4274bc87a6b6ed4397082d37
+      internalID: 795711436
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__12
+      rect:
+        serializedVersion: 2
+        x: 481
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a8c18da792e6d3a175947e8d59641eda
+      internalID: -1701999347
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__13
+      rect:
+        serializedVersion: 2
+        x: 521
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e086d8684d1a4bd7e3aab321286ced89
+      internalID: 659038838
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__14
+      rect:
+        serializedVersion: 2
+        x: 561
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 231ac5fe7adc1af462dc2b0c5b038a25
+      internalID: 1035508502
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__15
+      rect:
+        serializedVersion: 2
+        x: 601
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1ab7f7cf1513c2ac5644b7c52e17359a
+      internalID: 135940343
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__16
+      rect:
+        serializedVersion: 2
+        x: 641
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 82c2b4efb55f5dd949f606337f259ce9
+      internalID: 254353584
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__17
+      rect:
+        serializedVersion: 2
+        x: 681
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 24b100587f377640edeadf356eb0b9fc
+      internalID: -582945331
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__18
+      rect:
+        serializedVersion: 2
+        x: 721
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 68b5200c50c5c1101d6d6995266f1f12
+      internalID: 1066233572
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__19
+      rect:
+        serializedVersion: 2
+        x: 761
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fc6f8ce87780770b35ccbf4f585e9886
+      internalID: -949567410
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__20
+      rect:
+        serializedVersion: 2
+        x: 801
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c304bd050c58692f824be7e8cf7c0b62
+      internalID: 1415492632
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__21
+      rect:
+        serializedVersion: 2
+        x: 841
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 376328bc7543b0537f48d590d20d9bde
+      internalID: -1034322138
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__22
+      rect:
+        serializedVersion: 2
+        x: 881
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d45896efdf20f403d8872e7043b5e006
+      internalID: 582331329
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__23
+      rect:
+        serializedVersion: 2
+        x: 921
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 363af44e7b7399ff88e8e2712dd5e53b
+      internalID: 1782784586
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__24
+      rect:
+        serializedVersion: 2
+        x: 961
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1b3432c0d593079c6e5767980ea50e93
+      internalID: -13665682
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__25
+      rect:
+        serializedVersion: 2
+        x: 1001
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 24c10cd153f31fb15e7836829802b17b
+      internalID: -539419257
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__26
+      rect:
+        serializedVersion: 2
+        x: 1041
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ff6dd7d55b27369ea76f87d6b9aef102
+      internalID: 1085910399
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__27
+      rect:
+        serializedVersion: 2
+        x: 1081
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 483346b3f9ebfe5b6c06688e231e20b9
+      internalID: -1639030553
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__28
+      rect:
+        serializedVersion: 2
+        x: 1121
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4d784a9ae3a04f1a5c6810795451be6c
+      internalID: 938748878
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__29
+      rect:
+        serializedVersion: 2
+        x: 1161
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d15693881964cee697bbda02b4214c1e
+      internalID: 1979173046
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__30
+      rect:
+        serializedVersion: 2
+        x: 1201
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 15b9b42cce874cbfdd43afbc78b03a06
+      internalID: -35017241
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__31
+      rect:
+        serializedVersion: 2
+        x: 1241
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 80d416bdc45ac1ce0b4f8e459a1ddd34
+      internalID: 872702909
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__32
+      rect:
+        serializedVersion: 2
+        x: 1281
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f34921ee5e421c2c2d5412232f63749f
+      internalID: -135515410
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__33
+      rect:
+        serializedVersion: 2
+        x: 1321
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f6dff1e3b0d3e96119908abdca6be5df
+      internalID: -1561807127
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__34
+      rect:
+        serializedVersion: 2
+        x: 1361
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2a2c858c8f7752665321c083e1dfb428
+      internalID: -1305564227
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__35
+      rect:
+        serializedVersion: 2
+        x: 1401
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d8502e3210ec61755a3ffb7a78abab24
+      internalID: 96241998
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__36
+      rect:
+        serializedVersion: 2
+        x: 1441
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1f3b33ee09059d212e9c822e8bbe6dd4
+      internalID: 1375924503
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__37
+      rect:
+        serializedVersion: 2
+        x: 1481
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2783239b09b4d0fc514859398f66178a
+      internalID: -275011165
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__38
+      rect:
+        serializedVersion: 2
+        x: 1521
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 66e343bdd4897895fceb4e0eee827bb4
+      internalID: -887585210
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__39
+      rect:
+        serializedVersion: 2
+        x: 1561
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3c9977fdf2760633520cd370b496d509
+      internalID: -2017060638
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__40
+      rect:
+        serializedVersion: 2
+        x: 1601
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0dab2ba28ed3bb56ac827f81e938d7cc
+      internalID: -473193676
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__41
+      rect:
+        serializedVersion: 2
+        x: 1641
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e22ce924dfbb5878748aea494aecb319
+      internalID: 618804972
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__42
+      rect:
+        serializedVersion: 2
+        x: 1681
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5e73db06c7560fdce40b91cde0af07b3
+      internalID: -1901158011
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__43
+      rect:
+        serializedVersion: 2
+        x: 1721
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2334b1528d6cfa4197970dc5361f67e2
+      internalID: -1111326252
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__44
+      rect:
+        serializedVersion: 2
+        x: 1761
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3a722e11f240bc3231458740207b5cb3
+      internalID: 620921501
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__45
+      rect:
+        serializedVersion: 2
+        x: 1801
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 920c9d542ec4e6ff809d9ac39110bf12
+      internalID: 1764190270
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__46
+      rect:
+        serializedVersion: 2
+        x: 1841
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c1f0b83350dafeb06337599991155223
+      internalID: -899759330
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__47
+      rect:
+        serializedVersion: 2
+        x: 1881
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ca619c9771eb1ce5d3b70437dfa7ea1d
+      internalID: -1379582697
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__48
+      rect:
+        serializedVersion: 2
+        x: 1921
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fc47b64b99fb20ee3abe52149e983b4e
+      internalID: 32036820
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__49
+      rect:
+        serializedVersion: 2
+        x: 1961
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8c39162af7fa428668b51a3a3a0845cd
+      internalID: -1967069014
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__50
+      rect:
+        serializedVersion: 2
+        x: 2001
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3ae788d3771d6a33b40f2b3dffcc8be5
+      internalID: 1863499776
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__51
+      rect:
+        serializedVersion: 2
+        x: 2041
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ed04cb38af076136b3574235596b6a34
+      internalID: -1792632994
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__52
+      rect:
+        serializedVersion: 2
+        x: 2081
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0c3ebf57e79c9671f3e28a50e9362a10
+      internalID: -900731429
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__53
+      rect:
+        serializedVersion: 2
+        x: 2121
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e4e98622d4b9d8878425b6427d216a0b
+      internalID: -1955923684
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__54
+      rect:
+        serializedVersion: 2
+        x: 2161
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1278d286abbfb289d54275b8a52a245d
+      internalID: -660927580
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__55
+      rect:
+        serializedVersion: 2
+        x: 2201
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a0cbb8d8daf332871eaaad66e209e79e
+      internalID: 144593204
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__56
+      rect:
+        serializedVersion: 2
+        x: 2241
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d27955a29f0092a98a1bab741e48e13f
+      internalID: 1738545433
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__57
+      rect:
+        serializedVersion: 2
+        x: 2281
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 58e83a52ea5ed0aa5e74329c7e8da93b
+      internalID: 95386729
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__58
+      rect:
+        serializedVersion: 2
+        x: 2321
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2bfd8b320f5326030acd2ed2b2c8e42a
+      internalID: 451433665
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__59
+      rect:
+        serializedVersion: 2
+        x: 2361
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c7a10f0fad00924d41dd9ad42450b227
+      internalID: 512891968
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__60
+      rect:
+        serializedVersion: 2
+        x: 2401
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4f9825771387656e760a8b020b54d87b
+      internalID: -1615030898
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__61
+      rect:
+        serializedVersion: 2
+        x: 2441
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f04a60dcb79f0f0c43b0b9d0fd622396
+      internalID: 1377770019
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__62
+      rect:
+        serializedVersion: 2
+        x: 2481
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e9fe3c84d479515e184cc75163e5e3d6
+      internalID: -1981822912
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__63
+      rect:
+        serializedVersion: 2
+        x: 2521
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1ddc96acbed93dead18f7505e2457325
+      internalID: 2142174889
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__64
+      rect:
+        serializedVersion: 2
+        x: 2561
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 61558c7e9db45e32660193bebbd086f3
+      internalID: -153847326
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__65
+      rect:
+        serializedVersion: 2
+        x: 2601
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8c2856c5beda0678e7141aa276b2ba7b
+      internalID: 1281925026
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__66
+      rect:
+        serializedVersion: 2
+        x: 2641
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 97f87bdef3d8f00f8dfb02a64d6a0aff
+      internalID: -436672682
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__67
+      rect:
+        serializedVersion: 2
+        x: 2681
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e3af0e9698ada8ee81de0a2281527eaf
+      internalID: -1396902489
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__68
+      rect:
+        serializedVersion: 2
+        x: 2721
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5217a2d057f5971cf97a97639d747374
+      internalID: -1594679162
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__69
+      rect:
+        serializedVersion: 2
+        x: 2761
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 19a025f7882dd1fee829289be2efc774
+      internalID: 493846141
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__70
+      rect:
+        serializedVersion: 2
+        x: 2801
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a68abbe94c4a0e8f92a3440bd5f6cf13
+      internalID: 192072262
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__71
+      rect:
+        serializedVersion: 2
+        x: 2841
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1068edae440ad7c1fe6cd2dbdda07d7d
+      internalID: 725450063
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__72
+      rect:
+        serializedVersion: 2
+        x: 2881
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 653b29bddc0ebc1e628727a101fc681a
+      internalID: 203710477
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__73
+      rect:
+        serializedVersion: 2
+        x: 2921
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b6df00a3174d1ae733639648833824ce
+      internalID: 1318845449
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__74
+      rect:
+        serializedVersion: 2
+        x: 2961
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 85e4929bfd6aee6c8a1dd0444757e951
+      internalID: 1675844291
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__75
+      rect:
+        serializedVersion: 2
+        x: 3001
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5b31f6b21a3d31617a7cb9db442d05b4
+      internalID: 1276939727
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__76
+      rect:
+        serializedVersion: 2
+        x: 3041
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1c8f66a06c65484b705249f81b1028c6
+      internalID: -807749031
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__77
+      rect:
+        serializedVersion: 2
+        x: 3081
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 29300bccb6b2a020d8c06845ff50eeb9
+      internalID: -34386177
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__78
+      rect:
+        serializedVersion: 2
+        x: 3121
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 999fe323d711d6adcb9867cfbc3ea4a3
+      internalID: 1453366495
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__79
+      rect:
+        serializedVersion: 2
+        x: 3161
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 33ea3d8db10effd34df17f1cdf4a13a6
+      internalID: 1747726165
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__80
+      rect:
+        serializedVersion: 2
+        x: 3201
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a2419265da4c11708b6561b2f7b899d6
+      internalID: 600752576
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__81
+      rect:
+        serializedVersion: 2
+        x: 3241
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3ab8a010f26caa8c5265b4a19973ac03
+      internalID: -2095969776
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__82
+      rect:
+        serializedVersion: 2
+        x: 3281
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8b7f18b1b263d7678054326ba7706c0b
+      internalID: -305632471
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__83
+      rect:
+        serializedVersion: 2
+        x: 3321
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3dc7435a8c244f2033d430f8807df00f
+      internalID: 496980808
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__84
+      rect:
+        serializedVersion: 2
+        x: 3361
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cf2c46a0e76a5a5912f0589542e2dbaa
+      internalID: 1687496075
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__85
+      rect:
+        serializedVersion: 2
+        x: 3401
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 18018a9a12e2bc5cace1bd21aff6eed1
+      internalID: 1996490372
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__86
+      rect:
+        serializedVersion: 2
+        x: 3441
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 37b481ee683b96c07d14cdffcd916a55
+      internalID: 617571742
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__87
+      rect:
+        serializedVersion: 2
+        x: 3481
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1c44114883aa94fa1154b15e56035560
+      internalID: -1499370619
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__88
+      rect:
+        serializedVersion: 2
+        x: 3521
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bced86a71ac249788a24a93b42350e26
+      internalID: -2075760894
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__89
+      rect:
+        serializedVersion: 2
+        x: 3561
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f796d4a920199c0d374b7ce0eb89d7fe
+      internalID: 1973718216
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__90
+      rect:
+        serializedVersion: 2
+        x: 3601
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 097eb677dc387a30b01427ce8e5896b8
+      internalID: 1864945698
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__91
+      rect:
+        serializedVersion: 2
+        x: 3641
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e41752d54590e0fff0005021a45518d5
+      internalID: 1219885179
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__92
+      rect:
+        serializedVersion: 2
+        x: 3681
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: efeddb115573ea98a3959cb36e4282f6
+      internalID: -861449041
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__93
+      rect:
+        serializedVersion: 2
+        x: 3721
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 39e1eb48183765d56cf8d0ec39ea3196
+      internalID: 806952779
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__94
+      rect:
+        serializedVersion: 2
+        x: 3761
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c6078e94c89ac5cf652bc60d584e23c5
+      internalID: 1132954283
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__95
+      rect:
+        serializedVersion: 2
+        x: 3801
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3c1ee2c4505c87d18321b0088f8d788c
+      internalID: 737343266
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__96
+      rect:
+        serializedVersion: 2
+        x: 3841
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a4d0b05e82bc69540beaef239b8503b2
+      internalID: -890692717
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__97
+      rect:
+        serializedVersion: 2
+        x: 3881
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ce56a8a32b558e554f0aca669dac936c
+      internalID: 1990427843
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__98
+      rect:
+        serializedVersion: 2
+        x: 3921
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 372f09c3689b09a479c0b0f403440fe1
+      internalID: 535711538
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__99
+      rect:
+        serializedVersion: 2
+        x: 3961
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8f113dab3905096c5d80b6c58c65ce60
+      internalID: -1610347814
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__100
+      rect:
+        serializedVersion: 2
+        x: 4001
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bbe7441742aaf2bb1b048253aca3c004
+      internalID: -2069050980
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__101
+      rect:
+        serializedVersion: 2
+        x: 4041
+        y: 67
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ffd9851a77224ddfc440af477d72ac3d
+      internalID: -446706225
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__102
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 82358c51f1ff755eb37ca67dcfc42f0c
+      internalID: 311596460
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__103
+      rect:
+        serializedVersion: 2
+        x: 41
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6fc8ad1c5702f07cd2aed7a9adfc4da7
+      internalID: 360148832
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__104
+      rect:
+        serializedVersion: 2
+        x: 81
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e45de317a3a9505f3e1d51d779b604e6
+      internalID: -2060416604
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__105
+      rect:
+        serializedVersion: 2
+        x: 121
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 10034917128137a1e6c632cc8c28e401
+      internalID: -454599070
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__106
+      rect:
+        serializedVersion: 2
+        x: 161
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2e61bd3d3796c06a21ade9f8eeadb9a4
+      internalID: 977862869
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__107
+      rect:
+        serializedVersion: 2
+        x: 201
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 94eb7515378172edb876a205c4b77fcd
+      internalID: 986141837
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__108
+      rect:
+        serializedVersion: 2
+        x: 241
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e690d23a7e387efd9b29c6d5097e6192
+      internalID: -2011978204
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__109
+      rect:
+        serializedVersion: 2
+        x: 281
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4e5e3ebe07e7fc674633cea2358ef061
+      internalID: 1938821731
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__110
+      rect:
+        serializedVersion: 2
+        x: 321
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 24f36f6a7ea8624caffc73371cbe197a
+      internalID: 1974303942
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__111
+      rect:
+        serializedVersion: 2
+        x: 361
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7394b53ecb9044de0207214e280c4d35
+      internalID: 523427885
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__112
+      rect:
+        serializedVersion: 2
+        x: 401
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3accc206cfde2324a9a334a126bd3efc
+      internalID: -1427637693
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__113
+      rect:
+        serializedVersion: 2
+        x: 441
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 29116e1b2fe554e92989fd85e1e13f0f
+      internalID: -598401220
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__114
+      rect:
+        serializedVersion: 2
+        x: 481
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 236ad0df9f7013417975d39c2020bffe
+      internalID: 187890882
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__115
+      rect:
+        serializedVersion: 2
+        x: 521
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9b83723b7f594c98f2132da05c337596
+      internalID: 718347076
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__116
+      rect:
+        serializedVersion: 2
+        x: 561
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1d872e7cc3252cc51812ee17c2db780d
+      internalID: -64319600
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__117
+      rect:
+        serializedVersion: 2
+        x: 601
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8eec4afecc2c3b14670a9a2f7f204e3a
+      internalID: 584927661
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__118
+      rect:
+        serializedVersion: 2
+        x: 641
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f931f279f6f9c7e341bb01605c0f42a7
+      internalID: -162476739
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__119
+      rect:
+        serializedVersion: 2
+        x: 681
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 65f99746677800068aceec400df38a8a
+      internalID: 1513336560
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__120
+      rect:
+        serializedVersion: 2
+        x: 721
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: df9fd12f0beb3cb9e5994943c19f4fb3
+      internalID: 717770515
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__121
+      rect:
+        serializedVersion: 2
+        x: 761
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6a8d99208b49c4992f1000a7e9cb31b2
+      internalID: 1923983778
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__122
+      rect:
+        serializedVersion: 2
+        x: 801
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0bcc4114bb795b7a020fbfb794b5b78d
+      internalID: 1915340906
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__123
+      rect:
+        serializedVersion: 2
+        x: 841
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 493dfa632dbb652820a26eb070dfc0e2
+      internalID: -1720267349
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__124
+      rect:
+        serializedVersion: 2
+        x: 881
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8ae0baf945fedf101ec6d1e6da026e37
+      internalID: -1311383740
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__125
+      rect:
+        serializedVersion: 2
+        x: 921
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f673acfbacfa7779e5a4ca20586ab871
+      internalID: 864151178
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__126
+      rect:
+        serializedVersion: 2
+        x: 961
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: efc2f917feadbd241f53be394622c47c
+      internalID: -1067403952
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__127
+      rect:
+        serializedVersion: 2
+        x: 1001
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1f4c607547ba8b947d2d23575376ff17
+      internalID: -611149361
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__128
+      rect:
+        serializedVersion: 2
+        x: 1041
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 66192477e028c0be3cb1cdfaab234354
+      internalID: 2078355517
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__129
+      rect:
+        serializedVersion: 2
+        x: 1081
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e4adb915c0d39aa763c99993d1439707
+      internalID: -1529134423
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__130
+      rect:
+        serializedVersion: 2
+        x: 1121
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9b85a4ae2b284f009be75d2b00267de1
+      internalID: 1057128746
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__131
+      rect:
+        serializedVersion: 2
+        x: 1161
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 613d8eb355321301a6b960cb7e648d7e
+      internalID: 816288902
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__132
+      rect:
+        serializedVersion: 2
+        x: 1201
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b4a03dabdf88638ec1872d5be15ec7c1
+      internalID: -82978560
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__133
+      rect:
+        serializedVersion: 2
+        x: 1241
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c7798095cfbd64f5bafc73a6c7bf8b96
+      internalID: 1563159395
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__134
+      rect:
+        serializedVersion: 2
+        x: 1281
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d3a7eab0d0667e65b4c4f3d197b57f99
+      internalID: -864780422
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__135
+      rect:
+        serializedVersion: 2
+        x: 1321
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cbf3d4527bfcc4510e7934915464e871
+      internalID: -454588458
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__136
+      rect:
+        serializedVersion: 2
+        x: 1361
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ec342e4c2f5ce97fee3aa32b6c50b735
+      internalID: 1882078804
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__137
+      rect:
+        serializedVersion: 2
+        x: 1401
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 68239ea52d5551913eba6893814e1811
+      internalID: -2079867429
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__138
+      rect:
+        serializedVersion: 2
+        x: 1441
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3c3719f1fa1f1246e02c49ec9a697b19
+      internalID: -636836793
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__139
+      rect:
+        serializedVersion: 2
+        x: 1481
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b5096532233020da9325a9ad7223c909
+      internalID: -1213019369
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__140
+      rect:
+        serializedVersion: 2
+        x: 1521
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 97209586dfc176fafff7f5af38455b67
+      internalID: 607027160
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__141
+      rect:
+        serializedVersion: 2
+        x: 1561
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: da129b7208754b1f8acdb8263514dcb6
+      internalID: 1640024234
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__142
+      rect:
+        serializedVersion: 2
+        x: 1601
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fcd917007d3c6323b5c4b4b2c830da71
+      internalID: -1685348321
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__143
+      rect:
+        serializedVersion: 2
+        x: 1641
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9e0e948970f73b54228e40a2f5e1a679
+      internalID: -1703296201
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__144
+      rect:
+        serializedVersion: 2
+        x: 1681
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c28bc987a0fe0324ba92aebf044d8876
+      internalID: -1649634351
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__145
+      rect:
+        serializedVersion: 2
+        x: 1721
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ac9466c7acfd4a5cad8e99c11c82eb68
+      internalID: 1375166539
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__146
+      rect:
+        serializedVersion: 2
+        x: 1761
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: acef3019bccd2a63f01d07fe0c7c913b
+      internalID: -306751246
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__147
+      rect:
+        serializedVersion: 2
+        x: 1801
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1b3508d7e2da48ad139d186d125389aa
+      internalID: -1003942417
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__148
+      rect:
+        serializedVersion: 2
+        x: 1841
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 519a87c3e39ef63716eb239840c62406
+      internalID: 1396254750
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__149
+      rect:
+        serializedVersion: 2
+        x: 1881
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 678444be7a3d22194bb19bd72316f1d0
+      internalID: 5274447
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__150
+      rect:
+        serializedVersion: 2
+        x: 1921
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1cd07360fe8bfd7abe3ae74374e455ef
+      internalID: -788281766
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__151
+      rect:
+        serializedVersion: 2
+        x: 1961
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4347b376b477213cb359d60b4efb7fc4
+      internalID: -309594020
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__152
+      rect:
+        serializedVersion: 2
+        x: 2001
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4f337f31a5a953922733052003b40579
+      internalID: -439720588
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__153
+      rect:
+        serializedVersion: 2
+        x: 2041
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e3e9056ab815933f06a246ada58ee2d0
+      internalID: -2143358769
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__154
+      rect:
+        serializedVersion: 2
+        x: 2081
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 170da4c0b2cc8e7692c6b1045b653c3b
+      internalID: 117059838
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__155
+      rect:
+        serializedVersion: 2
+        x: 2121
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bcde3adf54f9a0c87b612aa4eb73f325
+      internalID: -1462260977
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__156
+      rect:
+        serializedVersion: 2
+        x: 2161
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: deed13bc0bd7411d2e34579abf6017ba
+      internalID: 572604064
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__157
+      rect:
+        serializedVersion: 2
+        x: 2201
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4fc6df459352c90452933728a8b6e8a7
+      internalID: 1353677542
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__158
+      rect:
+        serializedVersion: 2
+        x: 2241
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9aea9e8a23770c1ef254e12b8d092c71
+      internalID: 1518291100
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__159
+      rect:
+        serializedVersion: 2
+        x: 2281
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b9e1e335918d966da40ac1d62ae14fe6
+      internalID: 1985591126
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__160
+      rect:
+        serializedVersion: 2
+        x: 2321
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e977f7dfcddd77d7d74705c3e625de1f
+      internalID: 545344845
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__161
+      rect:
+        serializedVersion: 2
+        x: 2361
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 779522e297ceb2bb8c49cdf2070f9a45
+      internalID: -1887127062
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__162
+      rect:
+        serializedVersion: 2
+        x: 2401
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 583aff89f94a485e654cc603a49100f7
+      internalID: 2107239578
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__163
+      rect:
+        serializedVersion: 2
+        x: 2441
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 00ac2d2b0fe8795edb8a53d918449513
+      internalID: 1877456424
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__164
+      rect:
+        serializedVersion: 2
+        x: 2481
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c484887c5e8e2d128728b9d767e35238
+      internalID: 1551811983
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__165
+      rect:
+        serializedVersion: 2
+        x: 2521
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ddadd63cca7b85de7cb569de6dd83e23
+      internalID: 1644658824
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__166
+      rect:
+        serializedVersion: 2
+        x: 2561
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cc4225344bf3964bd37ba6c2d258a446
+      internalID: 2008895964
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__167
+      rect:
+        serializedVersion: 2
+        x: 2601
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 46e1fdc98df4ddaae3c14c621d94c426
+      internalID: -1275182037
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__168
+      rect:
+        serializedVersion: 2
+        x: 2641
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4d7deb42461475c5ed73cd6068007b0c
+      internalID: 319486560
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__169
+      rect:
+        serializedVersion: 2
+        x: 2681
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 18df00ecf1afbe8101ce70b7087c3f32
+      internalID: 767239730
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__170
+      rect:
+        serializedVersion: 2
+        x: 2721
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b51d06e0e5dcee13f7a4a26c605f3963
+      internalID: -868282356
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__171
+      rect:
+        serializedVersion: 2
+        x: 2761
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c6eb488f706a9d61873718b35c747c3e
+      internalID: 170376542
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__172
+      rect:
+        serializedVersion: 2
+        x: 2801
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a44cc8be5fe37dad7da3f78cf1549484
+      internalID: -1736525325
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__173
+      rect:
+        serializedVersion: 2
+        x: 2841
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9ca901be5ba5108dc99a17311348b7d3
+      internalID: 381744093
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__174
+      rect:
+        serializedVersion: 2
+        x: 2881
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 103939bb11b37174ee032c7e78544ecc
+      internalID: -94957923
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__175
+      rect:
+        serializedVersion: 2
+        x: 2921
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4978bf060ced2eb29d1942617fe5a93e
+      internalID: 784903358
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__176
+      rect:
+        serializedVersion: 2
+        x: 2961
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 57d891f34f7bd1e4b4852a376cf14109
+      internalID: 687853892
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__177
+      rect:
+        serializedVersion: 2
+        x: 3001
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 42f5c3c809e93fe7da861f6c3d5c1d36
+      internalID: 2075841622
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__178
+      rect:
+        serializedVersion: 2
+        x: 3041
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8b8ad06ee9bd142f39cd115ea940cb93
+      internalID: 1616244963
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__haze__179
+      rect:
+        serializedVersion: 2
+        x: 3081
+        y: 1
+        width: 39
+        height: 65
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 11d32bc9eae0d4edeb31048b21de7e71
+      internalID: 444780999
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 24d82a793c26a114e992f9bd2fe3b300
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      harbour__haze__0: 261112463
+      harbour__haze__1: -488701624
+      harbour__haze__10: -755464686
+      harbour__haze__100: -2069050980
+      harbour__haze__101: -446706225
+      harbour__haze__102: 311596460
+      harbour__haze__103: 360148832
+      harbour__haze__104: -2060416604
+      harbour__haze__105: -454599070
+      harbour__haze__106: 977862869
+      harbour__haze__107: 986141837
+      harbour__haze__108: -2011978204
+      harbour__haze__109: 1938821731
+      harbour__haze__11: 795711436
+      harbour__haze__110: 1974303942
+      harbour__haze__111: 523427885
+      harbour__haze__112: -1427637693
+      harbour__haze__113: -598401220
+      harbour__haze__114: 187890882
+      harbour__haze__115: 718347076
+      harbour__haze__116: -64319600
+      harbour__haze__117: 584927661
+      harbour__haze__118: -162476739
+      harbour__haze__119: 1513336560
+      harbour__haze__12: -1701999347
+      harbour__haze__120: 717770515
+      harbour__haze__121: 1923983778
+      harbour__haze__122: 1915340906
+      harbour__haze__123: -1720267349
+      harbour__haze__124: -1311383740
+      harbour__haze__125: 864151178
+      harbour__haze__126: -1067403952
+      harbour__haze__127: -611149361
+      harbour__haze__128: 2078355517
+      harbour__haze__129: -1529134423
+      harbour__haze__13: 659038838
+      harbour__haze__130: 1057128746
+      harbour__haze__131: 816288902
+      harbour__haze__132: -82978560
+      harbour__haze__133: 1563159395
+      harbour__haze__134: -864780422
+      harbour__haze__135: -454588458
+      harbour__haze__136: 1882078804
+      harbour__haze__137: -2079867429
+      harbour__haze__138: -636836793
+      harbour__haze__139: -1213019369
+      harbour__haze__14: 1035508502
+      harbour__haze__140: 607027160
+      harbour__haze__141: 1640024234
+      harbour__haze__142: -1685348321
+      harbour__haze__143: -1703296201
+      harbour__haze__144: -1649634351
+      harbour__haze__145: 1375166539
+      harbour__haze__146: -306751246
+      harbour__haze__147: -1003942417
+      harbour__haze__148: 1396254750
+      harbour__haze__149: 5274447
+      harbour__haze__15: 135940343
+      harbour__haze__150: -788281766
+      harbour__haze__151: -309594020
+      harbour__haze__152: -439720588
+      harbour__haze__153: -2143358769
+      harbour__haze__154: 117059838
+      harbour__haze__155: -1462260977
+      harbour__haze__156: 572604064
+      harbour__haze__157: 1353677542
+      harbour__haze__158: 1518291100
+      harbour__haze__159: 1985591126
+      harbour__haze__16: 254353584
+      harbour__haze__160: 545344845
+      harbour__haze__161: -1887127062
+      harbour__haze__162: 2107239578
+      harbour__haze__163: 1877456424
+      harbour__haze__164: 1551811983
+      harbour__haze__165: 1644658824
+      harbour__haze__166: 2008895964
+      harbour__haze__167: -1275182037
+      harbour__haze__168: 319486560
+      harbour__haze__169: 767239730
+      harbour__haze__17: -582945331
+      harbour__haze__170: -868282356
+      harbour__haze__171: 170376542
+      harbour__haze__172: -1736525325
+      harbour__haze__173: 381744093
+      harbour__haze__174: -94957923
+      harbour__haze__175: 784903358
+      harbour__haze__176: 687853892
+      harbour__haze__177: 2075841622
+      harbour__haze__178: 1616244963
+      harbour__haze__179: 444780999
+      harbour__haze__18: 1066233572
+      harbour__haze__19: -949567410
+      harbour__haze__2: -1063676609
+      harbour__haze__20: 1415492632
+      harbour__haze__21: -1034322138
+      harbour__haze__22: 582331329
+      harbour__haze__23: 1782784586
+      harbour__haze__24: -13665682
+      harbour__haze__25: -539419257
+      harbour__haze__26: 1085910399
+      harbour__haze__27: -1639030553
+      harbour__haze__28: 938748878
+      harbour__haze__29: 1979173046
+      harbour__haze__3: -1502239206
+      harbour__haze__30: -35017241
+      harbour__haze__31: 872702909
+      harbour__haze__32: -135515410
+      harbour__haze__33: -1561807127
+      harbour__haze__34: -1305564227
+      harbour__haze__35: 96241998
+      harbour__haze__36: 1375924503
+      harbour__haze__37: -275011165
+      harbour__haze__38: -887585210
+      harbour__haze__39: -2017060638
+      harbour__haze__4: -2120247546
+      harbour__haze__40: -473193676
+      harbour__haze__41: 618804972
+      harbour__haze__42: -1901158011
+      harbour__haze__43: -1111326252
+      harbour__haze__44: 620921501
+      harbour__haze__45: 1764190270
+      harbour__haze__46: -899759330
+      harbour__haze__47: -1379582697
+      harbour__haze__48: 32036820
+      harbour__haze__49: -1967069014
+      harbour__haze__5: 1114732406
+      harbour__haze__50: 1863499776
+      harbour__haze__51: -1792632994
+      harbour__haze__52: -900731429
+      harbour__haze__53: -1955923684
+      harbour__haze__54: -660927580
+      harbour__haze__55: 144593204
+      harbour__haze__56: 1738545433
+      harbour__haze__57: 95386729
+      harbour__haze__58: 451433665
+      harbour__haze__59: 512891968
+      harbour__haze__6: -876015825
+      harbour__haze__60: -1615030898
+      harbour__haze__61: 1377770019
+      harbour__haze__62: -1981822912
+      harbour__haze__63: 2142174889
+      harbour__haze__64: -153847326
+      harbour__haze__65: 1281925026
+      harbour__haze__66: -436672682
+      harbour__haze__67: -1396902489
+      harbour__haze__68: -1594679162
+      harbour__haze__69: 493846141
+      harbour__haze__7: 601689686
+      harbour__haze__70: 192072262
+      harbour__haze__71: 725450063
+      harbour__haze__72: 203710477
+      harbour__haze__73: 1318845449
+      harbour__haze__74: 1675844291
+      harbour__haze__75: 1276939727
+      harbour__haze__76: -807749031
+      harbour__haze__77: -34386177
+      harbour__haze__78: 1453366495
+      harbour__haze__79: 1747726165
+      harbour__haze__8: 1652060013
+      harbour__haze__80: 600752576
+      harbour__haze__81: -2095969776
+      harbour__haze__82: -305632471
+      harbour__haze__83: 496980808
+      harbour__haze__84: 1687496075
+      harbour__haze__85: 1996490372
+      harbour__haze__86: 617571742
+      harbour__haze__87: -1499370619
+      harbour__haze__88: -2075760894
+      harbour__haze__89: 1973718216
+      harbour__haze__9: 1015629129
+      harbour__haze__90: 1864945698
+      harbour__haze__91: 1219885179
+      harbour__haze__92: -861449041
+      harbour__haze__93: 806952779
+      harbour__haze__94: 1132954283
+      harbour__haze__95: 737343266
+      harbour__haze__96: -890692717
+      harbour__haze__97: 1990427843
+      harbour__haze__98: 535711538
+      harbour__haze__99: -1610347814
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: pxa;v1;scene:sha256:ee3780355377fb8d2cc7149416d87c8842013714790e4d29ab0f93070ab75d1a
+  assetBundleName: 
+  assetBundleVariant: 

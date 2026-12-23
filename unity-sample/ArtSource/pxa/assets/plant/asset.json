@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "id": "plant",
+  "type": "prop",
+  "style": "harbour",
+  "size": [32, 40],
+  "animations": [{ "name": "sway", "frames": 16, "fps": 8, "notes": "the fronds sway in the sea breeze: a 2 s loop" }],
+  "notes": "A potted fan palm in a terracotta pot. The pot is baked, the fronds are drawn per frame."
+}

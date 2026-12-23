@@ -1,0 +1,12 @@
+fileFormatVersion: 2
+guid: c7a1f0e0a39f94c41a868c3b14e85590
+labels:
+- pxa
+- pxa.part.loop
+- pxa.scene.harbour
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 7400000
+  userData: pxa;scene;paths=rays%2Fsprite,beacon%2Fsprite,glints%2Fsprite,smoke1%2Fsprite,smoke2%2Fsprite,smoke3%2Fsprite,gull1%2Fsprite,gull2%2Fsprite,gull3%2Fsprite,haze%2Fsprite,wheel%2Fsprite,wheel_light%2Fsprite
+  assetBundleName: 
+  assetBundleVariant: 

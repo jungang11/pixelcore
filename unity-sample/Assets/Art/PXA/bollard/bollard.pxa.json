@@ -1,0 +1,90 @@
+{
+  "animations": [
+    {
+      "clip": "idle",
+      "fps": 8,
+      "frames": [
+        { "dur": 1, "sprite": "bollard__idle__0" }
+      ],
+      "loop": true,
+      "name": "idle"
+    }
+  ],
+  "asset": {
+    "id": "bollard",
+    "sourceHash": "sha256:6809e7a271feef8f81aa0862e1bee7e7103929e126f01d9a1c743b42d6c5895d",
+    "type": "prop"
+  },
+  "cell": { "h": 40, "padding": 1, "w": 34 },
+  "facing": { "draw": "right", "flip": "runtime" },
+  "format": "pxa-sheet",
+  "generator": {
+    "engine": "pixelcore 0.3.0+pxa.9",
+    "engineHash": "sha256:96a353e7599fd333ea8d3a8c191d30990573bb33bd5ac4800b224c475c1d97cb",
+    "gpu": "vulkan",
+    "name": "pxa",
+    "renderer": "gpu",
+    "version": "0.1.0"
+  },
+  "integrity": "sha256:4624c1bb5be778fb8a1df86ef8a4f9051200b778338e132c37348a6e390b5dfc",
+  "light": {
+    "at": [284, 290],
+    "from": "harbour"
+  },
+  "lighting": "baked",
+  "palette": [
+    "#060408",
+    "#2a2430",
+    "#2c2832",
+    "#2d2a30",
+    "#3d2a2e",
+    "#413236",
+    "#442e1f",
+    "#453430",
+    "#4a332b",
+    "#573836",
+    "#5a3629",
+    "#5a4446",
+    "#5b372a",
+    "#5d3928",
+    "#5f4840",
+    "#6b371b",
+    "#71463e",
+    "#7a4b31",
+    "#7e3a17",
+    "#7f3b18",
+    "#8a4a20",
+    "#8c6453",
+    "#8d6143",
+    "#974f27",
+    "#9a6b4e",
+    "#9e7059",
+    "#a87953"
+  ],
+  "schema": 1,
+  "shadow": { "below": true, "blend": "over", "mode": "sprite", "sprite": "bollard__shadow" },
+  "sprites": [
+    {
+      "id": "799b00cdcb7ac16fa2f55b6b25cb4bc4",
+      "name": "bollard__idle__0",
+      "pivot": [17, 34],
+      "rect": [1, 1, 34, 40]
+    },
+    {
+      "id": "0ed22c8f38e25ebb18309fb76faaa217",
+      "name": "bollard__shadow",
+      "pivot": [17, 34],
+      "rect": [1, 42, 34, 40]
+    }
+  ],
+  "texture": {
+    "alpha": "soft",
+    "file": "bollard.png",
+    "filter": "point",
+    "height": 83,
+    "pixels": "sha256:ff255d6a0052269496d9aa919d39072370fe676925739278d679623638fa358e",
+    "ppu": 32,
+    "sha256": "cf1e08f775a36c3cb5b75f1cd4f55c5886cee22f2f2cadf0d37cf4198021cc22",
+    "width": 36
+  }
+}

@@ -1,0 +1,24 @@
+# Unity: generated or per-user
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+*.csproj
+*.sln
+*.slnx
+*.user
+/.vs/
+/.vscode/
+/.idea/
+/Assets/Screenshots*
+
+# Bought or third-party assets never go into this repository (a fork of a public repository is public).
+# Put them in one of these folders when you try them here.
+/Assets/ThirdParty*
+/Assets/AssetStore*
+/Assets/Plugins*
+*.unitypackage

@@ -1,0 +1,580 @@
+{
+  "asset": {
+    "id": "village_market",
+    "sourceHash": "sha256:4819aa551aafc37235a9366c7241b488030a10db75456a4c5374b2fbedb1b699",
+    "type": "scene"
+  },
+  "format": "pxa-scene",
+  "generator": {
+    "engine": "pixelcore 0.3.0+pxa.9",
+    "engineHash": "sha256:96a353e7599fd333ea8d3a8c191d30990573bb33bd5ac4800b224c475c1d97cb",
+    "gpu": "vulkan",
+    "name": "pxa",
+    "renderer": "gpu",
+    "version": "0.1.0"
+  },
+  "glow": [
+    {
+      "at": [22, 182],
+      "id": "village__glow",
+      "of": "village",
+      "order": 3,
+      "px": 4975,
+      "size": [1704, 101],
+      "sprite": "village_market__village__glow",
+      "texture": "village_market__village__glow.png"
+    },
+    {
+      "at": [1256, 166],
+      "id": "surface__glow",
+      "of": "surface",
+      "order": 4,
+      "px": 371,
+      "size": [153, 84],
+      "sprite": "village_market__surface__glow",
+      "texture": "village_market__surface__glow.png"
+    },
+    {
+      "at": [306, 247],
+      "id": "surface__glow__forge",
+      "light": "forge",
+      "of": "surface",
+      "order": 4,
+      "px": 327,
+      "size": [36, 47],
+      "sprite": "village_market__surface__glow__forge",
+      "texture": "village_market__surface__glow__forge.png"
+    },
+    {
+      "at": [1314, 214],
+      "id": "surface__glow__inn",
+      "light": "inn",
+      "of": "surface",
+      "order": 4,
+      "px": 605,
+      "size": [95, 84],
+      "sprite": "village_market__surface__glow__inn",
+      "texture": "village_market__surface__glow__inn.png"
+    },
+    {
+      "at": [1235, 233],
+      "id": "surface__glow__innwin",
+      "light": "innwin",
+      "of": "surface",
+      "order": 4,
+      "px": 528,
+      "size": [24, 28],
+      "sprite": "village_market__surface__glow__innwin",
+      "texture": "village_market__surface__glow__innwin.png"
+    }
+  ],
+  "halo": "runtime",
+  "integrity": "sha256:89e70150be881c4643d9ab8ba10a582949d4eca333038bfd29fbf8d296310c66",
+  "layers": [
+    {
+      "at": [0, 0],
+      "blend": "over",
+      "depth": [0, 0],
+      "id": "sky",
+      "kind": "static",
+      "order": 0,
+      "parallax": [0.05, 0.05],
+      "size": [1742, 360],
+      "sprite": "village_market__sky",
+      "texture": "village_market__sky.png"
+    },
+    {
+      "at": [0, 148],
+      "blend": "over",
+      "depth": [20, 20],
+      "id": "far",
+      "kind": "static",
+      "order": 1,
+      "parallax": [0.25, 0.25],
+      "size": [1742, 212],
+      "sprite": "village_market__far",
+      "texture": "village_market__far.png"
+    },
+    {
+      "at": [0, 108],
+      "blend": "over",
+      "depth": [46, 48],
+      "id": "hills",
+      "kind": "static",
+      "order": 2,
+      "parallax": [0.4375, 0.4375],
+      "size": [1742, 200],
+      "sprite": "village_market__hills",
+      "texture": "village_market__hills.png"
+    },
+    {
+      "at": [0, 127],
+      "blend": "over",
+      "depth": [68, 74],
+      "id": "village",
+      "kind": "static",
+      "order": 3,
+      "parallax": [0.6875, 0.6875],
+      "size": [1742, 233],
+      "sprite": "village_market__village",
+      "texture": "village_market__village.png"
+    },
+    {
+      "at": [0, 0],
+      "blend": "over",
+      "depth": [113, 154],
+      "id": "surface",
+      "kind": "static",
+      "order": 4,
+      "parallax": [1, 1],
+      "size": [1742, 360],
+      "sprite": "village_market__surface",
+      "texture": "village_market__surface.png"
+    },
+    {
+      "at": [0, 353],
+      "blend": "over",
+      "depth": [219, 219],
+      "id": "fore",
+      "kind": "static",
+      "order": 5,
+      "parallax": [1.1, 1.1],
+      "size": [1742, 7],
+      "sprite": "village_market__fore",
+      "texture": "village_market__fore.png"
+    }
+  ],
+  "lighting": "baked",
+  "lights": [
+    {
+      "at": [323, 262],
+      "color": {
+        "linear": [1, 0.2542, 0.0452],
+        "space": "linear",
+        "srgb": "#ff8a3c"
+      },
+      "glow": ["surface__glow__forge"],
+      "id": "forge",
+      "important": true,
+      "intensity": 1,
+      "kind": "point",
+      "layer": "surface",
+      "parallax": [1, 1],
+      "radius": 36
+    },
+    {
+      "aspect": 0.4,
+      "at": [1329, 294],
+      "color": {
+        "linear": [1, 0.4342, 0.117],
+        "space": "linear",
+        "srgb": "#ffb060"
+      },
+      "glow": ["surface__glow__inn"],
+      "id": "inn",
+      "important": true,
+      "intensity": 0.7,
+      "kind": "point",
+      "layer": "surface",
+      "parallax": [1, 1],
+      "radius": 38
+    },
+    {
+      "aspect": 0.5,
+      "at": [1247, 282],
+      "color": {
+        "linear": [1, 0.4342, 0.117],
+        "space": "linear",
+        "srgb": "#ffb060"
+      },
+      "glow": ["surface__glow__innwin"],
+      "id": "innwin",
+      "intensity": 0.5,
+      "kind": "point",
+      "layer": "surface",
+      "parallax": [1, 1],
+      "radius": 26,
+      "soft": true
+    }
+  ],
+  "loop": { "fps": 1, "frames": 1, "seconds": 0 },
+  "palette": [
+    "#1e120c",
+    "#22120a",
+    "#2a4244",
+    "#2c0d03",
+    "#2e120a",
+    "#311507",
+    "#341409",
+    "#341e14",
+    "#351b10",
+    "#371f12",
+    "#3a2a20",
+    "#3e2e26",
+    "#3e5c5c",
+    "#4a2014",
+    "#4a3222",
+    "#4b2c1b",
+    "#4c1c0c",
+    "#4c2d1c",
+    "#4e1610",
+    "#4e301e",
+    "#4e392c",
+    "#4f250e",
+    "#4f2f1a",
+    "#50190a",
+    "#50301e",
+    "#523d31",
+    "#525325",
+    "#544640",
+    "#567876",
+    "#572912",
+    "#591f07",
+    "#5a1c0c",
+    "#5a2a24",
+    "#5a3e16",
+    "#5a4a44",
+    "#5a6a2a",
+    "#5c442c",
+    "#5e2a10",
+    "#5e3420",
+    "#5e4212",
+    "#602f1a",
+    "#63432d",
+    "#63482e",
+    "#634839",
+    "#66260f",
+    "#694224",
+    "#6a2d1c",
+    "#6a4a7a",
+    "#6b6931",
+    "#6d4228",
+    "#6d4429",
+    "#6f4e31",
+    "#713a17",
+    "#732810",
+    "#762318",
+    "#76502e",
+    "#76645a",
+    "#76665c",
+    "#785946",
+    "#7a3d1b",
+    "#7a3d21",
+    "#7a4024",
+    "#7a4a34",
+    "#7a5e40",
+    "#7b3d35",
+    "#7b482b",
+    "#7c5639",
+    "#7e5836",
+    "#7f4d32",
+    "#805b23",
+    "#825732",
+    "#868040",
+    "#893c24",
+    "#89694e",
+    "#8b5c3a",
+    "#8c661c",
+    "#8c6c53",
+    "#8d5834",
+    "#8e2e10",
+    "#8e4018",
+    "#8e5834",
+    "#90350f",
+    "#923617",
+    "#946a46",
+    "#955536",
+    "#965021",
+    "#968274",
+    "#975d37",
+    "#977557",
+    "#984b28",
+    "#995346",
+    "#9a3121",
+    "#9b5125",
+    "#9c6e42",
+    "#9f6a42",
+    "#a0734e",
+    "#a2704e",
+    "#a27932",
+    "#a65c44",
+    "#a84c2c",
+    "#a97a53",
+    "#a97e55",
+    "#ac4f26",
+    "#ac5026",
+    "#ad5e3b",
+    "#b07444",
+    "#b17042",
+    "#b27243",
+    "#b36a57",
+    "#b37b4b",
+    "#b4845a",
+    "#b4a08e",
+    "#b58829",
+    "#b6461d",
+    "#b75a23",
+    "#b9432d",
+    "#bc6a2e",
+    "#bd5f37",
+    "#bd6b42",
+    "#bd9265",
+    "#be9544",
+    "#bf672f",
+    "#c04a16",
+    "#c07050",
+    "#c07c4a",
+    "#c0814f",
+    "#c08f63",
+    "#c28b59",
+    "#c38957",
+    "#c8826c",
+    "#c8986e",
+    "#cb9b6d",
+    "#cc8a52",
+    "#cd7a4b",
+    "#cd935d",
+    "#d05017",
+    "#d05b3f",
+    "#d07344",
+    "#d2a53e",
+    "#d38a51",
+    "#d3995d",
+    "#d3a06f",
+    "#d4a171",
+    "#d4ad59",
+    "#d56c36",
+    "#d57635",
+    "#d58d52",
+    "#d7a776",
+    "#d88e5c",
+    "#d89a5c",
+    "#d8a274",
+    "#d9a46a",
+    "#d9ab7b",
+    "#daa667",
+    "#daae7e",
+    "#dcab6f",
+    "#dcae7b",
+    "#ddb486",
+    "#df5f28",
+    "#dfb275",
+    "#e06b30",
+    "#e08a54",
+    "#e16c30",
+    "#e1bb8b",
+    "#e1c699",
+    "#e2701e",
+    "#e28641",
+    "#e2aa68",
+    "#e2c28c",
+    "#e4c992",
+    "#e5bf5b",
+    "#e5d1a2",
+    "#e9914d",
+    "#eaac6a",
+    "#eab878",
+    "#f0d27a",
+    "#f0dab0",
+    "#f4962e",
+    "#f4d29a",
+    "#f8e8c6",
+    "#fdb64a",
+    "#ffbc62",
+    "#ffcc78"
+  ],
+  "ppu": 32,
+  "schema": 1,
+  "scroll": { "x": 1000 },
+  "size": [1742, 360],
+  "textures": [
+    {
+      "alpha": "binary",
+      "file": "village_market__sky.png",
+      "filter": "point",
+      "height": 360,
+      "pixels": "sha256:05a0c4ffec019e57fed9c621dd412b08b770bf60a5f8e5b6bc4d5666b3e8a1ba",
+      "sha256": "abfee5dc1f91d57d850e124394534333f797bdd6000d7e7046a5bf199eb821f1",
+      "sprites": [
+        {
+          "id": "63fdb85e3d5a617691cfe6fd09c55737",
+          "name": "village_market__sky",
+          "pivot": [0, 0],
+          "rect": [0, 0, 1742, 360]
+        }
+      ],
+      "width": 1742
+    },
+    {
+      "alpha": "binary",
+      "file": "village_market__far.png",
+      "filter": "point",
+      "height": 212,
+      "pixels": "sha256:36841fe6c3148d346afdeaff78e49c4b7ca9fc481c666ba51e4560ad55e33c2a",
+      "sha256": "f4eee02ece31055634015adb7906b06206601cd6f74d2a978690839aa9b5ad99",
+      "sprites": [
+        {
+          "id": "f87026d259b3881c6399da994ca15ff6",
+          "name": "village_market__far",
+          "pivot": [0, 0],
+          "rect": [0, 0, 1742, 212]
+        }
+      ],
+      "width": 1742
+    },
+    {
+      "alpha": "binary",
+      "file": "village_market__hills.png",
+      "filter": "point",
+      "height": 200,
+      "pixels": "sha256:7f8d3d4455fc79343d85e79060ad833827aad2f3bf61c7608a37fc46e35c9434",
+      "sha256": "cf8727c15cf9dd398be6b7f6fb9b18267ccb75a97b26eefc4c01211ceade9499",
+      "sprites": [
+        {
+          "id": "726b8df783ac26f8669135b73eabb107",
+          "name": "village_market__hills",
+          "pivot": [0, 0],
+          "rect": [0, 0, 1742, 200]
+        }
+      ],
+      "width": 1742
+    },
+    {
+      "alpha": "binary",
+      "file": "village_market__village.png",
+      "filter": "point",
+      "height": 233,
+      "pixels": "sha256:5d1d44a93cf53855125f4fffce8db37dbb678fceb0095faeef3acb4ada1a6460",
+      "sha256": "30e7abc38ff6b1a41821dd22f96e6f3b6139636805798b2fb3b3bf78a98432e1",
+      "sprites": [
+        {
+          "id": "2536e9e32105c871630d3b40c6fd94bb",
+          "name": "village_market__village",
+          "pivot": [0, 0],
+          "rect": [0, 0, 1742, 233]
+        }
+      ],
+      "width": 1742
+    },
+    {
+      "alpha": "binary",
+      "file": "village_market__surface.png",
+      "filter": "point",
+      "height": 360,
+      "pixels": "sha256:a8032cb7567595224949dee65c099eeed6654b3db89f76a7abe9d23408ba0825",
+      "sha256": "4ba72cbd16c17342a854ecf80b8e4597d22cc79550cfba599281063f5e43c7a9",
+      "sprites": [
+        {
+          "id": "67d0d5186cdfc19f7baf2547b3efbbff",
+          "name": "village_market__surface",
+          "pivot": [0, 0],
+          "rect": [0, 0, 1742, 360]
+        }
+      ],
+      "width": 1742
+    },
+    {
+      "alpha": "binary",
+      "file": "village_market__fore.png",
+      "filter": "point",
+      "height": 7,
+      "pixels": "sha256:a9c1f5be39539f0a686da3399c8fcf8ff7a280f1b4929d6278d25282e42cfe48",
+      "sha256": "5c315f326589c905a20baaa038c541700840ce8a4dc45f854daf184c69e8b285",
+      "sprites": [
+        {
+          "id": "f66bc2bd388957118d2d56e0000ebc38",
+          "name": "village_market__fore",
+          "pivot": [0, 0],
+          "rect": [0, 0, 1742, 7]
+        }
+      ],
+      "width": 1742
+    },
+    {
+      "alpha": "binary",
+      "file": "village_market__village__glow.png",
+      "filter": "point",
+      "height": 101,
+      "pixels": "sha256:8d8a7f28ae82f7c09d57515aa63a54bd830fbfa854b3369b81b315442bdbf3e6",
+      "sha256": "b92ffad6c7c96a43af32405ad519553d15bcc619445c5f9299601807687bfa94",
+      "sprites": [
+        {
+          "id": "dccefe282dfb3c65d6e9b215e014c10f",
+          "name": "village_market__village__glow",
+          "pivot": [0, 0],
+          "rect": [0, 0, 1704, 101]
+        }
+      ],
+      "width": 1704
+    },
+    {
+      "alpha": "binary",
+      "file": "village_market__surface__glow.png",
+      "filter": "point",
+      "height": 84,
+      "pixels": "sha256:258ad2f2e922a05d114a76fcba679784373dba72c0ace4ec4827d1cf1955b762",
+      "sha256": "b708043178a18068207c8795db174fcd3de8923b812a169a210c040a017e55c1",
+      "sprites": [
+        {
+          "id": "dd9c083a9c7ddf979ba305f2a72c3301",
+          "name": "village_market__surface__glow",
+          "pivot": [0, 0],
+          "rect": [0, 0, 153, 84]
+        }
+      ],
+      "width": 153
+    },
+    {
+      "alpha": "binary",
+      "file": "village_market__surface__glow__forge.png",
+      "filter": "point",
+      "height": 47,
+      "pixels": "sha256:4bc4c0a956f4b9b1065a76e0f2b2d60b03825b195a8c335bb52468e7c510a091",
+      "sha256": "086766b752ac38c3f6bf9a51cf12176c48ae3872ef4aff323898f2dfbb50a404",
+      "sprites": [
+        {
+          "id": "34d614701994174e2b832ee7631e9570",
+          "name": "village_market__surface__glow__forge",
+          "pivot": [0, 0],
+          "rect": [0, 0, 36, 47]
+        }
+      ],
+      "width": 36
+    },
+    {
+      "alpha": "binary",
+      "file": "village_market__surface__glow__inn.png",
+      "filter": "point",
+      "height": 84,
+      "pixels": "sha256:cdbf322c98f8c3b52891910670cf8fbf8d6b46bd8c5cc7f39b2c0c981f2d4a50",
+      "sha256": "685cc897983011949c0db5b797cc4ae728a37d9c91d6f2b708753dd400f59a23",
+      "sprites": [
+        {
+          "id": "b6d09c4b4a34022062ca608d9deee5f8",
+          "name": "village_market__surface__glow__inn",
+          "pivot": [0, 0],
+          "rect": [0, 0, 95, 84]
+        }
+      ],
+      "width": 95
+    },
+    {
+      "alpha": "binary",
+      "file": "village_market__surface__glow__innwin.png",
+      "filter": "point",
+      "height": 28,
+      "pixels": "sha256:a6efc781d1650795e3b7778a257ed1dfc4fb273800f142c8786a729e27091c24",
+      "sha256": "8bc3cc4732ddd34e31687f42d976b85b311e46bd735263b5efb4f577c38f4960",
+      "sprites": [
+        {
+          "id": "0ea4fcadc25fc3c42cb89b43e902c1e7",
+          "name": "village_market__surface__glow__innwin",
+          "pivot": [0, 0],
+          "rect": [0, 0, 24, 28]
+        }
+      ],
+      "width": 24
+    }
+  ],
+  "view": [640, 360]
+}

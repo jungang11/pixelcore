@@ -1,0 +1,13 @@
+fileFormatVersion: 2
+guid: f0367b3236a6ff1429e7ce1e20f63b57
+labels:
+- pxa
+- pxa.asset.villager
+- pxa.clip.walk__back
+- pxa.tex.a761f9aaac8ad9841aa8d0e6fddf5f04
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 7400000
+  userData: pxa;guid=f0367b3236a6ff1429e7ce1e20f63b57;path=
+  assetBundleName: 
+  assetBundleVariant: 

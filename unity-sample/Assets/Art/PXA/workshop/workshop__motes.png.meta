@@ -1,0 +1,996 @@
+fileFormatVersion: 2
+guid: a07d05029ec84c74fa2762e12d7a0c90
+TextureImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 32
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: workshop__motes__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 175
+        width: 240
+        height: 173
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 28375d81180e60eb94aafeec44b0dee9
+      internalID: 1556727002
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__motes__1
+      rect:
+        serializedVersion: 2
+        x: 242
+        y: 175
+        width: 240
+        height: 173
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8fbb7fcd99710cebc24ae3167d477125
+      internalID: -1779239302
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__motes__2
+      rect:
+        serializedVersion: 2
+        x: 483
+        y: 175
+        width: 240
+        height: 173
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f45f7ef8ae7ea27c77862e5116f55eb0
+      internalID: 1373210203
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__motes__3
+      rect:
+        serializedVersion: 2
+        x: 724
+        y: 175
+        width: 240
+        height: 173
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e9247ebca03c8903a120ce595c5e83fd
+      internalID: -1376195061
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__motes__4
+      rect:
+        serializedVersion: 2
+        x: 965
+        y: 175
+        width: 240
+        height: 173
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e42459959a1b1787601ab9960254f388
+      internalID: -817444879
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__motes__5
+      rect:
+        serializedVersion: 2
+        x: 1206
+        y: 175
+        width: 240
+        height: 173
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 98c55892ffd5c48bdb57b781f29a43b9
+      internalID: -1050119396
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__motes__6
+      rect:
+        serializedVersion: 2
+        x: 1447
+        y: 175
+        width: 240
+        height: 173
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d3cbe7348efd557ce8616d51183d8b21
+      internalID: -390184938
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__motes__7
+      rect:
+        serializedVersion: 2
+        x: 1688
+        y: 175
+        width: 240
+        height: 173
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a705a25be182221d3b24c3c893fcd0a5
+      internalID: -663119878
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__motes__8
+      rect:
+        serializedVersion: 2
+        x: 1929
+        y: 175
+        width: 240
+        height: 173
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1f9503fb6761f3e467403d9ffe848e68
+      internalID: -1485807606
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__motes__9
+      rect:
+        serializedVersion: 2
+        x: 2170
+        y: 175
+        width: 240
+        height: 173
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c2e8aa2fd6d5cf393d2475623c7cd5d0
+      internalID: 879766837
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__motes__10
+      rect:
+        serializedVersion: 2
+        x: 2411
+        y: 175
+        width: 240
+        height: 173
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 71b5d5e85dd6c91bb208585ac0dc9cf0
+      internalID: 650684517
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__motes__11
+      rect:
+        serializedVersion: 2
+        x: 2652
+        y: 175
+        width: 240
+        height: 173
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dd97ceb522da3742c8df559dee67203f
+      internalID: -2062243623
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__motes__12
+      rect:
+        serializedVersion: 2
+        x: 2893
+        y: 175
+        width: 240
+        height: 173
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9a313500e32371b434456a7faf72feb8
+      internalID: 214134022
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__motes__13
+      rect:
+        serializedVersion: 2
+        x: 3134
+        y: 175
+        width: 240
+        height: 173
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b5c19eeddf90ea7779a628bfb7cf9481
+      internalID: 1775370226
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__motes__14
+      rect:
+        serializedVersion: 2
+        x: 3375
+        y: 175
+        width: 240
+        height: 173
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bb6e4bd96d1fa97d532fcb491aba375a
+      internalID: -55998335
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__motes__15
+      rect:
+        serializedVersion: 2
+        x: 3616
+        y: 175
+        width: 240
+        height: 173
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: be1173d53713a9cb1dd9284f57dd7190
+      internalID: -417384852
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__motes__16
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 1
+        width: 240
+        height: 173
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f05ba10ce41069f67f1401978e2c1944
+      internalID: 1171948206
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__motes__17
+      rect:
+        serializedVersion: 2
+        x: 242
+        y: 1
+        width: 240
+        height: 173
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 70fbe7932f2aa97ea33ea807f90d60df
+      internalID: 872144124
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__motes__18
+      rect:
+        serializedVersion: 2
+        x: 483
+        y: 1
+        width: 240
+        height: 173
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b3645e6719ed5828cdea01df14b9cacc
+      internalID: -278939645
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__motes__19
+      rect:
+        serializedVersion: 2
+        x: 724
+        y: 1
+        width: 240
+        height: 173
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3a1c40c311f67157f0e175434a26e9d3
+      internalID: -1273766471
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__motes__20
+      rect:
+        serializedVersion: 2
+        x: 965
+        y: 1
+        width: 240
+        height: 173
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 01c82acaa713054a5aef4cd943fac5c4
+      internalID: 1969121263
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__motes__21
+      rect:
+        serializedVersion: 2
+        x: 1206
+        y: 1
+        width: 240
+        height: 173
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ba9f3ef70a251086a4ace3e4b1851c4f
+      internalID: -1187544210
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__motes__22
+      rect:
+        serializedVersion: 2
+        x: 1447
+        y: 1
+        width: 240
+        height: 173
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 486318dc750fa12239c3cc6f0e7f15c3
+      internalID: 1876577380
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__motes__23
+      rect:
+        serializedVersion: 2
+        x: 1688
+        y: 1
+        width: 240
+        height: 173
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 674d69835a2523bfd7ff52c1e07f60e9
+      internalID: 910167796
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__motes__24
+      rect:
+        serializedVersion: 2
+        x: 1929
+        y: 1
+        width: 240
+        height: 173
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5861f532fa279faba6d8de7db91fb0e2
+      internalID: -1141079081
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__motes__25
+      rect:
+        serializedVersion: 2
+        x: 2170
+        y: 1
+        width: 240
+        height: 173
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b493cc1921cb86815aa0d5c529b8cd24
+      internalID: -918750338
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__motes__26
+      rect:
+        serializedVersion: 2
+        x: 2411
+        y: 1
+        width: 240
+        height: 173
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3461e45d3af24770279e653b4476d9d4
+      internalID: 1284891658
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__motes__27
+      rect:
+        serializedVersion: 2
+        x: 2652
+        y: 1
+        width: 240
+        height: 173
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 611f815b41f68d19da5e5e642f60a172
+      internalID: -1842963439
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__motes__28
+      rect:
+        serializedVersion: 2
+        x: 2893
+        y: 1
+        width: 240
+        height: 173
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a31ae7d823f76349c33ca845e0198d2e
+      internalID: -1329774910
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: workshop__motes__29
+      rect:
+        serializedVersion: 2
+        x: 3134
+        y: 1
+        width: 240
+        height: 173
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: de6d67520d70c4629ae85107d42fbd60
+      internalID: 43456241
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: b7b79df55a8e5c14a82c3d7c13bf861a
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      workshop__motes__0: 1556727002
+      workshop__motes__1: -1779239302
+      workshop__motes__10: 650684517
+      workshop__motes__100: 989153821
+      workshop__motes__101: -189941469
+      workshop__motes__102: 283377515
+      workshop__motes__103: 1496671790
+      workshop__motes__104: -397250669
+      workshop__motes__105: 1813851852
+      workshop__motes__106: 1055762863
+      workshop__motes__107: 641048079
+      workshop__motes__108: -1553149323
+      workshop__motes__109: 596117449
+      workshop__motes__11: -2062243623
+      workshop__motes__110: -1769914980
+      workshop__motes__111: -944718551
+      workshop__motes__112: 539962259
+      workshop__motes__113: 1918296307
+      workshop__motes__114: -479405029
+      workshop__motes__115: -41964345
+      workshop__motes__116: -160379470
+      workshop__motes__117: -1860004671
+      workshop__motes__118: 1973633994
+      workshop__motes__119: 817075313
+      workshop__motes__12: 214134022
+      workshop__motes__120: -1033395805
+      workshop__motes__121: 773772366
+      workshop__motes__122: -349525233
+      workshop__motes__123: 1201797681
+      workshop__motes__124: 2019079274
+      workshop__motes__125: 1525157198
+      workshop__motes__126: -2128381500
+      workshop__motes__127: -1105354661
+      workshop__motes__128: -333408184
+      workshop__motes__129: -2049030073
+      workshop__motes__13: 1775370226
+      workshop__motes__130: 499959189
+      workshop__motes__131: 766889513
+      workshop__motes__132: -1605382539
+      workshop__motes__133: -1518404532
+      workshop__motes__134: 1776808934
+      workshop__motes__135: -721983492
+      workshop__motes__136: -2146237756
+      workshop__motes__137: 1631653177
+      workshop__motes__138: -613462495
+      workshop__motes__139: -1521076511
+      workshop__motes__14: -55998335
+      workshop__motes__140: -235329319
+      workshop__motes__141: 353140100
+      workshop__motes__142: 658355248
+      workshop__motes__143: 879527793
+      workshop__motes__144: 1972480801
+      workshop__motes__145: -2112063936
+      workshop__motes__146: 66097063
+      workshop__motes__147: -1829186670
+      workshop__motes__148: -1616922605
+      workshop__motes__149: -1498618609
+      workshop__motes__15: -417384852
+      workshop__motes__150: -1094003956
+      workshop__motes__151: 1698410679
+      workshop__motes__152: -878336629
+      workshop__motes__153: 332146806
+      workshop__motes__154: 1471835474
+      workshop__motes__155: 136581042
+      workshop__motes__156: -2051296775
+      workshop__motes__157: -1264727664
+      workshop__motes__158: 1356561411
+      workshop__motes__159: 401024457
+      workshop__motes__16: 1171948206
+      workshop__motes__160: 1359224041
+      workshop__motes__161: 1033842967
+      workshop__motes__162: -1901553325
+      workshop__motes__163: 1365627915
+      workshop__motes__164: 293191869
+      workshop__motes__165: 1162814426
+      workshop__motes__166: 1101288903
+      workshop__motes__167: -159853586
+      workshop__motes__168: -1597201516
+      workshop__motes__169: 731062091
+      workshop__motes__17: 872144124
+      workshop__motes__170: 1503141030
+      workshop__motes__171: 1191924616
+      workshop__motes__172: -641600584
+      workshop__motes__173: -1287066007
+      workshop__motes__174: 578069591
+      workshop__motes__175: -595124694
+      workshop__motes__176: 1533196453
+      workshop__motes__177: 797930075
+      workshop__motes__178: 315393744
+      workshop__motes__179: 637209007
+      workshop__motes__18: -278939645
+      workshop__motes__19: -1273766471
+      workshop__motes__2: 1373210203
+      workshop__motes__20: 1969121263
+      workshop__motes__21: -1187544210
+      workshop__motes__22: 1876577380
+      workshop__motes__23: 910167796
+      workshop__motes__24: -1141079081
+      workshop__motes__25: -918750338
+      workshop__motes__26: 1284891658
+      workshop__motes__27: -1842963439
+      workshop__motes__28: -1329774910
+      workshop__motes__29: 43456241
+      workshop__motes__3: -1376195061
+      workshop__motes__30: -116260516
+      workshop__motes__31: 585490035
+      workshop__motes__32: 888677478
+      workshop__motes__33: 1987495322
+      workshop__motes__34: -1607674415
+      workshop__motes__35: 1209774769
+      workshop__motes__36: -974058065
+      workshop__motes__37: -318792824
+      workshop__motes__38: -1983927814
+      workshop__motes__39: 1820057024
+      workshop__motes__4: -817444879
+      workshop__motes__40: -1427426241
+      workshop__motes__41: -518918425
+      workshop__motes__42: 859785071
+      workshop__motes__43: -1009415541
+      workshop__motes__44: -1220853879
+      workshop__motes__45: -1228049225
+      workshop__motes__46: -322105205
+      workshop__motes__47: -1176677736
+      workshop__motes__48: -611453156
+      workshop__motes__49: 691673275
+      workshop__motes__5: -1050119396
+      workshop__motes__50: 1048654938
+      workshop__motes__51: -1601521299
+      workshop__motes__52: 1890881400
+      workshop__motes__53: 268587239
+      workshop__motes__54: -1268227570
+      workshop__motes__55: -507043803
+      workshop__motes__56: 1695694276
+      workshop__motes__57: 739139022
+      workshop__motes__58: 1034060515
+      workshop__motes__59: 1004641617
+      workshop__motes__6: -390184938
+      workshop__motes__60: -1228089870
+      workshop__motes__61: 1496955435
+      workshop__motes__62: -271251510
+      workshop__motes__63: 706870040
+      workshop__motes__64: 148948995
+      workshop__motes__65: 129707476
+      workshop__motes__66: 1415175958
+      workshop__motes__67: 736264505
+      workshop__motes__68: -1755023378
+      workshop__motes__69: -1519598939
+      workshop__motes__7: -663119878
+      workshop__motes__70: -1089170204
+      workshop__motes__71: 2140013543
+      workshop__motes__72: -1464217730
+      workshop__motes__73: 1582283778
+      workshop__motes__74: 976348520
+      workshop__motes__75: -1745326103
+      workshop__motes__76: 280162646
+      workshop__motes__77: -59277994
+      workshop__motes__78: 876467612
+      workshop__motes__79: 215031088
+      workshop__motes__8: -1485807606
+      workshop__motes__80: -860595056
+      workshop__motes__81: 142314750
+      workshop__motes__82: 1865818635
+      workshop__motes__83: -325330855
+      workshop__motes__84: -355235004
+      workshop__motes__85: 1168421721
+      workshop__motes__86: -1892423129
+      workshop__motes__87: 1346286506
+      workshop__motes__88: 1220562898
+      workshop__motes__89: 817210256
+      workshop__motes__9: 879766837
+      workshop__motes__90: 1145132552
+      workshop__motes__91: 1269298566
+      workshop__motes__92: 2011485891
+      workshop__motes__93: -1125590447
+      workshop__motes__94: 1083178746
+      workshop__motes__95: -88758089
+      workshop__motes__96: -2096818117
+      workshop__motes__97: -1551451435
+      workshop__motes__98: -1948692504
+      workshop__motes__99: 424494202
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: pxa;v1;scene:sha256:c2c454e19db580ef5723c15a4994775082874c88849910f0e6b364ce42440d1b
+  assetBundleName: 
+  assetBundleVariant: 

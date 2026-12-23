@@ -1,0 +1,255 @@
+{
+  "asset": {
+    "id": "backdrop",
+    "sourceHash": "sha256:32c2a01df0883834894134339e20497e5012a409bedf05019ad6428a50aa0d06",
+    "type": "scene"
+  },
+  "format": "pxa-scene",
+  "generator": {
+    "engine": "pixelcore 0.3.0+pxa.9",
+    "engineHash": "sha256:96a353e7599fd333ea8d3a8c191d30990573bb33bd5ac4800b224c475c1d97cb",
+    "gpu": "vulkan",
+    "name": "pxa",
+    "renderer": "gpu",
+    "version": "0.1.0"
+  },
+  "integrity": "sha256:003e93bf9918823f1ce1a95061d5ad1a2eb9ee1683e5fdc7b50642e0e9bf978b",
+  "layers": [
+    {
+      "at": [168, 0],
+      "blend": "over",
+      "depth": [0, 0],
+      "id": "sky",
+      "kind": "static",
+      "order": 0,
+      "parallax": [0.05, 0.05],
+      "size": [658, 360],
+      "sprite": "backdrop__sky",
+      "texture": "backdrop__sky.png"
+    },
+    {
+      "at": [136, 107],
+      "blend": "over",
+      "depth": [18, 23],
+      "id": "range",
+      "kind": "static",
+      "order": 1,
+      "parallax": [0.25, 0.25],
+      "size": [722, 123],
+      "sprite": "backdrop__range",
+      "texture": "backdrop__range.png"
+    },
+    {
+      "at": [106, 181],
+      "blend": "over",
+      "depth": [45, 49],
+      "id": "hills",
+      "kind": "static",
+      "order": 2,
+      "parallax": [0.4375, 0.4375],
+      "size": [782, 89],
+      "sprite": "backdrop__hills",
+      "texture": "backdrop__hills.png"
+    },
+    {
+      "at": [66, 223],
+      "blend": "over",
+      "depth": [69, 74],
+      "id": "wood",
+      "kind": "static",
+      "order": 3,
+      "parallax": [0.6875, 0.6875],
+      "size": [862, 63],
+      "sprite": "backdrop__wood",
+      "texture": "backdrop__wood.png"
+    },
+    {
+      "at": [16, 278],
+      "blend": "over",
+      "depth": [147, 148],
+      "id": "surface",
+      "kind": "static",
+      "order": 4,
+      "parallax": [1, 1],
+      "size": [962, 82],
+      "sprite": "backdrop__surface",
+      "texture": "backdrop__surface.png"
+    },
+    {
+      "at": [0, 332],
+      "blend": "over",
+      "depth": [219, 219],
+      "id": "fore",
+      "kind": "static",
+      "order": 5,
+      "parallax": [1.1, 1.1],
+      "size": [994, 28],
+      "sprite": "backdrop__fore",
+      "texture": "backdrop__fore.png"
+    }
+  ],
+  "lighting": "baked",
+  "loop": { "fps": 1, "frames": 1, "seconds": 0 },
+  "palette": [
+    "#172d1f",
+    "#224029",
+    "#324f26",
+    "#364e45",
+    "#3d2b1e",
+    "#3e5e4a",
+    "#405a44",
+    "#42632d",
+    "#436c3b",
+    "#4c6a48",
+    "#4d7150",
+    "#513927",
+    "#54646c",
+    "#57696d",
+    "#577a36",
+    "#5a7aa8",
+    "#5b716f",
+    "#5d7d4d",
+    "#5d8548",
+    "#5e7d37",
+    "#627b70",
+    "#628758",
+    "#63452c",
+    "#674a31",
+    "#6c8973",
+    "#739441",
+    "#77889b",
+    "#7896c0",
+    "#7a8b9e",
+    "#7d9a76",
+    "#7e5a39",
+    "#7e8fa3",
+    "#7f5f3f",
+    "#829f47",
+    "#8394a9",
+    "#8791a3",
+    "#8a9bb1",
+    "#8ea2c0",
+    "#91a97f",
+    "#91aa57",
+    "#93a5b9",
+    "#98b2d4",
+    "#9d7248",
+    "#9ea8b8",
+    "#9eafc3",
+    "#acc55d",
+    "#b4c4d8",
+    "#becddb",
+    "#d1dae1",
+    "#d8e2ec",
+    "#e3e2d9"
+  ],
+  "ppu": 32,
+  "schema": 1,
+  "scroll": { "x": 320 },
+  "size": [994, 360],
+  "textures": [
+    {
+      "alpha": "binary",
+      "file": "backdrop__sky.png",
+      "filter": "point",
+      "height": 360,
+      "pixels": "sha256:0d35e893dc474813b45e6cced06b74b5f49885e9ecbed98c05fdc6b8ffc8f9ea",
+      "sha256": "ab44680b325db0a72b0094ca94596bb278177f93cab3f3b5440eff5b0a3f4358",
+      "sprites": [
+        {
+          "id": "516b041dbc2120e2188e2918fc0383ef",
+          "name": "backdrop__sky",
+          "pivot": [0, 0],
+          "rect": [0, 0, 658, 360]
+        }
+      ],
+      "width": 658
+    },
+    {
+      "alpha": "binary",
+      "file": "backdrop__range.png",
+      "filter": "point",
+      "height": 123,
+      "pixels": "sha256:c8058985b0b9808f700c1570979e8ec7604ce227b27fc700e4250c3e661da699",
+      "sha256": "eb13d77562fe44ada9a85a9a03707ad36da69c61aef372d415f4e38e31abfcf8",
+      "sprites": [
+        {
+          "id": "8886d3bc1ad8b45f64c18ed1e4c71c8e",
+          "name": "backdrop__range",
+          "pivot": [0, 0],
+          "rect": [0, 0, 722, 123]
+        }
+      ],
+      "width": 722
+    },
+    {
+      "alpha": "binary",
+      "file": "backdrop__hills.png",
+      "filter": "point",
+      "height": 89,
+      "pixels": "sha256:50dacdf33031966de3275debe07bbf60dc22e83e9bebcec5bdf594ef533112b9",
+      "sha256": "a4479d1589f54ce1eec7397ea0c303d6be0384ee09dada6eda4820e94e5981ad",
+      "sprites": [
+        {
+          "id": "9db0d10d2b01362b371b4e6b9c896ebc",
+          "name": "backdrop__hills",
+          "pivot": [0, 0],
+          "rect": [0, 0, 782, 89]
+        }
+      ],
+      "width": 782
+    },
+    {
+      "alpha": "binary",
+      "file": "backdrop__wood.png",
+      "filter": "point",
+      "height": 63,
+      "pixels": "sha256:83b8e7d75e27abb7997bc9fa55cbb8d7250ea8f24f1718e8ec6a085c5fb2469a",
+      "sha256": "2526ebb9b29a810d321751eff574a0ae9c846db35964b30ce18fe161f59e191b",
+      "sprites": [
+        {
+          "id": "465283600a4bbb060462794d3d8594c1",
+          "name": "backdrop__wood",
+          "pivot": [0, 0],
+          "rect": [0, 0, 862, 63]
+        }
+      ],
+      "width": 862
+    },
+    {
+      "alpha": "binary",
+      "file": "backdrop__surface.png",
+      "filter": "point",
+      "height": 82,
+      "pixels": "sha256:3e6cec09b388e72bab4e21b76e2ce752888c6e473768a8849e5db5226b47c1e3",
+      "sha256": "27f39ff17b33fb1b288bad962f75baf0403b1631e06b3a25427776e297058f04",
+      "sprites": [
+        {
+          "id": "62b065c42fca3562123849873789df2e",
+          "name": "backdrop__surface",
+          "pivot": [0, 0],
+          "rect": [0, 0, 962, 82]
+        }
+      ],
+      "width": 962
+    },
+    {
+      "alpha": "binary",
+      "file": "backdrop__fore.png",
+      "filter": "point",
+      "height": 28,
+      "pixels": "sha256:ef3d656cee77515da28449e3bcdfd55fe504fe4312bc6ec3ed7352f8ec5ef534",
+      "sha256": "91b6c18b27c629f4c93890235c7653ce594360e2ac17c677671c9eb42607e7de",
+      "sprites": [
+        {
+          "id": "20b401016defd65d695aa1285ded1bab",
+          "name": "backdrop__fore",
+          "pivot": [0, 0],
+          "rect": [0, 0, 994, 28]
+        }
+      ],
+      "width": 994
+    }
+  ],
+  "view": [640, 360]
+}

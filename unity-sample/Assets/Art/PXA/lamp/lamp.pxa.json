@@ -1,0 +1,113 @@
+{
+  "animations": [
+    {
+      "clip": "flicker",
+      "fps": 8,
+      "frames": [
+        { "dur": 1, "sprite": "lamp__flicker__0" },
+        { "dur": 1, "sprite": "lamp__flicker__1" },
+        { "dur": 1, "sprite": "lamp__flicker__2" },
+        { "dur": 1, "sprite": "lamp__flicker__3" },
+        { "dur": 1, "sprite": "lamp__flicker__4" },
+        { "dur": 1, "sprite": "lamp__flicker__5" },
+        { "dur": 1, "sprite": "lamp__flicker__6" },
+        { "dur": 1, "sprite": "lamp__flicker__7" }
+      ],
+      "loop": true,
+      "name": "flicker"
+    }
+  ],
+  "asset": {
+    "id": "lamp",
+    "sourceHash": "sha256:2190d23f2bf71164a5a5d87326c2ef1bc0d66e369ce047f6eb40646f5eb761f2",
+    "type": "prop"
+  },
+  "cell": { "h": 60, "padding": 1, "w": 22 },
+  "facing": { "draw": "right", "flip": "runtime" },
+  "format": "pxa-sheet",
+  "generator": {
+    "engine": "pixelcore 0.3.0+pxa.9",
+    "engineHash": "sha256:96a353e7599fd333ea8d3a8c191d30990573bb33bd5ac4800b224c475c1d97cb",
+    "gpu": "vulkan",
+    "name": "pxa",
+    "renderer": "gpu",
+    "version": "0.1.0"
+  },
+  "integrity": "sha256:cba8ad020adcd4cb4308b028785aad2b62fcda9b9dd16dcc033085473ac1656d",
+  "lighting": "baked",
+  "palette": [
+    "#060408",
+    "#110d14",
+    "#121218",
+    "#281e26",
+    "#36363f",
+    "#4c4c56",
+    "#6a6a74",
+    "#868690",
+    "#8a4a20",
+    "#ca7e44",
+    "#ffd9a3",
+    "#fff4d8"
+  ],
+  "schema": 1,
+  "sprites": [
+    {
+      "id": "de9d307320987553312e3ad486d9b2dd",
+      "name": "lamp__flicker__0",
+      "pivot": [11, 58],
+      "rect": [1, 1, 22, 60]
+    },
+    {
+      "id": "d08d95bb456deb68a82891b163818735",
+      "name": "lamp__flicker__1",
+      "pivot": [11, 58],
+      "rect": [24, 1, 22, 60]
+    },
+    {
+      "id": "02b96baab1f68978a2f31097a89da775",
+      "name": "lamp__flicker__2",
+      "pivot": [11, 58],
+      "rect": [47, 1, 22, 60]
+    },
+    {
+      "id": "f99cc0564371060172176f519cd99a0e",
+      "name": "lamp__flicker__3",
+      "pivot": [11, 58],
+      "rect": [70, 1, 22, 60]
+    },
+    {
+      "id": "0a5f7d707356aeb8ff1688ae8fe22f67",
+      "name": "lamp__flicker__4",
+      "pivot": [11, 58],
+      "rect": [93, 1, 22, 60]
+    },
+    {
+      "id": "04777e5e8996c853b1ddfc0c75b1b122",
+      "name": "lamp__flicker__5",
+      "pivot": [11, 58],
+      "rect": [116, 1, 22, 60]
+    },
+    {
+      "id": "c230c58fcdb73b774cc9ca23d200bc8e",
+      "name": "lamp__flicker__6",
+      "pivot": [11, 58],
+      "rect": [139, 1, 22, 60]
+    },
+    {
+      "id": "7ba76c8fb366638eeab5a3f34105be61",
+      "name": "lamp__flicker__7",
+      "pivot": [11, 58],
+      "rect": [162, 1, 22, 60]
+    }
+  ],
+  "texture": {
+    "alpha": "binary",
+    "file": "lamp.png",
+    "filter": "point",
+    "height": 62,
+    "pixels": "sha256:75d9615073191a750c461b36f4e61e04c14a7583b56c779e8bf277f861acf86a",
+    "ppu": 32,
+    "sha256": "be88cdb25fe040cf51d9959d94644f6ed7c802bcf0895816211e26bb45c3705a",
+    "width": 185
+  }
+}

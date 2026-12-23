@@ -1,0 +1,170 @@
+{
+  "animations": [
+    {
+      "clip": "sway",
+      "fps": 8,
+      "frames": [
+        { "dur": 1, "sprite": "plant__sway__0" },
+        { "dur": 1, "sprite": "plant__sway__1" },
+        { "dur": 1, "sprite": "plant__sway__2" },
+        { "dur": 1, "sprite": "plant__sway__3" },
+        { "dur": 1, "sprite": "plant__sway__4" },
+        { "dur": 1, "sprite": "plant__sway__5" },
+        { "dur": 1, "sprite": "plant__sway__6" },
+        { "dur": 1, "sprite": "plant__sway__7" },
+        { "dur": 1, "sprite": "plant__sway__8" },
+        { "dur": 1, "sprite": "plant__sway__9" },
+        { "dur": 1, "sprite": "plant__sway__10" },
+        { "dur": 1, "sprite": "plant__sway__11" },
+        { "dur": 1, "sprite": "plant__sway__12" },
+        { "dur": 1, "sprite": "plant__sway__13" },
+        { "dur": 1, "sprite": "plant__sway__14" },
+        { "dur": 1, "sprite": "plant__sway__15" }
+      ],
+      "loop": true,
+      "name": "sway"
+    }
+  ],
+  "asset": {
+    "id": "plant",
+    "sourceHash": "sha256:58bd4d8434a07af8f1f228f968b8caba594d0fded38e77a4fc7d763edd2057e7",
+    "type": "prop"
+  },
+  "cell": { "h": 40, "padding": 1, "w": 32 },
+  "facing": { "draw": "right", "flip": "runtime" },
+  "format": "pxa-sheet",
+  "generator": {
+    "engine": "pixelcore 0.3.0+pxa.9",
+    "engineHash": "sha256:96a353e7599fd333ea8d3a8c191d30990573bb33bd5ac4800b224c475c1d97cb",
+    "gpu": "vulkan",
+    "name": "pxa",
+    "renderer": "gpu",
+    "version": "0.1.0"
+  },
+  "integrity": "sha256:32566cac2f186135d99606f31cc738b9961c257a191f960d35363a26ae8da01d",
+  "lighting": "baked",
+  "palette": [
+    "#060408",
+    "#0e1a16",
+    "#110d14",
+    "#172f23",
+    "#22442e",
+    "#2e5a36",
+    "#40723f",
+    "#492218",
+    "#5a8b4b",
+    "#6a3422",
+    "#8a4a30",
+    "#a66345",
+    "#c07e5c"
+  ],
+  "schema": 1,
+  "sprites": [
+    {
+      "id": "f5942110deef2ff68fc021e774cd66b3",
+      "name": "plant__sway__0",
+      "pivot": [16, 38],
+      "rect": [1, 1, 32, 40]
+    },
+    {
+      "id": "ff2521c20fa266b6e4d4541d66ee7916",
+      "name": "plant__sway__1",
+      "pivot": [16, 38],
+      "rect": [34, 1, 32, 40]
+    },
+    {
+      "id": "53e805f476857831cb4c5ace926c0eac",
+      "name": "plant__sway__2",
+      "pivot": [16, 38],
+      "rect": [67, 1, 32, 40]
+    },
+    {
+      "id": "41edd88435a590efe81657fc75863928",
+      "name": "plant__sway__3",
+      "pivot": [16, 38],
+      "rect": [100, 1, 32, 40]
+    },
+    {
+      "id": "da5b93d1aadadcbea57a730d5ee5edf9",
+      "name": "plant__sway__4",
+      "pivot": [16, 38],
+      "rect": [133, 1, 32, 40]
+    },
+    {
+      "id": "f0ff0f8454e0ce323a83ba7d0b7ae5e4",
+      "name": "plant__sway__5",
+      "pivot": [16, 38],
+      "rect": [166, 1, 32, 40]
+    },
+    {
+      "id": "f6662aeb28a41bdf3bd7590f80693a86",
+      "name": "plant__sway__6",
+      "pivot": [16, 38],
+      "rect": [199, 1, 32, 40]
+    },
+    {
+      "id": "ec6858dfb6393ce7a1add7fc5e3b45bd",
+      "name": "plant__sway__7",
+      "pivot": [16, 38],
+      "rect": [232, 1, 32, 40]
+    },
+    {
+      "id": "bbd24af9be5fb6ed581851378dc9d889",
+      "name": "plant__sway__8",
+      "pivot": [16, 38],
+      "rect": [265, 1, 32, 40]
+    },
+    {
+      "id": "fdf59aaedd35a7c2dc0c0a5441a7e9de",
+      "name": "plant__sway__9",
+      "pivot": [16, 38],
+      "rect": [298, 1, 32, 40]
+    },
+    {
+      "id": "e020289767be30b71ce5f8937bd8db9e",
+      "name": "plant__sway__10",
+      "pivot": [16, 38],
+      "rect": [331, 1, 32, 40]
+    },
+    {
+      "id": "b50544d638b7521c4c2ddfecd1cc07b8",
+      "name": "plant__sway__11",
+      "pivot": [16, 38],
+      "rect": [364, 1, 32, 40]
+    },
+    {
+      "id": "abbd268cbda228a7300b22234b1a0ad5",
+      "name": "plant__sway__12",
+      "pivot": [16, 38],
+      "rect": [397, 1, 32, 40]
+    },
+    {
+      "id": "2446d5fe4960d6e6d282fb764ff2761f",
+      "name": "plant__sway__13",
+      "pivot": [16, 38],
+      "rect": [430, 1, 32, 40]
+    },
+    {
+      "id": "22e842f3216dfeac1370104c10ed50fd",
+      "name": "plant__sway__14",
+      "pivot": [16, 38],
+      "rect": [463, 1, 32, 40]
+    },
+    {
+      "id": "035e900937fd2d97442647bbb6c8cdeb",
+      "name": "plant__sway__15",
+      "pivot": [16, 38],
+      "rect": [496, 1, 32, 40]
+    }
+  ],
+  "texture": {
+    "alpha": "binary",
+    "file": "plant.png",
+    "filter": "point",
+    "height": 42,
+    "pixels": "sha256:13a4cb7efca854de63b012c5265fa6e5c70000995df3a4427e60246d8ad77e9a",
+    "ppu": 32,
+    "sha256": "1750c0b1d5a09a8c5d6310a6bd57589db47dad35d07be51b56bcd38910812add",
+    "width": 529
+  }
+}

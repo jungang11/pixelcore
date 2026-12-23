@@ -1,0 +1,4273 @@
+fileFormatVersion: 2
+guid: bc2739eb65a479341bfdd60dd8dd3fee
+TextureImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 32
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: harbour__smoke2__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4ebf77521a42779d9457922272571719
+      internalID: 1227646015
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__1
+      rect:
+        serializedVersion: 2
+        x: 34
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 35fade54112e57601c06b3f85006f99d
+      internalID: 1526547814
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__2
+      rect:
+        serializedVersion: 2
+        x: 67
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b51cff1462e56ebba61852e5d62a63dd
+      internalID: 1370251822
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__3
+      rect:
+        serializedVersion: 2
+        x: 100
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 11ac087b223d7cde8d7317d2e4bf5e8a
+      internalID: -1918383647
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__4
+      rect:
+        serializedVersion: 2
+        x: 133
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b2dc321b79f829169fc3e8c77edc422a
+      internalID: -1874387766
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__5
+      rect:
+        serializedVersion: 2
+        x: 166
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dcecafcace0b7956c83eb258b4ff8b94
+      internalID: -1122689246
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__6
+      rect:
+        serializedVersion: 2
+        x: 199
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cbd75e1a7ab72dd9d72d8b89f9e2529b
+      internalID: 2036131381
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__7
+      rect:
+        serializedVersion: 2
+        x: 232
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2aad47945f54e5440cefbe808f8adccb
+      internalID: -164138593
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__8
+      rect:
+        serializedVersion: 2
+        x: 265
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cbc5473284eeb9f232dbd5178b0d09ea
+      internalID: 597420755
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__9
+      rect:
+        serializedVersion: 2
+        x: 298
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d8cedd0f61ec6473113be5a1a4f201c5
+      internalID: 706757872
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__10
+      rect:
+        serializedVersion: 2
+        x: 331
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d66adf5b56a05bee3a069ac8ba18a92b
+      internalID: -476604296
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__11
+      rect:
+        serializedVersion: 2
+        x: 364
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9f6864166aabc82df8631e1110f98e1e
+      internalID: -198116215
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__12
+      rect:
+        serializedVersion: 2
+        x: 397
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 984415513a105ac2e9566c8e91acb98d
+      internalID: -1621209511
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__13
+      rect:
+        serializedVersion: 2
+        x: 430
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fd8971451ae7f96c7eae9f82f1cc2341
+      internalID: 1821140694
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__14
+      rect:
+        serializedVersion: 2
+        x: 463
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0bc2358eb4ea1f82d49862d60e6a755f
+      internalID: 816142570
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__15
+      rect:
+        serializedVersion: 2
+        x: 496
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5b0b6735f0e5578328b27756412ef2c7
+      internalID: 2049996992
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__16
+      rect:
+        serializedVersion: 2
+        x: 529
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8dda662d5be9c3f1ad13af484330f2d9
+      internalID: -2027467357
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__17
+      rect:
+        serializedVersion: 2
+        x: 562
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b01901d6ae2e03383593bc7a71b162b2
+      internalID: 1720559069
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__18
+      rect:
+        serializedVersion: 2
+        x: 595
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 22c0670566d437212016808970337360
+      internalID: 206674257
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__19
+      rect:
+        serializedVersion: 2
+        x: 628
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 28268dee2f1373bb6dbccd7af04cbecb
+      internalID: 736317705
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__20
+      rect:
+        serializedVersion: 2
+        x: 661
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 381683f11456626409d61b84e472ac0b
+      internalID: 1724891112
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__21
+      rect:
+        serializedVersion: 2
+        x: 694
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 166efb24fb9612cadadb743effa6c928
+      internalID: 379112228
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__22
+      rect:
+        serializedVersion: 2
+        x: 727
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4aad3569f75405abca762123b65ec9bc
+      internalID: 1232801228
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__23
+      rect:
+        serializedVersion: 2
+        x: 760
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2366e7b5b6cd62dd7ed4bd80f1bb484a
+      internalID: -145892707
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__24
+      rect:
+        serializedVersion: 2
+        x: 793
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3cbea7a50827ce4082fbefa55fc6de62
+      internalID: -1163511934
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__25
+      rect:
+        serializedVersion: 2
+        x: 826
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d80c2d40f723aafd9274eca72fcfbe7d
+      internalID: 69468153
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__26
+      rect:
+        serializedVersion: 2
+        x: 859
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 57ec4b72df46f213dbfe459b437f0177
+      internalID: -703830119
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__27
+      rect:
+        serializedVersion: 2
+        x: 892
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3b3aea6061fb57ac4d71111cc3504d58
+      internalID: 295357881
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__28
+      rect:
+        serializedVersion: 2
+        x: 925
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ec0baa5746343365d72b5172197c865f
+      internalID: 2022542522
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__29
+      rect:
+        serializedVersion: 2
+        x: 958
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 057f369a14baf643be95c5dac87af46e
+      internalID: -132992654
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__30
+      rect:
+        serializedVersion: 2
+        x: 991
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b24fdfd886a956dbb6f8b2974b0fa797
+      internalID: 142051204
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__31
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9f53ab9bc16d38a59748731a0bd963ca
+      internalID: 915249628
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__32
+      rect:
+        serializedVersion: 2
+        x: 1057
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 88b953d42550534d9ce638200fef0a7f
+      internalID: 1834695951
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__33
+      rect:
+        serializedVersion: 2
+        x: 1090
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 75bf35ae8fd8c303fcc7bdfd4e33700d
+      internalID: -1488768580
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__34
+      rect:
+        serializedVersion: 2
+        x: 1123
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1241daddb64a1ae79f1e9255491fefa2
+      internalID: 558146335
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__35
+      rect:
+        serializedVersion: 2
+        x: 1156
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4b517ebb42473dfedaedfad40461be96
+      internalID: -1331150839
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__36
+      rect:
+        serializedVersion: 2
+        x: 1189
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6dbeed6e50feccc72c0fd1fcd6d40198
+      internalID: 1710889300
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__37
+      rect:
+        serializedVersion: 2
+        x: 1222
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4eccb3471b1f473bbe0ec11d8ac141ae
+      internalID: 486726570
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__38
+      rect:
+        serializedVersion: 2
+        x: 1255
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c73cd784770aaad78af67c18d8ee341d
+      internalID: 1307458790
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__39
+      rect:
+        serializedVersion: 2
+        x: 1288
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 88cf300afe986670f62d160d09bb1d90
+      internalID: -309106252
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__40
+      rect:
+        serializedVersion: 2
+        x: 1321
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1664fe8035dffe0e012e950a03187518
+      internalID: -1668632690
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__41
+      rect:
+        serializedVersion: 2
+        x: 1354
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f99bba586cd22eda00b5d9e498be5953
+      internalID: 1376927124
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__42
+      rect:
+        serializedVersion: 2
+        x: 1387
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ac87ec0dec252bc4f1d8cda784463552
+      internalID: 2014792175
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__43
+      rect:
+        serializedVersion: 2
+        x: 1420
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 93eff55569a3531093a331bf1c4285a1
+      internalID: -867292201
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__44
+      rect:
+        serializedVersion: 2
+        x: 1453
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2fc0570b75eab9093185027693075625
+      internalID: -522710053
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__45
+      rect:
+        serializedVersion: 2
+        x: 1486
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a26fcfa9fefbb5b457899a548c06e84b
+      internalID: -1261129180
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__46
+      rect:
+        serializedVersion: 2
+        x: 1519
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 12157f53c6a2c8ae717385262794d9af
+      internalID: 1611216480
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__47
+      rect:
+        serializedVersion: 2
+        x: 1552
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3d2fea4ce5edd711f318ef310ece9b3a
+      internalID: 1774342658
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__48
+      rect:
+        serializedVersion: 2
+        x: 1585
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ee10684620f1b55b986e9b89b06dd34c
+      internalID: -1627297118
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__49
+      rect:
+        serializedVersion: 2
+        x: 1618
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f225db11b76d26fe98b8976de2e7d626
+      internalID: 877793747
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__50
+      rect:
+        serializedVersion: 2
+        x: 1651
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fdce782eb8848e89921837106179fb95
+      internalID: 1396435595
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__51
+      rect:
+        serializedVersion: 2
+        x: 1684
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 91d81db0c3dfea9f3bfc1183d6fbab47
+      internalID: 76214515
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__52
+      rect:
+        serializedVersion: 2
+        x: 1717
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8205c2cc5d37fc38f759a060266e9bf8
+      internalID: 245859180
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__53
+      rect:
+        serializedVersion: 2
+        x: 1750
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 947d93e8f846d0b4008da80d3a9d0019
+      internalID: -1399387799
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__54
+      rect:
+        serializedVersion: 2
+        x: 1783
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 42c347b44c198ef18e50287a2da02fba
+      internalID: -1075905782
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__55
+      rect:
+        serializedVersion: 2
+        x: 1816
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c28a10820237f81101cc84ec48c8ab0d
+      internalID: -181688632
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__56
+      rect:
+        serializedVersion: 2
+        x: 1849
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ced33317d2701ae8f621bace6661685e
+      internalID: 267911596
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__57
+      rect:
+        serializedVersion: 2
+        x: 1882
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f77247f2a9dd3d8ac3e447cf8e79d8f4
+      internalID: -1917582147
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__58
+      rect:
+        serializedVersion: 2
+        x: 1915
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9da119f01a518fc1ddedf7dcb13bcf7d
+      internalID: 1322420974
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__59
+      rect:
+        serializedVersion: 2
+        x: 1948
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0f52c27ddebf7d3d010042ba61977b6c
+      internalID: -1650476285
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__60
+      rect:
+        serializedVersion: 2
+        x: 1981
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cf91487baba4316be96f84cfbbd93599
+      internalID: 2077349979
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__61
+      rect:
+        serializedVersion: 2
+        x: 2014
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0cacc8136c2919cc8e852910f904a94e
+      internalID: 115392497
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__62
+      rect:
+        serializedVersion: 2
+        x: 2047
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 247f2e544ae20673f282d07666efb94f
+      internalID: -1985714733
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__63
+      rect:
+        serializedVersion: 2
+        x: 2080
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b1501681071f4b86bebbbde16e248b38
+      internalID: 1111089422
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__64
+      rect:
+        serializedVersion: 2
+        x: 2113
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5835b4404ed4ccc5c036c8353ae9536b
+      internalID: 108559658
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__65
+      rect:
+        serializedVersion: 2
+        x: 2146
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4c4223166e6203a72256194025599866
+      internalID: 129855098
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__66
+      rect:
+        serializedVersion: 2
+        x: 2179
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b32fd84d2f97e18bb10d9bd919592bad
+      internalID: -1132501093
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__67
+      rect:
+        serializedVersion: 2
+        x: 2212
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2eb17feec61f91e4a11ed3e9cffd617f
+      internalID: 933643976
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__68
+      rect:
+        serializedVersion: 2
+        x: 2245
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dead9d988d8e2ba407203ef33b6b5fc7
+      internalID: 937347386
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__69
+      rect:
+        serializedVersion: 2
+        x: 2278
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c322315f2a2f9b9eb0b31a46ea4b1afa
+      internalID: -171683049
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__70
+      rect:
+        serializedVersion: 2
+        x: 2311
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fa1f94c75102d9f38f3de25684e2c2db
+      internalID: 1671190534
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__71
+      rect:
+        serializedVersion: 2
+        x: 2344
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 10a532739a0d2e938ec0bde1881015e9
+      internalID: 244467332
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__72
+      rect:
+        serializedVersion: 2
+        x: 2377
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f0a78be90d4e0b69dd8b4d1ce5de75d3
+      internalID: 343943292
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__73
+      rect:
+        serializedVersion: 2
+        x: 2410
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7b88075e8ecca947f34139e2b6a958cb
+      internalID: 1041176947
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__74
+      rect:
+        serializedVersion: 2
+        x: 2443
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 63432ffeee8612ecdd4a67f344b7094d
+      internalID: -1743120467
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__75
+      rect:
+        serializedVersion: 2
+        x: 2476
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 79bab385b786842fc89b36331fe2ed5a
+      internalID: -1118970083
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__76
+      rect:
+        serializedVersion: 2
+        x: 2509
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 969627c60d8cc0a9b300ad2565343b8c
+      internalID: 577582820
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__77
+      rect:
+        serializedVersion: 2
+        x: 2542
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9cc67f86cc28adfc099e7f210394f8d1
+      internalID: 215262721
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__78
+      rect:
+        serializedVersion: 2
+        x: 2575
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fbd2fc2f12c13dc964b0cd21aa1f1844
+      internalID: 755538966
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__79
+      rect:
+        serializedVersion: 2
+        x: 2608
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: aa05bc112b29d840c6eeb78e4e0baafa
+      internalID: 1784045160
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__80
+      rect:
+        serializedVersion: 2
+        x: 2641
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a530aadbc4ea8661f2479168ae57884c
+      internalID: -748263617
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__81
+      rect:
+        serializedVersion: 2
+        x: 2674
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b97439679391f2a49475dce32e15da3d
+      internalID: 1575691097
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__82
+      rect:
+        serializedVersion: 2
+        x: 2707
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5fac632b4882ba24c61035dba8107f60
+      internalID: 1240122995
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__83
+      rect:
+        serializedVersion: 2
+        x: 2740
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e68175dcf68d78628574a87a00619b7a
+      internalID: 307416793
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__84
+      rect:
+        serializedVersion: 2
+        x: 2773
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 25a455a39c05789d4c036a0268e4a5be
+      internalID: 1593154017
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__85
+      rect:
+        serializedVersion: 2
+        x: 2806
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8d9c430bdd292a258b7b77edafbd61b3
+      internalID: 1289168511
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__86
+      rect:
+        serializedVersion: 2
+        x: 2839
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0b9a9f87c9df21fc80c1f5b04490d426
+      internalID: 1973474208
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__87
+      rect:
+        serializedVersion: 2
+        x: 2872
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a0ae01b4a9a8319508e9c2f226b62d40
+      internalID: 1550001210
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__88
+      rect:
+        serializedVersion: 2
+        x: 2905
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1f823e487fe897b22561e94c9013abca
+      internalID: 304350041
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__89
+      rect:
+        serializedVersion: 2
+        x: 2938
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: be59ec3e79e6256f97e172b3672c08c8
+      internalID: -1805421669
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__90
+      rect:
+        serializedVersion: 2
+        x: 2971
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 87229a30874aef039eaa7eef5bd233db
+      internalID: 1466920512
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__91
+      rect:
+        serializedVersion: 2
+        x: 3004
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f219eb0af6132cacdf3e2861e2916b56
+      internalID: 1882037187
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__92
+      rect:
+        serializedVersion: 2
+        x: 3037
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6d2de28293809c8fac2ab9034dc659c5
+      internalID: -1729232279
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__93
+      rect:
+        serializedVersion: 2
+        x: 3070
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b18bf765ed7460df1eec542c514daaf1
+      internalID: -1652219799
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__94
+      rect:
+        serializedVersion: 2
+        x: 3103
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 24761dde9c742ca282aa944ac40c7b9f
+      internalID: 1366661279
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__95
+      rect:
+        serializedVersion: 2
+        x: 3136
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7da3d35ad4ef56e9cf4e497df76a92a4
+      internalID: 548144277
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__96
+      rect:
+        serializedVersion: 2
+        x: 3169
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6c0ce5dc6c90b91aad74966d3bee1dbb
+      internalID: -139250439
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__97
+      rect:
+        serializedVersion: 2
+        x: 3202
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3d4c8128f99ee75a16aa5b5401a73722
+      internalID: -888608955
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__98
+      rect:
+        serializedVersion: 2
+        x: 3235
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cb8a6951a742144b1f38c1c709753452
+      internalID: -1535962285
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__99
+      rect:
+        serializedVersion: 2
+        x: 3268
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7d0cc97c891df82e0eebb47f2fe12a48
+      internalID: -175392327
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__100
+      rect:
+        serializedVersion: 2
+        x: 3301
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8b3b343293c918fcd5eee830ebce6b05
+      internalID: -1655236914
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__101
+      rect:
+        serializedVersion: 2
+        x: 3334
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 03ac5d570b7fa6f2711e80ac1ede590b
+      internalID: -667963510
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__102
+      rect:
+        serializedVersion: 2
+        x: 3367
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cbb88b7426d6d085f9fb39a2e3d0fb00
+      internalID: 1342053963
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__103
+      rect:
+        serializedVersion: 2
+        x: 3400
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2e4dd9440b9d510570ee489662f2e296
+      internalID: 1365714471
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__104
+      rect:
+        serializedVersion: 2
+        x: 3433
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8001ab2b826cad7171e0bc2bae235900
+      internalID: 1953281793
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__105
+      rect:
+        serializedVersion: 2
+        x: 3466
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 35bbbadedeacc1c46545d349be3b6560
+      internalID: -41696225
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__106
+      rect:
+        serializedVersion: 2
+        x: 3499
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 586551e7a1128f28adfe1014b3aead18
+      internalID: 1695800506
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__107
+      rect:
+        serializedVersion: 2
+        x: 3532
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: aff27d2832a21776d5c1d34541351e29
+      internalID: -1996311148
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__108
+      rect:
+        serializedVersion: 2
+        x: 3565
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d402574791e3a9bd17bd280b41704ae4
+      internalID: 432895833
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__109
+      rect:
+        serializedVersion: 2
+        x: 3598
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 91ef19f2fa1a2642b596bd59a9d03361
+      internalID: 349700607
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__110
+      rect:
+        serializedVersion: 2
+        x: 3631
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f6483355568eb73b15c1e03e3f17dce3
+      internalID: -193695712
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__111
+      rect:
+        serializedVersion: 2
+        x: 3664
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6d1b9d0e22dd525d4b6e77274a1dc393
+      internalID: -9525572
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__112
+      rect:
+        serializedVersion: 2
+        x: 3697
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ed0b2a48005d83a006b9ee24b16b68c7
+      internalID: 296706317
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__113
+      rect:
+        serializedVersion: 2
+        x: 3730
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 76c3f0ce5b5e65772ae620f695bd7517
+      internalID: 333060957
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__114
+      rect:
+        serializedVersion: 2
+        x: 3763
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 648ffd5ad94980839a858e633d9e8b41
+      internalID: -1637719915
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__115
+      rect:
+        serializedVersion: 2
+        x: 3796
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 08e9c4721717e73eaf85ba6457b4d9d5
+      internalID: -1617229970
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__116
+      rect:
+        serializedVersion: 2
+        x: 3829
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b9739230495c98132bbf0460df6c2c4a
+      internalID: -401103324
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__117
+      rect:
+        serializedVersion: 2
+        x: 3862
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d20bce8e4bb2ffbd8bdba56fc43e3b49
+      internalID: -327636191
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__118
+      rect:
+        serializedVersion: 2
+        x: 3895
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cb933b64bf4a607e797e909a71ca1700
+      internalID: -1298329989
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__119
+      rect:
+        serializedVersion: 2
+        x: 3928
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3d981024a2a46a9141c8ecb379365a61
+      internalID: 197803550
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__120
+      rect:
+        serializedVersion: 2
+        x: 3961
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: df9788858c4bad8e23ffa8cfd634fb09
+      internalID: -939669554
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__121
+      rect:
+        serializedVersion: 2
+        x: 3994
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1b4cd3bd7c5bce50c8771a2eed814bc5
+      internalID: 448287032
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__122
+      rect:
+        serializedVersion: 2
+        x: 4027
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f797380f16f5e2ced1e332c457b41a97
+      internalID: 1775957502
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__123
+      rect:
+        serializedVersion: 2
+        x: 4060
+        y: 60
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: be0c98604998d0b61ff276fe9c6bbe54
+      internalID: -1647263041
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__124
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: faae0d0ad689924c02ba1a4d33f6cd49
+      internalID: 338877101
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__125
+      rect:
+        serializedVersion: 2
+        x: 34
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9163406cdf3d1ca94120e7b5c2791032
+      internalID: 980849776
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__126
+      rect:
+        serializedVersion: 2
+        x: 67
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7ccff5cd4024b6f88a9fc0ebb5e65006
+      internalID: -803201500
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__127
+      rect:
+        serializedVersion: 2
+        x: 100
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 05156c023e63eb6e1b7a7b9ae637192b
+      internalID: -1264641728
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__128
+      rect:
+        serializedVersion: 2
+        x: 133
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5d8c6ec99195ddf8cd7ec45f811a224c
+      internalID: 340752892
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__129
+      rect:
+        serializedVersion: 2
+        x: 166
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1afa6957f0875f79fc655871e2a79ff6
+      internalID: -597574945
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__130
+      rect:
+        serializedVersion: 2
+        x: 199
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b930864de8d58dfd763fbd5bf7773dd9
+      internalID: 517298509
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__131
+      rect:
+        serializedVersion: 2
+        x: 232
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0e14767a64a148ee10b9177d65e5eab2
+      internalID: 709467125
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__132
+      rect:
+        serializedVersion: 2
+        x: 265
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4acaa8ce5d7e11004f80e4a5050a75c5
+      internalID: -1309550731
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__133
+      rect:
+        serializedVersion: 2
+        x: 298
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cddbe4bffec476d8dfa0d335ee32f50f
+      internalID: -968144068
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__134
+      rect:
+        serializedVersion: 2
+        x: 331
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 178fbfd8c225072f7af81423af52790d
+      internalID: -985566648
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__135
+      rect:
+        serializedVersion: 2
+        x: 364
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5db2aa1c53d53b963fb6c55dfb14b6b1
+      internalID: 1504009092
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__136
+      rect:
+        serializedVersion: 2
+        x: 397
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7631d3dc3646357f951abaa28f7d39ac
+      internalID: 1111165269
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__137
+      rect:
+        serializedVersion: 2
+        x: 430
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 30ba65aada84fc54d950f23e2db44769
+      internalID: -1149520703
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__138
+      rect:
+        serializedVersion: 2
+        x: 463
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3d62e2f6c3f3b6bade3dcd7a44a9451c
+      internalID: 1903690814
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__139
+      rect:
+        serializedVersion: 2
+        x: 496
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b286e2501c9aaf885d1c3519b0696a93
+      internalID: -364887572
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__140
+      rect:
+        serializedVersion: 2
+        x: 529
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ecd4e4fc505a89d67f99493aeaec0e83
+      internalID: -1772774258
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__141
+      rect:
+        serializedVersion: 2
+        x: 562
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f3a31ca9aada9f2fe03a6d13424040b8
+      internalID: -2133157397
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__142
+      rect:
+        serializedVersion: 2
+        x: 595
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c2d888576758c0f34dd89b73a150b2fe
+      internalID: -654284796
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__143
+      rect:
+        serializedVersion: 2
+        x: 628
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d6edfbe4a0cca712812e9cbe00178f27
+      internalID: 2013350963
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__144
+      rect:
+        serializedVersion: 2
+        x: 661
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 895f7e89197f3ff2f9df7b3991fe91eb
+      internalID: 2108909979
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__145
+      rect:
+        serializedVersion: 2
+        x: 694
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 467d10995698d3418c40055c3b4f8d28
+      internalID: 1480363330
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__146
+      rect:
+        serializedVersion: 2
+        x: 727
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 76016cde6a3f5fb0aabbeeafbf808dc7
+      internalID: 1545555788
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__147
+      rect:
+        serializedVersion: 2
+        x: 760
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 217ba2b371f37a06a5bc9c9f4ec9cf86
+      internalID: -331313597
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__148
+      rect:
+        serializedVersion: 2
+        x: 793
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d815cbd116e4d1ceec9b71e606826379
+      internalID: 2006660814
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__149
+      rect:
+        serializedVersion: 2
+        x: 826
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: be77783d944a3c8d7f21b9f389f97c77
+      internalID: -136859043
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__150
+      rect:
+        serializedVersion: 2
+        x: 859
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 721b2b32c9801b79eba42b6e0685e498
+      internalID: -313345247
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__151
+      rect:
+        serializedVersion: 2
+        x: 892
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5b321d01817b5adcb0451bbd3615880e
+      internalID: -2114235931
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__152
+      rect:
+        serializedVersion: 2
+        x: 925
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f8fb6a389252a3dd1b74e792797059b8
+      internalID: -279270624
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__153
+      rect:
+        serializedVersion: 2
+        x: 958
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6acf4fc155fd7a757a925b5f668513ad
+      internalID: 304124574
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__154
+      rect:
+        serializedVersion: 2
+        x: 991
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dc64a67dcd076f65d56aa2e66a9205ba
+      internalID: -694641702
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__155
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5b119701e5441c64cf23342383683694
+      internalID: -1397339541
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__156
+      rect:
+        serializedVersion: 2
+        x: 1057
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: aeb1128b8f73ca4a998bf0a42810b471
+      internalID: 1427634509
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__157
+      rect:
+        serializedVersion: 2
+        x: 1090
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4e3f5b801466c2e8f3f5ec1810fc22a7
+      internalID: -1665539433
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__158
+      rect:
+        serializedVersion: 2
+        x: 1123
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 44877c44f6c3da0e72a6c401d17f87c6
+      internalID: -1887142011
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__159
+      rect:
+        serializedVersion: 2
+        x: 1156
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 050cff03bde9a1f2f0c4b8aafc5fd841
+      internalID: 134870031
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__160
+      rect:
+        serializedVersion: 2
+        x: 1189
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d2740e9d0ee88a4e629814571ad6d120
+      internalID: -981390282
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__161
+      rect:
+        serializedVersion: 2
+        x: 1222
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dd0e335afc28a17a5e17c08aa0f41b5d
+      internalID: 1138071509
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__162
+      rect:
+        serializedVersion: 2
+        x: 1255
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f47854e924651343d95649d314a31cca
+      internalID: -1229932591
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__163
+      rect:
+        serializedVersion: 2
+        x: 1288
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ec44456c9cc42b1be4b2feb2c12432c5
+      internalID: -1298140219
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__164
+      rect:
+        serializedVersion: 2
+        x: 1321
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 63e5fbb2251b6f3c946a124008e6eeae
+      internalID: -2047565519
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__165
+      rect:
+        serializedVersion: 2
+        x: 1354
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ee0feb918ebd4fd11a04c3aaa16cdb1f
+      internalID: 1996712705
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__166
+      rect:
+        serializedVersion: 2
+        x: 1387
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 00b4c2bc43d28776ddfe3c7871238d15
+      internalID: 796896946
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__167
+      rect:
+        serializedVersion: 2
+        x: 1420
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b0bc67be2265fc3603888eb78678720d
+      internalID: -790882739
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__168
+      rect:
+        serializedVersion: 2
+        x: 1453
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3db9b3a4885657396675919f9358747e
+      internalID: -169607448
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__169
+      rect:
+        serializedVersion: 2
+        x: 1486
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d41cd5ce6ccbba18f543b414db05ee79
+      internalID: -2063183
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__170
+      rect:
+        serializedVersion: 2
+        x: 1519
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fc388659443d99090408c2381570ad2e
+      internalID: -160362162
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__171
+      rect:
+        serializedVersion: 2
+        x: 1552
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c0ea6d97af02b1be7d1c3ffc6f8e513e
+      internalID: -1408715309
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__172
+      rect:
+        serializedVersion: 2
+        x: 1585
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fe93ba9483849ae4f0d39de97d2df540
+      internalID: -1075842873
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__173
+      rect:
+        serializedVersion: 2
+        x: 1618
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 46121591822850f084d16651899a6316
+      internalID: 134949612
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__174
+      rect:
+        serializedVersion: 2
+        x: 1651
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0f02db0bed70d32533b9c2c53b8de4ef
+      internalID: -1452062510
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__175
+      rect:
+        serializedVersion: 2
+        x: 1684
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a112215db8cb87a78def0c91699971a1
+      internalID: 1363883695
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__176
+      rect:
+        serializedVersion: 2
+        x: 1717
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 80d71ab73829d826e6999ea7fa5da89a
+      internalID: 682967586
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__177
+      rect:
+        serializedVersion: 2
+        x: 1750
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f17535f59fe4492b810161d8764cba5e
+      internalID: -1360333099
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: harbour__smoke2__178
+      rect:
+        serializedVersion: 2
+        x: 1783
+        y: 1
+        width: 32
+        height: 58
+      alignment: 9
+      pivot: {x: 0, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0112b11addb2cae53b837c7b8885b1d0
+      internalID: -1760231334
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 1f42a6e0ecb7fd14f9c8d3ac8842319f
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      harbour__smoke2__0: 1227646015
+      harbour__smoke2__1: 1526547814
+      harbour__smoke2__10: -476604296
+      harbour__smoke2__100: -1655236914
+      harbour__smoke2__101: -667963510
+      harbour__smoke2__102: 1342053963
+      harbour__smoke2__103: 1365714471
+      harbour__smoke2__104: 1953281793
+      harbour__smoke2__105: -41696225
+      harbour__smoke2__106: 1695800506
+      harbour__smoke2__107: -1996311148
+      harbour__smoke2__108: 432895833
+      harbour__smoke2__109: 349700607
+      harbour__smoke2__11: -198116215
+      harbour__smoke2__110: -193695712
+      harbour__smoke2__111: -9525572
+      harbour__smoke2__112: 296706317
+      harbour__smoke2__113: 333060957
+      harbour__smoke2__114: -1637719915
+      harbour__smoke2__115: -1617229970
+      harbour__smoke2__116: -401103324
+      harbour__smoke2__117: -327636191
+      harbour__smoke2__118: -1298329989
+      harbour__smoke2__119: 197803550
+      harbour__smoke2__12: -1621209511
+      harbour__smoke2__120: -939669554
+      harbour__smoke2__121: 448287032
+      harbour__smoke2__122: 1775957502
+      harbour__smoke2__123: -1647263041
+      harbour__smoke2__124: 338877101
+      harbour__smoke2__125: 980849776
+      harbour__smoke2__126: -803201500
+      harbour__smoke2__127: -1264641728
+      harbour__smoke2__128: 340752892
+      harbour__smoke2__129: -597574945
+      harbour__smoke2__13: 1821140694
+      harbour__smoke2__130: 517298509
+      harbour__smoke2__131: 709467125
+      harbour__smoke2__132: -1309550731
+      harbour__smoke2__133: -968144068
+      harbour__smoke2__134: -985566648
+      harbour__smoke2__135: 1504009092
+      harbour__smoke2__136: 1111165269
+      harbour__smoke2__137: -1149520703
+      harbour__smoke2__138: 1903690814
+      harbour__smoke2__139: -364887572
+      harbour__smoke2__14: 816142570
+      harbour__smoke2__140: -1772774258
+      harbour__smoke2__141: -2133157397
+      harbour__smoke2__142: -654284796
+      harbour__smoke2__143: 2013350963
+      harbour__smoke2__144: 2108909979
+      harbour__smoke2__145: 1480363330
+      harbour__smoke2__146: 1545555788
+      harbour__smoke2__147: -331313597
+      harbour__smoke2__148: 2006660814
+      harbour__smoke2__149: -136859043
+      harbour__smoke2__15: 2049996992
+      harbour__smoke2__150: -313345247
+      harbour__smoke2__151: -2114235931
+      harbour__smoke2__152: -279270624
+      harbour__smoke2__153: 304124574
+      harbour__smoke2__154: -694641702
+      harbour__smoke2__155: -1397339541
+      harbour__smoke2__156: 1427634509
+      harbour__smoke2__157: -1665539433
+      harbour__smoke2__158: -1887142011
+      harbour__smoke2__159: 134870031
+      harbour__smoke2__16: -2027467357
+      harbour__smoke2__160: -981390282
+      harbour__smoke2__161: 1138071509
+      harbour__smoke2__162: -1229932591
+      harbour__smoke2__163: -1298140219
+      harbour__smoke2__164: -2047565519
+      harbour__smoke2__165: 1996712705
+      harbour__smoke2__166: 796896946
+      harbour__smoke2__167: -790882739
+      harbour__smoke2__168: -169607448
+      harbour__smoke2__169: -2063183
+      harbour__smoke2__17: 1720559069
+      harbour__smoke2__170: -160362162
+      harbour__smoke2__171: -1408715309
+      harbour__smoke2__172: -1075842873
+      harbour__smoke2__173: 134949612
+      harbour__smoke2__174: -1452062510
+      harbour__smoke2__175: 1363883695
+      harbour__smoke2__176: 682967586
+      harbour__smoke2__177: -1360333099
+      harbour__smoke2__178: -1760231334
+      harbour__smoke2__18: 206674257
+      harbour__smoke2__19: 736317705
+      harbour__smoke2__2: 1370251822
+      harbour__smoke2__20: 1724891112
+      harbour__smoke2__21: 379112228
+      harbour__smoke2__22: 1232801228
+      harbour__smoke2__23: -145892707
+      harbour__smoke2__24: -1163511934
+      harbour__smoke2__25: 69468153
+      harbour__smoke2__26: -703830119
+      harbour__smoke2__27: 295357881
+      harbour__smoke2__28: 2022542522
+      harbour__smoke2__29: -132992654
+      harbour__smoke2__3: -1918383647
+      harbour__smoke2__30: 142051204
+      harbour__smoke2__31: 915249628
+      harbour__smoke2__32: 1834695951
+      harbour__smoke2__33: -1488768580
+      harbour__smoke2__34: 558146335
+      harbour__smoke2__35: -1331150839
+      harbour__smoke2__36: 1710889300
+      harbour__smoke2__37: 486726570
+      harbour__smoke2__38: 1307458790
+      harbour__smoke2__39: -309106252
+      harbour__smoke2__4: -1874387766
+      harbour__smoke2__40: -1668632690
+      harbour__smoke2__41: 1376927124
+      harbour__smoke2__42: 2014792175
+      harbour__smoke2__43: -867292201
+      harbour__smoke2__44: -522710053
+      harbour__smoke2__45: -1261129180
+      harbour__smoke2__46: 1611216480
+      harbour__smoke2__47: 1774342658
+      harbour__smoke2__48: -1627297118
+      harbour__smoke2__49: 877793747
+      harbour__smoke2__5: -1122689246
+      harbour__smoke2__50: 1396435595
+      harbour__smoke2__51: 76214515
+      harbour__smoke2__52: 245859180
+      harbour__smoke2__53: -1399387799
+      harbour__smoke2__54: -1075905782
+      harbour__smoke2__55: -181688632
+      harbour__smoke2__56: 267911596
+      harbour__smoke2__57: -1917582147
+      harbour__smoke2__58: 1322420974
+      harbour__smoke2__59: -1650476285
+      harbour__smoke2__6: 2036131381
+      harbour__smoke2__60: 2077349979
+      harbour__smoke2__61: 115392497
+      harbour__smoke2__62: -1985714733
+      harbour__smoke2__63: 1111089422
+      harbour__smoke2__64: 108559658
+      harbour__smoke2__65: 129855098
+      harbour__smoke2__66: -1132501093
+      harbour__smoke2__67: 933643976
+      harbour__smoke2__68: 937347386
+      harbour__smoke2__69: -171683049
+      harbour__smoke2__7: -164138593
+      harbour__smoke2__70: 1671190534
+      harbour__smoke2__71: 244467332
+      harbour__smoke2__72: 343943292
+      harbour__smoke2__73: 1041176947
+      harbour__smoke2__74: -1743120467
+      harbour__smoke2__75: -1118970083
+      harbour__smoke2__76: 577582820
+      harbour__smoke2__77: 215262721
+      harbour__smoke2__78: 755538966
+      harbour__smoke2__79: 1784045160
+      harbour__smoke2__8: 597420755
+      harbour__smoke2__80: -748263617
+      harbour__smoke2__81: 1575691097
+      harbour__smoke2__82: 1240122995
+      harbour__smoke2__83: 307416793
+      harbour__smoke2__84: 1593154017
+      harbour__smoke2__85: 1289168511
+      harbour__smoke2__86: 1973474208
+      harbour__smoke2__87: 1550001210
+      harbour__smoke2__88: 304350041
+      harbour__smoke2__89: -1805421669
+      harbour__smoke2__9: 706757872
+      harbour__smoke2__90: 1466920512
+      harbour__smoke2__91: 1882037187
+      harbour__smoke2__92: -1729232279
+      harbour__smoke2__93: -1652219799
+      harbour__smoke2__94: 1366661279
+      harbour__smoke2__95: 548144277
+      harbour__smoke2__96: -139250439
+      harbour__smoke2__97: -888608955
+      harbour__smoke2__98: -1535962285
+      harbour__smoke2__99: -175392327
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: pxa;v1;scene:sha256:e5a60312f6b021d04abd6e564cbd54cf421c7b80d2293d50dd6343d658c61bce
+  assetBundleName: 
+  assetBundleVariant: 

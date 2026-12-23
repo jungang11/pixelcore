@@ -1,0 +1,183 @@
+{
+  "schema": 1,
+  "id": "farmer",
+  "type": "character",
+  "style": "farm",
+  "cell": [
+    40,
+    40
+  ],
+  "pivot": [
+    20,
+    38
+  ],
+  "views": [
+    "front",
+    "side",
+    "back"
+  ],
+  "facing": {
+    "draw": "right",
+    "flip": "runtime"
+  },
+  "body": {
+    "plan": "biped",
+    "options": {},
+    "ramps": {
+      "skin": "skin",
+      "hair": "hair",
+      "top": "top",
+      "legs": "legs",
+      "shoes": "hair"
+    }
+  },
+  "animations": [
+    {
+      "name": "idle",
+      "frames": 4,
+      "fps": 10,
+      "motion": {
+        "kind": "stand",
+        "breath": true,
+        "blink": true,
+        "durs": [
+          3,
+          2,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "name": "walk",
+      "frames": 8,
+      "fps": 8,
+      "motion": {
+        "kind": "walk",
+        "strides": 1
+      }
+    },
+    {
+      "name": "run",
+      "frames": 6,
+      "fps": 10,
+      "views": [
+        "front",
+        "side",
+        "back"
+      ],
+      "motion": {
+        "kind": "run",
+        "air": 2
+      }
+    },
+    {
+      "name": "attack",
+      "fps": 10,
+      "views": [
+        "front",
+        "side",
+        "back"
+      ],
+      "motion": {
+        "kind": "keys",
+        "grounded": true,
+        "keys": [
+          {
+            "hands": [
+              -0.04,
+              0.54,
+              0.18,
+              0.58
+            ],
+            "bow": -0.06,
+            "lean": -0.04,
+            "dur": 3
+          },
+          {
+            "hands": [
+              0.52,
+              0.62,
+              0.02,
+              0.52
+            ],
+            "handsZ": [
+              0.04,
+              null
+            ],
+            "bow": 0.16,
+            "lean": 0.12,
+            "dur": 2
+          },
+          {
+            "hands": [
+              0.5,
+              0.6,
+              0.02,
+              0.52
+            ],
+            "handsZ": [
+              0.04,
+              null
+            ],
+            "bow": 0.18,
+            "lean": 0.12,
+            "dur": 1
+          },
+          {
+            "hands": [
+              0.24,
+              0.5,
+              0.12,
+              0.5
+            ],
+            "bow": 0.02,
+            "dur": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "hurt",
+      "fps": 10,
+      "views": [
+        "front",
+        "side",
+        "back"
+      ],
+      "motion": {
+        "kind": "keys",
+        "keys": [
+          {
+            "hands": [
+              0.12,
+              0.72,
+              0.08,
+              0.7
+            ],
+            "bow": -0.22,
+            "lean": -0.14,
+            "nod": -0.3,
+            "blink": true,
+            "crouch": 1,
+            "dx": -1,
+            "flash": 0.7
+          },
+          {
+            "hands": [
+              0.18,
+              0.5,
+              null,
+              null
+            ],
+            "bow": -0.08,
+            "lean": -0.06,
+            "nod": -0.1,
+            "dx": -1
+          }
+        ]
+      }
+    }
+  ],
+  "notes": "Villager, tier lo (style farm, chibi): proves the tier switch: 28 px, 4-step ramps, coloured outline, 1 x 2 eyes; walk 8 (1.0 s), run 6, attack 4, hurt 2 frames."
+}

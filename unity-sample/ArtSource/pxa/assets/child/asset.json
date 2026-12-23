@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "id": "child",
+  "type": "character",
+  "style": "seaside_hd",
+  "cell": [
+    108,
+    108
+  ],
+  "pivot": [
+    48,
+    105
+  ],
+  "views": [
+    "front",
+    "side",
+    "back"
+  ],
+  "facing": {
+    "draw": "right",
+    "flip": "runtime"
+  },
+  "body": {
+    "plan": "biped",
+    "options": {
+      "H": 44,
+      "head": 0.3,
+      "build": 0.85,
+      "hem": 0.28,
+      "skirt": 0.4,
+      "taper": 0.05,
+      "fringe": 0.3,
+      "eyeW": 2,
+      "eyeH": 3
+    },
+    "ramps": {
+      "skin": "skin",
+      "hair": "wood",
+      "top": "hide",
+      "legs": "skin",
+      "shoes": "tunic"
+    }
+  },
+  "animations": [
+    {
+      "name": "idle",
+      "frames": 4,
+      "fps": 10,
+      "motion": {
+        "kind": "stand",
+        "breath": true,
+        "blink": true,
+        "durs": [
+          3,
+          2,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "name": "walk",
+      "frames": 12,
+      "fps": 12,
+      "motion": {
+        "kind": "walk",
+        "strides": 1
+      }
+    }
+  ],
+  "notes": "Village child (tier hd, H 44: about 47 px drawn, three quarters of an adult): slim build, the head at the stylized bar (0.3), a short leaf-green tunic over bare legs, chestnut hair with a fringe, red shoes. Eyes 2 x 3 (3 x 4 is wider than the small head allows)."
+}

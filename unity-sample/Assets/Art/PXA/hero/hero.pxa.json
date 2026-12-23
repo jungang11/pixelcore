@@ -1,0 +1,1004 @@
+{
+  "animations": [
+    {
+      "clip": "idle__front",
+      "fps": 10,
+      "frames": [
+        { "dur": 4, "sprite": "hero__idle__front__0" },
+        { "dur": 2, "sprite": "hero__idle__front__1" },
+        { "dur": 2, "sprite": "hero__idle__front__2" },
+        { "dur": 4, "sprite": "hero__idle__front__3" },
+        { "dur": 2, "sprite": "hero__idle__front__4" },
+        { "dur": 2, "sprite": "hero__idle__front__5" }
+      ],
+      "loop": true,
+      "name": "idle",
+      "view": "front"
+    },
+    {
+      "clip": "idle__side",
+      "fps": 10,
+      "frames": [
+        { "dur": 4, "sprite": "hero__idle__side__0" },
+        { "dur": 2, "sprite": "hero__idle__side__1" },
+        { "dur": 2, "sprite": "hero__idle__side__2" },
+        { "dur": 4, "sprite": "hero__idle__side__3" },
+        { "dur": 2, "sprite": "hero__idle__side__4" },
+        { "dur": 2, "sprite": "hero__idle__side__5" }
+      ],
+      "loop": true,
+      "name": "idle",
+      "view": "side"
+    },
+    {
+      "clip": "idle__back",
+      "fps": 10,
+      "frames": [
+        { "dur": 4, "sprite": "hero__idle__back__0" },
+        { "dur": 2, "sprite": "hero__idle__back__1" },
+        { "dur": 2, "sprite": "hero__idle__back__2" },
+        { "dur": 4, "sprite": "hero__idle__back__3" },
+        { "dur": 2, "sprite": "hero__idle__back__4" },
+        { "dur": 2, "sprite": "hero__idle__back__5" }
+      ],
+      "loop": true,
+      "name": "idle",
+      "view": "back"
+    },
+    {
+      "clip": "walk__front",
+      "fps": 12,
+      "frames": [
+        { "dur": 1, "sprite": "hero__walk__front__0" },
+        { "dur": 1, "sprite": "hero__walk__front__1" },
+        { "dur": 1, "sprite": "hero__walk__front__2" },
+        { "dur": 1, "sprite": "hero__walk__front__3" },
+        { "dur": 1, "sprite": "hero__walk__front__4" },
+        { "dur": 1, "sprite": "hero__walk__front__5" },
+        { "dur": 1, "sprite": "hero__walk__front__6" },
+        { "dur": 1, "sprite": "hero__walk__front__7" },
+        { "dur": 1, "sprite": "hero__walk__front__8" },
+        { "dur": 1, "sprite": "hero__walk__front__9" },
+        { "dur": 1, "sprite": "hero__walk__front__10" },
+        { "dur": 1, "sprite": "hero__walk__front__11" }
+      ],
+      "loop": true,
+      "name": "walk",
+      "view": "front"
+    },
+    {
+      "clip": "walk__side",
+      "fps": 12,
+      "frames": [
+        { "dur": 1, "sprite": "hero__walk__side__0" },
+        { "dur": 1, "sprite": "hero__walk__side__1" },
+        { "dur": 1, "sprite": "hero__walk__side__2" },
+        { "dur": 1, "sprite": "hero__walk__side__3" },
+        { "dur": 1, "sprite": "hero__walk__side__4" },
+        { "dur": 1, "sprite": "hero__walk__side__5" },
+        { "dur": 1, "sprite": "hero__walk__side__6" },
+        { "dur": 1, "sprite": "hero__walk__side__7" },
+        { "dur": 1, "sprite": "hero__walk__side__8" },
+        { "dur": 1, "sprite": "hero__walk__side__9" },
+        { "dur": 1, "sprite": "hero__walk__side__10" },
+        { "dur": 1, "sprite": "hero__walk__side__11" }
+      ],
+      "loop": true,
+      "name": "walk",
+      "view": "side"
+    },
+    {
+      "clip": "walk__back",
+      "fps": 12,
+      "frames": [
+        { "dur": 1, "sprite": "hero__walk__back__0" },
+        { "dur": 1, "sprite": "hero__walk__back__1" },
+        { "dur": 1, "sprite": "hero__walk__back__2" },
+        { "dur": 1, "sprite": "hero__walk__back__3" },
+        { "dur": 1, "sprite": "hero__walk__back__4" },
+        { "dur": 1, "sprite": "hero__walk__back__5" },
+        { "dur": 1, "sprite": "hero__walk__back__6" },
+        { "dur": 1, "sprite": "hero__walk__back__7" },
+        { "dur": 1, "sprite": "hero__walk__back__8" },
+        { "dur": 1, "sprite": "hero__walk__back__9" },
+        { "dur": 1, "sprite": "hero__walk__back__10" },
+        { "dur": 1, "sprite": "hero__walk__back__11" }
+      ],
+      "loop": true,
+      "name": "walk",
+      "view": "back"
+    },
+    {
+      "clip": "run__front",
+      "fps": 13,
+      "frames": [
+        { "dur": 1, "sprite": "hero__run__front__0" },
+        { "dur": 1, "sprite": "hero__run__front__1" },
+        { "dur": 1, "sprite": "hero__run__front__2" },
+        { "dur": 1, "sprite": "hero__run__front__3" },
+        { "dur": 1, "sprite": "hero__run__front__4" },
+        { "dur": 1, "sprite": "hero__run__front__5" },
+        { "dur": 1, "sprite": "hero__run__front__6" },
+        { "dur": 1, "sprite": "hero__run__front__7" }
+      ],
+      "loop": true,
+      "name": "run",
+      "view": "front"
+    },
+    {
+      "clip": "run__side",
+      "fps": 13,
+      "frames": [
+        { "dur": 1, "sprite": "hero__run__side__0" },
+        { "dur": 1, "sprite": "hero__run__side__1" },
+        { "dur": 1, "sprite": "hero__run__side__2" },
+        { "dur": 1, "sprite": "hero__run__side__3" },
+        { "dur": 1, "sprite": "hero__run__side__4" },
+        { "dur": 1, "sprite": "hero__run__side__5" },
+        { "dur": 1, "sprite": "hero__run__side__6" },
+        { "dur": 1, "sprite": "hero__run__side__7" }
+      ],
+      "loop": true,
+      "name": "run",
+      "view": "side"
+    },
+    {
+      "clip": "run__back",
+      "fps": 13,
+      "frames": [
+        { "dur": 1, "sprite": "hero__run__back__0" },
+        { "dur": 1, "sprite": "hero__run__back__1" },
+        { "dur": 1, "sprite": "hero__run__back__2" },
+        { "dur": 1, "sprite": "hero__run__back__3" },
+        { "dur": 1, "sprite": "hero__run__back__4" },
+        { "dur": 1, "sprite": "hero__run__back__5" },
+        { "dur": 1, "sprite": "hero__run__back__6" },
+        { "dur": 1, "sprite": "hero__run__back__7" }
+      ],
+      "loop": true,
+      "name": "run",
+      "view": "back"
+    },
+    {
+      "clip": "attack__front",
+      "fps": 25,
+      "frames": [
+        { "dur": 3, "sprite": "hero__attack__front__0" },
+        { "dur": 2, "sprite": "hero__attack__front__1" },
+        { "dur": 2, "sprite": "hero__attack__front__2" },
+        { "dur": 3, "sprite": "hero__attack__front__3" },
+        { "dur": 2, "sprite": "hero__attack__front__4" },
+        { "dur": 2, "sprite": "hero__attack__front__5" },
+        { "dur": 2, "sprite": "hero__attack__front__6" }
+      ],
+      "loop": false,
+      "name": "attack",
+      "view": "front"
+    },
+    {
+      "clip": "attack__side",
+      "fps": 25,
+      "frames": [
+        { "dur": 3, "sprite": "hero__attack__side__0" },
+        { "dur": 2, "sprite": "hero__attack__side__1" },
+        { "dur": 2, "sprite": "hero__attack__side__2" },
+        { "dur": 3, "sprite": "hero__attack__side__3" },
+        { "dur": 2, "sprite": "hero__attack__side__4" },
+        { "dur": 2, "sprite": "hero__attack__side__5" },
+        { "dur": 2, "sprite": "hero__attack__side__6" }
+      ],
+      "loop": false,
+      "name": "attack",
+      "view": "side"
+    },
+    {
+      "clip": "attack__back",
+      "fps": 25,
+      "frames": [
+        { "dur": 3, "sprite": "hero__attack__back__0" },
+        { "dur": 2, "sprite": "hero__attack__back__1" },
+        { "dur": 2, "sprite": "hero__attack__back__2" },
+        { "dur": 3, "sprite": "hero__attack__back__3" },
+        { "dur": 2, "sprite": "hero__attack__back__4" },
+        { "dur": 2, "sprite": "hero__attack__back__5" },
+        { "dur": 2, "sprite": "hero__attack__back__6" }
+      ],
+      "loop": false,
+      "name": "attack",
+      "view": "back"
+    },
+    {
+      "clip": "hurt__front",
+      "fps": 12,
+      "frames": [
+        { "dur": 1, "sprite": "hero__hurt__front__0" },
+        { "dur": 2, "sprite": "hero__hurt__front__1" },
+        { "dur": 1, "sprite": "hero__hurt__front__2" },
+        { "dur": 1, "sprite": "hero__hurt__front__3" }
+      ],
+      "loop": false,
+      "name": "hurt",
+      "view": "front"
+    },
+    {
+      "clip": "hurt__side",
+      "fps": 12,
+      "frames": [
+        { "dur": 1, "sprite": "hero__hurt__side__0" },
+        { "dur": 2, "sprite": "hero__hurt__side__1" },
+        { "dur": 1, "sprite": "hero__hurt__side__2" },
+        { "dur": 1, "sprite": "hero__hurt__side__3" }
+      ],
+      "loop": false,
+      "name": "hurt",
+      "view": "side"
+    },
+    {
+      "clip": "hurt__back",
+      "fps": 12,
+      "frames": [
+        { "dur": 1, "sprite": "hero__hurt__back__0" },
+        { "dur": 2, "sprite": "hero__hurt__back__1" },
+        { "dur": 1, "sprite": "hero__hurt__back__2" },
+        { "dur": 1, "sprite": "hero__hurt__back__3" }
+      ],
+      "loop": false,
+      "name": "hurt",
+      "view": "back"
+    }
+  ],
+  "asset": {
+    "id": "hero",
+    "sourceHash": "sha256:bb8a962df05648e1ae8b597a8cf8ce2cd207e1077debb9b4e4ffb6a8d907d855",
+    "type": "character"
+  },
+  "cell": { "h": 80, "padding": 1, "w": 80 },
+  "facing": { "draw": "right", "flip": "runtime" },
+  "format": "pxa-sheet",
+  "generator": {
+    "engine": "pixelcore 0.3.0+pxa.9",
+    "engineHash": "sha256:96a353e7599fd333ea8d3a8c191d30990573bb33bd5ac4800b224c475c1d97cb",
+    "name": "pxa",
+    "renderer": "cpu",
+    "version": "0.1.0"
+  },
+  "integrity": "sha256:6e9d87ebd8fe7e135ecc7b2997f229e400cedcdfc3e4088a86fe4ec2a3969eb0",
+  "lighting": "baked",
+  "palette": [
+    "#0f0d24",
+    "#1c1222",
+    "#220805",
+    "#240302",
+    "#242530",
+    "#2c3352",
+    "#370013",
+    "#46587e",
+    "#472018",
+    "#502316",
+    "#502c1f",
+    "#60636f",
+    "#778aa6",
+    "#7a4428",
+    "#7a5038",
+    "#83192d",
+    "#98a0ae",
+    "#99644f",
+    "#a2846e",
+    "#a47c62",
+    "#b4bbc5",
+    "#b6c6d7",
+    "#b7b6bd",
+    "#bdb3b3",
+    "#bdb5b4",
+    "#c0c2cb",
+    "#c3b3b8",
+    "#c4443e",
+    "#c8bcba",
+    "#c8cdd8",
+    "#cbbdb9",
+    "#cbc0bc",
+    "#d3c2b1",
+    "#d5dbe1",
+    "#d6beaa",
+    "#d6dce4",
+    "#d76f5d",
+    "#d7c7bf",
+    "#d7cbc3",
+    "#dabac0",
+    "#e0d1ca",
+    "#e3dad4",
+    "#e4d8d0",
+    "#e6a882",
+    "#eaba97",
+    "#ed9b84",
+    "#edc7c5",
+    "#f1ceaf",
+    "#f3d4ce",
+    "#f3ece6",
+    "#f8e5da",
+    "#f9e2ca",
+    "#f9eae0",
+    "#fae1da",
+    "#fbf0e7",
+    "#fdf6ef"
+  ],
+  "schema": 1,
+  "sprites": [
+    {
+      "id": "12ce51167afdeac86479423a64573b7e",
+      "name": "hero__idle__front__0",
+      "pivot": [36, 78],
+      "rect": [1, 1, 80, 80]
+    },
+    {
+      "id": "a6d2a33dba8621ad81761a367c6965ea",
+      "name": "hero__idle__front__1",
+      "pivot": [36, 78],
+      "rect": [82, 1, 80, 80]
+    },
+    {
+      "id": "8818b34067204338da0c07ea4b594d24",
+      "name": "hero__idle__front__2",
+      "pivot": [36, 78],
+      "rect": [163, 1, 80, 80]
+    },
+    {
+      "id": "5626cdda82dbcb652eec3ff71404d370",
+      "name": "hero__idle__front__3",
+      "pivot": [36, 78],
+      "rect": [244, 1, 80, 80]
+    },
+    {
+      "id": "a2f8cef2010de15acca20c0813a89ec5",
+      "name": "hero__idle__front__4",
+      "pivot": [36, 78],
+      "rect": [325, 1, 80, 80]
+    },
+    {
+      "id": "6507446f0cbe53a9ad231bc2f3544eb0",
+      "name": "hero__idle__front__5",
+      "pivot": [36, 78],
+      "rect": [406, 1, 80, 80]
+    },
+    {
+      "id": "c307e45c7c57136397c0b08031eb87dc",
+      "name": "hero__idle__side__0",
+      "pivot": [36, 78],
+      "rect": [1, 82, 80, 80]
+    },
+    {
+      "id": "7edecf101609e6edf00575b48dcb6b92",
+      "name": "hero__idle__side__1",
+      "pivot": [36, 78],
+      "rect": [82, 82, 80, 80]
+    },
+    {
+      "id": "fd64d5820bfc18dc2fe47977ab3db415",
+      "name": "hero__idle__side__2",
+      "pivot": [36, 78],
+      "rect": [163, 82, 80, 80]
+    },
+    {
+      "id": "9b610f2a847bc624bee145c7489fb7f7",
+      "name": "hero__idle__side__3",
+      "pivot": [36, 78],
+      "rect": [244, 82, 80, 80]
+    },
+    {
+      "id": "8f34a4189e1206f75e668900fc9f377c",
+      "name": "hero__idle__side__4",
+      "pivot": [36, 78],
+      "rect": [325, 82, 80, 80]
+    },
+    {
+      "id": "87f79f1dbd3df6f64fc4abfcd71a6781",
+      "name": "hero__idle__side__5",
+      "pivot": [36, 78],
+      "rect": [406, 82, 80, 80]
+    },
+    {
+      "id": "9a0348b5b987f14011aa9ecb344e3081",
+      "name": "hero__idle__back__0",
+      "pivot": [36, 78],
+      "rect": [1, 163, 80, 80]
+    },
+    {
+      "id": "94f812952f4aabeca0680dfb53ec28f9",
+      "name": "hero__idle__back__1",
+      "pivot": [36, 78],
+      "rect": [82, 163, 80, 80]
+    },
+    {
+      "id": "889027535cec7b70173503866a9da2d9",
+      "name": "hero__idle__back__2",
+      "pivot": [36, 78],
+      "rect": [163, 163, 80, 80]
+    },
+    {
+      "id": "7f28f9d118cb0c75316f8b0427ef29f2",
+      "name": "hero__idle__back__3",
+      "pivot": [36, 78],
+      "rect": [244, 163, 80, 80]
+    },
+    {
+      "id": "1dae35fdeb7d2ca13ec69d8a21b13310",
+      "name": "hero__idle__back__4",
+      "pivot": [36, 78],
+      "rect": [325, 163, 80, 80]
+    },
+    {
+      "id": "c3e8e291ef60ca9c60901a4a8da19047",
+      "name": "hero__idle__back__5",
+      "pivot": [36, 78],
+      "rect": [406, 163, 80, 80]
+    },
+    {
+      "id": "1643431113c77d0107f9a80b309b1a62",
+      "name": "hero__walk__front__0",
+      "pivot": [36, 78],
+      "rect": [1, 244, 80, 80]
+    },
+    {
+      "id": "92ef6900ec1892a82f89554d81c4c4df",
+      "name": "hero__walk__front__1",
+      "pivot": [36, 78],
+      "rect": [82, 244, 80, 80]
+    },
+    {
+      "id": "90505208f1819f58be8d880e2fc0096f",
+      "name": "hero__walk__front__2",
+      "pivot": [36, 78],
+      "rect": [163, 244, 80, 80]
+    },
+    {
+      "id": "76e457fc6ce3dee9489162761e14c8f7",
+      "name": "hero__walk__front__3",
+      "pivot": [36, 78],
+      "rect": [244, 244, 80, 80]
+    },
+    {
+      "id": "83887dbf56fec5a43e800d1fbadbe6b4",
+      "name": "hero__walk__front__4",
+      "pivot": [36, 78],
+      "rect": [325, 244, 80, 80]
+    },
+    {
+      "id": "e65d810aee702a51be188cf50f53c13b",
+      "name": "hero__walk__front__5",
+      "pivot": [36, 78],
+      "rect": [406, 244, 80, 80]
+    },
+    {
+      "id": "3fd52c5abfcb533249607aaab6deac73",
+      "name": "hero__walk__front__6",
+      "pivot": [36, 78],
+      "rect": [487, 244, 80, 80]
+    },
+    {
+      "id": "dc2c5bb9b4824ee485d879c0eef4d105",
+      "name": "hero__walk__front__7",
+      "pivot": [36, 78],
+      "rect": [568, 244, 80, 80]
+    },
+    {
+      "id": "db603b6ddbf8875c83637a0f7fba4d39",
+      "name": "hero__walk__front__8",
+      "pivot": [36, 78],
+      "rect": [649, 244, 80, 80]
+    },
+    {
+      "id": "904b3b8fa014fb771caab6fea47835b0",
+      "name": "hero__walk__front__9",
+      "pivot": [36, 78],
+      "rect": [730, 244, 80, 80]
+    },
+    {
+      "id": "c4086faa68b6637c1de652d8e55f6148",
+      "name": "hero__walk__front__10",
+      "pivot": [36, 78],
+      "rect": [811, 244, 80, 80]
+    },
+    {
+      "id": "66915945c8584e0391a5433126896c0c",
+      "name": "hero__walk__front__11",
+      "pivot": [36, 78],
+      "rect": [892, 244, 80, 80]
+    },
+    {
+      "id": "37af85bd985ee3be2b7a2b197619da6e",
+      "name": "hero__walk__side__0",
+      "pivot": [36, 78],
+      "rect": [1, 325, 80, 80]
+    },
+    {
+      "id": "35aafdb178b128d2b69bf2f41822731a",
+      "name": "hero__walk__side__1",
+      "pivot": [36, 78],
+      "rect": [82, 325, 80, 80]
+    },
+    {
+      "id": "bc44b942b86949867f8281d6036a38f1",
+      "name": "hero__walk__side__2",
+      "pivot": [36, 78],
+      "rect": [163, 325, 80, 80]
+    },
+    {
+      "id": "6b68729171d2722f9bb8989999485fe6",
+      "name": "hero__walk__side__3",
+      "pivot": [36, 78],
+      "rect": [244, 325, 80, 80]
+    },
+    {
+      "id": "fec0ecd607f9dab3db643dceb3cf9477",
+      "name": "hero__walk__side__4",
+      "pivot": [36, 78],
+      "rect": [325, 325, 80, 80]
+    },
+    {
+      "id": "c78ae86812e8dd2fcda944c6b9ceb4ab",
+      "name": "hero__walk__side__5",
+      "pivot": [36, 78],
+      "rect": [406, 325, 80, 80]
+    },
+    {
+      "id": "586c135edfe2d0c7e94f4d871f7094ad",
+      "name": "hero__walk__side__6",
+      "pivot": [36, 78],
+      "rect": [487, 325, 80, 80]
+    },
+    {
+      "id": "e2ae17e85913485d0c7d77a0ecef310a",
+      "name": "hero__walk__side__7",
+      "pivot": [36, 78],
+      "rect": [568, 325, 80, 80]
+    },
+    {
+      "id": "30452099f7db43f2a4379a75296d1c8b",
+      "name": "hero__walk__side__8",
+      "pivot": [36, 78],
+      "rect": [649, 325, 80, 80]
+    },
+    {
+      "id": "43495cb16746323846e7c839c0fb4ead",
+      "name": "hero__walk__side__9",
+      "pivot": [36, 78],
+      "rect": [730, 325, 80, 80]
+    },
+    {
+      "id": "51e9f450775f0f4b042ebb0b677911cb",
+      "name": "hero__walk__side__10",
+      "pivot": [36, 78],
+      "rect": [811, 325, 80, 80]
+    },
+    {
+      "id": "eafa8db422f58fe71f4a069cf941e703",
+      "name": "hero__walk__side__11",
+      "pivot": [36, 78],
+      "rect": [892, 325, 80, 80]
+    },
+    {
+      "id": "2a564974271a3b3c3ff1da65865ddcc6",
+      "name": "hero__walk__back__0",
+      "pivot": [36, 78],
+      "rect": [1, 406, 80, 80]
+    },
+    {
+      "id": "415be6b237d91022a7d2f0d02edfcc24",
+      "name": "hero__walk__back__1",
+      "pivot": [36, 78],
+      "rect": [82, 406, 80, 80]
+    },
+    {
+      "id": "e84193dccd4504c164dedea5cf1ac5c7",
+      "name": "hero__walk__back__2",
+      "pivot": [36, 78],
+      "rect": [163, 406, 80, 80]
+    },
+    {
+      "id": "621320eace9ac789856a20348745d373",
+      "name": "hero__walk__back__3",
+      "pivot": [36, 78],
+      "rect": [244, 406, 80, 80]
+    },
+    {
+      "id": "d580976a64fd53fe24f09e5bdb437567",
+      "name": "hero__walk__back__4",
+      "pivot": [36, 78],
+      "rect": [325, 406, 80, 80]
+    },
+    {
+      "id": "c8116694a2b9cf1807eb91a1e4ee40f3",
+      "name": "hero__walk__back__5",
+      "pivot": [36, 78],
+      "rect": [406, 406, 80, 80]
+    },
+    {
+      "id": "520be9c2dd89a87f15479776707ddb79",
+      "name": "hero__walk__back__6",
+      "pivot": [36, 78],
+      "rect": [487, 406, 80, 80]
+    },
+    {
+      "id": "6c43f6c3976257617f35c93d638b24d8",
+      "name": "hero__walk__back__7",
+      "pivot": [36, 78],
+      "rect": [568, 406, 80, 80]
+    },
+    {
+      "id": "4590fdf64494e020d29244b79b1f573b",
+      "name": "hero__walk__back__8",
+      "pivot": [36, 78],
+      "rect": [649, 406, 80, 80]
+    },
+    {
+      "id": "ea299fc29fef79c3121cfa90cd25f0a3",
+      "name": "hero__walk__back__9",
+      "pivot": [36, 78],
+      "rect": [730, 406, 80, 80]
+    },
+    {
+      "id": "178c33e5af6765ac1d3bf03804bd22df",
+      "name": "hero__walk__back__10",
+      "pivot": [36, 78],
+      "rect": [811, 406, 80, 80]
+    },
+    {
+      "id": "124f5d0a88f872d534bc53889d4efc5e",
+      "name": "hero__walk__back__11",
+      "pivot": [36, 78],
+      "rect": [892, 406, 80, 80]
+    },
+    {
+      "id": "c0e0d3214e63299304db53986a122645",
+      "name": "hero__run__front__0",
+      "pivot": [36, 78],
+      "rect": [1, 487, 80, 80]
+    },
+    {
+      "id": "89c166f20bc4771053381a528d4b6cc9",
+      "name": "hero__run__front__1",
+      "pivot": [36, 78],
+      "rect": [82, 487, 80, 80]
+    },
+    {
+      "id": "d8af758aa634a0200ce68c5ef2624cc4",
+      "name": "hero__run__front__2",
+      "pivot": [36, 78],
+      "rect": [163, 487, 80, 80]
+    },
+    {
+      "id": "624e6ad3634d143877b3f4c64c4285c4",
+      "name": "hero__run__front__3",
+      "pivot": [36, 78],
+      "rect": [244, 487, 80, 80]
+    },
+    {
+      "id": "81d5b2f780adff8f4c67ee32a60f6747",
+      "name": "hero__run__front__4",
+      "pivot": [36, 78],
+      "rect": [325, 487, 80, 80]
+    },
+    {
+      "id": "fe508fc9aae48eb29a527b512cc7be6e",
+      "name": "hero__run__front__5",
+      "pivot": [36, 78],
+      "rect": [406, 487, 80, 80]
+    },
+    {
+      "id": "aabf21e10133f724b815d30a5d88d2e6",
+      "name": "hero__run__front__6",
+      "pivot": [36, 78],
+      "rect": [487, 487, 80, 80]
+    },
+    {
+      "id": "b2105737ef53df5fb4840544fad95d94",
+      "name": "hero__run__front__7",
+      "pivot": [36, 78],
+      "rect": [568, 487, 80, 80]
+    },
+    {
+      "id": "470663ef4a387f02b26886acf84385ec",
+      "name": "hero__run__side__0",
+      "pivot": [36, 78],
+      "rect": [1, 568, 80, 80]
+    },
+    {
+      "id": "c89e21a9bcdccb3a957d57a6d96c193e",
+      "name": "hero__run__side__1",
+      "pivot": [36, 78],
+      "rect": [82, 568, 80, 80]
+    },
+    {
+      "id": "bec6383506e6d341f951e2018203bdcd",
+      "name": "hero__run__side__2",
+      "pivot": [36, 78],
+      "rect": [163, 568, 80, 80]
+    },
+    {
+      "id": "64a089864da17a624ed8150e3c43daba",
+      "name": "hero__run__side__3",
+      "pivot": [36, 78],
+      "rect": [244, 568, 80, 80]
+    },
+    {
+      "id": "8a3868d167bcdfcd56d404e9fdbd2940",
+      "name": "hero__run__side__4",
+      "pivot": [36, 78],
+      "rect": [325, 568, 80, 80]
+    },
+    {
+      "id": "8c819a03a728aade2817b2234d68ba85",
+      "name": "hero__run__side__5",
+      "pivot": [36, 78],
+      "rect": [406, 568, 80, 80]
+    },
+    {
+      "id": "a8d561b79af1e28ab74725145baac8e5",
+      "name": "hero__run__side__6",
+      "pivot": [36, 78],
+      "rect": [487, 568, 80, 80]
+    },
+    {
+      "id": "81ffd086127ac05e2aa5b82fcc4b9f31",
+      "name": "hero__run__side__7",
+      "pivot": [36, 78],
+      "rect": [568, 568, 80, 80]
+    },
+    {
+      "id": "31b3db1233f6545759321bd3d5905861",
+      "name": "hero__run__back__0",
+      "pivot": [36, 78],
+      "rect": [1, 649, 80, 80]
+    },
+    {
+      "id": "c065013a1887bbea6e53175b861393b4",
+      "name": "hero__run__back__1",
+      "pivot": [36, 78],
+      "rect": [82, 649, 80, 80]
+    },
+    {
+      "id": "46a2365f4e67c5a0b3c8e2b759796a1c",
+      "name": "hero__run__back__2",
+      "pivot": [36, 78],
+      "rect": [163, 649, 80, 80]
+    },
+    {
+      "id": "e79830ff9106f9ef0618d8c7f46074b3",
+      "name": "hero__run__back__3",
+      "pivot": [36, 78],
+      "rect": [244, 649, 80, 80]
+    },
+    {
+      "id": "c366d5614a66376372ee69fb621a382b",
+      "name": "hero__run__back__4",
+      "pivot": [36, 78],
+      "rect": [325, 649, 80, 80]
+    },
+    {
+      "id": "a1315c1ec6ac84955caf9bd3ff1600f0",
+      "name": "hero__run__back__5",
+      "pivot": [36, 78],
+      "rect": [406, 649, 80, 80]
+    },
+    {
+      "id": "eee4075e844e0e9c0ef0d8a0a6cb7ee8",
+      "name": "hero__run__back__6",
+      "pivot": [36, 78],
+      "rect": [487, 649, 80, 80]
+    },
+    {
+      "id": "2743ced3e05ff9ea8b2c4ed3322731dd",
+      "name": "hero__run__back__7",
+      "pivot": [36, 78],
+      "rect": [568, 649, 80, 80]
+    },
+    {
+      "id": "569218e6389d63490d4ec325bf592fec",
+      "name": "hero__attack__front__0",
+      "pivot": [36, 78],
+      "rect": [1, 730, 80, 80]
+    },
+    {
+      "id": "e560c0eac9093415da43d8907f023240",
+      "name": "hero__attack__front__1",
+      "pivot": [36, 78],
+      "rect": [82, 730, 80, 80]
+    },
+    {
+      "id": "7d107fc58168bfec3cce201d082684f4",
+      "name": "hero__attack__front__2",
+      "pivot": [36, 78],
+      "rect": [163, 730, 80, 80]
+    },
+    {
+      "id": "b0b638d38d5d0d9a4fd96ac66101a143",
+      "name": "hero__attack__front__3",
+      "pivot": [36, 78],
+      "rect": [244, 730, 80, 80]
+    },
+    {
+      "id": "6878aed3298c857e6d66de3ab32c2394",
+      "name": "hero__attack__front__4",
+      "pivot": [36, 78],
+      "rect": [325, 730, 80, 80]
+    },
+    {
+      "id": "79180ff8855db26654d19a3a26c0e7d0",
+      "name": "hero__attack__front__5",
+      "pivot": [36, 78],
+      "rect": [406, 730, 80, 80]
+    },
+    {
+      "id": "f5d6724719c7b3111a345274dc86e0e5",
+      "name": "hero__attack__front__6",
+      "pivot": [36, 78],
+      "rect": [487, 730, 80, 80]
+    },
+    {
+      "id": "55d9cf5ae1a9298b4a19abaf181f531f",
+      "name": "hero__attack__side__0",
+      "pivot": [36, 78],
+      "rect": [1, 811, 80, 80]
+    },
+    {
+      "id": "3cc2df640852542225c51fe43176ba63",
+      "name": "hero__attack__side__1",
+      "pivot": [36, 78],
+      "rect": [82, 811, 80, 80]
+    },
+    {
+      "id": "376d056537226b9eb794f94582d501bb",
+      "name": "hero__attack__side__2",
+      "pivot": [36, 78],
+      "rect": [163, 811, 80, 80]
+    },
+    {
+      "id": "382d5cc62a81346408ba1c4b1493a57d",
+      "name": "hero__attack__side__3",
+      "pivot": [36, 78],
+      "rect": [244, 811, 80, 80]
+    },
+    {
+      "id": "929f3417e52e8c07f659799b71bc1e9b",
+      "name": "hero__attack__side__4",
+      "pivot": [36, 78],
+      "rect": [325, 811, 80, 80]
+    },
+    {
+      "id": "e93cee4d44e29996f5c0d9d800417351",
+      "name": "hero__attack__side__5",
+      "pivot": [36, 78],
+      "rect": [406, 811, 80, 80]
+    },
+    {
+      "id": "d8a193eab8e15f1107ac505f0af22c94",
+      "name": "hero__attack__side__6",
+      "pivot": [36, 78],
+      "rect": [487, 811, 80, 80]
+    },
+    {
+      "id": "69ca96d2ceb3a311126758afc29b5e4d",
+      "name": "hero__attack__back__0",
+      "pivot": [36, 78],
+      "rect": [1, 892, 80, 80]
+    },
+    {
+      "id": "9cb1b147f9b28030a0b674147a061312",
+      "name": "hero__attack__back__1",
+      "pivot": [36, 78],
+      "rect": [82, 892, 80, 80]
+    },
+    {
+      "id": "45f2d2a43ba462a10069d8770285a7b4",
+      "name": "hero__attack__back__2",
+      "pivot": [36, 78],
+      "rect": [163, 892, 80, 80]
+    },
+    {
+      "id": "8e9c021dbe2ff66b13f68d1db30b0515",
+      "name": "hero__attack__back__3",
+      "pivot": [36, 78],
+      "rect": [244, 892, 80, 80]
+    },
+    {
+      "id": "84aed88a1ed4ca72182641e13f9e892a",
+      "name": "hero__attack__back__4",
+      "pivot": [36, 78],
+      "rect": [325, 892, 80, 80]
+    },
+    {
+      "id": "46521eab3786cf4befaff05ca1553458",
+      "name": "hero__attack__back__5",
+      "pivot": [36, 78],
+      "rect": [406, 892, 80, 80]
+    },
+    {
+      "id": "236798240fcc15198fabd7d38c21d856",
+      "name": "hero__attack__back__6",
+      "pivot": [36, 78],
+      "rect": [487, 892, 80, 80]
+    },
+    {
+      "id": "f05b9a6946ca7604baa288576442d7fb",
+      "name": "hero__hurt__front__0",
+      "pivot": [36, 78],
+      "rect": [1, 973, 80, 80]
+    },
+    {
+      "id": "99105cd997251220d92056d59a17d5a1",
+      "name": "hero__hurt__front__1",
+      "pivot": [36, 78],
+      "rect": [82, 973, 80, 80]
+    },
+    {
+      "id": "7221e3d19303098e07375f17318f374b",
+      "name": "hero__hurt__front__2",
+      "pivot": [36, 78],
+      "rect": [163, 973, 80, 80]
+    },
+    {
+      "id": "671f700e4c4550979e5f6b2008355c53",
+      "name": "hero__hurt__front__3",
+      "pivot": [36, 78],
+      "rect": [244, 973, 80, 80]
+    },
+    {
+      "id": "d0ad0a462d783932cd1c3b85b601a4c8",
+      "name": "hero__hurt__side__0",
+      "pivot": [36, 78],
+      "rect": [1, 1054, 80, 80]
+    },
+    {
+      "id": "d708d6ece5d8d447c242d5a6affa6805",
+      "name": "hero__hurt__side__1",
+      "pivot": [36, 78],
+      "rect": [82, 1054, 80, 80]
+    },
+    {
+      "id": "137659ce1e321ff310d551c55c1f22f4",
+      "name": "hero__hurt__side__2",
+      "pivot": [36, 78],
+      "rect": [163, 1054, 80, 80]
+    },
+    {
+      "id": "9137f28180bdf107c76cd093168d1edd",
+      "name": "hero__hurt__side__3",
+      "pivot": [36, 78],
+      "rect": [244, 1054, 80, 80]
+    },
+    {
+      "id": "f6598c13673f8c5e70cd763b936d6fb4",
+      "name": "hero__hurt__back__0",
+      "pivot": [36, 78],
+      "rect": [1, 1135, 80, 80]
+    },
+    {
+      "id": "ccc31229b41bc7eb85ee83413a5ff7cb",
+      "name": "hero__hurt__back__1",
+      "pivot": [36, 78],
+      "rect": [82, 1135, 80, 80]
+    },
+    {
+      "id": "dd54f67836e219905537d851d569a6f8",
+      "name": "hero__hurt__back__2",
+      "pivot": [36, 78],
+      "rect": [163, 1135, 80, 80]
+    },
+    {
+      "id": "d2cd7714c761ae6bc328797c350d29d6",
+      "name": "hero__hurt__back__3",
+      "pivot": [36, 78],
+      "rect": [244, 1135, 80, 80]
+    }
+  ],
+  "texture": {
+    "alpha": "binary",
+    "file": "hero.png",
+    "filter": "point",
+    "height": 1216,
+    "pixels": "sha256:81b33beb5da633c00281286fea8b772677707e409b9743a4dabfecbe28f05971",
+    "ppu": 32,
+    "sha256": "c369d38acddbe4acbbb2c6edaaaaa830a7b6a283ad3dc56d50fef91e41d5c38b",
+    "width": 973
+  }
+}

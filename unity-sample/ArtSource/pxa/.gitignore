@@ -1,0 +1,4 @@
+# example workspace inside the pxa repository: the pinned engine is a copy of skills/pixelcore, so it is not committed here
+.pxa/
+build/
+.*.tmp

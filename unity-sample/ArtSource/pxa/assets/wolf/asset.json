@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "id": "wolf",
+  "type": "character",
+  "style": "seaside",
+  "cell": [
+    80,
+    56
+  ],
+  "pivot": [
+    40,
+    54
+  ],
+  "body": {
+    "plan": "quadruped",
+    "options": {
+      "ears": "up",
+      "earLen": 0.8,
+      "snout": 1.4
+    },
+    "ramps": {
+      "coat": "fur",
+      "belly": "fur_belly"
+    }
+  },
+  "facing": {
+    "draw": "right",
+    "flip": "runtime"
+  },
+  "animations": [
+    {
+      "name": "idle",
+      "frames": 4,
+      "fps": 10,
+      "motion": {
+        "kind": "stand",
+        "breath": true,
+        "durs": [
+          3,
+          2,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "name": "walk",
+      "frames": 8,
+      "fps": 8,
+      "motion": {
+        "kind": "walk"
+      }
+    },
+    {
+      "name": "attack",
+      "fps": 12,
+      "motion": {
+        "kind": "keys",
+        "keys": [
+          {
+            "pitch": -0.1,
+            "lift": -2,
+            "head": -0.4,
+            "notes": "crouch, head low",
+            "dur": 3
+          },
+          {
+            "pitch": -0.12,
+            "lift": -3,
+            "head": -0.5,
+            "tail": 0.4,
+            "dur": 2,
+            "notes": "anticipation"
+          },
+          {
+            "pitch": 0.12,
+            "lift": 1,
+            "head": 0.3,
+            "dx": 3,
+            "tail": -0.5,
+            "notes": "lunge, jaws forward"
+          },
+          {
+            "pitch": 0.06,
+            "lift": 0,
+            "head": 0.1,
+            "dx": 3,
+            "dur": 2
+          },
+          {
+            "dx": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "hurt",
+      "fps": 12,
+      "motion": {
+        "kind": "keys",
+        "keys": [
+          {
+            "pitch": 0.15,
+            "lift": -1,
+            "head": 0.5,
+            "dx": -1,
+            "flash": 0.7,
+            "blink": true
+          },
+          {
+            "pitch": 0.1,
+            "lift": -1,
+            "head": 0.3,
+            "dx": -2,
+            "dur": 2
+          },
+          {
+            "dx": -1
+          }
+        ]
+      }
+    }
+  ],
+  "notes": "Wolf, quadruped enemy (tier hi style seaside): idle, walk, attack (lunge) and hurt from the side; the game mirrors it for the other facing."
+}
