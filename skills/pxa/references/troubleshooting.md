@@ -11,7 +11,7 @@ the workspace (`<workspace>`, `<engine>`, `<pxa>`, `~`): no absolute paths.
 | `pixelcore skill not found` | keep `skills/pixelcore` beside `skills/pxa`, or set `PXA_PIXELCORE=<folder>` |
 | `no pinned engine in .pxa/engine` | `pxa init` in the workspace (`.pxa/engine` is meant to be committed) |
 | `a scene renders on the GPU and needs Chrome or Edge` | install Chrome / Edge or set `CHROME=<path to the browser executable>` (Windows: the default install folders are searched; set it when Chrome lives elsewhere) |
-| `the browser could not start a WebGL2 page`, shader link errors | **Windows: set `PX_GPU=vulkan`** (the default ANGLE D3D11 backend fails the engine shaders). `PX_GPU=swiftshader` works everywhere but is much slower. `pxa doctor` probes the backends in order (Windows vulkan → swiftshader, macOS metal → swiftshader) and says which one works |
+| `the browser could not start a WebGL2 page`, shader link errors | **Windows: set `PX_GPU=vulkan`** (the default ANGLE D3D11 backend compiles the engine shaders for minutes; before pixelcore 0.3.0 it failed). `PX_GPU=swiftshader` works everywhere but is much slower. `pxa doctor` probes the backends in order (Windows vulkan → swiftshader, macOS metal → swiftshader) and says which one works |
 | `writing … failed` (`write failed`) | the output folder is read-only or a file is locked (Unity, a virus scanner); pxa retries renames briefly, then gives up for that asset only |
 
 Typical Windows shell setup for GPU assets (scenes, props):

@@ -23,7 +23,8 @@ of an independent Unity 2D asset pipeline (working name **PXA**). It is not an o
 
 ## Environment notes (Windows)
 - Upstream scripts need `CHROME=<path to chrome.exe>` on Windows (no Windows paths in `harness.mjs`).
-- Engine pages fail on the default ANGLE D3D11 backend; use `PX_GPU=vulkan` (or `swiftshader`).
+- Use `PX_GPU=vulkan` (or `swiftshader`): since pixelcore 0.3.0 engine pages also start on the default ANGLE D3D11
+  backend, but take minutes there instead of seconds, and single px can differ.
 - Run experiments in a temp folder, not in the repo.
 
 ## Verification

@@ -2,6 +2,11 @@
 
 ## 0.1.0 — unreleased (M0 + M1, S3 character quality)
 
+- Engine: pixelcore 0.3.0 (upstream `8c77ab4`), pinned version `0.3.0+pxa.9`. Every example asset keeps its pixels
+  (golden and `pxa engine update` on Vulkan); manifests differ only in the engine version, hash and integrity. The engine
+  now also starts on the default Windows backend (ANGLE D3D11), about twenty times slower than `PX_GPU=vulkan` there.
+- `pxa init` / engine re-pin: the folder swap retries for about 5 s when Windows still holds a file just copied (EPERM from
+  a virus scanner) instead of failing with exit 3.
 - Tier `hd` (D-29, `Docs/Project/14` §15): the hi body at about 64 px (the harbour scene's figure scale) with 4-step
   ramps, 3 × 4 eyes, the mitt hand and boot silhouettes (new biped options `handShape`, `shoeShape`, upstream patch
   P22, pinned version `0.2.0+pxa.9`) and a detail pass on every built frame (`scripts/lib/detail.mjs`). Quality bar:

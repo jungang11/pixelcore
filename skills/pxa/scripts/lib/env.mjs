@@ -1,6 +1,6 @@
 // Environment detection for `pxa doctor` (06 M0): Node, the pixelcore skill, write access, Chrome/Edge on
 // Windows / macOS / Linux, a GPU backend that really compiles the engine's shaders (Windows: the default ANGLE D3D11
-// backend fails to link them, V-03 → vulkan, then swiftshader), and ffmpeg (optional, GIF previews only).
+// backend failed to link them before pixelcore 0.3.0 and takes minutes since, V-03 → vulkan, then swiftshader), and ffmpeg (optional, GIF previews only).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

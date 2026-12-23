@@ -104,7 +104,7 @@ export async function openScene(o) {
     if (page) await page.close().catch(() => {});
     await srv.close();
     throw new PxaError(`the browser could not start a WebGL2 page (${String(e.message ?? e).split('\n')[0]})`, EXIT.ENV,
-      { hint: 'run `pxa doctor`; on Windows set PX_GPU=vulkan (the default D3D11 backend fails the engine shaders)' });
+      { hint: 'run `pxa doctor`; on Windows set PX_GPU=vulkan (the default D3D11 backend is far slower and can time out)' });
   }
   let captures = 0, loads = 0, size = o.size, fixed = { ...(o.params ?? {}) };
   const session = {

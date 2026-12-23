@@ -6,7 +6,7 @@ by, or an official product of the pixelcore authors.** The product name, the pac
 the new code are provisional and will be decided before any public release.
 
 The pixelcore engine, scripts and references under `skills/pixelcore/` are included **unmodified** from upstream
-commit `d6ed15e` (pixelcore 0.2.0). See [UPSTREAM.md](UPSTREAM.md) for the sync history and procedure.
+commit `8c77ab4` (pixelcore 0.3.0). See [UPSTREAM.md](UPSTREAM.md) for the sync history and procedure.
 
 ## Licence and ownership boundaries
 

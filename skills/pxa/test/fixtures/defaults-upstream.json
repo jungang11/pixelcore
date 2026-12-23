@@ -1,6 +1,6 @@
 {
   "note": "PXA_UPDATE_DEFAULTS=1 node --test skills/pxa/test/defaults.test.mjs rewrites this file",
-  "synced": "d6ed15e",
+  "synced": "8c77ab4",
   "renders": {
     "0|side": "21834a2688969ef28d1c04ac5f1eb4de5dfbf5fb279df655f6ccbe8788fd4787",
     "0|front": "e81c46549f2d2ed7269e4ab6f3c994ba9d0ff5d34327805e136499c08318a0b0",
