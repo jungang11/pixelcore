@@ -157,7 +157,7 @@ const KINDS = {
 };
 /** key fields per plan (05 §4.2 keys; every key resets the others) */
 const KEY_FIELDS = {
-  biped: ['dur', 'hands', 'handsZ', 'bow', 'lean', 'crouch', 'nod', 'look', 'blink', 'dx', 'flash', 'smear', 'parts', 'notes'],
+  biped: ['dur', 'hands', 'handsZ', 'feet', 'bow', 'lean', 'crouch', 'nod', 'look', 'blink', 'dx', 'flash', 'smear', 'parts', 'notes'],
   quadruped: ['dur', 'head', 'tail', 'ear', 'pitch', 'lift', 'look', 'blink', 'dx', 'flash', 'notes'],
   plan: ['dur', 'crouch', 'lean', 'nod', 'look', 'bob', 'blink', 'dx', 'flash', 'notes'],
 };

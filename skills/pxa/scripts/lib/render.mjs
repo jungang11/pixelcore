@@ -40,7 +40,7 @@ export const flashColor = (c, amt, outline) => {
  * hand's lateral place (J.sz, or pose.handZ[0]), so from the front and the back it is in the hand, not over the face.
  * A legacy style (sd / normal without tier, E-39) without handsZ keeps the drawing of before D-22: blade at z 0.
  */
-function blade(len, st) {
+function blade(len, st, wd = 1) {
   return (fig, J, layer) => {
     if (!st.on) return;
     // seen end-on the smear goes behind the body (it never covers the face); in profile it is drawn with the blade
@@ -71,8 +71,13 @@ function blade(len, st) {
     st.sh[0] = J.shU[0]; st.sh[1] = J.shV[0]; st.sh[2] = J.sz;
     if (st.smear > 0 && st.prev && !endOn) smear(fig, st, st.tip, false);
     fig.z(hz);
-    fig.capsuleZ(gu - du * 0.15, gv - dv * 0.15, hz - dz * 0.15, st.tip[0], st.tip[1], st.tip[2], 1.3, 0.9, fig.part.blade);
+    fig.capsuleZ(gu - du * 0.15, gv - dv * 0.15, hz - dz * 0.15, st.tip[0], st.tip[1], st.tip[2], 1.3 * wd, 0.9 * wd, fig.part.blade);
     fig.capsuleZ(gu - du * 0.05, gv - dv * 0.05, hz - dz * 0.05, gu - du * 0.05, gv - dv * 0.05, hz - dz * 0.05, 1.2, 1.2, fig.part.hilt);
+    if (wd > 1) {                                       // a broad blade gets a cross-guard and a grip behind the hand
+      const eu = du / dl, ev = dv / dl, gx = gu + eu * 2.6, gy = gv + ev * 2.6, gl = 2.1 * wd;
+      fig.capsule(gx - ev * gl, gy + eu * gl, gx + ev * gl, gy - eu * gl, 0.9, 0.9, fig.part.hilt);
+      fig.capsule(gu - eu * 1.5, gv - ev * 1.5, gu - eu * 4, gv - ev * 4, 0.9, 1.2, fig.part.hilt);
+    }
     fig.z(0);
   };
 }
@@ -469,7 +474,7 @@ function makeRig(E, model, mod) {
       parts.blade = { ramp: RA[w.ramp], layer: 'front' };
       parts.hilt = { ramp: RA[w.hilt ?? w.ramp], layer: 'front' };
       st.len = Math.round(o.H * w.len);
-      add = blade(st.len, st);
+      add = blade(st.len, st, w.width);
     }
     // hunch: the rounded upper back (hunch() fills in hump.draw once the rig exists); bun: a knot of hair on the head
     const hump = { draw: null };
@@ -533,7 +538,16 @@ function breathScale(model) {
   return 0;
 }
 
-const resetHands = (p) => { p.hands[0] = p.hands[1] = p.hands[2] = p.hands[3] = NaN; };
+const resetHands = (p) => { p.hands[0] = p.hands[1] = p.hands[2] = p.hands[3] = NaN; p.feet[0] = p.feet[1] = p.feet[2] = p.feet[3] = NaN; };
+/** feet [near u, far u] (share of H, + = ahead) on the ground: a stance */
+const feetAt = (p, f, H) => { p.feet[0] = H2(f[0], H); p.feet[1] = f[0] === null ? NaN : 0; p.feet[2] = H2(f[1], H); p.feet[3] = f[1] === null ? NaN : 0; };
+/** a stand's own attitude (motion.pose): where the hands are, the stance, the bend; the breath rides on it */
+function held(p, k, H) {
+  if (k.hands) for (let j = 0; j < 4; j++) p.hands[j] = H2(k.hands[j], H);
+  if (k.handsZ && p.handZ) { p.handZ[0] = H2(k.handsZ[0], H); p.handZ[1] = H2(k.handsZ[1], H); }
+  if (k.feet) feetAt(p, k.feet, H);
+  p.bow = k.bow ?? 0; p.lean = k.lean ?? 0; p.crouch = k.crouch ?? 0; p.nod = k.nod ?? 0; p.look = k.look ?? 0;
+}
 const H2 = (v, H) => (v === null || v === undefined ? NaN : v * H);
 
 /**
@@ -544,6 +558,7 @@ function applyPose(E, model, rig, row, i, mod, S) {
   const a = row.anim, m = a.motion, n = a.frames, R = rig.R, p = R.pose, plan = model.body.plan;
   const out = { dx: 0, dy: 0, flash: 0 };
   const loopK = (i / n) % 1;
+  R.gait = { v: a.kind === 'run' ? 1 : a.kind === 'walk' ? 0.4 : 0, phase: a.loop ? loopK : 0 };   // for cloth patches (patch.mjs)
   if (rig.tiny) {
     p.facing = row.turn; p.walk = a.kind === 'walk' ? 1 : 0; p.phase = a.kind === 'walk' ? ((m.strides ?? 1) * i / n) % 1 : 0;
     return out;
@@ -561,6 +576,7 @@ function applyPose(E, model, rig, row, i, mod, S) {
     }
     if (a.kind === 'stand') {
       p.legs = 'stand'; p.breath = bs * a.breath[i % n]; p.blink = a.blink.has(i % n) ? 1 : 0;
+      if (m.pose) held(p, m.pose, R.H);
       if (R.weapon) R.weapon.on = !!m.parts?.weapon;
     } else if (a.kind === 'walk') {
       p.legs = 'walk'; p.stride = ((m.strides ?? 1) * i / n) % 1;
@@ -586,6 +602,7 @@ function applyPose(E, model, rig, row, i, mod, S) {
       p.legs = 'stand';
       if (k.hands) { p.hands[0] = H2(k.hands[0], H); p.hands[1] = H2(k.hands[1], H); p.hands[2] = H2(k.hands[2], H); p.hands[3] = H2(k.hands[3], H); }
       if (k.handsZ && p.handZ) { p.handZ[0] = H2(k.handsZ[0], H); p.handZ[1] = H2(k.handsZ[1], H); }
+      if (k.feet) feetAt(p, k.feet, H);
       p.bow = k.bow ?? 0; p.lean = k.lean ?? 0; p.crouch = k.crouch ?? 0; p.nod = k.nod ?? 0; p.look = k.look ?? 0;
       p.blink = k.blink ? 1 : 0;
       if (R.weapon) { R.weapon.on = !!(k.parts?.weapon ?? m.parts?.weapon); R.weapon.smear = k.smear ?? 0; }

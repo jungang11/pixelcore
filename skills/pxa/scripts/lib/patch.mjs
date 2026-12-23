@@ -55,10 +55,10 @@ export function applyPatches(R, ctx, patches) {
   let hit = false;
   for (const p of patches) {
     const d = p.views[view];
-    if (!d) continue;
+    if (!d || (p.when === 'sheathed' && R.weapon?.on)) continue;
     hit = true;
     const ids = (names) => (names ?? []).map((n) => P[n]).filter((x) => x > 0);
-    const gone = new Set(ids(p.replaces)), over = new Set(ids(p.over)), own = P[p.part ?? p.replaces?.[0] ?? 'body'];
+    const gone = new Set(ids(p.replaces)), over = new Set(ids(d.over ?? p.over)), own = P[p.part ?? p.replaces?.[0] ?? 'body'];
     if (gone.size) for (let i = 0; i < part.length; i++) if (gone.has(part[i])) { part[i] = 0; tone[i] = 0; }
     const [u, v] = ANCHOR[p.anchor](J);
     R.at(u, v, A);
@@ -68,8 +68,13 @@ export function applyPatches(R, ctx, patches) {
     const lut = Object.fromEntries(Object.entries(p.keys).map(([ch, s]) => { const [r, k] = s.split(':'); return [ch, key(ctx.ramps[r][+k])]; }));
     const tr = R.pose.trail, o = p.anchor === 'head' ? 0 : 2, one = (v) => Math.max(-1, Math.min(1, Math.round(v || 0)));
     const lx = endOn ? 0 : one(tr?.[o]), ly = one(-tr?.[o + 1]), sway = d.sway;
+    // cloth (a cape): the lower a row, the farther it streams behind the motion and the more it waves; whole px
+    const g = R.gait ?? { v: 0, phase: 0 }, cloth = d.stream ? (ri) => {
+      const t = ri / Math.max(1, d.rows.length - 1);
+      return Math.round(-(endOn ? 0 : d.stream) * g.v * t ** 1.4 + (0.6 + 1.4 * g.v) * t * Math.sin(2 * Math.PI * (g.phase * (g.v > 0 ? 2 : 1) - 0.8 * t)));
+    } : () => 0;
     const line = (ri, sx, sy) => {
-      const row = blink?.[ri] ?? d.rows[ri], dy = d.at[1] + ri, y = ay + dy + sy, sh = Math.round(-dy * tilt) + sx;
+      const row = blink?.[ri] ?? d.rows[ri], dy = d.at[1] + ri, y = ay + dy + sy, sh = Math.round(-dy * tilt) + sx + cloth(ri);
       if (y < 1 || y >= H - 1) return;
       for (let c = 0; c < row.length; c++) {
         const ch = row[c];
