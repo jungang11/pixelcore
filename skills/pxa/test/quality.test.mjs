@@ -372,6 +372,15 @@ test('swapIn: the old folder survives a failed swap; a good swap leaves no lefto
   assert.deepEqual(fs.readdirSync(d), ['engine']);
 });
 
+test('swapIn: a folder held for a moment (EPERM, a virus scanner on Windows) is retried, not reported', () => {
+  const d = tmpDir('swap4'), dst = path.join(d, 'engine'), tmp = path.join(d, 'engine.pxa-new');
+  fs.mkdirSync(tmp); fs.writeFileSync(path.join(tmp, 'v'), 'new');
+  let calls = 0;
+  swapIn(tmp, dst, { renameOnce: (a, b) => { if (++calls <= 3) { const e = new Error('held'); e.code = 'EPERM'; throw e; } fs.renameSync(a, b); } });
+  assert.equal(calls, 4);
+  assert.equal(fs.readFileSync(path.join(dst, 'v'), 'utf8'), 'new');
+});
+
 test('swapIn: the first rename failing is a PxaError and changes nothing; a swap cut short is undone on the next run', () => {
   const d = tmpDir('swap2'), dst = path.join(d, 'engine'), tmp = path.join(d, 'engine.pxa-new');
   fs.mkdirSync(dst); fs.writeFileSync(path.join(dst, 'v'), 'old');

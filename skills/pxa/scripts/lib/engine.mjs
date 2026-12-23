@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PxaError, EXIT, sha256, scrub } from './util.mjs';
+import { renameRetry } from './io.mjs';
 
 export const PXA_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');   // skills/pxa
 
@@ -126,10 +127,13 @@ export function pinEngine(wsDir) {
  * Replace folder `dst` by `tmp`: dst → dst.pxa-old, tmp → dst, then delete the old copy. A swap cut short earlier (dst
  * missing, dst.pxa-old there) is undone first. When the second rename fails the old copy goes back; if even that
  * fails it stays in dst.pxa-old and the next run puts it back. tmp stays for the next run to clear.
- * @param {string} tmp @param {string} dst @param {{ rename?: (a: string, b: string) => void }} [io] test seam
+ * Renames are retried for about 5 s: on Windows a virus scanner often still holds the files just copied into tmp.
+ * @param {string} tmp @param {string} dst
+ * @param {{ rename?: (a: string, b: string) => void, renameOnce?: (a: string, b: string) => void }} [io] test seams: the
+ *   whole rename, or the single attempt that is retried
  */
 export function swapIn(tmp, dst, io = {}) {
-  const rename = io.rename ?? fs.renameSync;
+  const rename = io.rename ?? ((a, b) => renameRetry(a, b, 9, io.renameOnce));
   const old = dst + '.pxa-old', rel = path.basename(path.dirname(dst)) + '/' + path.basename(dst);
   const hint = 'close programs that hold files in .pxa (an editor, a virus scanner), then run pxa init --update-engine again';
   if (!fs.existsSync(dst) && fs.existsSync(old)) {
