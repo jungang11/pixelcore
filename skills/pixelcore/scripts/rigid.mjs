@@ -21,8 +21,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL, fileURLToPath } from 'node:url';
-import { parseArgs, num, parseXY, runMain, UsageError } from './lib/cli.mjs';
+import { fileURLToPath } from 'node:url';
+import { parseArgs, num, parseXY, runMain, UsageError, isMain } from './lib/cli.mjs';
 import { openPx, withParams, parseExtra, pageParams, H, contractInfo, captureImage } from './lib/px.mjs';
 import { DEFAULT_HOOK, BASE_NOTE } from './harness.mjs';
 import { saveImage, createImage } from './lib/image.mjs';
@@ -691,4 +691,4 @@ async function main() {
   return exitCode(res);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) runMain('rigid', main);
+if (isMain(import.meta.url)) runMain('rigid', main);

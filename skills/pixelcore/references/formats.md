@@ -241,7 +241,8 @@ const score = createScore({ loop: T, beds: [{ id: 'fire', gain: 0.4 }],
 // the scene above: return { score, camera: …, enter() { … }, time() {}, render(r) { … } };
 ```
 
-`--motion` prints mean px changed per frame and the seam (last → first); a seam near 1 × the mean is invisible.
+`--motion` prints the px changed at every frame step (a `PULSE` or a `LARGE STEP` is a flash: `checks.md` §7) and
+compares the frame at t = T with the first: `SEAM OK` is byte-identical.
 Lamps that flicker over large flat walls boil through the palette snap: keep a smooth flicker within ±5 %, or step it
 (≤ ±10 %) a few times per second.
 
@@ -511,8 +512,10 @@ node $S/scripts/record.mjs <url> --out clip.mp4 --seconds 6 [--fps 30] [--upscal
 - Output: `.mp4` (H.264, `--crf 16`; yuv420p, or `--pix-fmt yuv444p` for full colour per px), `.gif`, or a folder
   (PNG frames). **The file asked for at the art's exact size is the GIF or the PNG frames (lossless); the MP4 is an
   even upscale.** Sidecars carry the full name: `clip.mp4.json` (facts + sha1 per frame), `clip.mp4.sheet.png`
-  (contact sheet), `clip.mp4.motion.png` (`--motion`). The facts hold `outputs.mp4.pixFmt` and `chromaSmear`,
-  `outputs.gif.delaysCs`, `motion.cadence / movers / marks` and, when something was measured, `look: [{ id, ok,
+  (contact sheet), `clip.mp4.motion.png` (`--motion`), `clip.mp4.strip.png` (`--strip [frame]`: six consecutive
+  frames). The facts hold `outputs.mp4.pixFmt` and `chromaSmear`, `outputs.gif.delaysCs`, `outputs.strip`,
+  `motion.cadence / movers / marks`, `motion.change` (`median`, `p95`, `largest`, `comb`, `spikes`, `counts`),
+  `motion.seam` (`verdict`: `OK`, `FAIL` or `NONE`; `compared`) and, when something was measured, `look: [{ id, ok,
   measure }]` (`cadence`, `reads-at-1x`, `whole-px`), which a round reads.
   ffmpeg is found on PATH or in the usual install folders (`PX_FFMPEG=/full/path` overrides); without it (or with
   `PX_NO_FFMPEG=1`) the frames land in `clip.mp4.frames/` and record says where it looked.
@@ -529,7 +532,7 @@ node $S/scripts/record.mjs <url> --out clip.mp4 --seconds 6 [--fps 30] [--upscal
 - `--twice`: records twice on fresh pages and compares every frame byte for byte (exit 1 on a mismatch); with
   `--audio` it compares the WAV too and, on a mismatch, prints how many samples differ and by how much.
 - `--check`: no video, frames at 1× in a temp folder, `--motion` on, t = from + seconds compared with t = from, a
-  SEAM verdict (OK / CHECK / FAIL with the likely causes, §5) and the motion measures (the cadence of held steps,
+  SEAM verdict (OK / FAIL with the likely causes, §5) and the motion measures (the cadence of held steps,
   faint movers, on a character crop the marks). It gives no flicker or boil verdict: read those on the motion map.
   The fast loop check while working.
 - `--crop x,y,w,h` (internal px) or `--box <name>` (an actor box from `boxes()`, union over the clip, `--box-margin`

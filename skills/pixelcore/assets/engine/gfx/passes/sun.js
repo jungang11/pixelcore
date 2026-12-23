@@ -111,6 +111,11 @@
 //     between, and sits AT THAT BODY'S DEPTH (within 8 depth bytes of both px). Such a px casts, counts in the run and
 //     is "own body" exactly like the caster round it, and is itself lit as part of it. What shows THROUGH a gap (the
 //     ground between two posts, a wall behind a ladder) lies at another depth and is left alone.
+//     A LARGER MARK THAT THE BODY ENCLOSES belongs to it too (markHoles): a lit pane, a hatch, a painted panel wider
+//     and taller than slotReach whose every px sits at the body's depth and whose whole edge is that one form caster.
+//     Without it the wall px down-light of the pane march out of "their own body" at the pane, meet the same wall on
+//     its far side and take it for another caster: a stair-stepped dark wedge beside the pane, at the light's slope.
+//     A region that touches anything else (the mask's edge, open air, a slab, another depth) is an opening, not a mark.
 //   A thing whose shadow must be longer than the cap, or lie apart from its body (a bar on posts), leaves the
 //   per-frame cast: occ 0 with contact shade, or a baked cast of its own (bakeCast).
 //
@@ -243,6 +248,100 @@ export function markSlots(m, w, h, x0, y0, x1, y1, reach, zLo, zHi) {
       }
     }
   }
+  return n;
+}
+/** opacity byte the caster mask gives a px of an ENCLOSED mark (markHoles): a slot to the shaders, like SLOT_BYTE */
+const HOLE_BYTE = 72;
+/** the flood's queue: px indices of one region; grown when a region is larger, kept between calls */
+let holeQ = new Int32Array(4096);
+/**
+ * Mark the ENCLOSED MARKS of a caster mask, in place, after markSlots has run on the same rectangle. A REGION is a
+ * connected set (4 neighbours) of non-solid px. It becomes HOLE_BYTE (its slots stay slots) when everything round it
+ * is ONE form caster at its depth: no px of it at the mask's edge, every solid px beside it a form caster (opacity in
+ * the OCC_CAST band), and every z byte, its own and those solids', in the play band and within SLOT_Z of the z byte
+ * of its first px in reading order that is no slot: a pane, a hatch or a panel of any size painted on a casting
+ * body. Any other region is an opening: its px are left alone, and those an earlier call had marked go back to 0.
+ * THE RESULT IS A FUNCTION OF THE DATA, NOT OF ITS HISTORY: after a rectangle of the mask was rewritten, this call
+ * on that rectangle grown by the slot reach (updateCasterMap) leaves what a call on the whole mask would. Every
+ * region with a px in the rectangle is judged again, slots included (the edit may have opened or closed it far from
+ * its nearest unmarked px), and followed beyond the rectangle: all of it while nothing says it is open (it may have
+ * to be marked, or its first px may lie out there), and once it is known to be open (an edge, another solid, a px
+ * out of the band, z bytes more than 2 SLOT_Z apart) only along its marked px, which lose the mark.
+ * Each px is visited once. Allocates only when a region is larger than any before it (the queue).
+ * @param {Uint8Array} m @param {number} w @param {number} h the mask, px (2 bytes a px: z byte, occluder opacity)
+ * @param {number} x0 @param {number} y0 @param {number} x1 @param {number} y1 the rectangle (x1, y1 exclusive; clipped)
+ * @param {number} zLo @param {number} zHi z bytes of the play band
+ * @param {Int32Array|number[]} [box] out: x0, y0, x1, y1 (exclusive) of the px this call changed; x1 <= x0 when none
+ * @returns {number} px of the regions this call found enclosed
+ */
+export function markHoles(m, w, h, x0, y0, x1, y1, zLo, zHi, box) {
+  x0 = Math.max(0, x0 | 0); y0 = Math.max(0, y0 | 0); x1 = Math.min(w, x1 | 0); y1 = Math.min(h, y1 | 0);
+  let bx0 = w, by0 = h, bx1 = 0, by1 = 0;                     // what changed
+  let lx0 = w, ly0 = h, lx1 = 0, ly1 = 0;                     // where px carry a visit mark
+  let n = 0;
+  const F0 = OCC_CAST - 24, F1 = OCC_CAST + 24, SPAN = 2 * SLOT_Z;
+  // the rectangle's own border, where a px has a neighbour beyond it (−1: that side is the mask's edge)
+  const ex0 = x0 > 0 ? x0 : -1, ey0 = y0 > 0 ? y0 : -1, ex1 = x1 < w ? x1 - 1 : -1, ey1 = y1 < h ? y1 - 1 : -1;
+  // visit marks, on top of the three values a non-solid px can hold (0, SLOT_BYTE, HOLE_BYTE: bits 0 and 1 are free):
+  // +1 = in the region being followed, +2 = judged by this call (taken off at the end)
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0, s = (y * w + x0) * 2; x < x1; x++, s += 2) {
+      const op0 = m[s + 1], z0 = m[s];
+      if (op0 >= 128 || (op0 & 2) !== 0 || z0 < zLo || z0 > zHi) continue;
+      // a judged px beside one that is not: its region was not followed to the end, so it is open, and this px with it
+      const known = (x > 0 && m[s - 1] < 128 && (m[s - 1] & 2) !== 0) || (y > 0 && m[s - 2 * w + 1] < 128 && (m[s - 2 * w + 1] & 2) !== 0);
+      // (the usual case in a wide open region, a wall of no caster: nothing to follow from a px that has no mark to
+      // lose and no neighbour beyond the rectangle)
+      if (known && op0 !== HOLE_BYTE && x !== ex0 && x !== ex1 && y !== ey0 && y !== ey1) {
+        m[s + 1] = op0 | 2;
+        if (x < lx0) lx0 = x; if (y < ly0) ly0 = y; if (x >= lx1) lx1 = x + 1; if (y >= ly1) ly1 = y + 1;
+        continue;
+      }
+      let head = 0, tail = 0, open = known, zMin = z0, zMax = z0;
+      holeQ[tail++] = s >> 1; m[s + 1] = op0 | 1;
+      while (head < tail) {
+        const i = holeQ[head++], px = i % w, py = (i - px) / w;
+        for (let d = 0; d < 4; d++) {
+          const qx = d === 0 ? px - 1 : d === 1 ? px + 1 : px, qy = d === 2 ? py - 1 : d === 3 ? py + 1 : py;
+          if (qx < 0 || qy < 0 || qx >= w || qy >= h) { open = true; continue; }
+          const j = qy * w + qx, q = j * 2, op = m[q + 1], z = m[q];
+          if (z < zLo || z > zHi || (op >= 128 ? op < F0 || op > F1 : (op & 2) !== 0)) { open = true; continue; }
+          if (op < 128) {
+            if ((op & 1) !== 0) continue;                      // already in this region
+            // (once the region is known to be open only its marked px are followed: an enclosed mark an earlier call
+            // left is reached from the rectangle through such px, slots among them, and must be undone)
+            if (open && op === 0) continue;
+            if (tail >= holeQ.length) { const g = new Int32Array(holeQ.length * 2); g.set(holeQ); holeQ = g; }
+            holeQ[tail++] = j; m[q + 1] = op | 1;
+          }
+          if (z < zMin) zMin = z; else if (z > zMax) zMax = z;
+          if (zMax - zMin > SPAN) open = true;                 // no px can be within SLOT_Z of both
+        }
+      }
+      if (!open) {
+        // followed to the end and nothing opens it: it is enclosed when the z bytes met are those of its first px
+        let first = -1;
+        for (let k = 0; k < tail; k++) { const i = holeQ[k]; if ((m[i * 2 + 1] & 0xfc) !== SLOT_BYTE && (first < 0 || i < first)) first = i; }
+        open = first < 0 || zMax - m[first * 2] > SLOT_Z || m[first * 2] - zMin > SLOT_Z;
+        if (!open) n += tail;
+      }
+      for (let k = 0; k < tail; k++) {
+        const i = holeQ[k], q = i * 2 + 1, base = m[q] & 0xfc, v = base === SLOT_BYTE ? SLOT_BYTE : open ? 0 : HOLE_BYTE, px = i % w, py = (i - px) / w;
+        m[q] = v | 2;
+        if (px < lx0) lx0 = px; if (py < ly0) ly0 = py; if (px >= lx1) lx1 = px + 1; if (py >= ly1) ly1 = py + 1;
+        if (v === base) continue;
+        if (px < bx0) bx0 = px; if (py < by0) by0 = py; if (px >= bx1) bx1 = px + 1; if (py >= by1) by1 = py + 1;
+      }
+    }
+  }
+  // the visit marks come off
+  for (let y = ly0; y < ly1; y++) {
+    for (let x = lx0, q = (y * w + lx0) * 2 + 1; x < lx1; x++, q += 2) {
+      const op = m[q];
+      if (op < 128 && (op & 2) !== 0) m[q] = op & 0xfc;
+    }
+  }
+  if (box) { box[0] = bx0; box[1] = by0; box[2] = bx1; box[3] = by1; }
   return n;
 }
 /** the upper part of that band is a COVER (OCC_COVER): a form caster that throws casterDist px whatever its thickness */
@@ -677,7 +776,7 @@ export function createSunPass(gl, caps, size) {
   // rectangles of the mask changed by updateCasterMap() since the last dilate (x, y, w, h in map texels); more → all of it
   const MAX_DIRTY = 16, dirty = new Int32Array(MAX_DIRTY * 4);
   let dirtyN = 0;
-  const mapRect = new Int32Array([0, 0, -1, -1]);
+  const mapRect = new Int32Array([0, 0, -1, -1]), holeBox = new Int32Array(4);
   // placeholder for the map samplers while there is no caster map (never the frame's own targets: feedback loop)
   const noMap = createTexture(gl, { width: 1, height: 1, data: new Uint8Array([0, 0]), ...RG });
 
@@ -842,7 +941,7 @@ export function createSunPass(gl, caps, size) {
      * World-space casters of the scene: the play layer as an RG8 mask, one texel per world px, row 0 = top
      * (r = z byte, g = occluder opacity), whose texel (0,0) is world px (x, y). Call again after the layer was edited;
      * `null` = no map (everything is marched over the frame's G-buffer). The opacity bytes of the non-solid px of
-     * `data` are rewritten in place first (markSlots: the slot mark, or 0); then the data is copied to the GPU and
+     * `data` are rewritten in place first (markSlots, markHoles: a slot mark, or 0); then the data is copied to the GPU and
      * the caller may reuse the array.
      * @param {Uint8Array|null} data w·h·2 bytes @param {number} [w] @param {number} [h] @param {number} [x] @param {number} [y]
      * @returns {boolean} true when the mask is in use
@@ -855,6 +954,7 @@ export function createSunPass(gl, caps, size) {
         return false;
       }
       markSlots(data, w, h, 0, 0, w, h, SLOT_R, SLOT_Z0, SLOT_Z1);
+      markHoles(data, w, h, 0, 0, w, h, SLOT_Z0, SLOT_Z1);
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
       if (!mapTex || !mapOcc || w !== mapW || h !== mapH) {
         if (mapTex) gl.deleteTexture(mapTex);
@@ -875,7 +975,9 @@ export function createSunPass(gl, caps, size) {
     /**
      * Re-upload one rectangle of the caster map after `data` (the same w·h·2 array given to setCasterMap) was changed
      * in place, and re-dilate only around it. The slots are marked again as far as the change can reach (the
-     * rectangle grown by slotReach), and that larger rectangle is what is uploaded.
+     * rectangle grown by slotReach), every region with a px in there is judged again as far as it goes (markHoles),
+     * and the rectangle that holds every px that changed is what is uploaded: the mask is then the one setCasterMap
+     * makes from the same data, whatever edits led to it. Several rectangles may be rewritten before the first call.
      * @param {Uint8Array} data @param {number} w row length of `data` in texels (the map's width)
      * @param {number} x @param {number} y @param {number} rw @param {number} rh the rectangle, map texels
      * @returns {boolean} false when there is no caster map of that width (call setCasterMap instead)
@@ -883,8 +985,11 @@ export function createSunPass(gl, caps, size) {
     updateCasterMap(data, w, x, y, rw, rh) {
       if (!mapTex || !mapOcc || w !== mapW || !data || data.length < mapW * mapH * 2) return false;
       if (Math.min(mapW, (x | 0) + (rw | 0)) <= Math.max(0, x | 0) || Math.min(mapH, (y | 0) + (rh | 0)) <= Math.max(0, y | 0)) return true;
-      const x0 = Math.max(0, (x | 0) - SLOT_R), y0 = Math.max(0, (y | 0) - SLOT_R), x1 = Math.min(mapW, (x | 0) + (rw | 0) + SLOT_R), y1 = Math.min(mapH, (y | 0) + (rh | 0) + SLOT_R);
+      let x0 = Math.max(0, (x | 0) - SLOT_R), y0 = Math.max(0, (y | 0) - SLOT_R), x1 = Math.min(mapW, (x | 0) + (rw | 0) + SLOT_R), y1 = Math.min(mapH, (y | 0) + (rh | 0) + SLOT_R);
       markSlots(data, mapW, mapH, x0, y0, x1, y1, SLOT_R, SLOT_Z0, SLOT_Z1);
+      // enclosed marks reach as far as their region does: what changed beyond the rectangle is uploaded with it
+      markHoles(data, mapW, mapH, x0, y0, x1, y1, SLOT_Z0, SLOT_Z1, holeBox);
+      if (holeBox[2] > holeBox[0] && holeBox[3] > holeBox[1]) { x0 = Math.min(x0, holeBox[0]); y0 = Math.min(y0, holeBox[1]); x1 = Math.max(x1, holeBox[2]); y1 = Math.max(y1, holeBox[3]); }
       gl.bindTexture(gl.TEXTURE_2D, mapTex);
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
       gl.pixelStorei(gl.UNPACK_ROW_LENGTH, mapW); gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, x0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y0);

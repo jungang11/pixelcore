@@ -6,8 +6,8 @@
 import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
-import { pathToFileURL, fileURLToPath } from 'node:url';
-import { parseArgs, runMain, UsageError } from './lib/cli.mjs';
+import { fileURLToPath } from 'node:url';
+import { parseArgs, runMain, UsageError, isMain } from './lib/cli.mjs';
 import { KINDS, ALIASES, ROUTES, kindFor } from './lib/routes.mjs';
 
 const SCRIPTS_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -304,4 +304,4 @@ ${shell}${planned ? `
   return 0;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) runMain('new-project', main);
+if (isMain(import.meta.url)) runMain('new-project', main);

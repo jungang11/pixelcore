@@ -13,7 +13,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { parseArgs, num, parseSize, runMain, UsageError, fmtBytes } from './lib/cli.mjs';
+import { parseArgs, num, parseSize, runMain, UsageError, fmtBytes, isMain } from './lib/cli.mjs';
 import { openPx, withParams, parseExtra, pageParams, H, contractInfo, sibling, ensureDirFor, pageProblems, loadTimeline, projectKind, printGate } from './lib/px.mjs';
 import { DEFAULT_HOOK, BASE_NOTE } from './harness.mjs';
 import { decodePNG } from './lib/png.mjs';
@@ -28,6 +28,7 @@ import { shapeBox } from './lib/region.mjs';
 import { camExpr, camOf, actorsExpr } from './lib/cam.mjs';
 import { massMotion, figureClip, clipLine } from './lib/measure.mjs';
 import { depthZ, bandsFromLayers, bandsFromDepth, bandMap } from './look.mjs';
+import { changeReport, changeLines, stripFrames } from './lib/change.mjs';
 import { fileURLToPath } from 'node:url';
 
 const HELP = `record — deterministic frame-stepped capture -> MP4 (H.264) / GIF / PNG sequence + contact sheet
@@ -64,7 +65,8 @@ const HELP = `record — deterministic frame-stepped capture -> MP4 (H.264) / GI
                      factor warns as above)
   --gif [file]       also write a GIF (default <out>.gif); palette from the clip, no dithering. A GIF delay is a whole
                      number of hundredths of a second: at 20, 25 or 50 fps every frame lasts the same; at 30 fps they
-                     last 3 and 4 cs in turn, and record says so in one line
+                     last 3 and 4 cs in turn, and record says so in one line. With --motion the cadence is then judged
+                     for the GIF too ("CADENCE in the GIF"): a hold of 3 frames is even there (10 cs), one of 2 is not
   --gif-upscale <n>  the GIF's own integer upscale (default: the largest n that keeps the GIF's LONGER side <= 640 px, at
                      least 1; --upscale does not change it). GIFs grow fast: x2 of a busy 640x360 6 s loop is ~5-10 MB
   --crop <x,y,w,h>   cut every frame to this rect (internal px) before the MP4 / GIF / sheet / motion map: a character
@@ -80,8 +82,16 @@ const HELP = `record — deterministic frame-stepped capture -> MP4 (H.264) / GI
                      and exit without recording. Per-frame cost grows as a game scene fills: budget from this, not from
                      the first frames. Writes <out>.estimate.json, which round.mjs uses to time CAPTURE NOW
   --motion           write <out>.motion.png (where pixels change: frame dimmed, change count as heat) and report the
-                     mean change per frame and the SEAM (last -> first frame) — for a loop the seam should be close
-                     to the mean; flicker shows as isolated hot px. A MOVING CAMERA is taken out first: the page's
+                     change PER FRAME: mean, median, 95th percentile and max of the px that change at a frame step,
+                     the five largest steps with their frame and time, and a comb detector that names a beat every N
+                     frames ("PULSE" when each beat re-tones 8 % of the frame or more: a light or palette that
+                     changes in held stops; "LARGE STEP" for a single frame like that). The whole series is in the
+                     facts file (motion.change.counts: entry i is the change from frame i to i + 1).
+                     The SEAM (last -> first frame): in time mode the frame at t = from + seconds is rendered once
+                     more and compared with the first: SEAM OK when it is byte-identical, FAIL when it differs and
+                     the page states a loop (state().loop) of which the clip holds a whole number. Where no such
+                     frame can be compared (step mode) or the clip is not a stated loop, the line says so and gives
+                     the seam's px beside the steps inside the clip: that is no verdict. Flicker shows as isolated hot px. A MOVING CAMERA is taken out first: the page's
                      camera is read per frame (state().cam) and every 20 px tile is compared at the shift of its own
                      plane (parallax 0 … 1.5 of the move), so the map shows what moves IN the world, not the scroll.
                      A page that reports no camera: the shift is estimated from the frames, and record says so.
@@ -121,6 +131,9 @@ const HELP = `record — deterministic frame-stepped capture -> MP4 (H.264) / GI
   --game             a PLAYED clip or a panned shot, not a loop: --motion without the SEAM verdict (a run through a
                      level never returns to its first frame), with the camera taken out as above. --no-seam on a
                      --motion run does the same
+  --strip [frame]    with the motion map (implies --motion): <out>.strip.png, six CONSECUTIVE frames side by side round
+                     the frame given, or round the largest step of the clip; each label ends with the px that changed
+                     against the frame before. For what cannot be judged from a paused video: a pulse, a pop, a cut
   --crf <n>          x264 quality (default 16; lower = better)
   --frames <dir>     keep the PNG frames here (default: a temp folder, deleted after encoding)
   --sheet [file]     contact sheet (default <out>.sheet.png, e.g. clip.mp4.sheet.png; on by default, --no-sheet to skip)
@@ -129,7 +142,7 @@ const HELP = `record — deterministic frame-stepped capture -> MP4 (H.264) / GI
   --check            a fast loop check, no video: frames at 1x into a temp folder, the motion map and seam, and one
                      extra frame at t = from + seconds compared with t = from (a loop's t 0 must equal t T, so
                      --seconds is the loop length T or a whole number of loops; a page that states another
-                     loop length gets a "--check LOOP LENGTH" line). No mp4 / gif / sheet. Prints a SEAM verdict (OK / CHECK / FAIL, with the likely causes); exit 1 on
+                     loop length gets a "--check LOOP LENGTH" line). No mp4 / gif / sheet. Prints a SEAM verdict (OK / FAIL, with the likely causes); exit 1 on
                      FAIL; and the motion measures of --motion (cadence, faint movers, marks; a mover that no row of
                      boxes() names is a "movers UNVERIFIED" line, never a pass). Flicker and boil are
                      not judged here: read them on the motion map and in the round's motion rows.
@@ -184,11 +197,20 @@ export function videoGeometry(w, h, o) {
 }
 
 /**
- * Capture `count` frames into dir as f_00000.png ...; returns sha1 per frame and the internal size.
- * @param {string} url @param {any} o
+ * The scene time of frame `i` of a clip, exactly: from + i / fps, with no rounding. It goes to the page as a JS number
+ * literal, which reads back as the same number. (0.2.0 rounded it to six decimals: at 60 fps that is a hair under the
+ * frame on one frame of three, and a page that counts frames from the time then draws one frame twice.)
+ * @param {number} from the clip's start time, seconds @param {number} i frame index (`count` is the frame at the loop length)
+ * @param {number} fps @returns {number}
  */
-async function captureClip(url, o) {
-  const page = await openPx(url, { hook: o.hook, width: o.viewport[0], height: o.viewport[1], gpu: o.gpu, hold: o.hold });
+export function frameTime(from, i, fps) { return from + i / fps; }
+
+/**
+ * Capture `count` frames into dir as f_00000.png ...; returns sha1 per frame and the internal size.
+ * @param {string} url @param {any} o o.open: the page opener (default lib/px.mjs openPx; a test gives its own page)
+ */
+export async function captureClip(url, o) {
+  const page = await (o.open || openPx)(url, { hook: o.hook, width: o.viewport[0], height: o.viewport[1], gpu: o.gpu, hold: o.hold });
   try {
     const info = await contractInfo(page, o.hook);
     if (!info.capture) throw new Error(`${o.hook}.capture() is missing`);
@@ -224,7 +246,7 @@ async function captureClip(url, o) {
     /** @type {any} */ let depth = null, layers = null;
     let mark = t0, markI = 0;
     for (let i = 0; i < o.count; i++) {
-      const t = +(o.from + i / o.fps).toFixed(6);
+      const t = frameTime(o.from, i, o.fps);                 // exact, never rounded
       const expr = mode === 'time'
         ? `(${h}.time(${t}), ${h}.capture(${view}, 1))`
         : (i === 0 ? `${h}.capture(${view}, 1)` : `(${h}.step(${ticks}), ${h}.capture(${view}, 1))`);
@@ -272,7 +294,7 @@ async function captureClip(url, o) {
     if (o.checkEnd && mode === 'time') {
       // the loop length the page states (state().loop, from the scene's inspect()): named when the check fails on another length
       pageLoop = await page.eval(`(() => { try { const s = ${h}.state ? ${h}.state() : null; return s && typeof s.loop === 'number' ? s.loop : null } catch (e) { return null } })()`).catch(() => null);
-      const tEnd = +(o.from + o.count / o.fps).toFixed(6);
+      const tEnd = frameTime(o.from, o.count, o.fps);
       const url = await page.eval(`(${h}.time(${tEnd}), ${h}.capture(${view}, 1))`, { timeout: 60000 });
       endHash = crypto.createHash('sha1').update(Buffer.from(String(url).slice(String(url).indexOf(',') + 1), 'base64')).digest('hex');
     }
@@ -303,7 +325,7 @@ async function dryEstimate(page, h, mode, ticks, view, o) {
     if (mode === 'step' && i0 > at) { const s0 = Date.now(); await page.eval(`${h}.step(${(i0 - at) * ticks})`, { timeout: 600000 }); stepMs += Date.now() - s0; at = i0; }
     const t0 = Date.now();
     for (let k = 0; k < N; k++) {
-      const t = +(o.from + (i0 + k) / o.fps).toFixed(6);
+      const t = frameTime(o.from, i0 + k, o.fps);
       await page.eval(mode === 'time' ? `(${h}.time(${t}), ${h}.capture(${view}, 1)).length` : `(${h}.step(${ticks}), ${h}.capture(${view}, 1)).length`, { timeout: 60000 });
     }
     if (mode === 'step') at += N;
@@ -365,8 +387,9 @@ export function loopLengthHint(seconds, loop) {
 }
 
 /**
- * A verdict for a loop's seam (the change from the last frame back to the first) against the frame-to-frame changes
- * inside the clip. OK: no bigger than the usual frame (<= p95), or the frame at t = T is byte-identical to t = 0 (time
+ * The seam (the change from the last frame back to the first) ranked against the frame-to-frame changes inside the
+ * clip. With `endSame` given it is a verdict. With null it is a RANK and nothing more: seamReport, which record prints
+ * from, gives no verdict then (a part that turns in held steps makes the seam of an exact loop one of the large steps). OK: no bigger than the usual frame (<= p95), or the frame at t = T is byte-identical to t = 0 (time
  * mode --check: the loop is exact). CHECK: among the biggest changes. FAIL: bigger than any frame inside the clip, or
  * the end frame differs from the first.
  * @param {number} seam @param {ArrayLike<number>} counts changed px per frame step @param {boolean | null} [endSame]
@@ -386,6 +409,55 @@ export function seamVerdict(seam, counts, endSame = null) {
   if (seam <= max) return { verdict: 'CHECK', mean, p95, max, ratio, why: `the seam is among the biggest steps in the clip (p95 ${Math.round(p95)} px): watch the loop point in the GIF; ${CAUSES}` };
   return { verdict: 'FAIL', mean, p95, max, ratio, why: `the seam is bigger than any step inside the clip (max ${max} px): it will pop; ${CAUSES}` };
 }
+
+/**
+ * What a recording says of its seam. A verdict is given only when the frame at the loop length was compared with the
+ * first frame (time mode renders t = from + seconds once more): OK when it is byte-identical, FAIL when it differs and
+ * the clip is meant to be a whole loop (--check, or the page states a loop of which the clip holds a whole number).
+ * In every other case the verdict is NONE and the line says plainly that nothing was compared: the seam's rank among
+ * the steps inside the clip is no verdict (a part that turns in held steps makes the seam one of the large steps of
+ * an exact loop), so it is printed as a number only.
+ * @param {{ seam: number, counts: ArrayLike<number>, endSame: boolean | null, check: boolean, mode: string, seconds: number, pageLoop?: any }} o
+ *   endSame: the end frame against the first (null: not rendered: step mode); pageLoop: state().loop, seconds
+ * @returns {{ verdict: 'OK' | 'FAIL' | 'NONE', compared: boolean, mean: number, p95: number, max: number, ratio: number, why: string }}
+ */
+export function seamReport(o) {
+  const r = seamVerdict(o.seam, o.counts, o.endSame === null ? null : o.endSame), base = { mean: r.mean, p95: r.p95, max: r.max, ratio: r.ratio };
+  const nums = `The step from the last frame to the first changes ${o.seam} px; the steps inside the clip change ${Math.round(r.mean)} px in the mean, ${Math.round(r.p95)} at p95, ${r.max} at most`;
+  if (o.endSame === true) return { verdict: 'OK', compared: true, ...base, why: r.why };
+  const T = Number(o.pageLoop), stated = o.pageLoop !== null && o.pageLoop !== undefined && T > 0, whole = stated && loopLengthHint(o.seconds, T) === '';
+  if (o.endSame === false) {
+    if (o.check || whole) return { verdict: 'FAIL', compared: true, ...base, why: `${whole && !o.check ? `the page states a loop of ${+T.toFixed(3)} s and ` : ''}${r.why}` };
+    return { verdict: 'NONE', compared: true, ...base, why: `not judged: the frame at t = T differs from the frame at t = 0, and this clip is not stated to be a loop (${stated ? `the page states a loop of ${+T.toFixed(3)} s, the clip is ${+o.seconds.toFixed(3)} s` : 'the page states no loop: state().loop'}). ${nums}. For a loop, record a whole number of loops: --check --seconds <T>` };
+  }
+  return { verdict: 'NONE', compared: false, ...base, why: `not compared: no frame at the loop length was rendered to set against the first (${o.mode} mode steps the simulation on and cannot return to the start). ${nums}${o.seam > r.max && r.max > 0 ? ', so the seam is the largest step: look at the loop point' : ''}. This is no verdict on the loop: --check --seconds <T> on a page with time() compares t = T with t = 0 exactly` };
+}
+
+/**
+ * The cadence of held steps as a GIF plays it. A GIF delay is a whole number of hundredths of a second, so at a rate
+ * whose frames last unequal times (30 fps: 3, 4, 3 cs) a hold of n frames is even only when 100 n / fps is whole.
+ * @param {number} fps @param {number[]} holds the held steps found, in frames (cadence regions that step evenly)
+ * @returns {{ ok: boolean, uneven: { frames: number, cs: number[] }[], text: string }} text: '' when there is nothing to say
+ */
+export function gifCadence(fps, holds) {
+  const gd = gifDelays(fps), hs = [...new Set(holds.filter((n) => n > 0))].sort((a, b) => a - b);
+  if (gd.even || !hs.length) return { ok: true, uneven: [], text: '' };
+  const at = (/** @type {number} */ i) => Math.round((100 * i) / fps);
+  /** @type {{ frames: number, cs: number[] }[]} */ const uneven = [], even = [];
+  for (const n of hs) {
+    /** @type {Set<number>} */ const seen = new Set();
+    for (let k = 0; k < 60; k++) seen.add(at((k + 1) * n) - at(k * n));
+    (seen.size > 1 ? uneven : even).push({ frames: n, cs: [...seen].sort((a, b) => a - b) });
+  }
+  const say = (/** @type {{ frames: number, cs: number[] }} */ h) => `${h.frames} frame${h.frames > 1 ? 's' : ''} = ${h.cs.join(' and ')} cs`;
+  if (!uneven.length) return { ok: true, uneven, text: `in the GIF every hold lasts a whole number of hundredths (${even.map(say).join(', ')}): its cadence is even there too` };
+  const whole = fps / gcd(Math.round(fps), 100);
+  return { ok: false, uneven, text: `in the GIF a hold of ${uneven.map(say).join(', ')} in turn: the frames of a ${fps} fps GIF last ${gd.delays.join(' and ')} cs, so these steps limp there though they are even in frames. `
+    + `Hold a multiple of ${whole} frames (${whole} frames = ${Math.round((100 * whole) / fps)} cs), or record the GIF at 20, 25 or 50 fps` };
+}
+
+/** @param {number} a @param {number} b @returns {number} */
+function gcd(a, b) { return b ? gcd(b, a % b) : Math.max(1, a); }
 
 /**
  * Integrated loudness and true peak of a WAV via ffmpeg's ebur128 filter, or null without ffmpeg.
@@ -683,14 +755,69 @@ function probeVideo(file) {
   try { return JSON.parse(r.stdout).streams?.[0] ?? null; } catch { return null; }
 }
 
-async function main() {
-  const { pos, opt } = parseArgs(process.argv.slice(2), { bools: ['twice', 'hud', 'hold', 'quiet', 'motion', 'audio', 'check', 'dry-estimate', 'game', 'seam'], optional: ['gif', 'sheet'],
+/**
+ * What the motion options of the command line ask for.
+ *   strip     null: no strip (not given, or --no-strip); true: round the largest step (--strip); a number: round that
+ *             frame (--strip N, a whole frame number inside the clip, written in digits)
+ *   motion    the motion map and its report: --motion, or implied by --check, --game or a strip
+ *   noSeam    no seam verdict: --game or --no-seam
+ *   checkEnd  render the frame at t = from + seconds once more and compare it with the first (time mode): --check, and
+ *             every motion report that gives a seam verdict, with or without --check
+ * @param {Record<string, any>} opt the parsed options (lib/cli.mjs parseArgs) @param {number} count frames in the clip
+ * @returns {{ strip: number | true | null, motion: boolean, noSeam: boolean, checkEnd: boolean }}
+ */
+export function motionOptions(opt, count) {
+  /** @type {number | true | null} */ let strip = null;
+  if (opt.strip === true) strip = true;
+  else if (opt.strip !== undefined && opt.strip !== false) {
+    const text = String(opt.strip).trim(), n = /^\d+$/.test(text) ? Number(text) : NaN;
+    if (!(n >= 0 && n < count)) throw new UsageError(`--strip takes a frame number of the clip (0..${count - 1}), or nothing: the largest step (got "${opt.strip}")`);
+    strip = n;
+  }
+  const motion = !!opt.motion || !!opt.check || !!opt.game || strip !== null;
+  const noSeam = !!opt.game || opt.seam === false;
+  return { strip, motion, noSeam, checkEnd: !!opt.check || (motion && !noSeam) };
+}
+
+/**
+ * Temp folders of this run. Every one is removed when the process ends, however it ends short of a SIGKILL: a normal
+ * end, a usage error, a failed capture, the PX_TIMEOUT watchdog (lib/cli.mjs runMain ends the process with
+ * process.exit) and SIGINT / SIGTERM / SIGHUP. All of them pass through the 'exit' handler below, which removes the
+ * folders synchronously; a signal reaches it because it is handled here and turned into an exit.
+ */
+/** @type {string[]} */ const tempMade = [];
+let tempHooked = false;
+
+/** Remove every temp folder made with tempFolder(). Synchronous: it is the 'exit' handler. */
+export function removeTempFolders() {
+  for (const d of tempMade.splice(0)) { try { fs.rmSync(d, { recursive: true, force: true }); } catch { /* still held open */ } }
+}
+
+/**
+ * A fresh temp folder that is gone when this process ends (see above). The first call installs the handlers.
+ * @param {string} prefix @returns {string}
+ */
+export function tempFolder(prefix) {
+  if (!tempHooked) {
+    tempHooked = true;
+    process.on('exit', removeTempFolders);
+    for (const [sig, code] of /** @type {[NodeJS.Signals, number][]} */ ([['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]])) process.on(sig, () => process.exit(code));
+  }
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  tempMade.push(d);
+  return d;
+}
+
+/** runMain ends the process with process.exit whatever record() returns or throws: the temp folders go there. */
+async function main() { return await record(tempFolder); }
+
+/** @param {(prefix: string) => string} tmp a fresh temp folder that is removed when the process ends (tempFolder) */
+async function record(tmp) {
+  const { pos, opt } = parseArgs(process.argv.slice(2), { bools: ['twice', 'hud', 'hold', 'quiet', 'motion', 'audio', 'check', 'dry-estimate', 'game', 'seam'], optional: ['gif', 'sheet', 'strip'],
     known: ['crop', 'box', 'box-margin', 'loudness', 'out', 'seconds', 'frames-count', 'fps', 'from', 'mode', 'upscale', 'scale', 'size', 'crf', 'frames', 'every', 'view', 'viewport', 'extra', 'params', 'env', 'hook', 'gpu', 'seed', 'gif-upscale', 'input', 'pix-fmt'] });
   if (opt.scale !== undefined && opt.upscale === undefined) opt.upscale = opt.scale;      // the same word shot.mjs uses
-  if (opt.check) { opt.motion = true; opt.sheet = false; }
+  if (opt.check) opt.sheet = false;
   if (opt.game && opt.check) throw new UsageError('--check is the loop check (it judges the seam); --game is for a played clip: pick one');
-  if (opt.game) opt.motion = true;                 // a played clip: the motion map and cover, no seam verdict
-  const noSeam = !!opt.game || opt.seam === false;
   if (opt.help) { console.log(HELP); return 0; }
   const url = pos[0];
   if (!url) throw new UsageError('missing <url>');
@@ -719,15 +846,20 @@ async function main() {
   const hook = opt.hook || DEFAULT_HOOK;
   const ff = !opt.check && kind !== 'dir' && hasFfmpeg();
   const keepFrames = !!opt.frames || (!opt.check && (kind === 'dir' || !ff));
-  const dir = kind === 'dir' && !opt.check ? out : opt.frames ? path.resolve(opt.frames) : !ff && !opt.check ? `${out}.frames` : fs.mkdtempSync(path.join(os.tmpdir(), 'pixelcore-record-'));
-  const full = withParams(url, { paused: 1, nohud: !opt.hud, mute: 1, t: mode !== 'step' && from ? from : undefined, seed: opt.seed, audiotrace: opt.audio ? 1 : undefined, ...pageParams(opt) });
-  const wavOut = !opt.audio ? null : kind === 'dir' ? path.join(out, 'audio.wav') : `${out}.wav`;
   const cropRect = opt.crop ? parseRect(String(opt.crop)) : null;
   if (cropRect && opt.box) throw new UsageError('--crop and --box: pick one');
   const loudness = opt.loudness !== undefined ? num(opt.loudness, 'loudness') : null;
   if (loudness !== null && !opt.audio) throw new UsageError('--loudness needs --audio');
+  // --strip N / --strip / --no-strip; what implies the motion map (--check, a strip, --game: a played clip gets the
+  // map and cover and no seam verdict) and the end frame (motionOptions)
+  const mo = motionOptions(opt, count), noSeam = mo.noSeam;
+  opt.motion = mo.motion;
+  // the last usage check is above: a run that stops there makes no temp folder
+  const dir = kind === 'dir' && !opt.check ? out : opt.frames ? path.resolve(opt.frames) : !ff && !opt.check ? `${out}.frames` : opt['dry-estimate'] ? '' : tmp('pixelcore-record-');
+  const full = withParams(url, { paused: 1, nohud: !opt.hud, mute: 1, t: mode !== 'step' && from ? from : undefined, seed: opt.seed, audiotrace: opt.audio ? 1 : undefined, ...pageParams(opt) });
+  const wavOut = !opt.audio ? null : kind === 'dir' ? path.join(out, 'audio.wav') : `${out}.wav`;
   const base = { hook, viewport, gpu: opt.gpu, hold: !!opt.hold, mode, fps, from, count, view: opt.view || 'final', progress: !opt.quiet && process.stdout.isTTY,
-    estimate: !opt.quiet, twice: !!opt.twice, timeline, audio: !!opt.audio, wavOut, checkEnd: !!opt.check,
+    estimate: !opt.quiet, twice: !!opt.twice, timeline, audio: !!opt.audio, wavOut, checkEnd: mo.checkEnd,
     box: opt.box ? String(opt.box) : null, dry: !!opt['dry-estimate'], trackCam: !!opt.motion };
   // a capture says first what it is on the budget clock (a working check or an estimate is no capture)
   if (!opt.check && !base.dry) printGate('record');
@@ -735,7 +867,7 @@ async function main() {
   const projKind = projectKind();
 
   if (base.dry) {
-    const d = await captureClip(full, { ...base, dir: fs.mkdtempSync(path.join(os.tmpdir(), 'pixelcore-dry-')), audio: false, wavOut: null });
+    const d = await captureClip(full, { ...base, dir: tmp('pixelcore-dry-'), audio: false, wavOut: null });
     const x = /** @type {any} */ (d).dry;
     const total = x.captureS * (opt.twice ? 2 : 1) + x.stepMs / 1000;
     console.log(`record: --dry-estimate ${count} frames (${x.mode} mode): ${x.perFrameMs.join(' / ')} ms/frame at start / middle / end` +
@@ -814,9 +946,9 @@ async function main() {
   }
 
   if (opt.twice) {
-    const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'pixelcore-record2-'));
+    const dir2 = tmp('pixelcore-record2-');
     try {
-      const again = await captureClip(full, { ...base, dir: dir2, progress: false, wavOut: null });
+      const again = await captureClip(full, { ...base, dir: dir2, progress: false, wavOut: null, checkEnd: false });
       const bad = clip.hashes.map((hsh, i) => (hsh !== again.hashes[i] ? i : -1)).filter((i) => i >= 0);
       facts.twice = { identical: bad.length === 0, mismatched: bad.slice(0, 50) };
       if (clip.audio?.sha1 && again.audio?.sha1) {
@@ -836,6 +968,8 @@ async function main() {
   }
 
   const g = videoGeometry(w, h, { upscale: opt.upscale, size });
+  /** a GIF was written at a rate whose frames last unequal times: the cadence is judged for it too */
+  let gifUneven = false;
   if (ff) {
     if (kind === 'mp4') {
       ensureDirFor(out);
@@ -855,6 +989,7 @@ async function main() {
       ensureDirFor(gifOut);
       encodeGif(dir, fps, gifOut, n);
       const gd = gifDelays(fps);
+      gifUneven = !gd.even;
       facts.outputs.gif = { file: gifOut, bytes: fs.statSync(gifOut).size, upscale: n, delaysCs: gd.delays };
       console.log(`record: gif -> ${gifOut} (x${n}, ${fmtBytes(facts.outputs.gif.bytes)})`);
       if (!gd.even) console.log(`record: note: ${gd.text}`);
@@ -889,8 +1024,11 @@ async function main() {
     const mf = kind === 'dir' ? path.join(out, 'motion.png') : `${out}.motion.png`;
     ensureDirFor(mf);
     saveImage(mf, m.img);
-    const endSame = opt.check && clip.endHash ? clip.endHash === clip.hashes[0] : null;
-    const sv = noSeam ? null : seamVerdict(m.seam, m.counts, endSame);
+    // the frame at the loop length against the first, whenever it was rendered (time mode), with or without --check
+    const endSame = clip.endHash ? clip.endHash === clip.hashes[0] : null;
+    const sv = noSeam ? null : seamReport({ seam: m.seam, counts: m.counts, endSame, check: !!opt.check, mode: clip.mode, seconds: count / fps, pageLoop: clip.pageLoop });
+    // the change of every frame step: mean, median, p95, the largest steps with their times, a beat every N frames
+    const change = changeReport(m.counts, { fps, px: w * h, from, seam: noSeam ? null : m.seam });
     const dead = deadText(m.cover.dead);
     facts.motion = { file: mf, meanChangedPx: m.mean, maxChangedPx: m.max, seamChangedPx: noSeam ? null : m.seam, frames: count, px: w * h, seam: sv, game: !!opt.game,
       camera: m.camera, cameraMovedFrames: m.movedFrames, cover: { tiles: m.cover.cols * m.cover.rows, share: +m.cover.share.toFixed(1), pxShare: +m.cover.pxShare.toFixed(2), dead: m.cover.dead } };
@@ -898,6 +1036,17 @@ async function main() {
       : m.camera === 'estimated' ? `; the camera moved in ${m.movedFrames} of ${count - 1} frame steps and is taken out with a shift ESTIMATED from the frames (the page reports no camera: state().cam; planes far from that shift may still show as motion)` : '';
     console.log(`record: motion -> ${mf}  mean ${m.mean.toFixed(0)} px changed per frame (${(100 * m.mean / (w * h)).toFixed(2)} %), max ${m.max}`
       + `${noSeam ? '' : `, seam (last -> first) ${m.seam} px${m.mean > 0 ? ` = ${(m.seam / m.mean).toFixed(2)} x the mean` : ''}`}${camNote}`);
+    facts.motion.change = { median: change.median, p95: change.p95, largest: change.largest, comb: change.comb, spikes: change.spikes, counts: change.counts };
+    for (const l of changeLines(change)) console.log(`record: ${l}`);
+    if (mo.strip !== null) {
+      // consecutive frames side by side, round the largest step (or the frame asked for): what a video cannot be paused on
+      const centre = mo.strip === true ? (change.largest[0]?.frame ?? 0) : mo.strip, idx = stripFrames(centre, count);
+      const sf = kind === 'dir' ? path.join(out, 'strip.png') : `${out}.strip.png`, [sw, sh] = [w, h];   // 1:1: a strip is read px by px
+      ensureDirFor(sf);
+      saveImage(sf, makeSheet(idx.map((i) => ({ path: path.join(dir, `f_${String(i).padStart(5, '0')}.png`), label: `${i} t=${(from + i / fps).toFixed(2)}s${i > 0 ? ` +${m.counts[i - 1]}px` : ''}`, dims: false })), { cols: Math.min(3, idx.length), cell: [sw, sh], labels: true, linear: false }));
+      facts.outputs.strip = { file: sf, frames: idx };
+      console.log(`record: strip -> ${sf} (frames ${idx[0]} to ${idx[idx.length - 1]}, consecutive; each label ends with the px that changed against the frame before)`);
+    }
     console.log(`record: motion cover ${m.cover.share.toFixed(0)} % of ${m.cover.cols}x${m.cover.rows} screen tiles changed during the clip (${m.cover.pxShare.toFixed(1)} % of px)${dead ? `; ${dead}` : '; no static region'}`);
     // by AREA, and per large mass: with a still camera the masses are the depth planes of the first frame; else the thirds
     const planesOk = m.camera === 'still' && !cut && clip.depth && clip.depth.width === w && clip.depth.height === h;
@@ -920,7 +1069,13 @@ async function main() {
       facts.motion.cadence = { tile: m.tile, regions: cd.regions.slice(0, 8) };
       if (!cd.ok) console.log(`record: CADENCE - WARNING: ${ruleLine('cadence', cd.measure)}`);
       else if (cd.regions.length) console.log(`record: CADENCE ${cd.slight ? 'note' : 'OK'} - ${cd.measure}`);
-    }
+      else console.log('record: CADENCE nothing to judge - no part of the frame moves in held steps at a steady rate (motion that changes every frame, or none): checked, and there is no cadence here');
+      // the same holds as a GIF at this rate plays them
+      if (gifUneven) {
+        const gc = gifCadence(fps, cd.regions.filter((r) => r.even).map((r) => r.intervals[0]));
+        if (gc.text) { facts.motion.cadence.gif = { ok: gc.ok, uneven: gc.uneven }; console.log(`record: CADENCE in the GIF ${gc.ok ? 'OK' : '- WARNING'}: ${gc.text}`); }
+      }
+    } else if (checks.cadence && m.camera !== 'still') console.log('record: CADENCE not checked (the camera moves: held steps are read at a still camera)');
     if (checks.movers) {
       const still = m.camera === 'still';
       if (still && travel) travel.result().forEach((t, i) => { followed[i].travel = t.travel; if (t.at) { followed[i].at = t.at; followed[i].part = t.part; } });
@@ -953,7 +1108,7 @@ async function main() {
     }
     if (m.seamCam === 'wrapped' && !noSeam) console.log('record: the camera wraps at the seam (a panning loop): the seam is compared as one more step of the pan, not with the wrap taken out');
     if (m.cuts) console.log(`record: ${m.cuts} frame step(s) jump the camera by more than a quarter of the frame (a cut): compared as they are`);
-    if (sv) console.log(`record: SEAM ${sv.verdict} - ${sv.why}${sv.verdict === 'FAIL' && !opt.check && (clip.mode === 'step' || m.camera !== 'still') ? ' (a played clip or a pan is not a loop: --game leaves the seam out)' : ''}`);
+    if (sv) console.log(sv.verdict === 'NONE' ? `record: SEAM ${sv.why}${m.camera !== 'still' ? ' (a played clip or a pan is not a loop: --game leaves the seam out)' : ''}` : `record: SEAM ${sv.verdict} - ${sv.why}`);
     else console.log(`record: no SEAM verdict (${opt.game ? '--game: a played clip, not a loop' : '--no-seam'})`);
     if (opt.check && sv && sv.verdict === 'FAIL' && code === 0) code = 1;
   }
@@ -967,7 +1122,6 @@ async function main() {
       if (!same && code === 0) code = 1;
     } else console.log('record: --check compares the end frame in time mode only');
   }
-  if (!keepFrames) fs.rmSync(dir, { recursive: true, force: true });
   facts.sha1 = clip.hashes;
   const jf = kind === 'dir' ? path.join(out, 'record.json') : `${out}.json`;
   ensureDirFor(jf);
@@ -977,4 +1131,4 @@ async function main() {
   return code;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) runMain('record', main);
+if (isMain(import.meta.url)) runMain('record', main);

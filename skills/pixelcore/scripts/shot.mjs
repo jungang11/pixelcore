@@ -4,8 +4,7 @@
 // See --help.
 
 import fs from 'node:fs';
-import { pathToFileURL } from 'node:url';
-import { parseArgs, num, parseSize, parseXY, runMain, UsageError, fmtBytes } from './lib/cli.mjs';
+import { parseArgs, num, parseSize, parseXY, runMain, UsageError, fmtBytes, isMain } from './lib/cli.mjs';
 import { openPx, withParams, parseExtra, pageParams, H, sibling, ensureDirFor, loadTimeline, pageCounts, addCounts, countsLine, anyProblem, projectKind, isDelivery, printGate } from './lib/px.mjs';
 import { DEFAULT_HOOK, BASE_NOTE } from './harness.mjs';
 import { decodePNG } from './lib/png.mjs';
@@ -471,4 +470,4 @@ async function main() {
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) runMain('shot', main);
+if (isMain(import.meta.url)) runMain('shot', main);

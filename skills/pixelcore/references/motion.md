@@ -10,10 +10,11 @@ moves.
 [5 Secondary motion](#5-secondary-motion) · [6 Timing from observation](#6-timing-from-observation) ·
 [7 Cycles and states](#7-cycles-and-states) · [8 The laws of motion here](#8-the-laws-of-motion-here) ·
 [9 Light that follows](#9-light-that-follows) · [10 See it, measure it](#10-see-it-measure-it) ·
-[11 Failures and what fixes them](#11-failures-and-what-fixes-them) · [12 Where the kits fit](#12-where-the-kits-fit)
+[11 Failures and what fixes them](#11-failures-and-what-fixes-them) · [12 Where the kits fit](#12-where-the-kits-fit) ·
+[13 A scene that changes over a long loop](#13-a-scene-that-changes-over-a-long-loop)
 
 Sources: `assets/engine/live/field.js`, `live/painted.js`, `live/life.js`, `anim/motion.js`, `anim/gait.js`,
-`anim/states.js` (each header lists every option). Everything is exported from `./engine/pixelcore.js`. Lengths you
+`anim/states.js` (options: header, doc comments). Everything is exported from `./engine/pixelcore.js`. Lengths you
 pass are px of your own frame (`S.px`, `S.len`: `references/primitives.md`, Sizes that scale); seconds, Hz, degrees
 and ratios never scale. Each example names a subject only to make the code readable; the operators do not know it.
 
@@ -288,6 +289,8 @@ A thing that moves and carries light must take the light with it, or the light r
 - **Where nothing moves**: a look round (`round.mjs`) samples a still camera and names every large mass that does not
   move (`STILL MASS`), a key that is reported as moving and is not seen to (`KEY STILL`) and px that change with no
   tone travelling (a `flicker` verdict).
+- **The change per frame**: `record.mjs … --motion` prints the px that change at every frame step and names a
+  `PULSE` or a `LARGE STEP`; `--strip [frame]` writes six consecutive frames round it (§13, `checks.md` §7).
 - **Rigid**: `rigid.mjs index.html` after any motion on a background plane.
 
 ## 11. Failures and what fixes them
@@ -313,3 +316,29 @@ The kits in `references/life.md` and the rigs in `references/characters.md` are 
 for common cases. Use a kit when one fits as it is. When none does, do not bend a kit named after something
 else: split the thing (§2) and drive it with the operators above. A kit of your own keeps the contract in
 `references/primitives.md` (A primitive of your own) and the laws in §8.
+
+## 13. A scene that changes over a long loop
+
+A loop in which the whole picture changes (a day passes, a year goes round, a storm comes and goes) fails in one way: a
+frame on which a large part of the picture changes at once. It reads as a cut or a flash, however right each frame
+is. What a 20 s loop of that kind taught:
+
+- **One set of objects that change, never two sets that swap.** A tree is one tree whose leaves change tone, thin
+  and fall; a roof is one roof that takes snow. A scene built once per state and crossed between them differs on
+  every px at the cut. The state is a parameter of the thing (a tone index, a cover level, a count) read from time.
+- **Every change is a pure function of loop time**: the state comes from `t mod T` alone, nothing accumulated, no
+  rng drawn per frame. Then any frame renders alone, t = T is t = 0, and a capture equals the live page. Give each thing its own
+  phase inside the change (from its position or a seeded offset per item), so they do not all turn on one frame.
+- **A few px at a time.** A thing changes in an ORDER (leaf by leaf, row by row, cell by cell: an ordered threshold
+  per px or per item that time rises through, as `createToneClock` does for an unlit layer), and what has changed
+  stays changed. Light and palette go in whole stops, each spread over its frames (`spreadStops`,
+  `light.md` §17): never a swap of the whole frame, never a light that drifts a little on every frame.
+- **Measure the px changed per frame.** `record.mjs … --motion` prints them for every frame step (mean, median,
+  95th percentile, max, the five largest steps) and keeps the series (`motion.change.counts` in the facts file).
+  Read it as a curve: low and even. `--strip` shows six consecutive frames round the largest step: look at
+  those, at 1:1, since a clip played at speed hides one bad frame.
+- **What a comb means.** A comb is a beat at a steady spacing: every N frames a step much larger than the steps
+  between. A small comb is a part that moves in held steps, and is right. A comb whose beats each re-tone 8 % of
+  the frame or more is a `PULSE`: something global (the light, the palette, a tone clock) changes in held stops.
+  A longer hold does not cure it: spread each stop over its frames, or make the stops smaller and more. One
+  `LARGE STEP` is a cut: find what switches there (`--strip N`) and give it an order.

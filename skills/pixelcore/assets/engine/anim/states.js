@@ -506,13 +506,17 @@ export function createClothTail(o = {}) {
  *   states?: StatesOptions,
  *   cloth?: ClothTailOptions | false,
  *   ground?: (x: number, y: number) => number,
+ *   legsOn?: number,
  *   rig?: any,
  *   plan?: BodyPlan,
  *   machine?: 'biped' | 'body',
  * }} HeroOptions
  *   every createBiped option (face: true for a face that reads), plus: `states` (createStates options), `cloth` (a
  *   cloth tail on a joint; leave out for none), `ground(x, y)` = the y of the ground under (x, y) or NaN (the contact
- *   shadow stays on it during a jump; without it the shadow is hidden in the air).
+ *   shadow stays on it during a jump; without it the shadow is hidden in the air). In a hero `ground` is ALWAYS that
+ *   function: the biped's option of the same name (the tone the legs are seen on) is given as `legsOn: 0xRRGGBB` (with
+ *   `groundLine` if wanted; hero.R.setGround(c) changes it while it walks). A number given as `ground` throws when the
+ *   hero is made, with a message that names `legsOn`.
  *   ANY BODY: `rig` (anything with build(), draw(r, x, y, z) and a `pose` record: createQuadruped, a createPlan
  *   body, a rig of your own) + `plan` (a BodyPlan: the poses of that body for createBodyStates and how a pose vector
  *   is written to the rig; anim/bodyplan.js quadrupedPlan is the worked one). The biped options are then not needed.
@@ -531,7 +535,13 @@ export function createClothTail(o = {}) {
  * @param {HeroOptions} o
  */
 export function createHero(o) {
-  const R = o.rig ?? createBiped({ z: Z.HERO, ...o });
+  // a tone given as `ground` (createBiped's name for it) drew no leg line and threw "ground is not a function" at the
+  // first tick in the air: say so when the hero is made. A function, or nothing, is untouched
+  if (typeof o.ground === 'number') {
+    throw new Error('createHero: `ground` got a number. On a hero `ground` is the function under its feet, ground(x, y) = the y of the ground there or NaN (the contact shadow lands on it in a jump). The tone the legs are seen on (createBiped\'s `ground`) is `legsOn` on a hero: createHero({ …, legsOn: 0xRRGGBB })');
+  }
+  // (the hero's own `ground` is a function and `legsOn` is the biped's `ground` tone: the two never share a name downstream)
+  const R = o.rig ?? createBiped({ z: Z.HERO, ...o, ground: typeof o.legsOn === 'number' ? o.legsOn : undefined });
   /** @type {BodyPlan | null} */
   const plan = o.plan ?? (o.machine === 'body' ? bipedPlan(R, o.states) : null);
   if (o.rig && !plan) throw new Error('createHero: a `rig` needs a `plan` (its poses and apply(rig, S, a): see anim/bodyplan.js quadrupedPlan)');

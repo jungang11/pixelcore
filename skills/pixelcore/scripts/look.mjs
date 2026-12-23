@@ -5,8 +5,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { parseArgs, parseSize, runMain, UsageError } from './lib/cli.mjs';
+import { parseArgs, parseSize, runMain, UsageError, isMain } from './lib/cli.mjs';
 import { loadImage, resizeBox, resizeNearest, saveImage, createImage, imageToOklab } from './lib/image.mjs';
 import { unitSize, analysisSize } from './lib/frame.mjs';
 export { unitSize, analysisSize };
@@ -15,6 +14,41 @@ export { unitSize, analysisSize };
 export const DARK = 0.135, LIGHT = 0.36;
 /** "true black" (luma below) */
 export const BLACK = 0.045;
+
+/**
+ * The two kinds of lone px that are judged, as % of the frame's inner px (the limits of the round's lone-px item and of
+ * the `specks` and `ditherField` rows here). A px with no equal 4-neighbour is not by itself a fault: every ordered
+ * dither seam and every 1 px detail is made of them. Two kinds are:
+ *   speck   a px with no equal 8-neighbour whose eight neighbours are all one colour: a single px on a flat field
+ *   field   a px that is the centre of a full 3x3 checker (no equal 4-neighbour, all four diagonals equal to it): a
+ *           seam one or two rows thick has none, a stippled area has many
+ */
+export const LONE = Object.freeze({ speck: 0.15, field: 0.25 });
+/** --maps colours of a lone px by kind (loneKinds' mark): speck, dither-field centre, other */
+const LONE_INK = [[0, 0, 0], [255, 40, 40], [255, 170, 40], [70, 90, 150]];
+
+/**
+ * Lone px of a frame, by kind. `key`: one number per px (its colour), row by row. With `mark` (a Uint8Array of W x H)
+ * each px with no equal 4-neighbour is written there: 1 = a speck, 2 = a dither-field centre, 3 = any other.
+ * @param {ArrayLike<number>} key @param {number} W @param {number} H @param {Uint8Array | null} [mark]
+ * @returns {{ lone: number, speck: number, field: number }} % of the inner px (NaN under 3x3)
+ */
+export function loneKinds(key, W, H, mark = null) {
+  let lone = 0, speck = 0, field = 0;
+  const inner = Math.max(0, W - 2) * Math.max(0, H - 2);
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x, k = key[i], l = key[i - 1];
+    if (k === l || k === key[i + 1] || k === key[i - W] || k === key[i + W]) continue;
+    lone++;
+    const a = key[i - W - 1], b = key[i - W + 1], c = key[i + W - 1], e = key[i + W + 1];
+    let kind = 3;
+    if (a === k && b === k && c === k && e === k) { field++; kind = 2; }
+    else if (a !== k && b !== k && c !== k && e !== k && l === key[i + 1] && l === key[i - W] && l === key[i + W] && l === a && l === b && l === c && l === e) { speck++; kind = 1; }
+    if (mark) mark[i] = kind;
+  }
+  const p = (/** @type {number} */ n) => (inner ? (100 * n) / inner : NaN);
+  return { lone: p(lone), speck: p(speck), field: p(field) };
+}
 
 /**
  * Metric table. dir: which side of the reference range is a failure ('hi' = too high fails, 'lo' = too low, 'both').
@@ -26,7 +60,8 @@ export const BLACK = 0.045;
  * (--ref) it is judged like every other row. The other metrics are style rules that hold for any subject.
  */
 export const METRICS = [
-  { id: 'isolated', label: 'isolated single px (no equal 4-neighbour)', unit: '%', digits: 2, dir: 'hi', ref: false, abs: 0, generic: [null, 2.5], dark: [null, 2.5] },
+  { id: 'specks', label: 'specks (a single px on a flat field)', unit: '%', digits: 2, dir: 'hi', ref: false, abs: 0, generic: [null, LONE.speck], dark: [null, LONE.speck] },
+  { id: 'ditherField', label: 'dither field (centres of a 3x3 checker)', unit: '%', digits: 2, dir: 'hi', ref: false, abs: 0, generic: [null, LONE.field], dark: [null, LONE.field] },
   { id: 'flat', label: 'flat share (9x9 L range < 0.04, non-dark)', unit: '%', digits: 1, dir: 'hi', ref: true, abs: 2, generic: [null, 22], dark: [null, 22], calm: [null, 50] },
   { id: 'contrast', label: 'local contrast (median 9x9 L range)', unit: '', digits: 3, dir: 'lo', ref: true, abs: 0.01, generic: [0.11, null], dark: [0.06, null], calm: [0.05, null] },
   { id: 'largestFlat', label: 'largest single-colour region (non-dark)', unit: '%', digits: 2, dir: 'hi', ref: false, abs: 0, generic: [null, 2.5], dark: [null, 2.5] },
@@ -82,7 +117,9 @@ const HELP = `look — style metrics for pixel-art frames, pass/fail against ref
   --normal <png> --light <png> --albedo <png> --shadow <png> (--sun <png> --no-cookie)
                     the renderer's debug views of the frame (shot.mjs --view final,depth,normal,light,albedo,shadow; default:
                     <name>_normal.png … next to the frame, or normal.png … in the folder of a round's final.png, so
-                    look.mjs shots/rounds/rNN/final.png reads them all). With a depth capture look prints the LIGHT BY PLANE table: per
+                    look.mjs shots/rounds/rNN/final.png reads them all, and names the planes as that round did, from
+                    its round.json; a bare frame's planes behind the play plane are bg1, bg2 …, read from the depth
+                    picture). With a depth capture look prints the LIGHT BY PLANE table: per
                     depth plane the % of px that carry a normal, the range of its light and of its albedo in stops, and
                     the % of the play plane in the key's cast shadow (the shadow view: the shadow term alone; the sun view
                     is shadow x the cloud cookie and is read only with --no-cookie), with hints (a flat plane takes one light value;
@@ -93,7 +130,8 @@ const HELP = `look — style metrics for pixel-art frames, pass/fail against ref
                     With --ref also the VALUE STRUCTURE against the first reference: dark share (Oklab L < 0.2), L p5 and
                     edge density, OFF when outside the margin (round.mjs makes it the top lever).
   --json [file]     write all values and bands as JSON to the file; with no file the JSON is the ONLY stdout (pipeable)
-  --maps <dir>      write WHERE each problem is, per frame: <name>_isolated.png (isolated px red), <name>_flat.png
+  --maps <dir>      write WHERE each problem is, per frame: <name>_isolated.png (specks red, dither-field centres
+                    orange, every other px with no equal 4-neighbour dim blue: seams and detail), <name>_flat.png
                     (flat 9x9 areas cyan, the largest single-colour region yellow, dead 8x8 blocks outlined red) over
                     the dimmed frame. Without --maps the largest region's box and colour are printed under its row.
                     A connected net of 1-2 px lines (mortar, grout, a lattice) is not a flat region: it is skipped and
@@ -108,8 +146,8 @@ The palette is counted on the native-px frame before any analysis resize. It onl
 capture (shot.mjs at --scale 1 or a whole-number scale); a video frame, JPEG or page screenshot has blended colours.
 
 Subject metrics (a NOTE outside a generic band): ${METRICS.filter((m) => /** @type {any} */ (m).subject).map((m) => m.id).join(', ')}.
-The last line names every metric outside its band: "look: FAIL — 2 of 9 banded metrics outside their band (isolated,
-largestFlat); 7 pass; 1 subject metric outside its generic band, not counted (hueEntropy) over 1 image(s) (generic bands, calm)".
+The last line names every metric outside its band: "look: FAIL — 2 of 10 banded metrics outside their band (specks,
+largestFlat); 8 pass; 1 subject metric outside its generic band, not counted (hueEntropy) over 1 image(s) (generic bands, calm)".
 
 Checks are not the goal: matching the target is. A metric outside its band says where to look, not what to do.
 Exit codes: 0 all bands pass · 1 a metric failed · 2 bad arguments / unreadable image.
@@ -241,12 +279,8 @@ export function frameMask(W, H, rects, z = null, near = 0.2) {
 export function lookStats(I, o = {}) {
   const { W, H: Hh, N, L, key } = I;
   const fm = o.frame ?? null;
-  // isolated single px: no equal 4-neighbour
-  let iso = 0, inner = 0;
-  for (let y = 1; y < Hh - 1; y++) for (let x = 1; x < W - 1; x++) {
-    const i = y * W + x, k = key[i]; inner++;
-    if (k !== key[i - 1] && k !== key[i + 1] && k !== key[i - W] && k !== key[i + W]) iso++;
-  }
+  // lone px (no equal 4-neighbour), and the two kinds of them that are judged
+  const lone = loneKinds(key, W, Hh);
   // flat share + local contrast: non-dark px on a 2 px grid, L range of the 9x9 neighbourhood (sampled every 2 px)
   const rng = []; let flat = 0;
   /** colours of the flat px: how many value steps the calm areas hold @type {Map<number, number>} */
@@ -295,7 +329,7 @@ export function lookStats(I, o = {}) {
   }
   const nearOk = near.length >= N * 0.005 && scene.length > 0;
   return {
-    isolated: inner ? 100 * iso / inner : NaN,
+    isolated: lone.lone, specks: lone.speck, ditherField: lone.field,
     flat: rng.length ? 100 * flat / rng.length : NaN,
     contrast: rng.length ? pct(rng, 0.5) : NaN,
     largestFlat: 100 * big / N,
@@ -393,7 +427,8 @@ export function lightStats(I, o = {}) {
 
 /**
  * Where the isolated px and the flat areas are: two RGBA images over the dimmed frame.
- * isolated: red = a px with no equal 4-neighbour. flat: cyan = non-dark px whose 9x9 L range < 0.04, yellow = the
+ * isolated: red = a speck (a single px on a flat field), orange = the centre of a 3x3 checker (a dither field); every
+ * other px with no equal 4-neighbour (a dither seam, fine detail: not judged) is a dim blue. flat: cyan = non-dark px whose 9x9 L range < 0.04, yellow = the
  * largest 4-connected single-colour region (non-dark).
  * @param {ReturnType<typeof prep>} I
  */
@@ -401,10 +436,9 @@ export function lookMaps(I) {
   const { W, H: Hh, N, L, key } = I;
   const dim = () => { const img = createImage(W, Hh, [0, 0, 0, 255]); for (let i = 0, p = 0; i < N; i++, p += 4) { const l = Math.round(L[i] * 255 * 0.4); img.data[p] = img.data[p + 1] = img.data[p + 2] = l; } return img; };
   const iso = dim(), flat = dim();
-  for (let y = 1; y < Hh - 1; y++) for (let x = 1; x < W - 1; x++) {
-    const i = y * W + x, k = key[i];
-    if (k !== key[i - 1] && k !== key[i + 1] && k !== key[i - W] && k !== key[i + W]) iso.data.set([255, 40, 40], i * 4);
-  }
+  const kinds = new Uint8Array(N);
+  loneKinds(key, W, Hh, kinds);
+  for (let i = 0; i < N; i++) if (kinds[i]) iso.data.set(LONE_INK[kinds[i]], i * 4);
   for (let y = 4; y < Hh - 4; y++) for (let x = 4; x < W - 4; x++) {
     const i = y * W + x; if (L[i] < DARK) continue; let mn = 1, mx = 0;
     for (let dy = -4; dy <= 4; dy += 2) for (let dx = -4; dx <= 4; dx += 2) { const v = L[i + dy * W + dx]; if (v < mn) mn = v; if (v > mx) mx = v; }
@@ -530,6 +564,23 @@ export function bandsFromDepth(z) {
   far.forEach((p, i) => out.push({ name: `bg${i + 1}`, z0: i ? (far[i - 1].hi + p.lo) / 2 : out[1].z1, z1: i < far.length - 1 ? (p.hi + far[i + 1].lo) / 2 : 0.965 }));
   out.push({ name: 'sky', z0: 0.965, z1: 1.01, sky: true });
   return out;
+}
+
+/**
+ * The depth bands a round stored for its frame: `bands` of the round.json beside a round's final.png
+ * (shots/rounds/rNN/final.png), so the planes of that frame carry the names the round printed (the page's layer names:
+ * `mid`, `far`), not the bg1, bg2 … read from the depth picture alone. null for any other frame, a round.json with no
+ * bands (a round before 0.3.0) or one that cannot be read.
+ * @param {string} file the frame @returns {{ name: string, z0: number, z1: number, sky?: boolean }[] | null}
+ */
+export function bandsOfRound(file) {
+  if (path.basename(file) !== 'final.png') return null;
+  try {
+    const j = JSON.parse(fs.readFileSync(path.join(path.dirname(file), 'round.json'), 'utf8')), b = j && j.bands;
+    if (!Array.isArray(b) || !b.length) return null;
+    const out = b.filter((x) => x && typeof x.name === 'string' && Number.isFinite(x.z0) && Number.isFinite(x.z1) && x.z1 > x.z0).map((x) => ({ name: x.name, z0: +x.z0, z1: +x.z1, ...(x.sky ? { sky: true } : {}) }));
+    return out.length === b.length ? out : null;
+  } catch { return null; }
 }
 
 /**
@@ -910,6 +961,7 @@ async function main() {
       const toNative = (/** @type {any} */ bx) => `${Math.round(bx.x / sx)},${Math.round(bx.y / sy)} ${Math.round(bx.w / sx)}x${Math.round(bx.h / sy)} #${bx.color.toString(16).padStart(6, '0')}`;
       if (r.id === 'largestFlat' && stats.largestBox) say(`    where: box ${toNative(stats.largestBox)} (native px; --maps draws it)`);
       if (r.id === 'largestFlat' && stats.largestNet) say(`    note: a net of thin lines (${stats.largestNet.share.toFixed(1)} % of the frame, box ${toNative(stats.largestNet)}: mortar, grout, lattice) is not counted as a flat region`);
+      if (r.id === 'ditherField') say(`    all px with no equal 4-neighbour: ${fmt(stats.isolated, 2)} % (not judged: a dither seam and fine detail are made of them; --maps colours each kind)`);
       if (r.id === 'dead8' && stats.framedBlocks) say(`    ${stats.framedBlocks} blocks inside the declared --frame left out`);
     }
     // light by plane (hints) and the value structure against the first reference (info: neither changes the exit code)
@@ -920,10 +972,12 @@ async function main() {
     const views = { normal: viewOf('normal'), light: viewOf('light'), albedo: viewOf('albedo'), sun: viewOf('sun'), shadow: viewOf('shadow'), cookie: opt['no-cookie'] ? false : null };
     /** @type {any} */ const extra = {};
     if (z && (views.normal || views.light || views.albedo || views.sun || views.shadow)) {
-      const bands = bandsFromDepth(z), planes = planeChecks({ band: bandMap(z, bands), bands, ...views });
+      // a round's frame: the bands the round stored, so both name the planes alike; else read from the depth picture (bg1, bg2 …)
+      const stored = bandsOfRound(file), bands = stored || bandsFromDepth(z), planes = planeChecks({ band: bandMap(z, bands), bands, ...views });
       const hints = planeHints(planes, { daylight: stats.planeLight > 35, more: true });
       extra.planes = planes; extra.planeHints = hints;
-      say('  light by plane     px %   normals %   light stops   albedo stops   in cast shadow %');
+      extra.bandsFrom = stored ? 'round' : 'depth';
+      say(`  light by plane     px %   normals %   light stops   albedo stops   in cast shadow %${stored ? '   (planes named as the round named them: round.json)' : ''}`);
       for (const r of planes) say(`    ${r.name.padEnd(8)} ${fmt(r.share, 1).padStart(10)} ${(r.sky ? 'sky' : fmt(r.normals, 0)).padStart(11)} ${fmt(r.light, 2).padStart(13)} ${fmt(r.albedo, 2).padStart(14)} ${fmt(r.shadow, 1).padStart(18)}`);
       for (const h of hints) say(`    hint: ${h.text}`);
       if (hints.some((h) => h.id === 'normals')) say('    (px of an unlit material count as flat in the normals column: a part that is unlit on purpose needs no form)');
@@ -946,4 +1000,4 @@ async function main() {
   return failed && opt.fail !== false ? 1 : 0;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) runMain('look', main);
+if (isMain(import.meta.url)) runMain('look', main);

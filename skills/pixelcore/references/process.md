@@ -284,7 +284,7 @@ iteration.
      --tick ground-face "what shows it" ends this line. [advice]`. `page warns:` lines are printed whole (to 720 characters).
    - **The look list** (`round.mjs --look`): the rules to look for in this kind of work, each with a state: `open`,
      `FAILS` (a measure of the round fails it), `ok` (measured), `ticked` or `n/a`. A measured item needs no tick
-     while it passes and takes none while it fails (`refused: lone-px is measured at 2.6 % (limit 1 %)`); a round
+     while it passes and takes none while it fails (`refused: lone-px is measured at specks 0.42 % (limit 0.15 %); …`); a round
      that measures a ticked item failing un-ticks it. An `open` item that says
      `measured when a round has its input` wants that input before any tick: for `reads-at-1x` a row of the page's
      `boxes()` per person, animal and named prop, for `cadence` a `record.mjs … --check` of the page as it is. The
@@ -341,8 +341,9 @@ iteration.
    - By hand, when you need other crops: `refkit.mjs sheet … --scale 1` and `refkit.mjs crop` (`references.md` §2).
 4. **Write one line per iteration** in `shots/LOG.md`: what changed, what got better, what got worse, keep or
    revert. This log becomes the method notes at the end.
-5. **When a number says something is wrong but you cannot see where,** use `look.mjs --maps` (red isolated px,
-   cyan flat areas, yellow largest flat region) and `record --motion` (where pixels change).
+5. **When a number says something is wrong but you cannot see where,** use `look.mjs --maps` (red specks, orange
+   stipple, cyan flat areas, yellow largest flat region) and `record --motion` (where pixels change; `--strip` for
+   six consecutive frames round the largest step).
 
 ### 9.1. Levers: where the rest of the time goes
 

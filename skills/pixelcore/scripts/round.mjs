@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
-import { parseArgs, num, parseXY, runMain, UsageError } from './lib/cli.mjs';
+import { parseArgs, num, parseXY, runMain, UsageError, isMain } from './lib/cli.mjs';
 import { createImage, loadImage, saveImage, crop, resizeNearest, resizeBox, blit, drawText, FONT_H } from './lib/image.mjs';
 import { decodePNG } from './lib/png.mjs';
 import { pixelScale, decimate, prep, lookStats, lightStats, depthZ, FLAT_LIGHT, bandsFromLayers, bandsFromDepth, bandMap, planeChecks, planeHints, valueStructure, valueGate } from './look.mjs';
@@ -195,7 +195,7 @@ The LOG (--note, --done, --tick, --complete, --handover):
                                 When every lever is spent before the budget ends, NEXT re-opens the one with the largest
                                 measured gap and names the region.
   --tick <id> "what shows it"   a look item is shown (ids: round.mjs --look). --tick <id> --na "why": it does not apply.
-                                A measured item that fails is refused ("lone-px is measured at 2.6 % (limit 1 %)") and a
+                                A measured item that fails is refused ("lone-px is measured at specks 0.40 % (limit 0.15 %)") and a
                                 round that measures it failing un-ticks it. Writes "TICK <id>" to the LOG.
                                 What record.mjs left UNVERIFIED (no boxes() row names a mover) is no pass: the tick is
                                 taken on your word and says so, and a figure of plan.json with no row of its name is
@@ -416,10 +416,28 @@ export function pageWarnText(text) {
 }
 
 /**
+ * A text held to `max` characters without cutting a word: a longer one ends at the last whole word that fits and shows
+ * that it is cut ("…", counted in the length); punctuation left hanging at the cut is dropped. Only a text with no
+ * word end in its second half (one very long word) is cut inside the word.
+ * @param {string} text @param {number} max
+ */
+export function cutWords(text, max) {
+  const t = String(text);
+  if (t.length <= max) return t;
+  const head = t.slice(0, max), full = /\s/.test(t[max - 1]) || /\s/.test(t[max]);
+  // the last word of the head is whole when the cut falls on a space; else it goes
+  const end = full ? head.trimEnd().length : head.search(/\s+\S*$/);
+  const bare = (/** @type {string} */ s) => s.replace(/[\s.,;:—–(\[-]+$/, '');
+  let body = bare(head.slice(0, Math.max(0, end)));
+  if (body.length > max - 1) body = bare(body.slice(0, Math.max(0, body.search(/\s+\S*$/))));
+  return body.length < max / 2 ? `${t.slice(0, max - 1)}…` : `${body}…`;
+}
+
+/**
  * The clock verdict in a few words, printed on the round line, in the NEXT block and on stderr so no filter hides it.
  * @param {number} elapsed @param {number} budget @param {number} [captureAt] captureStart(); default the 80 % mark
  * @param {{ n: number, first?: string, lever?: string } | null} [open] what is open this round (the `open` list of round.json: its
- *   length, its first text, the lever NEXT names): NOT DONE then says what is open, or that nothing measured is and
+ *   length, its first text, held to 90 characters at a word end (cutWords), the lever NEXT names): NOT DONE then says what is open, or that nothing measured is and
  *   which lever the minutes go to. The share shown never reaches a mark the clock has not (shownAt).
  */
 export function verdict(elapsed, budget, captureAt, open = null) {
@@ -428,7 +446,7 @@ export function verdict(elapsed, budget, captureAt, open = null) {
   if (elapsed >= stop) return `CAPTURE NOW at ${pct} %: ${stop === m.stop ? `80 % reached at min ${m.stop}` : `the final capture starts at min ${stop} (it is long)`}, finish by min ${budget}`;
   const left = Math.max(1, stop - e);
   if (!open) return `NOT DONE at ${pct} %: ${left} min of look rounds left, stop adding at min ${stop}`;
-  const what = open.n > 0 ? `${open.n} open, first: ${String(open.first || '').slice(0, 90)}` : `nothing measured is open${open.lever ? `, next lever: ${open.lever}` : ''}`;
+  const what = open.n > 0 ? `${open.n} open, first: ${cutWords(String(open.first || ''), 90)}` : `nothing measured is open${open.lever ? `, next lever: ${open.lever}` : ''}`;
   return `NOT DONE at ${pct} %: ${what}; ${left} min of look rounds left, capture from min ${stop}`;
 }
 
@@ -1684,7 +1702,8 @@ export function isPhotoLike(img) {
  * @param {{ cwd?: string, codeTime?: number | null }} [o] codeTime: the newest code file's mtime (ms)
  */
 export function seamWarning(kind, seam, o = {}) {
-  if (!seam || seam.verdict === 'OK' || seam.game) return '';
+  // NONE: the recording compared no frame at the loop length (or the clip was no stated loop): no verdict, so no warning
+  if (!seam || seam.verdict === 'OK' || seam.verdict === 'NONE' || seam.game) return '';
   if (kind !== 'loop' && !(kind === 'film' && seam.check)) return '';
   const stale = o.codeTime && seam.mtime && seam.mtime < o.codeTime;
   return `the last loop check says SEAM ${seam.verdict} (${o.cwd ? path.relative(o.cwd, seam.file) : seam.file}${stale ? '; OLDER than the code: it judged an earlier build, run record.mjs --check again' : ''}): ${seam.why.slice(0, 200)}`;
@@ -1855,7 +1874,7 @@ const flatMeasure = (measure) => String(measure).replace(/\s*\(([^)]*)\)/g, ', $
  * A row marked `unverified` (the recording says no measure looked at the item's movers) is no pass and no fail: its
  * reason is the item's `note`. When it names figures of the plan that have no row of boxes(), there IS a mover that
  * nothing measured, so the item is 'open' whatever was ticked (`held`), until a recording has the row.
- * @param {{ kind: string, rows?: { id: string, ok: boolean, measure: string, stale?: boolean, unverified?: boolean, figures?: string[] }[] | null, ticks?: Map<string, { na: boolean, why: string }> | null }} o
+ * @param {{ kind: string, rows?: { id: string, ok: boolean, measure: string, short?: string, stale?: boolean, unverified?: boolean, figures?: string[] }[] | null, ticks?: Map<string, { na: boolean, why: string }> | null }} o
  *   rows: the measured items of the round (lookChecks, the recording's facts, the page's figure rows)
  * @returns {{ id: string, state: 'fail' | 'ticked' | 'na' | 'ok' | 'open', measure: string, why: string, text: string, short: string, ref: string, measured: boolean, note: string, held: boolean }[]}
  */
@@ -1868,7 +1887,7 @@ export function lookList(o) {
     const base = { id, ref, measured: LOOK[id].measured, note: un ? un.measure : '', held: false };
     if (bad.length) {
       const measure = `${bad[0].measure}${bad.length > 1 ? ` (and ${bad.length - 1} more)` : ''}`, old = bad.every((r) => r.stale) ? ' [measured on an earlier build: run the check again]' : '';
-      return { ...base, state: /** @type {const} */ ('fail'), measure, why: '', text: `${lookLine(id, measure)}${old}`, short: `${id} ${flatMeasure(bad[0].measure)}` };
+      return { ...base, state: /** @type {const} */ ('fail'), measure, why: '', text: `${lookLine(id, measure)}${old}`, short: `${id} ${bad[0].short || flatMeasure(bad[0].measure)}` };
     }
     if (figs.length) {
       const names = `${figs.slice(0, 4).join(', ')}${figs.length > 4 ? ` and ${figs.length - 4} more` : ''}`;
@@ -2007,7 +2026,7 @@ export function leadLever(gating, look, shares = null) {
  * @returns {{ id: string, text: string, ref: string, short: string }[]}
  */
 export function openList(o) {
-  const cut = (/** @type {string} */ t) => (t.length > 64 ? `${t.slice(0, 63)}…` : t);
+  const cut = (/** @type {string} */ t) => cutWords(t, 64);
   const look = o.look || [];
   /** @type {{ id: string, text: string, ref: string, short: string }[]} */
   const out = workOrder(o.gating || [], look, o.shares).map((/** @type {any} */ g) => ({ id: g.id, text: g.text, ref: g.ref || '', short: g.short || cut(g.text) }));
@@ -3148,6 +3167,8 @@ async function main() {
     gaps, value: { now: vs(vsNow), ref: vsRef ? vs(vsRef) : null, against: vsLabel, gated: vsGated, advice: valueSoft, off: !!(value && value.off), washed: !!(value && value.washed), items: value ? value.items : [],
       ...(keyMood && vsKey && keyFile ? { key: { name: nameOf(keyFile), dark: +vsKey.dark.toFixed(2), p5: vsKey.p5, judged: false } } : {}) },
     planes, planeHints: hints, cover,
+    // the depth bands the planes were read in, by name: look.mjs reads them back so it names the planes of this frame as the round did
+    bands: planes ? bands.map((b) => ({ name: b.name, z0: +b.z0.toFixed(4), z1: +b.z1.toFixed(4), ...(b.sky ? { sky: true } : {}) })) : null,
     palettes: pagePalettes,
     rows: { repetition: { on: repOnAlbedo ? 'albedo' : 'final', cells: repNow.cells, share: repNow.share, shapes: repNow.shapes, rows: repNow.rows, ref: repRef ? repRef.share : null, limit: rep.limit, gap: rep.gap, planes: repNow.planes, byRegion: repNow.byRegion, items: rep.items.slice(0, 4), ruled: rep.ruled },
       objects, regions,
@@ -3224,4 +3245,4 @@ function vs(v) { return { dark: +v.dark.toFixed(2), p5: v.p5, p50: v.p50, p95: v
 /** @param {number} v */
 function f2(v) { return Number.isFinite(v) ? (Math.abs(v) >= 10 ? v.toFixed(0) : v.toFixed(2)) : '–'; }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) runMain('round', main);
+if (isMain(import.meta.url)) runMain('round', main);

@@ -16,7 +16,7 @@ import { regionName } from './coverage.mjs';
 import { gridFor } from './frame.mjs';
 import { LOOK, ROUTES, kindFor, lookLine } from './routes.mjs';
 import { figureRead, shapeBox, shapePx } from './region.mjs';
-import { PLANE_LIGHT, bandMap, bandsFromDepth, depthZ, lightValues, unlitMask } from '../look.mjs';
+import { LONE, PLANE_LIGHT, bandMap, bandsFromDepth, depthZ, lightValues, loneKinds, unlitMask } from '../look.mjs';
 
 /** @typedef {{ width: number, height: number, data: Uint8Array | Uint8ClampedArray }} Img */
 
@@ -976,12 +976,17 @@ export function clipLine(g) {
 /**
  * One measured look item. measure: what was measured with its limit ("2.6 % (limit 1 %)"); text: the line printed after
  * "WARNING: " when ok is false (lookLine in routes.mjs); ref: where to read ("ref.mjs style 16").
- * @typedef {{ id: string, ok: boolean, measure: string, text: string, ref: string }} LookRow
+ * A row may carry `short`: its measure in a few words for a list of open items (else the measure itself is used).
+ * @typedef {{ id: string, ok: boolean, measure: string, text: string, ref: string, short?: string }} LookRow
  */
 
 /**
  * Limits of the measured look items (the shares of the frame a plane holds are look.mjs PLANE_LIGHT's).
- *   lone        % of the frame that may be isolated single px
+ *   speck       % of the frame that may be specks: single px on a flat field (no equal 8-neighbour, the eight
+ *               neighbours one colour) · field: % that may be centres of a full 3x3 checker (a stippled area; a
+ *               dither seam one or two rows thick has none). Both are look.mjs LONE's. lone: the limit the item had
+ *               until 0.2.0, on every px with no equal 4-neighbour; that count is still printed and no longer judged
+ *               (ordered dither seams and fine detail are made of such px: clean frames read 0.8 to 3.3 %)
  *   mass        % of the frame from which a connected part of a plane, or a named region, is a mass
  *   stops       the light a mass must span (log2 p90 / p10 of the light view) to show a lit and a shade side ·
  *               oneFace: % of a mass's normals in one direction (a 16th of the range each way) from which it is a lone face ·
@@ -1022,7 +1027,7 @@ export function clipLine(g) {
  *               whose two ends are steps of `rayStep` or more that the snap made; more than `rings` of them on
  *               `rayShare` of the rays fail
  */
-export const LOOK_LIMITS = Object.freeze({ lone: 1, mass: 2.5, stops: 0.5, whole: 0.9, oneFace: 80, collapse: 30, collapseFrame: 2.5, tone: 2, nearTone: 8, ruled: 60, ruledRun: 0.125,
+export const LOOK_LIMITS = Object.freeze({ lone: 1, speck: LONE.speck, field: LONE.field, mass: 2.5, stops: 0.5, whole: 0.9, oneFace: 80, collapse: 30, collapseFrame: 2.5, tone: 2, nearTone: 8, ruled: 60, ruledRun: 0.125,
   hue: 30, chroma: 0.03, ab: 0.04, grey: 0.07, snap: 30, rim: 0.045, smooth: 3, over: 1.02, nearCap: 0.8, rimCell: 0.022, emis: Object.freeze([90, 130]), dither: 0.02, shadow: 50, shadowByte: 230, day: 35,
   held: 0.5, near: 0.15, stall: 0.05, stallTicks: 6, end: 0.1,
   flat: 10, bin: 4, oneValue: 50, nearShape: 0.5, nearOne: 50, clampSide: 60, clampFrame: 1, surface: 0.12,
@@ -1119,20 +1124,37 @@ function regionPx(C) {
   return out;
 }
 
-/** lone-px: isolated single px (no equal 4-neighbour), % of the frame's inner px. @param {ReturnType<typeof lookContext>} C */
+/**
+ * lone-px: the two kinds of lone px that are a fault, each as % of the frame's inner px: specks (a single px on a flat
+ * field) and dither-field centres (a stippled area). The count of every px with no equal 4-neighbour is printed after
+ * them and not judged. The term that fails is named first. @param {ReturnType<typeof lookContext>} C
+ */
 function loneCheck(C) {
   const im = C.final;
   if (!im || C.W < 3 || C.H < 3) return null;
-  const { W, H } = C, d = im.data;
-  let iso = 0, inner = 0;
-  const same = (/** @type {number} */ p, /** @type {number} */ q) => d[p] === d[q] && d[p + 1] === d[q + 1] && d[p + 2] === d[q + 2];
-  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
-    const p = (y * W + x) * 4;
-    inner++;
-    if (!same(p, p - 4) && !same(p, p + 4) && !same(p, p - W * 4) && !same(p, p + W * 4)) iso++;
-  }
-  const v = (100 * iso) / Math.max(1, inner);
-  return { ok: v < LOOK_LIMITS.lone, measure: `${pct1(v)} % (limit ${LOOK_LIMITS.lone} %)` };
+  return loneRow(loneOf(im));
+}
+
+/** The lone px of an image by kind (look.mjs loneKinds), % of its inner px. @param {{ width: number, height: number, data: ArrayLike<number> }} im */
+export function loneOf(im) {
+  const W = im.width, H = im.height, d = im.data, key = new Int32Array(W * H);
+  for (let i = 0, p = 0; i < key.length; i++, p += 4) key[i] = (d[p] << 16) | (d[p + 1] << 8) | d[p + 2];
+  return loneKinds(key, W, H);
+}
+
+/**
+ * The lone-px item of three shares: ok, the measure (a failing term first, with its limit; then the rest; last the
+ * count of every px with no equal 4-neighbour, which is not judged) and the short form (the failing terms alone).
+ * @param {{ lone: number, speck: number, field: number }} v
+ */
+export function loneRow(v) {
+  const pct2 = (/** @type {number} */ x) => (Math.round(x * 100) / 100).toFixed(2);
+  const terms = [{ ok: v.speck < LOOK_LIMITS.speck, text: `specks ${pct2(v.speck)} %`, limit: LOOK_LIMITS.speck }, { ok: v.field < LOOK_LIMITS.field, text: `dither field ${pct2(v.field)} %`, limit: LOOK_LIMITS.field }];
+  const bad = terms.filter((t) => !t.ok), all = `all px with no equal 4-neighbour ${pct1(v.lone)} %, not judged`;
+  const full = (/** @type {typeof terms} */ ts) => ts.map((t) => `${t.text} (limit ${t.limit} %)`).join(', ');
+  if (!bad.length) return { ok: true, measure: `${full(terms)}; ${all}`, short: '' };
+  const rest = terms.filter((t) => t.ok).map((t) => `${t.text}, `).join('');
+  return { ok: false, measure: `${full(bad)}; ${rest}${all}`, short: bad.map((t) => `${t.text}, limit ${t.limit} %`).join(', ') };
 }
 
 /** plane-shares: what each depth plane holds of the frame, and the near plane's tones and edge. @param {ReturnType<typeof lookContext>} C */
@@ -2183,9 +2205,9 @@ export function lookChecks(input) {
     for (const id of ROUTES[kind].look) {
       const check = LOOK_CHECKS[id];
       if (!check || !LOOK[id] || !LOOK[id].measured) continue;
-      /** @type {{ ok: boolean, measure: string } | null} */ let r = null;
+      /** @type {{ ok: boolean, measure: string, short?: string } | null} */ let r = null;
       try { r = check(C, inp); } catch { r = null; }
-      if (r) rows.push({ id, ok: r.ok, measure: r.measure, text: lookLine(id, r.measure), ref: `ref.mjs ${LOOK[id].ref}` });
+      if (r) rows.push({ id, ok: r.ok, measure: r.measure, text: lookLine(id, r.measure), ref: `ref.mjs ${LOOK[id].ref}`, ...(r.short ? { short: r.short } : {}) });
     }
   } catch { /* an input no check can read: no rows */ }
   return rows;

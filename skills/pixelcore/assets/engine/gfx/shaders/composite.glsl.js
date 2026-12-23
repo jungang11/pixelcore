@@ -228,6 +228,10 @@ uniform vec4 u_fog2;        // height base y (world px), 1/height range, 1/mist 
 uniform vec3 u_shaft;       // zNear, zFar, gain
 uniform vec4 u_shaftCol;    // rgb = shaft colour × intensity × 0.4 (what the pass multiplies its amount by), a = beam contrast
 uniform vec4 u_shaftQ;      // x levels (0 = smooth, as rendered), y amount of the top level, z far-sun well lo, w far-sun well hi
+uniform vec4 u_barA;        // env.shafts.bars: x count (0 = off), y width px (across the light), z pitch px, w widening per px travelled
+uniform vec4 u_barB;        // xy = unit direction the light travels, zw = layer px where the middle of the group starts
+uniform vec4 u_barC;        // x length px (0 = no end), y width variation (0..1), z seed, w ordered-dither edge px (0 = hard)
+uniform vec4 u_barD;        // x = depth of the bars' plane (px behind it receive), y levels, z amount of the top level, w unused
 uniform vec4 u_far;         // x farWell (0..1), y lit-clamp, z mist fps, w fog.form (share of the key's modelling kept through fog)
 uniform vec4 u_warm;        // warm cap: x clamp, y shoulder knee (fraction of the clamp), zw r/g ratio range (z >= w: off)
 uniform vec4 u_beamA;       // x 1/scale (0 = threshold the half-res beams instead), yzw = octave phases
@@ -332,6 +336,21 @@ vec3 shaftLight(vec2 uv, vec2 llp, vec4 band, out float amt) {
     sh = textureLod(u_shaftsTex, (t + vec2(0.0, band.x)) * u_frz.xy, 0.0);
   } else sh = textureLod(u_shaftsTex, uv, 0.0);
   amt = sh.a;
+  if (u_barA.x > 0.5) {
+    // env.shafts.bars: a few slanted bars in the px's OWN layer (rigid), in whole levels. sh.a is the transmittance
+    // from this px toward the light (shafts.js): under a half, something stands in the bar here and it is cut.
+    vec2 rel = llp + 0.5 - u_barB.zw;                       // layer px centre, from where the group starts
+    float s = dot(rel, u_barB.xy);                          // px travelled along the light
+    float a = dot(rel, vec2(u_barB.y, -u_barB.x)) + 0.5 * (u_barA.x - 1.0) * u_barA.z;   // px across it, bar 0 at 0
+    float dth = u_barC.w > 0.0 ? (bayer4(ivec2(llp)) - 0.5) * u_barC.w : 0.0;
+    float i = clamp(floor(a / u_barA.z + 0.5), 0.0, u_barA.x - 1.0);
+    float hw = 0.5 * u_barA.y * (1.0 + u_barC.y * (hash21(ivec2(int(i) + 31, int(u_barC.z) + 113)) * 2.0 - 1.0)) + 0.5 * u_barA.w * max(s, 0.0);
+    float lv = u_barD.y;
+    if (u_barC.x > 0.0) lv = clamp(ceil(u_barD.y * (1.0 - (s + dth) / u_barC.x)), 0.0, u_barD.y);
+    bool on = s + dth >= 0.0 && abs(a - i * u_barA.z) + dth < hw && sh.a >= 0.5;
+    amt = on ? lv / u_barD.y : 0.0;
+    return u_shaftCol.rgb * (amt * u_barD.z * u_shaft.z);
+  }
   if (u_shaftQ.x < 0.5 || sh.a <= 1e-5) return sh.rgb * u_shaft.z;
   float q = min(floor(sh.a / u_shaftQ.y * u_shaftQ.x + 0.5), u_shaftQ.x + 1.0) * (u_shaftQ.y / u_shaftQ.x);
   float fb;
@@ -533,8 +552,11 @@ bool rimAxis(ivec2 px, ivec2 s, int w, int T, ivec2 hi, bool fgAll, out ivec2 q,
   }
   return true;
 }
+// Rim colour is gated once by the callers of rimLight (u_rimCol.a > 0.5). Do not repeat that compare inside these
+// two functions: on ANGLE D3D11 it makes FXC recurse until the GPU process overflows its stack, so composite fails
+// to link (issue #3).
 vec3 rimPlane(ivec2 px, float z) {
-  if (u_rimCol.a < 0.5 || z > Z_BEHIND || (u_rim.w < 0.5 && z < PLAY_Z_MIN)) return vec3(0.0);
+  if (z > Z_BEHIND || (u_rim.w < 0.5 && z < PLAY_Z_MIN)) return vec3(0.0);
   ivec2 hi = textureSize(u_aux, 0) - 1, q;
   bool fgAll = u_rim.w > 1.5 && z < PLAY_Z_MIN;
   int T = int(u_rimP.z + 0.5), wx = int(abs(u_rimP.x) + 0.5), wy = int(abs(u_rimP.y) + 0.5);
@@ -558,7 +580,7 @@ vec3 rimPlane(ivec2 px, float z) {
 // is behind the play plane, plus what bleeds through from that neighbour. × the receiver's albedo by the caller.
 vec3 rimLight(ivec2 px, float z) {
   if (u_rimP.z > 0.5) return rimPlane(px, z);              // rim.plane: the lit plane instead of the edge
-  if (u_rimCol.a < 0.5 || z > Z_BEHIND || (u_rim.w < 0.5 && z < PLAY_Z_MIN)) return vec3(0.0);
+  if (z > Z_BEHIND || (u_rim.w < 0.5 && z < PLAY_Z_MIN)) return vec3(0.0);
   ivec2 st = ivec2(u_rim.xy), hi = textureSize(u_aux, 0) - 1;
   if (rimBeyond(px)) return vec3(0.0);                     // a px that is itself past the world's end has no edge
   // the world ends at the play layers' extent: a neighbour past it is read at the nearest px inside, so the face the
@@ -827,7 +849,9 @@ void main() {
   if (u_far.w > 0.0 && f > 0.0 && !munlit) c = max(c + albedo * sunMod * (f * u_far.w), vec3(0.0));
 
   // ---- shafts live between zNear..zFar: the play plane occludes them, far layers are washed
-  vec3 air = shafts * smoothstep(u_shaft.x, u_shaft.y, z);
+  float shW = smoothstep(u_shaft.x, u_shaft.y, z);
+  if (u_barA.x > 0.5) shW = z > u_barD.x ? 1.0 : 0.0;       // bars: one plane; what is behind it receives the whole level
+  vec3 air = shafts * shW;
   if (u_areaCount > 0 && z >= Z_AIR) air += areaGlow(lp, cls, min(albedo * 4.0, vec3(2.0)), areaBand(z, zb));
   // sun.farShadowAir: shafts and sun pools do not undo a baked shade
   if (u_misc.z < 1.0 && shade > 0.0) air *= mix(1.0, u_misc.z, shade);

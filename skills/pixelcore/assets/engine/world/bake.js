@@ -100,6 +100,9 @@ export const worldToLayer1 = (p, X, viewSize) => X * p + (viewSize / 2) * (1 - p
  * @property {number | [number, number]} parallax   1 = moves with the play plane; <1 behind; >1 in front
  * @property {[number, number]} [size]           override the buffer size
  * @property {boolean | FinishOptions} [finish]  run the finishing passes on this layer after all stages
+ * @property {boolean} [keep]                     keep this layer in the result even when the bake painted no pixel on it:
+ *           a layer that is painted LATER (its buffer edited, then renderer.updateLayerRect). Default false: an empty
+ *           layer is left out of `layers` (it costs a scroll plane and, as the farthest layer, changes the frame)
  * @property {{ z?: number, occ?: number, emis?: number, nx?: number, ny?: number }} [brush]  initial brush
  *           (default: the layer's z, occ 255 on parallax-1 layers in the play band and in front of it, else 0 — behind the
  *           play plane the occ byte is KEY SHADE once env.sun.farShadow is set (paint/surface.js paintKeyShade) — emis 0,
@@ -118,7 +121,8 @@ export const worldToLayer1 = (p, X, viewSize) => X * p + (viewSize / 2) * (1 - p
  * @property {StageDef[]} stages
  * @property {Record<string, any>} [data]          anything your painters share (ramps, palette, params)
  * @property {number} [budgetMs]                   >0: ctx.due() becomes true after this many ms of work
- * @property {boolean} [keepEmpty]                 include layers with no pixels in the result (default false)
+ * @property {boolean} [keepEmpty]                 include layers with no pixels in the result (default false); for one
+ *                                                 layer only, give that LayerDef `keep: true`
  *
  * @typedef {Object} BakeContext
  * @property {number} seed
@@ -149,6 +153,7 @@ export const worldToLayer1 = (p, X, viewSize) => X * p + (viewSize / 2) * (1 - p
  * @property {number} msPerScreen                  target < 250 ms
  * @property {number} joined @property {number} bevelPx @property {number} normalsJoined @property {number} orphans
  * @property {Record<string, { w: number, h: number, filled: number }>} layers
+ * @property {string[]} dropped                    names of the layers left out of the result because they were empty
  * @property {string[]} warnings
  * @property {Record<string, number>} hidden       px each stage painted UNDER nearer paint (rejected by the PixelBuf z-test):
  *                                                 a detail that vanished behind its own fixture shows up here
@@ -303,11 +308,13 @@ export function* bakeSceneSteps(opts) {
   const out = [];
   /** @type {BakeStats['layers']} */
   const layerStats = {};
+  /** @type {string[]} */
+  const dropped = [];
   for (const L of opts.layers) {
     const pb = layers[L.name];
     const filled = filledCount(pb);
     layerStats[L.name] = { w: pb.w, h: pb.h, filled };
-    if (filled === 0 && !opts.keepEmpty) continue;
+    if (filled === 0 && !opts.keepEmpty && !L.keep) { dropped.push(L.name); continue; }
     const d = defs[L.name];
     out.push(pb.toLayer(L.name, L.z, [d.px, d.py]));
   }
@@ -335,7 +342,7 @@ export function* bakeSceneSteps(opts) {
   void t0;
   return {
     layers: out, buffers: layers, surface: ctx.surface, lights, dynamic, ctx,
-    stats: { ms, screens, msPerScreen: total / Math.max(1e-6, screens), joined, bevelPx, normalsJoined, orphans, layers: layerStats, warnings, hidden, wallOcc },
+    stats: { ms, screens, msPerScreen: total / Math.max(1e-6, screens), joined, bevelPx, normalsJoined, orphans, layers: layerStats, dropped, warnings, hidden, wallOcc },
   };
 }
 

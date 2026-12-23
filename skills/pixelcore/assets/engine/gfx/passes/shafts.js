@@ -73,6 +73,32 @@
 //   env.shafts.motes        0            dust-mote sparkle (0 = off)
 //   env.shafts.fps          12           beam animation is stepped at this rate (0 = continuous)
 //   env.shafts.anchor       'world'      'world' | 'screen': what the half-res grid is locked to (see render)
+//   env.shafts.bars         —            BARS (opt-in; an object or true): the pass stops being a haze and becomes the
+//                                        shadow of the play plane in a parallel light. Nothing emits and open sky absorbs
+//                                        nothing (the haze model lets every sky px emit AND absorb, so its light dies
+//                                        within sourceDepth px of the opening: a blot at the gap, or a veil when pushed).
+//                                        The output's a (and rgb / colour) is the TRANSMITTANCE from the px toward the
+//                                        light over the march reach: 1 = the light gets here, 0 = something stands in
+//                                        it. The bars themselves (where, how wide, how many, how long, which levels)
+//                                        are drawn by the composite at full resolution in the px's own layer
+//                                        (composite.glsl.js shaftLight), and this texture only cuts them. With bars the
+//                                        defaults are occlusion 0.7 (2 px of solid cut, 1 px softens), midOcclusion 0
+//                                        (only the play plane cuts), softness 0 (a crisp cut); mode is parallel; the
+//                                        source, sourceDepth, farGain, glowWeight, skyLum, streak, noise and motes
+//                                        fields are not read.
+//                                        WHAT CUTS: geometry nearer than zNear (default 0.5: the play plane). A crown
+//                                        or a roof ON the play plane therefore stops a bar where it starts; for bars
+//                                        that come through it, set zNear under the play plane's depth (0.3): the play
+//                                        plane then receives the bars and cuts none.
+//                                        FROZEN: the cut is taken when the frozen light is built (bars on or off, a
+//                                        new intensity, colour or direction; frozenSig in renderer.js). bars.x, y,
+//                                        width, pitch and length are free: fade a shaft by walking `length`, not
+//                                        `intensity`. LENGTH 0 MEANS NO END (the default: every bar at its full
+//                                        level as far as it reaches), so a fade walks `length` down to 1, stops
+//                                        there, and then switches the bars off (shafts.bars absent or false): a
+//                                        length that reaches 0 shows the whole bar on the frame it should be gone.
+//                                        A play layer repainted by rect AFTER that build does not move
+//                                        the cut, so a frame can then depend on when the light was last built.
 // Side channel for the composite (which quantises the haze at full resolution when env.shafts.levels > 0):
 // ctx.shaftBeam = Float32Array [on, 1/scale, phase0, phase1, phase2, toL.x, toL.y, originX, originY, radial,
 //                               refRadius, breatheAmp, breathePhase] — the beam pattern of this frame, so the
@@ -183,6 +209,7 @@ uniform vec4  u_phase;        // xyz = beam octave phases, w = dust phase
 uniform vec4  u_ref;          // x reference radius (px), yz = lateral origin of the beam pattern (px), w time (s)
 uniform vec2  u_breathe;      // x amplitude, y phase (2π t / period)
 uniform vec2  u_camera;
+uniform float u_bars;         // 1 = env.shafts.bars: output the transmittance toward the light, no beam structure
 ${HASH_GLSL}` : ''}
 out vec4 o_color;
 void main() {
@@ -230,6 +257,7 @@ ${stage === 2 ? /* glsl */`
       m = smoothstep(1.7, 0.4, length(fract(mp) - c) * 11.0) * tw * tw * tw * u_streak.w * 3.0;
     }
   }
+  if (u_bars > 0.5) { L = T; f = 1.0; m = 0.0; }
   o_color = vec4(u_color * max(L * (f + m), 0.0), L);` : /* glsl */`
   o_color = vec4(L, T, 0.0, 1.0);`}
 }`;
@@ -278,7 +306,7 @@ export function createShaftsPass(gl, caps, size) {
     u_srcTexel: new Float32Array([1 / aw, 1 / ah]), u_anchor: new Float32Array(2), u_fragOff: new Float32Array(2),
     u_light: new Float32Array(3), u_march: new Float32Array(4), u_soft: 0,
     u_color: new Float32Array(3), u_streak: new Float32Array(4), u_phase: new Float32Array(4),
-    u_ref: new Float32Array(4), u_camera: new Float32Array(2), u_breathe: new Float32Array(2),
+    u_ref: new Float32Array(4), u_camera: new Float32Array(2), u_breathe: new Float32Array(2), u_bars: 0,
   };
 
   const beam = new Float32Array(13);   // ctx.shaftBeam (see the header)
@@ -317,8 +345,9 @@ export function createShaftsPass(gl, caps, size) {
 
       // ---- 1. mask
       const zNear = num(sh.zNear, 0.50), zFar = Math.max(num(sh.zFar, 0.95), zNear + 0.01);
-      const occ = Math.min(1, Math.max(0, num(sh.occlusion, 0.4)));
-      const kOcc = occ * occ * KMAX, kSky = Math.min(KMAX, 1 / Math.max(1, num(sh.sourceDepth, 20 * UK)));
+      const bars = !!sh.bars;                                 // env.shafts.bars: transmittance only (see the header)
+      const occ = Math.min(1, Math.max(0, num(sh.occlusion, bars ? 0.7 : 0.4)));
+      const kOcc = occ * occ * KMAX, kSky = bars ? 0 : Math.min(KMAX, 1 / Math.max(1, num(sh.sourceDepth, 20 * UK)));
       const src = sh.source || (env.sky && env.sky.glow) || null;
       // a light well anchored to the sky layer (same expression as renderer.js resolveEnv)
       const well = env.well && typeof env.well.x === 'number' ? env.well : null;
@@ -355,7 +384,7 @@ export function createShaftsPass(gl, caps, size) {
         UM.u_glowE[0] = 1 / Math.max(1, r3 * H); UM.u_glowE[1] = 1 / Math.max(1, num(s3.radiusY, r3) * H);
       } else UM.u_glowD[0] = 0;
       UM.u_k[0] = kOcc; UM.u_k[1] = kSky; UM.u_k[2] = ctx.gAlbedo ? Math.max(0, num(sh.skyLum, 0)) : 0; UM.u_k[3] = 1 / KMAX;
-      UM.u_midOcc = Math.max(0, num(sh.midOcclusion, 0.15));
+      UM.u_midOcc = Math.max(0, num(sh.midOcclusion, bars ? 0 : 0.15));
       mask.bind(); maskProg.use(); maskProg.set(UM); drawFullscreen(gl);
 
       // ---- 2. hierarchical march
@@ -364,7 +393,7 @@ export function createShaftsPass(gl, caps, size) {
       const reach = Math.max(8, num(sh.density, 1.5) * H);
       const delta = reach / (taps * taps * taps);
       const lnDecayPx = Math.log(Math.min(1, Math.max(0.5, num(sh.decay, 0.985)))) * 32 / H;
-      const radial = sh.mode ? sh.mode === 'radial' : !!sh.origin;
+      const radial = bars ? false : sh.mode ? sh.mode === 'radial' : !!sh.origin;
       if (radial) {
         const o = sh.origin || DEFAULT_ORIGIN;
         UR.u_light[0] = num(o[0], 0.5) * W; UR.u_light[1] = num(o[1], -0.35) * H; UR.u_light[2] = 1;
@@ -397,8 +426,8 @@ export function createShaftsPass(gl, caps, size) {
       ctx.shaftBeam = beam;
       UR.u_camera[0] = cx; UR.u_camera[1] = cy;
 
-      const soft = Math.max(0, num(sh.softness, 0.4));
-      UR.u_soft = soft;
+      const soft = Math.max(0, num(sh.softness, bars ? 0 : 0.4));
+      UR.u_soft = soft; UR.u_bars = bars ? 1 : 0;
       let step = delta;
       for (let s = 0; s < 3; s++) {
         const dst = s === 0 ? tA : s === 1 ? tB : out;

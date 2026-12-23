@@ -71,12 +71,12 @@ import { unitOf } from '../core/scale.js';
 import { createWalk, walkAt } from './actors.js';
 import { contactShadow } from './shadow.js';
 import { actorBoxFrom } from './sheet.js';
-import { FACE_MIN_H } from './readable.js';
+import { FACE_MIN_H, colorDistance } from './readable.js';
 import { liveStyle } from '../gfx/batch.js';
 import { Z } from '../gfx/depth.js';
 
 const TAU = Math.PI * 2;
-/** @typedef {import('./figure.js').FigurePart & { layer?: 'back' | 'body' | 'head' | 'front' }} ExtraPart */
+/** @typedef {import('./figure.js').FigurePart & { layer?: 'back' | 'body' | 'head' | 'front', apart?: boolean }} ExtraPart */
 /** @typedef {'back' | 'body' | 'head' | 'front'} Layer */
 
 /**
@@ -112,6 +112,16 @@ const TAU = Math.PI * 2;
  * @property {boolean} [eyes]             draw the eyes (default true; false when drawHead draws its own)
  * @property {number} [brow]              a 2 × 1 px brow over each eye in this colour (the hair's darkest step or the
  *                                        outline): the face still reads when a strong coloured key flattens the skin
+ * @property {number} [ground]            the tone (0xRRGGBB) the legs are seen on (default: none, nothing changes): the
+ *                                        silhouette line of the legs, the shoes and every extra part declared with
+ *                                        `apart: true` (a carried basket, a staff) takes lineAgainst(ground, outline, …):
+ *                                        the ink while it stands off that tone, else a pale line (a darker one where
+ *                                        the ground is too pale for either). R.setGround(c) changes
+ *                                        it while the figure walks from one ground to another. The pale line is a
+ *                                        colour of its own: put it in the palette (lineAgainst gives it), or name one
+ *                                        that is there with `groundLine`
+ * @property {number} [groundLine]        the line to use instead of lineAgainst's (with `ground`); not a finite
+ *                                        number = not given
  * @property {boolean | FaceOptions} [face]   a face that reads at 26–32 px (default off): the front of the head becomes
  *                                        a face patch `lift` steps lighter than the rest of the skin (its edge under the
  *                                        hair takes the skin's darkest step: the hair line), the eye gets a white beside
@@ -304,6 +314,8 @@ export function createBiped(o) {
   parts.armNear = { ramp: top };
   parts.handNear = { ramp: skin };
   layer('front');
+  const apart = typeof o.ground === 'number';                       // (a tone only: createHero's `ground` is a function of its own)
+  if (apart) parts.line = { ramp: [o.outline], flat: true };
 
   const GW = Math.ceil(H * 1.7) + 12, GH = Math.ceil(H * 1.3) + 10 + below;
   if (o.topFinish) for (const k of ['body', 'armFar', 'armMid', 'armNear']) if (parts[k]) parts[k].finish = o.topFinish;
@@ -364,6 +376,23 @@ export function createBiped(o) {
     head: Object.keys(parts).filter((nm) => nm === 'head' || nm === 'face' || nm === 'hair' || (extra[nm] && extra[nm].layer === 'head')),
   };
   const LEG_MID = thinLegs ? P.legMid : P.legFar, SHOE_MID = thinLegs ? P.shoeMid : P.shoeFar;
+  // option `ground`: the line of the legs, the shoes and the parts declared `apart`, chosen against the ground's tone
+  const AP = new Uint8Array(apart ? 33 : 0), ORDER = new Uint8Array(apart ? fig.colors.length - 1 : 0);
+  for (let k = 0; k < ORDER.length; k++) ORDER[k] = k + 1;
+  const lineKey = apart ? fig.info.key0[P.line] : 0;
+  if (apart) {
+    for (const nm of ['legNear', 'legFar', 'legMid', 'shoeNear', 'shoeFar', 'shoeMid']) if (P[nm] !== undefined) AP[P[nm]] = 1;
+    for (const k in extra) if (extra[k].apart) AP[P[k]] = 1;
+  }
+  /** the tone the legs are seen on now (only with the `ground` option). What is not a colour is not taken, as with the
+   *  option itself: a `line` that is not a finite number is no line named (lineAgainst's is used), and a `c` that is
+   *  not a number changes nothing. @param {number} c @param {number} [line] the line to use (default lineAgainst) */
+  const setGround = (c, line) => {
+    if (!apart) return;
+    if (Number.isFinite(line)) fig.colors[lineKey] = /** @type {number} */ (line);
+    else if (typeof c === 'number') fig.colors[lineKey] = lineAgainst(c, o.outline, legsR[legsR.length - 1]);
+  };
+  if (apart) setGround(/** @type {number} */ (o.ground), o.groundLine);
   const ARM_MID = thinArms ? P.armMid : P.armFar, HAND_MID = thinArms ? P.handMid : P.handFar;
 
   /** standing rest point → posed rest point (drop by the hip change, bend about the hips) */
@@ -604,6 +633,7 @@ export function createBiped(o) {
     fig.z(0);
     if (o.add) o.add(fig, J, 'front');
     fig.finish();
+    if (apart) apartLine(fig, AP, lineKey, ORDER);
 
     // the eyes: 1 × 2 px (1 × 1 under 22 px), shut = 1 px lower; each one shows while its spot on the face turns toward
     // the camera (the near eye in profile, both from the front, none from the back)
@@ -830,7 +860,20 @@ export function createBiped(o) {
   const at = (/** @type {number} */ u, /** @type {number} */ v, /** @type {Float64Array | number[]} */ out) => fig.at(u, v, out);
   /** the drawn box at root (x, y): [x, y, w, h] world px */
   const bounds = (/** @type {number} */ x, /** @type {number} */ y) => fig.bounds(Math.round(x), Math.round(y), BB);
-  return { pose, J, fig, part: P, build, draw, at, bounds, eye, eyeFar, H, styles: { fig: S_FIG, eye: S_EYE }, dims, faceMarks: FM };
+  /**
+   * Idle life at time t (seconds; a pure function of t): the breath, a slow shift of weight (a lean that moves the
+   * outline a px at a time, so the figure is not still for long), blinks and a glance. It writes breath, lean, blink
+   * and look; call it before build() while the figure stands, sits or waits. `amount` 0..1 scales the sway (default 1).
+   * @param {number} t @param {number} [amount] @param {number} [seed]
+   */
+  const idle = (t, amount = 1, seed = 0) => {
+    const q = t / 3.7 + seed * 0.37, f = (q - Math.floor(q)) * 3.7, g = t / 6.1 + seed * 0.61, h = (g - Math.floor(g)) * 6.1;
+    pose.breath = 3 * Math.sin((TAU * t) / 2.8 + seed);
+    pose.lean = amount * (0.035 * Math.sin((TAU * t) / 4.6 + seed * 2) + 0.015 * Math.sin((TAU * t) / 1.9 + seed));
+    pose.blink = f < 0.12 ? 1 : 0;
+    pose.look = h < 0.9 ? 1 : 0;
+  };
+  return { pose, J, fig, part: P, build, draw, at, bounds, idle, setGround, eye, eyeFar, H, styles: { fig: S_FIG, eye: S_EYE }, dims, faceMarks: FM };
 }
 
 /**
@@ -1119,4 +1162,509 @@ export function createQuadruped(o) {
   const at = (/** @type {number} */ u, /** @type {number} */ v, /** @type {Float64Array | number[]} */ out) => fig.at(u, v, out);
   const bounds = (/** @type {number} */ x, /** @type {number} */ y) => fig.bounds(Math.round(x), Math.round(y), BB);
   return { pose, J, fig, part: P, build, draw, at, bounds, eye, eyeFar, L, styles: { fig: S_FIG, eye: S_EYE } };
+}
+
+/**
+ * The line a thin limb is drawn with, chosen against the tone it is seen on: the ink `outline` while that stands at
+ * least `min` (colorDistance) off `ground`; else `light` (a limb ramp's lightest step) lifted toward white until it
+ * does; and where white itself is nearer than `min` (a pale ground under a pale ink), the outline taken down toward
+ * black until it does. A 2–3 px leg is nearly all outline, so its line is what reads: dark ink on a pale path, a pale
+ * line on dark planks. One of the two ends always stands 0.5 off, so with `min` up to 0.5 the line stands `min` off;
+ * with a larger `min` that neither reaches it is the farthest of the three. It is never nearer the ground than the
+ * outline it replaces.
+ * @param {number} ground 0xRRGGBB the tone behind the legs @param {number} outline @param {number} light @param {number} [min] default 0.3
+ */
+export function lineAgainst(ground, outline, light, min = 0.3) {
+  const d0 = colorDistance(outline, ground);
+  if (d0 >= min) return outline;
+  let r = (light >> 16) & 255, g = (light >> 8) & 255, b = light & 255, c = light;
+  for (let k = 0; k < 16 && colorDistance(c, ground) < min; k++) {  // (16 steps end on white)
+    r += (255 - r) * 0.25 + 1; g += (255 - g) * 0.25 + 1; b += (255 - b) * 0.25 + 1;
+    c = (Math.min(255, r | 0) << 16) | (Math.min(255, g | 0) << 8) | Math.min(255, b | 0);
+  }
+  const dl = colorDistance(c, ground);
+  if (dl >= min) return c;
+  // lifting did not get there (white is under `min` off this ground): the other end, from the ink down
+  let d = outline;
+  r = (outline >> 16) & 255; g = (outline >> 8) & 255; b = outline & 255;
+  for (let k = 0; k < 16 && colorDistance(d, ground) < min; k++) {  // (16 steps end on black)
+    r -= r * 0.25 + 1; g -= g * 0.25 + 1; b -= b * 0.25 + 1;
+    d = (Math.max(0, r | 0) << 16) | (Math.max(0, g | 0) << 8) | Math.max(0, b | 0);
+  }
+  const dd = colorDistance(d, ground);
+  if (dd >= min) return d;
+  return dd >= dl ? (dd > d0 ? d : outline) : dl > d0 ? c : outline;
+}
+
+/**
+ * Give the silhouette line of the parts marked in `ap` (per part id) the colour key `key`, then list the figure
+ * again. Called after fig.finish(); the cells keep their part, so a part mask now holds the line it reads by.
+ * @param {import('./figure.js').Figure} fig @param {Uint8Array} ap @param {number} key @param {Uint8Array} order
+ */
+function apartLine(fig, ap, key, order) {
+  const G = fig.G, bb = G.bb, W = G.w, tone = G.tone, part = G.part;
+  if (bb[2] < bb[0]) return;
+  for (let y = bb[1]; y <= bb[3]; y++) for (let i = y * W + bb[0], e = y * W + bb[2]; i <= e; i++) if (tone[i] === 1 && ap[part[i]]) tone[i] = key;
+  G.emit(1, order);
+}
+
+/** @typedef {'stand' | 'walk' | 'trot' | 'sit' | 'lie' | 'curl' | 'bow' | 'scratch'} DogMode */
+const DOG_ACTS = 'stand, walk, trot, sit, lie, sleep, bow, bark, sniff, scratch, shake, pant';
+const DOG_SIZES = ['L', 'legs', 'legW', 'girth', 'headSize', 'neck', 'snout', 'earLen', 'tailLen', 'tailW'];
+
+/**
+ * createDog's options, checked once when it is made: the coat (the one ramp it cannot do without) and every size.
+ * A size that is not a number, NaN, infinite or negative used to build a dog of no rects, to stop in a typed array's
+ * constructor or (an infinite tail) never to return.
+ * @param {any} o
+ */
+function dogCheck(o) {
+  if (!o || typeof o !== 'object') throw new Error('createDog: give it its options: createDog({ L: 22, coat: [dark … light], outline: 0xRRGGBB })');
+  const coat = o.coat;
+  if (!coat || typeof coat !== 'object' || !(coat.length >= 1 && coat.length <= 12)) {
+    throw new Error('createDog: `coat` is required: the ramp of the coat, 1–12 colours dark → light (4–6 read best), e.g. coat: [0x4a2f1c, 0x6e4a2a, 0x96693c, 0xb98a55, 0xdcb98a]');
+  }
+  for (let i = 0; i < DOG_SIZES.length; i++) {
+    const k = DOG_SIZES[i], v = o[k];
+    if (v === undefined || v === null) continue;                    // not given: the default
+    if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || (i === 0 && v === 0)) {
+      throw new Error(`createDog: \`${k}\` must be ${i === 0 ? 'a body length in px above 0 (made for 16–30)' : 'a finite number, 0 or more (a share of the body length or of the head: see DogOptions)'}; got ${typeof v === 'number' ? v : typeof v}`);
+    }
+  }
+}
+/** @typedef {'stand' | 'walk' | 'trot' | 'sit' | 'lie' | 'sleep' | 'bow' | 'bark' | 'sniff' | 'scratch' | 'shake' | 'pant'} DogAct */
+
+/**
+ * @typedef {Object} DogOptions
+ * @property {number} [L]                body length px, chest to rump (default 22; made for 16–30). Standing it is about
+ *                                       1.35 L long nose to tail root and 0.95 L tall at the ears
+ * @property {ArrayLike<number>} coat    ramp dark → light, 4–6 steps
+ * @property {ArrayLike<number>} [belly] chest, belly and throat (default: the coat one step lighter)
+ * @property {ArrayLike<number>} [paws]  paws (default: the coat one step darker; a pale ramp = socks)
+ * @property {ArrayLike<number>} [ear]   ears (default: the coat one step darker, so a hanging ear reads on the head)
+ * @property {ArrayLike<number>} [muzzle] muzzle and jaw (default: coat)
+ * @property {number} outline            the silhouette line, the eye and the nose
+ * @property {'hang' | 'prick' | 'crop'} [ears]  hanging (default), pricked, cropped short
+ * @property {number} [earLen]           ear length / head radius (default 1)
+ * @property {number} [legs]             leg length / L (default 0.36)
+ * @property {number} [legW]             leg radius / L (default 0.075; never under 1.3 px: a 3 px leg with a fill)
+ * @property {number} [girth]            body depth / L (default 0.4)
+ * @property {number} [headSize]         head radius / L (default 0.2)
+ * @property {number} [neck]             neck length / L (default 0.14: short)
+ * @property {number} [snout]            muzzle length / head radius (default 0.75: blunt; 1.2 long)
+ * @property {number} [tailLen]          tail length / L (default 0.4; 0 none)
+ * @property {number} [tailW]            tail radius / L (default 0.07; never under 1.45 px: 3 px with a fill)
+ * @property {number} [nose]             nose colour (default: the outline)
+ * @property {number} [tongue]           tongue colour (default 0xe07a86)
+ * @property {number} [mouth]            the open mouth (default 0xb8404e)
+ * @property {number} [ground]           the tone the legs are seen on: legs and paws take the line of lineAgainst
+ *                                       (R.setGround(c) changes it while it walks; `groundLine` names the line)
+ * @property {number} [groundLine]       the line to use instead of lineAgainst's: a colour the palette holds (not a
+ *                                       finite number = not given)
+ * @property {number} [seed]             phase of the idle life in act() (default 0)
+ * @property {[number, number]} [light]
+ * @property {number} [z]                default Z.ACTOR
+ * @property {boolean | 'full'} [shadow] contact shadow (default true)
+ * @property {string} [name]             actor box name (draw's 5th argument per call)
+ * @property {Record<string, ExtraPart>} [parts]
+ * @property {(fig: import('./figure.js').Figure, J: QuadJoints, layer: Layer) => void} [add]
+ */
+
+/**
+ * A dog that reads at 16–30 px long: blunt muzzle, short neck, 3 px legs, a carried tail, a lighter chest and belly,
+ * and a head that stays outside the body in every pose. createDog is the one way to make it (createQuadruped reads
+ * no `type`), and it is posed with act() or its pose record: no plan for createHero comes with it (bodyplan.js
+ * quadrupedPlan refuses it by name; a plan of your own whose apply() calls act() can drive it).
+ *
+ *   const D = createDog({ L: 22, coat: COAT, outline: 0x14100e, ears: 'hang' });
+ *   D.act('trot', t); D.pose.x = x; D.pose.turn = dir;   // a named action at time t (s) with breath and idle life
+ *   D.build(); D.draw(r, x, groundY);
+ *
+ * pose (mutate in place; act() writes all but x, turn, yaw, dx, sy):
+ *   mode    'stand' | 'walk' | 'trot' | 'sit' | 'lie' (head on the paws; head 1 = raised) | 'curl' (asleep, nose to
+ *           tail) | 'bow' (play bow) | 'scratch' (sitting, a hind paw at the ear: `paw` 0..1 is the stroke)
+ *   x       world x of the root, the number given to draw (NaN = walk on the spot by `stride` 0..1): a foot on the
+ *           ground keeps its world px until it lifts, at any speed
+ *   head    −1 nose on the ground (sniff) … 0 … 1 raised      look  px the head shifts forward
+ *   jaw     0..1 open (bark, pant)   tongue  0..1 out         kick  px the forehand jumps (a bark)
+ *   ear     −1..1 swing / flick      tail  −1 low … 1 high    wag  −1..1    shake  −1..1 ears and tail flung, body twisted
+ *   breath  −1..1 (continuous: the back swells a px at a time)      blink  1 = shut
+ * After build(): D.feet = [u, v] × 4 legs (front near, front far, rear near, rear far), px from each leg's standing
+ * foot point; v 0 = that foot is on the ground (a footfall: dust, a print, a sound). D.marks = the eye, nose, mouth
+ * and tongue rects drawn over the figure.
+ * act(name, t, still?): 'stand' 'walk' 'trot' 'sit' 'lie' 'sleep' 'bow' 'bark' 'sniff' 'scratch' 'shake' 'pant';
+ * `still` true leaves out the idle life (breath, blinks, ear flicks, tail).
+ * @param {DogOptions} o
+ */
+export function createDog(o) {
+  dogCheck(o);
+  const L = o.L ?? 22, coat = o.coat, nC = coat.length, mid = nC <= 4 ? 1 : 2;
+  const legH = (o.legs ?? 0.36) * L, rb = ((o.girth ?? 0.4) * L) / 2, hr = (o.headSize ?? 0.2) * L;
+  const neckL = (o.neck ?? 0.14) * L, ml = (o.snout ?? 0.75) * hr, ears = o.ears ?? 'hang';
+  const earLen = (o.earLen ?? 1) * hr * (ears === 'crop' ? 0.45 : 1);
+  const rLeg = Math.max(1.3, (o.legW ?? 0.075) * L), rPaw = rLeg + 0.15;
+  const tailL = (o.tailLen ?? 0.4) * L, rTail = Math.max(1.45, (o.tailW ?? 0.07) * L);
+  const rc = rb * 1.08, rr = rb * 0.88, bodyV0 = legH + rb * 0.8, lz = rb * 0.55;
+  const tongueC = o.tongue ?? 0xe07a86, mouthC = o.mouth ?? 0xb8404e;
+  /** @type {Record<string, import('./figure.js').FigurePart>} */ const parts = {};
+  const extra = o.parts ?? {};
+  const layer = (/** @type {Layer} */ name) => { for (const k in extra) if ((extra[k].layer ?? 'front') === name) parts[k] = extra[k]; };
+  layer('back');
+  parts.earFar = { ramp: o.ear ?? coat, dim: o.ear ? 1 : 2 };
+  parts.tail = { ramp: coat };
+  parts.legsFar = { ramp: coat, dim: 2 };
+  parts.pawsFar = { ramp: o.paws ?? coat, dim: o.paws ? 2 : 3 };
+  parts.body = { ramp: coat };
+  parts.under = o.belly ? { ramp: o.belly, join: 'body' } : { ramp: coat, join: 'body', base: Math.min(nC - 1, mid + 1) };
+  parts.legsNear = { ramp: coat };
+  parts.pawsNear = { ramp: o.paws ?? coat, dim: o.paws ? 0 : 1 };
+  layer('body');
+  parts.head = { ramp: coat };
+  parts.muzzle = { ramp: o.muzzle ?? coat, join: 'head' };
+  parts.jaw = { ramp: o.muzzle ?? coat, join: 'head' };
+  parts.earNear = { ramp: o.ear ?? coat, dim: o.ear ? 0 : 1 };
+  layer('head');
+  layer('front');
+  const apart = typeof o.ground === 'number';                       // (a tone only: createHero's `ground` is a function of its own)
+  if (apart) parts.line = { ramp: [o.outline], flat: true };
+  const GW = Math.ceil(L * 2.5) + 18, GH = Math.ceil(legH + rb * 2 + hr * 2.4 + neckL + earLen) + 14;
+  const fig = createFigure({ size: [GW, GH], outline: o.outline, light: o.light ?? [-0.6, -0.8], parts, root: [GW >> 1, GH - 4] });
+  const P = fig.part;
+  const zz = o.z ?? Z.ACTOR;
+  const S_FIG = liveStyle({ z: zz, occ: 0, emis: 0, emisGI: null, outline: null, shade: 'flat' });
+  const S_EYE = liveStyle({ z: zz - 0.004, occ: 0, emis: 0, emisGI: null, outline: null, shade: 'flat' });
+  const ZS = new Float64Array([zz]);
+  const pose = {
+    /** @type {DogMode} */ mode: 'stand',
+    stride: 0, x: NaN, head: 0, look: 0, jaw: 0, tongue: 0, kick: 0, ear: 0, tail: 0, wag: 0, shake: 0, paw: 0, breath: 0, blink: 0,
+    turn: 1, dx: 0, sy: 1, yaw: NaN,
+  };
+  /** @type {QuadJoints} */
+  const J = { L, bodyU: 0, bodyV: 0, headU: 0, headV: 0, headR: hr, tailU: 0, tailV: 0, backV: 0 };
+  const FR = { turn: 1, dx: 0, sy: 1, yaw: NaN }, A = new Float64Array(2), BB = new Float64Array(4);
+  // the frame the helpers share (no doubles cross a call): rump u, v · chest u, v · head u, v, cos, sin, side · breath
+  const QS = new Float64Array(12), HQ = new Float64Array(2), FT = new Float64Array(8);
+  const MK = { n: 0, x: new Int16Array(8), y: new Int16Array(8), w: new Uint8Array(8), h: new Uint8Array(8), c: new Int32Array(8) };
+  const eye = { x: 0, y: 0, h: 1, on: true }, eyeFar = { x: 0, y: 0, h: 1, on: false };
+  const EY = { want: 1, on: new Uint8Array(2), x: new Int32Array(2), y: new Int32Array(2), w: 1, h: 1 };
+  const FACT = new Float64Array([4, 0, 1]);
+  fig.rig = {
+    legs: ['legsNear', 'legsFar'], feet: ['pawsNear', 'pawsFar'], face: ['muzzle', 'jaw'], pairs: [['legsNear', 'legsFar']], eyes: EY, v: FACT,
+    head: Object.keys(parts).filter((nm) => nm === 'head' || nm === 'muzzle' || nm === 'jaw' || nm === 'earNear' || nm === 'earFar' || (extra[nm] && extra[nm].layer === 'head')),
+  };
+  // the line of the legs against the ground (option `ground`)
+  const AP = new Uint8Array(33), ORDER = new Uint8Array(fig.colors.length - 1);
+  for (let k = 0; k < ORDER.length; k++) ORDER[k] = k + 1;
+  const lineKey = apart ? fig.info.key0[P.line] : 0;
+  if (apart) { AP[P.legsNear] = AP[P.legsFar] = AP[P.pawsNear] = AP[P.pawsFar] = 1; for (const k in extra) if (extra[k].apart) AP[P[k]] = 1; }
+  /** the tone the legs are seen on now (only with the `ground` option); a `line` that is not a finite number is no line
+   *  named, a `c` that is not a number changes nothing (createBiped's setGround)
+   *  @param {number} c @param {number} [line] the line to use (default lineAgainst) */
+  const setGround = (c, line) => {
+    if (!apart) return;
+    if (Number.isFinite(line)) fig.colors[lineKey] = /** @type {number} */ (line);
+    else if (typeof c === 'number') fig.colors[lineKey] = lineAgainst(c, o.outline, coat[nC - 1]);
+  };
+  if (apart) setGround(/** @type {number} */ (o.ground), o.groundLine);
+  // gaits: phase offset per leg (front near, front far, rear near, rear far), stance share, px per cycle, lift
+  const WALK = [0.25, 0.75, 0, 0.5], TROT = [0, 0.5, 0.5, 0];
+  const cycleWalk = Math.max(6, Math.round(L * 0.6)), cycleTrot = Math.max(8, Math.round(L * 0.8));
+  const seed = o.seed ?? 0;
+  let mode = /** @type {string} */ ('stand');
+
+  /** head space → rest space, into HQ (a forward, b up of the head; the head's turn and side are in QS) */
+  const loc = (/** @type {number} */ a, /** @type {number} */ b) => { HQ[0] = QS[4] + QS[8] * (a * QS[6] - b * QS[7]); HQ[1] = QS[5] + a * QS[7] + b * QS[6]; };
+  /** @param {number} x @param {number} y @param {number} w @param {number} h @param {number} c */
+  const mark = (x, y, w, h, c) => { const k = MK.n; if (k >= 8) return; MK.x[k] = x; MK.y[k] = y; MK.w[k] = w; MK.h[k] = h; MK.c[k] = c; MK.n = k + 1; };
+
+  /** foot targets of a gait into FT (u, v per leg, from each leg's standing foot point); returns the body's bob
+   *  @param {ReadonlyArray<number>} off @param {number} st @param {number} cyc @param {number} lift */
+  function gait(off, st, cyc, lift) {
+    const p = pose, sg = p.turn < 0 ? -1 : 1, planted = p.x === p.x;
+    const X = planted ? Math.round(p.x) : 0, T = planted ? p.x * sg : p.stride * cyc, a = st * cyc * 0.5;
+    for (let leg = 0; leg < 4; leg++) {
+      const q = T / cyc + off[leg], n = Math.floor(q), f = q - n;
+      // touchdown of stance n in world px (whole px while planted), and of the next one
+      const w0 = sg * ((n - off[leg]) * cyc + a), w1 = w0 + sg * cyc;
+      const n0 = planted ? Math.round(w0) : w0, n1 = planted ? Math.round(w1) : w1, root = planted ? X : sg * T;
+      if (f < st) { FT[leg * 2] = sg * (n0 - root); FT[leg * 2 + 1] = 0; }
+      else {
+        // the paw leaves the ground before it travels and stops before it lands: no slide on the ground row
+        const g = (f - st) / (1 - st), h = g < 0.16 ? 0 : g > 0.84 ? 1 : (g - 0.16) / 0.68, e = h * h * (3 - 2 * h);
+        FT[leg * 2] = sg * (n0 + (n1 - n0) * e - root); FT[leg * 2 + 1] = Math.max(0.9, lift) * Math.sqrt(Math.sin(Math.PI * g));
+      }
+    }
+    return T / cyc;
+  }
+
+  function build() {
+    const p = pose;
+    mode = p.mode;
+    FR.turn = p.turn; FR.dx = p.dx; FR.sy = p.sy; FR.yaw = p.yaw;
+    fig.begin(FR);
+    MK.n = 0;
+    const back = fig.front < -0.15, m = mode;
+    if (o.add) o.add(fig, J, 'back');
+    const br = p.breath * Math.max(0.8, rb * 0.2), sh = p.shake;
+    // the frame of the pose: rump and chest centres, the head's place and pitch
+    let ru = -L * 0.5 + rr, rv = bodyV0 + (rc - rr), cu = L * 0.5 - rc, cv = bodyV0, bob = 0, hp = 0, hu = 0, hv = 0, side = 1;
+    let aN = 0.8 + p.head * (p.head < 0 ? 1.65 : 0.35), reach = rc * 0.55 + neckL + hr * 0.55;
+    FT.fill(0);
+    if (m === 'walk') gait(WALK, 0.64, cycleWalk, Math.max(1.6, L * 0.08));
+    else if (m === 'trot') { const ph = gait(TROT, 0.5, cycleTrot, Math.max(2.2, L * 0.12)); bob = Math.round((0.5 - 0.5 * Math.cos(4 * Math.PI * ph)) * Math.max(1, L * 0.05)); }
+    else if (m === 'sit' || m === 'scratch') {
+      const a = m === 'sit' ? 0.98 : 0.86, len = (L - rc - rr) * 0.74;
+      ru = -L * 0.24; rv = rr + 0.3; cu = ru + Math.cos(a) * len; cv = rv + Math.sin(a) * len;
+      aN = (m === 'sit' ? 1.15 : 1.7) + p.head * 0.3; reach = (rc * 0.45 + neckL + hr * 0.5) * (m === 'sit' ? 1 : 0.8);
+    } else if (m === 'lie') {
+      rv = rr * 0.95; cu = L * 0.5 - rc - L * 0.1; cv = rc * 0.95;
+    } else if (m === 'curl') {
+      ru = -L * 0.1; rv = rb * 1.3; cu = ru; cv = rv;
+    } else if (m === 'bow') {
+      ru += L * 0.07; cu -= L * 0.03; cv = rc + 1.4; aN = 0.5 + p.head * 0.3; reach = rc * 0.5 + neckL + hr * 0.5;
+    }
+    rv += bob; cv += bob + (m === 'stand' ? Math.round(p.kick) : 0);
+    FACT[0] = m === 'stand' || m === 'walk' || m === 'trot' ? 4 : m === 'bow' ? 2 : 0;
+    // the head
+    if (m === 'lie') {
+      const k = p.head > 0 ? p.head : 0;
+      hu = cu + rc * 0.95 + hr * 0.75 - k * hr * 0.8 + Math.round(p.look * 0.5); hv = rLeg * 1.7 + hr * 0.92 + k * (rc * 0.8 + neckL + hr * 0.3);
+      hp = -0.1 + k * 0.15 + p.jaw * 0.2;
+    } else if (m === 'curl') {
+      hu = ru + L * 0.3 + hr * 0.45; hv = hr * 0.95 + rTail * 0.8; hp = -0.22;
+    } else {
+      hu = cu + Math.cos(aN) * reach + Math.round(p.look * 0.5) + (m === 'stand' ? p.kick * 0.5 : 0); hv = cv + Math.sin(aN) * reach;
+      hp = (p.head < 0 ? p.head * 0.6 : p.head * 0.25) + p.jaw * 0.3 + (m === 'bow' ? 0.3 : m === 'scratch' ? 0.45 : 0);
+      { const tip = hv + Math.sin(hp) * (hr * 0.45 + ml) - hr * 0.3; if (tip < hr * 0.7) hv += hr * 0.7 - tip; }
+      if (m === 'scratch') hv -= hr * 0.25;
+    }
+    hu += Math.round(sh * 1.2);
+    J.bodyU = (ru + cu) * 0.5; J.bodyV = (rv + cv) * 0.5; J.headU = hu; J.headV = hv; J.backV = Math.max(rv + rr, cv + rc) + br;
+    QS[0] = ru; QS[1] = rv; QS[2] = cu; QS[3] = cv; QS[4] = hu; QS[5] = hv; QS[6] = Math.cos(hp); QS[7] = Math.sin(hp); QS[8] = side; QS[9] = br;
+    // far ear, tail, far legs
+    fig.z(-hr * 0.6); ear(-1, P.earFar); fig.z(0);
+    if (tailL > 0) tail();
+    legs(1, P.legsFar, P.pawsFar);
+    if (back) headShapes();
+    // body: rump → chest, the chest deeper; lighter chest and belly; the breath swells the back
+    fig.z(0);
+    if (m === 'curl') {
+      fig.solid(0.9);
+      fig.ellipse(ru, rv + br * 0.5, L * 0.33 + br * 0.3, rb * 1.3 + br * 0.5, P.body);
+      fig.ellipse(ru - L * 0.2, rr * 0.95, rr * 1.2, rr * 0.95, P.body);                         // the haunch, folded under
+      fig.ellipse(ru + L * 0.2, rb * 0.8, rb * 0.8, rb * 0.75, P.under);                         // the chest, turned in
+      fig.solid(0);
+    } else {
+      const tw = sh * 0.5;
+      fig.capsule(ru, rv + br * 0.3 - tw, cu, cv + br * 0.4 + tw, rr + br * 0.35, rc + br * 0.6, P.body);
+      fig.capsule(ru + rr * 0.3, rv - rr * 0.62, cu + rc * 0.3, cv - rc * 0.42, rr * 0.36, rc * 0.6, P.under);
+      if (m === 'sit' || m === 'scratch') fig.capsule(cu + rc * 0.35, cv - rc * 0.2, cu + rc * 0.3, cv + rc * 0.5, rc * 0.55, rc * 0.45, P.under);   // the chest, facing us
+      if (m === 'sit' || m === 'lie' || m === 'scratch') { fig.solid(0.9); fig.ellipse(ru + rr * 0.45, rr * 1.0 + 0.2, rr * 1.3, rr * 1.0, P.body); fig.solid(0); }   // haunch
+    }
+    legs(0, P.legsNear, P.pawsNear);
+    if (o.add) o.add(fig, J, 'body');
+    if (!back) headShapes();
+    if (o.add) o.add(fig, J, 'head');
+    if (o.add) o.add(fig, J, 'front');
+    fig.finish();
+    if (apart) apartLine(fig, AP, lineKey, ORDER);
+    // marks drawn over the figure: eye, nose, the open mouth, the tongue (root-relative px)
+    const fx = fig.facing * side, big = L >= 26 ? 1 : 0;
+    loc(hr * 0.32, hr * 0.12); fig.at(HQ[0], HQ[1], A); eye.x = Math.floor(A[0]); eye.y = Math.floor(A[1]); eye.h = 1 + big;
+    eye.on = !back; eyeFar.on = false;
+    EY.on[0] = eye.on ? 1 : 0; EY.on[1] = 0; EY.x[0] = eye.x; EY.y[0] = eye.y; EY.h = eye.h;
+    if (!back) {
+      if (p.blink || m === 'curl') mark(eye.x - (fx > 0 ? 1 : 0), eye.y + eye.h - 1, 2, 1, o.outline); else mark(eye.x, eye.y, 1, eye.h, o.outline);
+      // the nose: the muzzle's tip, one px in from the line, so the blunt end reads as a dark nose
+      loc(hr * 0.55 + ml + hr * 0.47 - 1.4, -hr * 0.36 + hr * 0.47 - 1.3 + p.jaw * hr * 0.3); fig.at(HQ[0], HQ[1], A);
+      mark(Math.floor(A[0]) - (big && fx > 0 ? 1 : 0), Math.floor(A[1]), 1 + big, 1 + big, o.nose ?? o.outline);
+      if (p.jaw > 0.3) {                                             // the open mouth between muzzle and jaw
+        loc(hr * 0.55 + ml * 0.5, -hr * 0.8 - p.jaw * hr * 0.1); fig.at(HQ[0], HQ[1], A);
+        mark(Math.floor(A[0]) - (fx > 0 ? 0 : 1), Math.floor(A[1]), 2, 1 + (p.jaw > 0.7 ? 1 : 0), mouthC);
+      }
+      if (p.tongue > 0) {                                            // the tongue hangs from the front of the jaw
+        loc(hr * 0.55 + ml * 0.6, -hr * 0.9 - p.jaw * hr * 0.45); fig.at(HQ[0], HQ[1], A);
+        mark(Math.floor(A[0]) - (fx > 0 ? 0 : 1), Math.floor(A[1]), 2, Math.max(2, Math.round(1 + p.tongue * (1 + hr * 0.45))), tongueC);
+      }
+    }
+    fig.z(0);
+  }
+
+  /** neck, head, muzzle, jaw and the near ear */
+  function headShapes() {
+    const p = pose, m = mode, cu = QS[2], cv = QS[3], hu = QS[4], hv = QS[5];
+    fig.z(0);
+    if (m !== 'curl') fig.capsule(cu + rc * 0.2, cv + rc * 0.15, hu - QS[6] * hr * 0.2, hv - hr * 0.25, rc * 0.72, hr * 0.78, P.body);
+    if (m !== 'curl' && m !== 'lie') { fig.capsule(cu + rc * 0.55, cv - rc * 0.1, hu + hr * 0.1, hv - hr * 0.7, rc * 0.4, hr * 0.4, P.under); }   // the throat
+    const behind = fig.front < -0.2, jw = p.jaw;
+    if (!behind) fig.solid(0.95);
+    fig.ellipse(hu, hv, hr * 1.02, hr * 0.94, P.head, QS[7] * QS[8]);
+    fig.solid(0);
+    if (ml > 0.3) {
+      if (jw > 0.05) {                                               // the lower jaw swings down from its hinge
+        const ja = -jw * 0.75, cj = Math.cos(ja), sj = Math.sin(ja), a0 = hr * 0.3, b0 = -hr * 0.62, a1 = hr * 0.6 + ml * 0.85;
+        loc(a0, b0); const j0u = HQ[0], j0v = HQ[1];
+        loc(a0 + (a1 - a0) * cj, b0 + (a1 - a0) * sj - hr * 0.12);
+        fig.capsule(j0u, j0v, HQ[0], HQ[1], Math.max(0.9, hr * 0.3), Math.max(0.8, hr * 0.24), P.jaw);
+      }
+      loc(hr * 0.55, -hr * 0.34 + jw * hr * 0.1); const m0u = HQ[0], m0v = HQ[1];
+      loc(hr * 0.55 + ml, -hr * 0.36 + jw * hr * 0.3);
+      fig.capsule(m0u, m0v, HQ[0], HQ[1], hr * 0.5, hr * (jw > 0.05 ? 0.4 : 0.47), P.muzzle);
+    }
+    fig.z(hr * 0.6); ear(1, P.earNear); fig.z(0);
+  }
+
+  /** @param {number} sd 1 near, −1 far @param {number} part */
+  function ear(sd, part) {
+    const p = pose, sw = p.ear * 0.8 + p.shake * sd * 1.1, far = sd < 0 ? hr * 0.42 : 0;
+    if (ears === 'hang') {
+      // hangs from the top of the skull by its own weight (world down), swings with ear and shake
+      loc(-hr * 0.55 + far, hr * 0.5); const u0 = HQ[0], v0 = HQ[1], a = sw * 1.25;
+      fig.capsule(u0, v0, u0 - QS[8] * (hr * 0.15 + Math.sin(a) * earLen), v0 - Math.cos(a) * earLen * 1.05, hr * 0.42, hr * 0.34, part);
+    } else {
+      // pricked / cropped: up from the back of the skull; ear −1 lays it back
+      loc(-hr * 0.42 + far, hr * 0.6); const u0 = HQ[0], v0 = HQ[1], a = 1.85 - sw * 0.9;
+      loc(-hr * 0.42 + far + Math.cos(a) * earLen, hr * 0.6 + Math.sin(a) * earLen);
+      fig.capsule(u0, v0, HQ[0], HQ[1], hr * 0.44, ears === 'crop' ? hr * 0.3 : hr * 0.14, part);
+    }
+  }
+
+  function tail() {
+    const p = pose, m = mode, ru = QS[0], rv = QS[1], sh = p.shake;
+    if (m === 'curl') {                                              // wrapped forward along the ground to the nose
+      J.tailU = ru - L * 0.3; J.tailV = rTail;
+      return;
+    }
+    if (m === 'sit' || m === 'lie' || m === 'scratch') {            // on the ground behind; a wag lifts the tip
+      const tu = ru - rr * 0.75, w = p.wag + sh;
+      J.tailU = tu; J.tailV = rTail + 0.2;
+      fig.capsule(tu, rTail + 0.4, tu - tailL * 0.5, rTail + 0.2, rTail, rTail, P.tail);
+      fig.capsule(tu - tailL * 0.5, rTail + 0.2, tu - tailL * (0.95 - (w < 0 ? -w : w) * 0.12), rTail + 0.2 + (w > 0 ? w : -w * 0.4) * tailL * 0.42 + p.tail * 1.5, rTail, rTail * 0.85, P.tail);
+      return;
+    }
+    // carried: −1 hangs, 0 level and a little up, 1 high; the tip curls up and wags
+    const tu = ru - rr * 0.7, tv = rv + rr * 0.45, t = p.tail + (m === 'bow' ? 0.8 : 0);
+    const a = 0.3 + (t < 0 ? t * 1.5 : t * 0.75) + p.wag * 0.3 + sh * 0.5, a2 = a + 0.55 + p.wag * 0.75 + sh * 0.6;
+    const mu = tu - Math.cos(a) * tailL * 0.52, mv = tv + Math.sin(a) * tailL * 0.52;
+    J.tailU = tu; J.tailV = tv;
+    fig.capsule(tu, tv, mu, mv, rTail * 1.1, rTail, P.tail);
+    fig.capsule(mu, mv, mu - Math.cos(a2) * tailL * 0.5, mv + Math.sin(a2) * tailL * 0.5, rTail, rTail * 0.85, P.tail);
+  }
+
+  /** one leg from its root to a foot on the ground, the paw drawn AT the foot
+   *  @param {number} u0 @param {number} v0 @param {number} fu @param {number} fv @param {number} bend @param {number} r0 @param {number} legP @param {number} pawP */
+  function leg(u0, v0, fu, fv, bend, r0, legP, pawP) {
+    const d = Math.hypot(fu - u0, fv - v0), l = Math.max((v0 - rPaw) * 0.53, d * 0.502);
+    fig.limb(u0, v0, fu, fv, l, l, bend, r0, rLeg, rLeg, legP);
+    fig.capsule(fu - 0.2, fv, fu + rPaw * 0.75, fv - 0.1, rPaw, rPaw * 0.95, pawP);
+  }
+
+  /** @param {number} i 0 near, 1 far @param {number} legP @param {number} pawP */
+  function legs(i, legP, pawP) {
+    const p = pose, m = mode, ru = QS[0], rv = QS[1], cu = QS[2], cv = QS[3], off = i ? -Math.max(1.5, L * 0.08) : 0.5, gv = rPaw + 0.2;
+    fig.z(i ? -lz : lz);
+    if (m === 'curl') {
+      // the tail comes round the front along the ground, under the chin and past the nose; a wag lifts its tip
+      if (!i && tailL > 0) {
+        const e = QS[4] + hr * 0.5 + ml + rTail;
+        fig.z(lz + 1);
+        fig.capsule(ru - L * 0.12, rTail + 0.1, e - rTail, rTail + 0.1, rTail, rTail, P.tail);
+        fig.capsule(e - rTail, rTail + 0.1, e + (p.wag > 0 ? -p.wag : 0), rTail + 0.1 + (p.wag > 0 ? p.wag * 2.5 : 0), rTail, rTail * 0.85, P.tail);
+      }
+      return;
+    }
+    if (m === 'lie') {
+      // forelegs stretched forward along the ground (the head rests on them), a hind paw beside the haunch
+      fig.capsule(cu + rc * 0.2 + off, rLeg + 0.2, cu + rc + L * 0.2 + off, rLeg, rLeg, rLeg, legP);
+      fig.capsule(cu + rc + L * 0.2 + off, rPaw, cu + rc + L * 0.27 + off, rPaw, rPaw, rPaw, pawP);
+      if (!i) fig.capsule(ru + rr * 1.3, rPaw, ru + rr * 1.3 + L * 0.14, rPaw, rPaw, rPaw, pawP);
+      return;
+    }
+    if (m === 'sit' || m === 'scratch') {
+      // forelegs straight down from the chest; the hind leg folded: its paw shows in front of the haunch
+      leg(cu + rc * 0.35 + off * 0.6, cv - rc * 0.3, cu + rc * 0.45 + off, gv, 1, rLeg * 1.2, legP, pawP);
+      if (m === 'scratch' && !i) {
+        // the near hind leg comes up behind the ear and strokes
+        const hu = QS[4], hv = QS[5], s = Math.sin(TAU * p.paw);
+        const tu = hu - hr * 1.45 + s * hr * 0.2, tv = hv - hr * 0.1 + s * hr * 0.6, u0 = ru + rr * 0.5, v0 = rr * 1.5;
+        const d = Math.hypot(tu - u0, tv - v0), l = Math.max(legH * 0.45, d * 0.56);
+        fig.limb(u0, v0, tu, tv, l, l, -1, rLeg * 1.3, rLeg, rLeg, legP);
+        fig.capsule(tu, tv, tu + rPaw * 0.8, tv + rPaw * 0.5, rPaw, rPaw, pawP);
+      } else fig.capsule(ru + rr * 1.1, rPaw, ru + rr * 1.1 + L * 0.16 + (i ? -1 : 0), rPaw, rPaw, rPaw, pawP);
+      return;
+    }
+    const rearU = ru - rr * 0.2, rearV = rv - rr * 0.25;
+    if (m === 'bow') {
+      // forelegs on the ground to the elbow, the rump up on standing hind legs
+      fig.capsule(cu + off, rLeg + 0.2, cu + rc + L * 0.22 + off, rLeg, rLeg * 1.1, rLeg, legP);
+      fig.capsule(cu + rc + L * 0.22 + off, rPaw, cu + rc + L * 0.29 + off, rPaw, rPaw, rPaw, pawP);
+      leg(rearU, rearV, rearU - rr * 0.2 + off, gv, -1, rLeg * 1.5, legP, pawP);
+      return;
+    }
+    // stand, walk, trot: a foot is home under its root, the far pair a px behind
+    const k = m === 'stand' && p.kick > 0 ? Math.round(p.kick) : 0;
+    leg(cu + rc * 0.1, cv - rc * 0.3, cu + rc * 0.1 + off + FT[i * 2], gv + FT[i * 2 + 1] + k, 1, rLeg * 1.15, legP, pawP);
+    leg(rearU, rearV, rearU - rr * 0.25 + off + FT[4 + i * 2], gv + FT[5 + i * 2], -1, rLeg * 1.55, legP, pawP);
+  }
+
+  /** 0..1 pulse that comes once every `every` s for `len` s (the idle life's clock) */
+  const pulse = (/** @type {number} */ t, /** @type {number} */ every, /** @type {number} */ len, /** @type {number} */ ph) => {
+    const q = t / every + ph + seed * 0.37, f = (q - Math.floor(q)) * every;
+    return f < len ? Math.sin((Math.PI * f) / len) : 0;
+  };
+
+  /**
+   * Pose a named action at time t (seconds; a pure function of t): the stance, the action and the idle life (breath,
+   * blinks, ear flicks, the tail). It writes every pose field but x, turn, yaw, dx and sy. A name that is not one of
+   * the twelve throws (a misspelt action would otherwise stand there quietly).
+   * @param {DogAct} name @param {number} t @param {boolean} [still] true: no idle life (the pose holds)
+   */
+  function act(name, t, still) {
+    const p = pose, s1 = Math.sin(TAU * t);
+    p.mode = 'stand'; p.head = 0; p.look = 0; p.jaw = 0; p.tongue = 0; p.kick = 0; p.ear = 0; p.tail = 0; p.wag = 0; p.shake = 0; p.paw = 0; p.blink = 0; p.breath = 0;
+    let breathT = 2.6, life = 1;
+    if (name === 'walk') { p.mode = 'walk'; p.stride = t * 1.5 - Math.floor(t * 1.5); p.head = -0.12; p.wag = 0.4 * Math.sin(TAU * t * 1.5); }
+    else if (name === 'trot') { p.mode = 'trot'; p.stride = t * 2.4 - Math.floor(t * 2.4); p.head = 0.25; p.tail = 0.5; p.wag = 0.5 * Math.sin(TAU * t * 2.4); p.ear = 0.35 * Math.sin(TAU * t * 4.8); }
+    else if (name === 'sit') { p.mode = 'sit'; p.wag = 0.5 + 0.5 * Math.sin(TAU * t * 1.6); }
+    else if (name === 'lie') { p.mode = 'lie'; p.wag = still ? 0 : pulse(t, 2.3, 0.5, 0.2); breathT = 3; }
+    else if (name === 'sleep') { p.mode = 'curl'; p.blink = 1; breathT = 3.4; p.wag = still ? 0 : pulse(t, 4.1, 0.4, 0.6); life = 2; }
+    else if (name === 'bow') { p.mode = 'bow'; p.wag = Math.sin(TAU * t * 3.5); p.head = 0.3 * Math.sin(TAU * t * 1.2); }
+    else if (name === 'bark') {
+      // two barks a second: the jaw snaps open, the head and the forehand jump, the tail stiffens
+      const f = t * 2 - Math.floor(t * 2), k = f < 0.45 ? Math.sin((Math.PI * f) / 0.45) : 0;
+      p.jaw = k > 0.25 ? 1 : 0; p.head = 0.2 + 0.8 * k; p.kick = k > 0.5 ? 1 : 0; p.look = k * 2; p.tail = 0.7; p.ear = -0.5 * k;
+    } else if (name === 'sniff') {
+      p.head = -1; p.look = 2.4 * Math.sin(TAU * t * 2.2); p.wag = 0.35 * s1; p.tail = -0.15; p.ear = 0.3 * Math.sin(TAU * t * 2.2 + 1);
+    } else if (name === 'scratch') { p.mode = 'scratch'; p.paw = t * 5 - Math.floor(t * 5); p.blink = 1; p.ear = 0.5 * Math.sin(TAU * t * 5); life = 0; p.breath = 0.6 * Math.sin(TAU * t * 5); }
+    else if (name === 'shake') { p.shake = Math.sin(TAU * t * 6); p.blink = 1; p.head = -0.1; life = 0; p.breath = 0.5 * Math.cos(TAU * t * 6); }
+    else if (name === 'pant') {
+      p.mode = 'sit'; p.jaw = 0.55; p.tongue = 0.6 + 0.4 * (Math.sin(TAU * t * 3.2) > 0 ? 1 : 0); breathT = 1 / 3.2; p.head = 0.15; p.wag = 0.4 + 0.4 * s1; life = 3;
+    } else if (name === 'stand') p.wag = 0.45 * Math.sin(TAU * t * 0.9);
+    else throw new Error(`createDog: act('${String(name)}') is not an action of the dog (the pose is left standing). The actions: ${DOG_ACTS}`);
+    if (still || !life) return;
+    // the breath runs at an even rate in and out (no dwell at the ends), and the ears and the tail drift a quarter
+    // period behind it: on a small body some px of the outline changes every few frames
+    const ph = (TAU * t) / breathT + seed, c1 = Math.cos(ph);
+    p.breath = (Math.asin(Math.sin(ph)) / (Math.PI / 2)) * (life === 3 ? 0.7 : 1);
+    p.ear += 0.22 * c1; p.wag += 0.25 * c1; p.tail += 0.2 * Math.sin(ph * 0.37 + 1);
+    if (life === 1 || life === 3) {
+      if (pulse(t, 3.7, 0.12, 0.1) > 0 || pulse(t, 5.3, 0.1, 0.55) > 0) p.blink = 1;
+      p.ear += 0.8 * pulse(t, 2.9, 0.22, 0.4);
+    } else p.ear += 0.9 * pulse(t, 3.3, 0.25, 0.3);
+  }
+
+  /** @param {any} r @param {number} x @param {number} y @param {number} [z] @param {string} [name] */
+  function draw(r, x, y, z, name) {
+    const rx = Math.round(x), ry = Math.round(y), b = r.batch, zn = z === undefined ? zz : z;
+    if (zn !== ZS[0]) { ZS[0] = zn; S_FIG.z = zn; S_EYE.z = zn - 0.004; }
+    b.style(S_FIG); fig.draw(b, rx, ry);
+    b.style(S_EYE);
+    for (let k = 0; k < MK.n; k++) b.rect(rx + MK.x[k], ry + MK.y[k], MK.w[k], MK.h[k], MK.c[k]);
+    if (o.shadow !== false && r.fx) contactShadow(r.fx, rx, ry, L * 1.05, zn + 0.004, 0, 0.5, 3, 0x000000, o.shadow === 'full');
+    const nm = name ?? o.name;
+    if (nm) actorBoxFrom(nm, fig, rx, ry, r.time ?? 0);
+  }
+  const at = (/** @type {number} */ u, /** @type {number} */ v, /** @type {Float64Array | number[]} */ out) => fig.at(u, v, out);
+  const bounds = (/** @type {number} */ x, /** @type {number} */ y) => fig.bounds(Math.round(x), Math.round(y), BB);
+  return { pose, J, fig, part: P, build, draw, act, at, bounds, setGround, eye, eyeFar, marks: MK, feet: FT, L, styles: { fig: S_FIG, eye: S_EYE } };
 }

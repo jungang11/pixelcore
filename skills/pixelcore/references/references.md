@@ -122,9 +122,9 @@ the wrong pixel size. Always attach images that show the style, and say they are
   game: builders match its pixel size. Density follows the style input and the wording, not the output size: 4×
   crops of 320×180 give about 320 art px across at any output size, and a layout image on a coarser grid wins over
   every style input. For 640 across, attach ONE whole 640×360 engine frame ×4 with "Use the attached image as the
-  exact style reference: same detailed pixel-art rendering, pixel density and palette discipline." at 2K, and check
+  exact style reference: same detailed pixel-art rendering, pixel density and palette discipline." at 2K; check
   that `refkit grid` reads about 4.3 px (8.6 means ~320). The template below is the 320×180 recipe. To keep a
-  composition that exists only on a coarser grid, use §3.3.
+  composition that exists only on a coarser grid: §3.2 step 3.
 
 Prompt template. Keep the style paragraph identical in every request; only the second paragraph changes.
 

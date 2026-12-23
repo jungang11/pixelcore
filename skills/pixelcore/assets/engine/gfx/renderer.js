@@ -70,7 +70,7 @@ import { createExtractPass, MAX_LIGHTS } from './passes/extract.js';
 import { createCompositePass, COMPOSITE_MODE } from './passes/composite.js';
 import { MAX_AREAS } from './shaders/composite.glsl.js';
 import { FxBatch } from './passes/fx.js';
-import { createGradePass } from './passes/lut.js';
+import { createGradePass, SPREAD_LEVELS } from './passes/lut.js';
 import { envPeriod, envDrift, ditherNotice, DITHER_MAX } from './lightenv.js';
 import { unitOf } from '../core/scale.js';
 import { UiBatch } from './passes/uipass.js';
@@ -157,6 +157,8 @@ const set3 = (dst, src, r, g, b) => {
   else { dst[0] = r; dst[1] = g; dst[2] = b; }
 };
 const EMPTY = Object.freeze({});
+/** ordered spread: the default turn of the order per scroll plane, in 64ths (plane i starts at i × 23 / 64) */
+const SPREAD_TURN = 23;
 /** The fill (env.ambient.near) may reach this share of the key (sun + strongest light) before stats.ambientCeiling
  *  reports flat light (env.ambient.ceiling = a share replaces it and turns the console line on). */
 export const AMBIENT_CEILING = 0.5;
@@ -208,6 +210,7 @@ export function createResolvedEnv() {
     frame: f(4),                 // linear rgb of the framing band, a = its z (px nearer than it are flat; 0 = env.frame unset)
     shaftCol: f(4),              // shaft colour × intensity × 0.4, a = beam contrast
     shaftQ: f(4),                // shaft levels (0 = smooth), amount of the top level, far-sun well lo, hi
+    barA: f(4), barB: f(4), barC: f(4), barD: f(4),   // env.shafts.bars (composite.glsl.js u_barA … u_barD); barA[0] = 0: off
     far: f(4),                   // sun.farWell, lit clamp of non-emissives, mist fps, fog.form
     far2: f(4),                  // sun.farShadow on, key share in full shade, ambient.form, fog.hue
     misc: f(4),                  // shafts.sky (share of the haze over sky px), lights.penumbra, sun.farShadowAir, fog.keepShade
@@ -423,6 +426,22 @@ export function resolveEnv(env, E, ctx, W, H) {
   const fw = sun.farWellRange || EMPTY;
   E.shaftQ[0] = Math.max(0, Math.round(num(sh.levels, 3))); E.shaftQ[1] = Math.max(1e-3, num(sh.levelTop, 0.9));
   E.shaftQ[2] = num(fw[0], 0.05); E.shaftQ[3] = Math.max(num(fw[1], 0.35), E.shaftQ[2] + 1e-3);
+  // env.shafts.bars: the light as a few slanted bars in whole levels, cut by the play plane (shafts.js, bars). Off = 0.
+  const bars = sh.bars && E.shaft[2] > 0 && shK > 0 ? (typeof sh.bars === 'object' ? sh.bars : EMPTY) : null;
+  if (bars) {
+    const bd = bars.dir || sh.dir || sun.dir;
+    let bx = 0.35, by = 0.94;
+    if (bd && bd.length >= 2) { bx = +bd[0] || 0; by = +bd[1] || 0; }
+    const bl = Math.sqrt(bx * bx + by * by);
+    if (bl < 1e-6) { bx = 0; by = 1; } else { bx /= bl; by /= bl; }
+    const bw = Math.max(1, num(bars.width, 14 * UK));
+    E.barA[0] = Math.min(16, Math.max(1, Math.round(num(bars.count, 3)))); E.barA[1] = bw;
+    E.barA[2] = Math.max(bw + 1, num(bars.pitch, bw * 2.5)); E.barA[3] = Math.max(0, num(bars.widen, 0));
+    E.barB[0] = bx; E.barB[1] = by; E.barB[2] = num(bars.x, W * 0.5) + 1; E.barB[3] = num(bars.y, 0) + 1;
+    E.barC[0] = Math.max(0, num(bars.length, 0)); E.barC[1] = Math.min(0.9, Math.max(0, num(bars.vary, 0.3)));
+    E.barC[2] = Math.round(num(bars.seed, 0)) & 1023; E.barC[3] = Math.min(16, Math.max(0, num(bars.edge, 0)));
+    E.barD[0] = num(bars.z, E.shaft[0]); E.barD[1] = Math.max(1, E.shaftQ[0]); E.barD[2] = E.shaftQ[1]; E.barD[3] = 0;
+  } else E.barA[0] = 0;
   // sun.farWell gates the background's key by the frozen shaft haze (the light well). With no shafts there is no haze to
   // gate by: the gate would leave every far layer unlit, so it is off (and says so once)
   const shOn = !!(env.shafts && typeof env.shafts === 'object' && env.shafts.enabled !== false);
@@ -796,6 +815,69 @@ export function createRenderer(canvas, opts = {}) {
   let frzEpochSeen = -1, frzBusy = false;
   const FRZ_SLICE = 8;                       // cameras per frame offered to a freezeLight() that can be resumed
   let settled = false;                       // the last frame came out of settle(): a capture of it is reproducible
+  // ---- ordered spread between two environments (r.setEnvironmentSpread; passes/lut.js SPREAD) -----------------
+  // While it is on, _frame() runs the pass sequence twice: under the previous environment (stage 1; the finished
+  // frame is held, not shown) and under the current one (stage 2), and each px keeps the held colour until its own
+  // ordered threshold is under the level. State that belongs to ONE environment is kept apart: the previous
+  // environment has its own GI pass and bloom pass (their bounce history, cascades and level memory), made on first
+  // use, and its own static-scene hashes. Nothing here is allocated, compiled or run while no spread is set.
+  /** @type {any} */ let spreadPrev = null;
+  /** @type {any} */ let spreadCur = null;   // the current env while stage 1 runs
+  let spreadLevel = 1, spreadStage = 0;      // stage of the running pass sequence: 0 plain, 1 previous env, 2 current env
+  /** @type {any} */ let spreadOpts = null;
+  /** @type {any} */ let spreadOptsSeen;
+  let spreadClsEpoch = -1, spreadCell = 2, spreadMade = false, spreadWas = false, spreadFrz = 0, spreadFrzSaid = false;
+  const spreadPlane = new Float32Array(32);  // per scroll class: turn of the order (0 … 63), window start, 1 / window length, unused
+  /** second GI and bloom pass: the previous environment's (the same factories as the first) */
+  const spreadAlt = { gi: slot('gi'), bloom: slot('bloom') };
+  /** @type {any} */ let spreadMainEnv = null;   // the env the first GI / bloom pass rendered last
+  /** @type {any} */ let spreadAltEnv = null;    // the env the second one rendered last
+  let prevGeoB = -1, prevRadB = -1;          // the second pass's static-scene hashes
+  const spreadWarned = new Set();
+  const spreadOn = () => spreadPrev !== null && spreadLevel < 1 && spreadPrev !== env && (r.debugView === 'final' || r.debugView === 'prelut');
+  /** the first GI / bloom pass objects change places with the second ones (a pass that could not be made is shared) */
+  function spreadSwap() {
+    if (spreadAlt.gi.pass && foreign.gi.pass) { const p = foreign.gi.pass; foreign.gi.pass = spreadAlt.gi.pass; spreadAlt.gi.pass = p; }
+    if (spreadAlt.bloom.pass && foreign.bloom.pass) { const p = foreign.bloom.pass; foreign.bloom.pass = spreadAlt.bloom.pass; spreadAlt.bloom.pass = p; }
+  }
+  /** cell size and the per-plane turn / window, from the options object (read again when it or the layer set changes) */
+  function spreadResolve() {
+    const o = spreadOpts || EMPTY, P = spreadPlane, c = gbuffer.classes;
+    spreadOptsSeen = spreadOpts; spreadClsEpoch = c.epoch;
+    spreadCell = Math.min(16, Math.max(1, Math.round(num(o.cell, 2))));
+    for (let i = 0; i < 8; i++) { P[i * 4] = (i * SPREAD_TURN) & 63; P[i * 4 + 1] = 0; P[i * 4 + 2] = 1; P[i * 4 + 3] = 0; }
+    const ph = o.phase, wn = o.window;
+    if (!ph && !wn) return;
+    const win = (/** @type {number} */ i, /** @type {any} */ w) => {
+      const a = Math.min(0.98, Math.max(0, num(w && w[0], 0))), b = Math.min(1, Math.max(a + 1 / SPREAD_LEVELS, num(w && w[1], 1)));
+      P[i * 4 + 1] = a; P[i * 4 + 2] = 1 / (b - a);
+    };
+    const turn = (/** @type {number} */ v) => Math.round((v - Math.floor(v)) * SPREAD_LEVELS) & 63;
+    if (typeof ph === 'number') for (let i = 0; i < 8; i++) P[i * 4] = (P[i * 4] + turn(ph)) & 63;
+    if (Array.isArray(wn)) for (let i = 0; i < 8; i++) win(i, wn);
+    const list = gbuffer.scrollClasses(), seen = new Set();
+    for (const l of list) {
+      seen.add(l.name);
+      if (ph && typeof ph === 'object' && typeof ph[l.name] === 'number') P[l.cls * 4] = turn(ph[l.name]);
+      if (wn && !Array.isArray(wn) && wn[l.name]) win(l.cls, wn[l.name]);
+    }
+    for (const m of [ph, wn]) {
+      if (!m || typeof m !== 'object' || Array.isArray(m)) continue;
+      for (const k in m) {
+        if (seen.has(k) || spreadWarned.has(k)) continue;
+        spreadWarned.add(k);
+        console.warn(`[renderer] setEnvironmentSpread: no layer named "${k}" (layers: ${list.map((/** @type {any} */ l) => l.name).join(', ')}) — its phase / window is ignored.`);
+      }
+    }
+  }
+  /** before a spread frame: the second passes exist and follow the tier; the options are resolved */
+  function spreadSetup() {
+    if (!spreadMade) { spreadMade = true; createForeign(spreadAlt.gi); createForeign(spreadAlt.bloom); }
+    // (a pass switched on after the second ones were made)
+    if (foreign.gi.pass && !spreadAlt.gi.pass && !spreadAlt.gi.failed) createForeign(spreadAlt.gi, true);
+    if (foreign.bloom.pass && !spreadAlt.bloom.pass && !spreadAlt.bloom.failed) createForeign(spreadAlt.bloom, true);
+    if (spreadOpts !== spreadOptsSeen || gbuffer.classes.epoch !== spreadClsEpoch) spreadResolve();
+  }
   // the scene's sky map (skyStep below, passes/gi-sky.js)
   /** @type {ReturnType<typeof createSkyMap>|null} */ let skyMap = null;
   /** false = the GI pass traces the sky per frame from the screen (A/B: r.skyMapEnabled, opts.skyMap; not rigid) */
@@ -884,7 +966,10 @@ export function createRenderer(canvas, opts = {}) {
     /** what the GI pass did last frame: 'none' | 'static' (frozen output re-used) | 'empty' */ giSkipped: 'none',
     /** last result of r.calibrate(): { high?, med?, low?, pick, budgetMs } in ms per frame */ calibration: /** @type {any} */ (null),
     glErrors: 0, contextLost: false, scale: 1, lutBuildMs: 0,
+    /** ordered spread (setEnvironmentSpread): on = the last frame ran the passes twice, its level and cell, frames = spread frames so far */
+    spread: { on: false, level: 1, cell: 2, frames: 0 },
     /** how often the scene's frozen light was (re)built, and from how many cameras the last time */ lightFreezes: 0, lightFreezeCams: 0,
+    /** the world-space shadow mask: whole rebuilds, and rectangles of it rewritten after an edit that came by rect */ castBuilds: 0, castRects: 0,
     /** CPU ms the last freezeLight() call took to submit (with `profile`) */ lightFreezeMs: 0,
     /** the last context restore, ms on the main thread: [0] the renderer's own rebuild (programs, targets, layer upload), [1] r.onContextRestored (the owner's re-bake) */
     restoreMs: [0, 0],
@@ -963,6 +1048,11 @@ export function createRenderer(canvas, opts = {}) {
     const bp = foreign.bloom.pass;
     if (bp && !foreign.bloom.failed && typeof bp.resetHistory === 'function') bp.resetHistory();
     prevGeo = -1; prevRad = -1;
+    // (the previous environment's passes of an ordered spread)
+    const p2 = spreadAlt.gi.pass, b2 = spreadAlt.bloom.pass;
+    if (p2 && typeof p2.resetHistory === 'function') p2.resetHistory();
+    if (b2 && typeof b2.resetHistory === 'function') b2.resetHistory();
+    prevGeoB = -1; prevRadB = -1;
   }
 
   /** Block until the GPU has finished everything drawn to the canvas so far (1 px readback). */
@@ -991,6 +1081,10 @@ export function createRenderer(canvas, opts = {}) {
       if (p.pass && !p.failed && typeof p.pass.setQuality === 'function') {
         try { p.pass.setQuality(q); } catch (e) { console.warn(`[renderer] ${k}.setQuality failed`, e); }
       }
+    }
+    for (const k of /** @type {const} */ (['gi', 'bloom'])) {
+      const p = spreadAlt[k];                            // (ordered spread: the previous environment's passes)
+      if (p.pass && typeof p.pass.setQuality === 'function') { try { p.pass.setQuality(q); } catch { /* ignore */ } }
     }
     // the guard-band targets belong to the tiers that read the wide light scene
     const gp = foreign.gi.pass;
@@ -1225,6 +1319,8 @@ export function createRenderer(canvas, opts = {}) {
     createForeign(foreign.gi);
     createForeign(foreign.shafts);
     createForeign(foreign.bloom);
+    spreadAlt.gi.pass = null; spreadAlt.gi.failed = false; spreadAlt.bloom.pass = null; spreadAlt.bloom.failed = false;
+    spreadMade = false; spreadMainEnv = null; spreadAltEnv = null; prevGeoB = -1; prevRadB = -1;   // made again by the next spread frame
     refreshPassesOff();
     timer = opts.gpuTiming && caps.timerExt ? createGpuTimer(gl, caps) : null;
     stats.gpuMs = timer ? timer.results : null;
@@ -1275,6 +1371,9 @@ export function createRenderer(canvas, opts = {}) {
     const sh = env.shafts || EMPTY, src = sh.source || (env.sky && env.sky.glow) || EMPTY, st = sh.streak || EMPTY;
     const w = env.well || EMPTY, s2 = (sh.sources && sh.sources[0]) || EMPTY, d = sh.dir || (env.sun && env.sun.dir) || EMPTY;
     const o = sh.origin || EMPTY, c = sh.color || EMPTY;
+    // an env without shafts (the shafts pass's own test): its frozen light is black whatever the other fields say, so
+    // it has ONE signature — a key that moves (sun.dir) under such an env re-freezes nothing
+    if (sh.enabled === false || !env.shafts || !(num(sh.intensity, 0.75) > 0)) return (0x2f6b1d35 ^ frzEpoch) >>> 0;
     let h = 0x811c9dc5 ^ frzEpoch;
     h = mixNum(h, sh.enabled); h = mixNum(h, sh.intensity); h = mixNum(h, sh.decay); h = mixNum(h, sh.density);
     h = mixNum(h, sh.zNear); h = mixNum(h, sh.zFar); h = mixNum(h, sh.zFrame); h = mixNum(h, sh.occlusion);
@@ -1285,6 +1384,7 @@ export function createRenderer(canvas, opts = {}) {
     h = mixNum(h, w.x); h = mixNum(h, w.y); h = mixNum(h, w.parallax); h = mixNum(h, s2.worldY); h = mixNum(h, d[0]); h = mixNum(h, d[1]); h = mixNum(h, o[0]); h = mixNum(h, o[1]);
     h = mixNum(h, c[0]); h = mixNum(h, c[1]); h = mixNum(h, c[2]);
     h = mixNum(h, st.scale); h = mixNum(h, st.count); h = mixNum(h, st.contrast);
+    h = mixNum(h, sh.bars ? 1 : 0);
     h = mixNum(h, sh.peak); h = mixNum(h, sh.peakNear); h = mixNum(h, (sh.peakRange || EMPTY)[0]); h = mixNum(h, (sh.peakRange || EMPTY)[1]);
     const s3 = (sh.sources && sh.sources[1]) || EMPTY;       // third well (shafts.js)
     h = mixNum(h, s3.worldX); h = mixNum(h, s3.worldY); h = mixNum(h, s3.x); h = mixNum(h, s3.y); h = mixNum(h, s3.radius); h = mixNum(h, s3.radiusY); h = mixNum(h, s3.weight);
@@ -1345,7 +1445,7 @@ export function createRenderer(canvas, opts = {}) {
       if (frzShownEpoch !== frzEpoch) { E.frz[2] = 0; E.frzTex = null; E.frzBand.fill(0); }
     }
     const { ow, oh, bx, by, lx, ly, ids, camX1, camY1 } = job, total = lx.length * ly.length;
-    const all = !(maxCameras > 0) || frzAll || forceFull || benchMode || !watched;
+    const all = !(maxCameras > 0) || frzAll || forceFull || benchMode || !watched || spreadStage !== 0;
     const until = all ? total : Math.min(total, job.at + (maxCameras | 0));
     const savX = E.camF[0], savY = E.camF[1], savIX = E.camI[0], savIY = E.camI[1];
     let ok = true, done = false;
@@ -1407,13 +1507,24 @@ export function createRenderer(canvas, opts = {}) {
   //   * OBJECT SOLIDS. r.setCasterRects(rects, count) — static solids that objects own (a gate, a hatch, a breakable
   //     wall) as x, y, w, h in world px — are stamped into the same mask, so they shade whether or not they are on
   //     screen (a solid that scrolls out of view would otherwise stop shading).
+  //   * A PLAY PLANE SPLIT OVER SEVERAL LAYERS. By default the mask is ONE layer (playLayer()), and the solids of
+  //     every other parallax-1 layer are movers to the sun pass: they shade only within sun.cast.actorDist px and
+  //     only while on screen. setLayers(layers, { casters: 'all' | [names] }) makes the mask from all the parallax-1
+  //     layers (or the named ones) instead: it covers the rectangle that holds them all, and each world px holds what
+  //     the G-buffer shows of them there (the nearest z byte; between equals the layer drawn later), so a tree, a
+  //     building and the ground on three layers shade each other exactly as the same art on one layer does. A rect
+  //     edit of any member goes by rect as above.
   let castEpoch = -1;
   /** @type {Uint8Array|null} */ let castMask = null;
-  /** @type {any} albedo array of the play layer the mask was built from */ let castRef = null;
   let castW = 0, castH = 0, castX = 0, castY = 0, castSeenEpoch = -1, castNotes = 0, castObjDirty = false;
-  /** @type {string} */ let castName = '';
+  /** the layers the mask was built from, in draw order (far → near), their albedo arrays, and whether they were merged
+   *  @type {any[]} */ const castMem = [];
+  /** @type {any[]} */ const castRefs = [];
+  /** @type {any[]} */ const castNow = [];
+  let castMerged = false;
+  /** @type {Set<string>} */ const castWarned = new Set();
   const CAST_DIRTY_MAX = 12, CAST_OBJ_MAX = 64;
-  const castRects = new Int32Array(CAST_DIRTY_MAX * 4);       // layer rectangles edited since the last cast (texels)
+  const castRects = new Int32Array(CAST_DIRTY_MAX * 4);       // mask rectangles edited since the last cast (texels)
   let castRectN = 0;                                          // −1 = too many: rebuild
   const objRects = new Int32Array(CAST_OBJ_MAX * 4), objStamped = new Int32Array(CAST_OBJ_MAX * 4);   // mask texels: wanted / in the mask
   const objOld = new Int32Array(CAST_OBJ_MAX * 4);
@@ -1429,20 +1540,85 @@ export function createRenderer(canvas, opts = {}) {
     }
   }
   let objN = 0, objStampedN = 0;
+  /** the `casters` option of the last setLayers(): 'all', a list of names (one name on its own, a string that is not
+   *  'all', is a list of one: it was read as no option), or null (one play layer, as ever) */
+  const castOne = [''];
+  function castWant() {
+    const c = layerOpts ? layerOpts.casters : null;
+    if (typeof c === 'string' && c !== '' && c !== 'all') { castOne[0] = c; return castOne; }   // (no list is made per call)
+    return c === 'all' || c === true ? 'all' : Array.isArray(c) ? c : null;
+  }
+  /** has this layer a place in a world-space mask: parallax 1, a size, and its CPU arrays @param {any} l */
+  const castCan = (l) => {
+    const p = l && l.parallax, w = l ? l.width | 0 : 0, h = l ? l.height | 0 : 0;
+    return !!l && (!p || (p[0] === 1 && p[1] === 1)) && w > 0 && h > 0 && !!l.albedo && !!l.aux && l.albedo.length >= w * h * 4 && l.aux.length >= w * h * 4;
+  };
+  /** The layers that make the mask, into `out`, in the order the G-buffer draws them (far → near, a stable sort on
+   *  the layer's z). @param {any[]} out @returns {boolean} true: the `casters` option chose them (a merged mask) */
+  function castLayers(out) {
+    out.length = 0;
+    const want = castWant();
+    if (!want) { const pl = playLayer(); if (pl && castCan(pl)) out.push(pl); return false; }
+    for (let i = 0; i < layerSrc.length; i++) {
+      const l = layerSrc[i];
+      if (!l || (want !== 'all' && want.indexOf(l.name) < 0)) continue;
+      if (!castCan(l)) {
+        // a named layer that cannot be in the mask is said once: its shadow would slide over the play plane
+        if (want !== 'all' && !castWarned.has(l.name)) {
+          castWarned.add(l.name);
+          const p = l.parallax, par = p && (p[0] !== 1 || p[1] !== 1);
+          console.warn(`[renderer] setLayers casters: layer '${l.name}' is left out of the shadow mask: ${par ? `its parallax is [${p[0]}, ${p[1]}], and only a parallax-1 layer shares the play plane's px` : 'its pixel arrays are not there (released, or empty)'}.`);
+        }
+        continue;
+      }
+      let k = out.length;
+      while (k > 0 && (+out[k - 1].z || 0) < (+l.z || 0)) k--;      // far → near; equal z keeps the list order
+      out.splice(k, 0, l);
+    }
+    if (want !== 'all') for (let i = 0; i < want.length; i++) {
+      const nm = want[i];
+      let found = false;
+      for (let k = 0; k < layerSrc.length && !found; k++) found = !!layerSrc[k] && layerSrc[k].name === nm;
+      if (!found && !castWarned.has(nm)) { castWarned.add(nm); console.warn(`[renderer] setLayers casters: no layer is named '${nm}' (the set has: ${layerSrc.map((l) => l && l.name).join(', ')}).`); }
+    }
+    return true;
+  }
   /** updateLayerRect() tells the cast mask which rectangle of which layer changed. */
   function castNote(/** @type {string} */ name, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h) {
     castNotes++;
-    if (name !== castName || castRectN < 0) return;
+    if (castRectN < 0) return;
+    let l = null;
+    for (let k = 0; k < castMem.length && !l; k++) if ((castMem[k].name || '') === name) l = castMem[k];
+    if (!l) return;                                            // no layer of the mask: nothing in it changes
     if (castRectN >= CAST_DIRTY_MAX) { castRectN = -1; return; }
-    const o = castRectN * 4;
-    castRects[o] = x | 0; castRects[o + 1] = y | 0; castRects[o + 2] = w | 0; castRects[o + 3] = h | 0; castRectN++;
+    // layer texels → mask texels (one layer: the same thing)
+    const o = castRectN * 4, dx = castMerged ? (l.x | 0) - castX : 0, dy = castMerged ? (l.y | 0) - castY : 0;
+    castRects[o] = (x | 0) + dx; castRects[o + 1] = (y | 0) + dy; castRects[o + 2] = w | 0; castRects[o + 3] = h | 0; castRectN++;
   }
-  /** Rewrite one rectangle of the mask from the play layer's arrays (clipped). */
-  function castFill(/** @type {any} */ play, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h) {
-    const m = /** @type {Uint8Array} */ (castMask), alb = play.albedo, aux = play.aux;
+  /** Rewrite one rectangle of the mask (mask texels, clipped) from the arrays of the layers it is made of. */
+  function castFill(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h) {
+    const m = /** @type {Uint8Array} */ (castMask);
     const x0 = Math.max(0, x), y0 = Math.max(0, y), x1 = Math.min(castW, x + w), y1 = Math.min(castH, y + h);
-    for (let j = y0; j < y1; j++) {
-      for (let i = x0, o = (j * castW + x0) * 4, q = (j * castW + x0) * 2; i < x1; i++, o += 4, q += 2) { m[q] = aux[o]; m[q + 1] = alb[o + 3]; }
+    if (x1 <= x0 || y1 <= y0) return;
+    if (!castMerged) {
+      const alb = castMem[0].albedo, aux = castMem[0].aux;
+      for (let j = y0; j < y1; j++) {
+        for (let i = x0, o = (j * castW + x0) * 4, q = (j * castW + x0) * 2; i < x1; i++, o += 4, q += 2) { m[q] = aux[o]; m[q + 1] = alb[o + 3]; }
+      }
+      return;
+    }
+    // several layers: empty, then each one far → near, a px taking the place of one that is no nearer (the G-buffer's
+    // own depth test, LEQUAL on the z byte, in its own draw order)
+    for (let j = y0; j < y1; j++) m.fill(0, (j * castW + x0) * 2, (j * castW + x1) * 2);
+    for (let k = 0; k < castMem.length; k++) {
+      const l = castMem[k], alb = l.albedo, aux = l.aux, lw = l.width | 0, lh = l.height | 0, dx = (l.x | 0) - castX, dy = (l.y | 0) - castY;
+      const a0 = Math.max(x0, dx), b0 = Math.max(y0, dy), a1 = Math.min(x1, dx + lw), b1 = Math.min(y1, dy + lh);
+      for (let j = b0; j < b1; j++) {
+        for (let i = a0, o = ((j - dy) * lw + (a0 - dx)) * 4, q = (j * castW + a0) * 2; i < a1; i++, o += 4, q += 2) {
+          const zb = aux[o];
+          if (zb > 0 && (m[q] === 0 || zb <= m[q])) { m[q] = zb; m[q + 1] = alb[o + 3]; }
+        }
+      }
     }
   }
   /** Stamp the object solids into the mask (z byte of the sun pass's object marker, opaque). */
@@ -1458,32 +1634,44 @@ export function createRenderer(canvas, opts = {}) {
   function freezeCast() {
     const sp = foreign.sun, pass = sp.pass;
     if (!pass || sp.failed || typeof pass.setCasterMap !== 'function') return;
-    const pl = playLayer(), play = pl && pl.albedo && pl.aux ? pl : null;
-    const w = play ? play.width | 0 : 0, h = play ? play.height | 0 : 0;
+    const merged = castLayers(castNow), L = castNow;
+    // the rectangle the mask covers, world px: the one layer, or what holds every member
+    let x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+    for (let k = 0; k < L.length; k++) {
+      const l = L[k], lx = merged ? l.x | 0 : l.x || 0, ly = merged ? l.y | 0 : l.y || 0;
+      if (k === 0 || lx < x0) x0 = lx;
+      if (k === 0 || ly < y0) y0 = ly;
+      if (k === 0 || lx + (l.width | 0) > x1) x1 = lx + (l.width | 0);
+      if (k === 0 || ly + (l.height | 0) > y1) y1 = ly + (l.height | 0);
+    }
+    const w = !L.length ? 0 : merged ? x1 - x0 : L[0].width | 0, h = !L.length ? 0 : merged ? y1 - y0 : L[0].height | 0;
     const edits = layerEpoch - castSeenEpoch, notes = castNotes, objDirty = castObjDirty;
     castSeenEpoch = layerEpoch; castNotes = 0; castObjDirty = false;
-    if (!play || !(w > 0 && h > 0) || play.albedo.length < w * h * 4 || play.aux.length < w * h * 4) {
-      pass.setCasterMap(null); castRef = null; castRectN = 0; castName = ''; objStampedN = 0;
+    if (!L.length || !(w > 0 && h > 0)) {
+      pass.setCasterMap(null); castMem.length = 0; castRefs.length = 0; castRectN = 0; objStampedN = 0; castNow.length = 0;
       return;
     }
     const n = w * h, zb = typeof pass.objZByte === 'number' ? pass.objZByte : 108;
-    // by rect: the same layer arrays as last time and every change since then came with its rectangle
-    const partial = castRef === play.albedo && castW === w && castH === h && !!castMask && castRectN >= 0 && edits === notes
+    // by rect: the same layer arrays in the same place as last time and every change since then came with its rectangle
+    let same = merged === castMerged && L.length === castMem.length && castW === w && castH === h && (!merged || (castX === x0 && castY === y0));
+    for (let k = 0; k < L.length && same; k++) same = L[k].albedo === castRefs[k];
+    const partial = same && !!castMask && castRectN >= 0 && edits === notes
       && typeof pass.updateCasterMap === 'function' && pass.hasCasterMap;
     try {
+      castMem.length = 0; castRefs.length = 0;
+      for (let k = 0; k < L.length; k++) { castMem.push(L[k]); castRefs.push(L[k].albedo); }
       if (!partial) {
         if (!castMask || castMask.length < n * 2) castMask = new Uint8Array(n * 2);
-        castW = w; castH = h; castX = play.x || 0; castY = play.y || 0; castRef = play.albedo; castName = play.name || '';
-        const alb = play.albedo, aux = play.aux, m = castMask;
-        for (let i = 0, o = 0, q = 0; i < n; i++, o += 4, q += 2) { m[q] = aux[o]; m[q + 1] = alb[o + 3]; }   // z byte, occluder opacity
+        castW = w; castH = h; castX = x0; castY = y0; castMerged = merged;
+        castFill(0, 0, w, h);                                  // z byte, occluder opacity
         castObjSync(); castStamp(zb);
-        pass.setCasterMap(m, w, h, castX, castY);
+        pass.setCasterMap(castMask, w, h, castX, castY);
       } else {
         const m = /** @type {Uint8Array} */ (castMask);
-        // rewrite from the layer: the edited tiles and, when the object list changed, what the objects covered
-        for (let k = 0; k < castRectN; k++) castFill(play, castRects[k * 4], castRects[k * 4 + 1], castRects[k * 4 + 2], castRects[k * 4 + 3]);
+        // rewrite from the layers: the edited tiles and, when the object list changed, what the objects covered
+        for (let k = 0; k < castRectN; k++) castFill(castRects[k * 4], castRects[k * 4 + 1], castRects[k * 4 + 2], castRects[k * 4 + 3]);
         const oldN = objDirty ? objStampedN : 0;
-        for (let k = 0; k < oldN; k++) castFill(play, objStamped[k * 4], objStamped[k * 4 + 1], objStamped[k * 4 + 2], objStamped[k * 4 + 3]);
+        for (let k = 0; k < oldN; k++) castFill(objStamped[k * 4], objStamped[k * 4 + 1], objStamped[k * 4 + 2], objStamped[k * 4 + 3]);
         objOld.set(objStamped);
         if (objDirty) castObjSync();
         castStamp(zb);                                         // (an edited tile under an object solid stays covered)
@@ -1491,13 +1679,15 @@ export function createRenderer(canvas, opts = {}) {
         for (let k = 0; k < castRectN; k++) pass.updateCasterMap(m, w, castRects[k * 4], castRects[k * 4 + 1], castRects[k * 4 + 2], castRects[k * 4 + 3]);
         for (let k = 0; k < oldN; k++) pass.updateCasterMap(m, w, objOld[k * 4], objOld[k * 4 + 1], objOld[k * 4 + 2], objOld[k * 4 + 3]);
         if (objDirty) for (let k = 0; k < objN; k++) pass.updateCasterMap(m, w, objRects[k * 4], objRects[k * 4 + 1], objRects[k * 4 + 2], objRects[k * 4 + 3]);
+        stats.castRects += castRectN;
       }
     } catch (e) {
       console.warn('[renderer] world-space shadow mask failed — the sun pass marches the screen.', e);
       try { pass.setCasterMap(null); } catch { /* ignore */ }
-      castRef = null;
+      castMem.length = 0; castRefs.length = 0;
     }
-    castRectN = 0;
+    if (!partial) stats.castBuilds++;
+    castRectN = 0; castNow.length = 0;
     resetState();
   }
 
@@ -1669,6 +1859,45 @@ export function createRenderer(canvas, opts = {}) {
     get environment() { return env; },
 
     /**
+     * ORDERED SPREAD between two environments. `prev` is the environment the picture is leaving, the one given to
+     * setEnvironment() is the one it is going to, and `level` (0 … 1) is the share of the way: every px shows the frame
+     * as `prev` lights, grades and snaps it until its own fixed threshold is under `level`, then the frame under the
+     * current environment. So a change of light and / or palette crosses the picture a few px at a time:
+     *   * each px crosses ONCE, at its own threshold, and stays crossed while the level rises;
+     *   * every colour on screen is a finished colour of one of the two frames (a choice per px, never a blend), so
+     *     with a palette on each environment nothing outside the two palettes appears;
+     *   * the thresholds are an 8 × 8 ordered pattern (64 levels) in the px of the px's OWN layer, so the pattern
+     *     scrolls with the art on every plane and does not crawl when the camera moves;
+     *   * level 0 is the previous environment's frame and level ≥ 1 the current one's, byte for byte.
+     * Off (one environment, one run of the passes, nothing allocated) when `prev` is null, `level` ≥ 1 or absent
+     * (undefined, null, NaN), `prev` is the current environment object, or the view on screen is not 'final' / 'prelut'.
+     * `o` (kept until another is given; null = the defaults; pass ONE stable object, it is read by identity):
+     *   cell    px size of a pattern cell, 1 … 16 (default 2): cells of cell × cell px cross together. At 2 a half-
+     *           crossed frame is a 2 px checker with no lone px; `cell: 1` is a 1 px stipple on every frame inside a
+     *           stop (the lone-px look item fails there by its own measure): ask for it only when that is the look;
+     *   phase   per layer name, 0 … 1: where that layer's plane starts in the order (default: plane index × 23 / 64,
+     *           near to far, so two planes do not cross the same lattice px on one frame); a number turns every plane;
+     *   window  per layer name, [from, to] within 0 … 1: the part of `level` over which that plane crosses (default
+     *           [0, 1]); an array on its own applies to every plane. A plane has crossed whole at `to`.
+     * Layers of one parallax share a plane (every parallax-1 layer and the Batch: one plane); the name 'sky' is the sky.
+     * COST: the whole pass sequence runs twice per frame while it is on (stats.spread.on), and the first spread frame
+     * makes a second GI and bloom pass (their history is kept per environment). r.debugView other than 'final' /
+     * 'prelut' and capture(view) of another view show the current environment alone. A sprite that moves during a
+     * spread takes the pattern of the place it passes. An environment's frozen background light (env.shafts, env.well,
+     * sky.glow shape) is rebuilt on every run while the two environments differ in it: keep those equal across a spread.
+     * Drive `level` from time with spreadStops() (gfx/arealight.js).
+     * @param {Record<string, any>|null} prev
+     * @param {number|null} [level]
+     * @param {{ cell?: number, phase?: number|Record<string, number>, window?: [number, number]|Record<string, [number, number]> }|null} [o]
+     */
+    setEnvironmentSpread(prev, level = 1, o) {
+      spreadPrev = prev || null;
+      // (null < 1 is true and +null is 0: a null level was the whole frame under `prev`, not off)
+      spreadLevel = prev && level !== null && level < 1 ? Math.max(0, +level) : 1;
+      if (o !== undefined) spreadOpts = o;
+    },
+
+    /**
      * The lights queued since the last begin(), as plain rows in world px: [{ name, x, y, radius, kind, intensity,
      * color }] (color: linear rgb). For tools and checks (the page contract's lights()): it allocates, so never per frame.
      */
@@ -1685,15 +1914,27 @@ export function createRenderer(canvas, opts = {}) {
      * Upload the baked layers of the current scene (replaces the previous set).
      * Layer pixel (i, j) is drawn at view px (layer.x + i - floor(cam.x·parallax[0]), …).
      * @param {import('./pixelbuf.js').BakedLayer[]} layers
-     * @param {{ keep?: string[]|null }} [o]
+     * @param {{ keep?: string[]|null, casters?: 'all'|string|string[]|null }} [o]
      *   keep: names of the layers whose CPU arrays the renderer goes on referencing (needed by
      *     updateLayerRect and after a context restore). Default: all. The renderer never COPIES
      *     layer data; a layer left out of `keep` can be dropped by its owner once uploaded, and
      *     must then be re-baked + setLayers() again in `r.onContextRestored`.
+     *   casters: which layers make the sun's world-space SHADOW MASK. Default (absent): one, the play layer (the
+     *     first parallax-1 layer of the list, or the one named 'play'); what stands on any other parallax-1 layer
+     *     then shades as a mover does (sun.cast.actorDist px at most, and only while on screen). 'all' = every
+     *     parallax-1 layer, or a list of layer names (one name on its own is a list of one): a play plane split over
+     *     several layers (a tree, a building, a vehicle, the ground) then casts as the same art on one layer does, on
+     *     the ground and on each other, whether on screen or not. Only parallax-1 layers can be in it (a named one
+     *     that is not is said once and left out).
+     *     It costs one pass over each member when the scene is set (a few ms), and the mask covers the rectangle that
+     *     holds them all (2 bytes a px on the CPU, 4 on the GPU). Per frame it costs nothing while no member is
+     *     repainted; a member repainted every frame (updateLayerRect) costs about 2 ms a frame at 640 × 360.
+     *     r.casterLayers names what is in it.
      */
     setLayers(layers, o) {
       layerSrc = layers || [];
       layerOpts = o;
+      castWarned.clear();
       solidLayers.length = 0; warnedSolid.clear(); solidSig = 0; ambWarned = false;
       // the extent of the play layers (parallax 1, 1), world px: the rim takes nothing beyond it for an edge
       const pe = E.playExt;
@@ -1906,8 +2147,43 @@ export function createRenderer(canvas, opts = {}) {
      * settle(), bench() and calibrate() can run it again). Not for app code.
      */
     _frame() {
-      profNow = profile && (profEvery <= 1 || stats.frame % profEvery === 0);
-      if (profNow) F[T_FRAME] = performance.now();
+      const sp = stats.spread;
+      if (!spreadOn()) {
+        if (spreadMade) { spreadMainEnv = env; spreadWas = false; sp.on = false; sp.level = 1; }
+        r._frameCore();
+        return;
+      }
+      // ORDERED SPREAD (setEnvironmentSpread): the frame under the previous environment, then under the current one
+      spreadSetup();
+      const cur = env, f0 = stats.lightFreezes;
+      // each environment keeps the GI / bloom pass that rendered it last (its history goes on without a jump)
+      if (spreadMainEnv === spreadPrev && spreadAltEnv !== spreadPrev) { spreadSwap(); spreadAltEnv = spreadMainEnv; spreadMainEnv = null; }
+      if (!spreadWas || prevGeo === -1) { prevGeoB = -1; prevRadB = -1; }
+      const g0 = prevGeo, r0 = prevRad;
+      spreadSwap();
+      env = spreadPrev; spreadCur = cur; spreadStage = 1; prevGeo = prevGeoB; prevRad = prevRadB;
+      try { r._frameCore(); } finally {
+        prevGeoB = prevGeo; prevRadB = prevRad; prevGeo = g0; prevRad = r0;
+        spreadSwap();
+        env = cur; spreadCur = null; spreadStage = 2;
+      }
+      try { r._frameCore(); } finally { spreadStage = 0; }
+      spreadAltEnv = spreadPrev; spreadMainEnv = cur; spreadWas = true;
+      sp.on = true; sp.level = spreadLevel; sp.cell = spreadCell; sp.frames++;
+      governorHold(2);                                               // twice the work: not the tier's fault
+      if (stats.lightFreezes - f0 >= 2) {
+        if (++spreadFrz >= 2 && !spreadFrzSaid) {
+          spreadFrzSaid = true;
+          console.warn(`[renderer] setEnvironmentSpread: the two environments differ in the frozen background light (env.shafts, env.well or the shape of sky.glow), so it is rebuilt twice per frame while the spread runs (${stats.lightFreezeCams} cameras each time). Keep those fields equal across a spread, or change them on a stop of their own with no spread.`);
+        }
+      } else spreadFrz = 0;
+    },
+    /** One run of the pass sequence under `env` (see _frame). Not for app code. */
+    _frameCore() {
+      if (spreadStage !== 2) {
+        profNow = profile && (profEvery <= 1 || stats.frame % profEvery === 0);
+        if (profNow) F[T_FRAME] = performance.now();
+      }
       const camIX = E.camI[0], camIY = E.camI[1];
       syncSize();
       resolveEnv(env, E, ctx, W, H);
@@ -1920,7 +2196,7 @@ export function createRenderer(canvas, opts = {}) {
         if (castEpoch !== layerEpoch) frzRan = true;                 // (the casters of a NEW scene; an object's solid moving is small)
         if (castEpoch !== layerEpoch || castObjDirty) { castEpoch = layerEpoch; freezeCast(); }   // world-space shadow casters (+ object solids)
       } else { E.frz[2] = 0; frzSig = -1; }
-      skyStep(forceFull || benchMode, frzRan);                       // the scene's sky map
+      if (spreadStage !== 1) skyStep(forceFull || benchMode, frzRan);   // the scene's sky map (a spread: the current env's)
 
       // 1 G-buffer
       passBegin(P_GBUFFER);
@@ -2034,8 +2310,11 @@ export function createRenderer(canvas, opts = {}) {
       passBegin(P_COMPOSITE);
       // materials are read only while a layer carries material bytes or a material row beyond 0 exists
       tex.matOn = gbuffer.hasMat || materialCount() > 1;
-      if (tex.matOn) unlitNote(env);
+      if (tex.matOn && spreadStage !== 1) unlitNote(env);
+      // (a spread: the composite's memory of which lights have arrived is one, keyed on the current environment)
+      if (spreadStage === 1) ctx.env = spreadCur;
       hdrTex = composite.render(tex, E);
+      if (spreadStage === 1) ctx.env = env;
       draws++;
       passEnd(P_COMPOSITE);
 
@@ -2057,6 +2336,8 @@ export function createRenderer(canvas, opts = {}) {
       passBegin(P_LUT);
       const finalTex = renderView(r.debugView, grade.target);
       draws++;
+      if (spreadStage === 1) { grade.spreadHold(); passEnd(P_LUT); resetState(); return; }   // the previous env's frame: held, not shown
+      if (spreadStage === 2) { grade.spreadKeep(spreadLevel, spreadCell, gbuffer.classes.scroll, spreadPlane); draws++; resetState(); }
       passEnd(P_LUT);
 
       // 8 UI layer
@@ -2203,6 +2484,25 @@ export function createRenderer(canvas, opts = {}) {
     /** Scroll classes of the uploaded layers for tools: [{ name, z, px, py, x, y, w, h, cls, kind }] far → near
      *  (passes/gbuffer.js scrollClasses; allocates — not for the frame loop) */
     get scrollClasses() { return lost || !gbuffer ? [] : gbuffer.scrollClasses(); },
+    /**
+     * The layers behind the sun's world-space shadow mask (tools and checks; built when read): `mask` = the names
+     * of the layers it is made of as of the last frame, `merged` = whether setLayers' `casters` option chose them,
+     * `left` = the other parallax-1 layers that hold a shadow caster (an occluder px in the play band): those shade
+     * as movers only. A scene whose `left` is not empty wants `casters: 'all'`.
+     * @returns {{ mask: string[], merged: boolean, left: string[] }}
+     */
+    get casterLayers() {
+      /** @type {string[]} */ const mask = [], left = [];
+      for (let k = 0; k < castMem.length; k++) mask.push(castMem[k].name || '');
+      const zLo = Math.ceil((D.playMin - 0.004) * 255), zHi = Math.floor((D.playMax + 0.02) * 255);
+      for (let i = 0; i < layerSrc.length; i++) {
+        const l = layerSrc[i];
+        if (!castCan(l) || castMem.indexOf(l) >= 0) continue;
+        const alb = l.albedo, aux = l.aux, n = (l.width | 0) * (l.height | 0) * 4;
+        for (let o = 0; o < n; o += 4) if (alb[o + 3] >= 128 && aux[o] >= zLo && aux[o] <= zHi) { left.push(l.name || ''); break; }
+      }
+      return { mask, merged: castMerged && mask.length > 0, left };
+    },
     /** true while the scene's light freeze is still being built: hold a transition (see runFreeze) */
     get lightPending() {
       // true from the setLayers() of a new scene until its frozen light is complete. Reading it is what keeps the
@@ -2450,6 +2750,10 @@ export function createRenderer(canvas, opts = {}) {
       if (lost) return;
       for (const k of /** @type {const} */ (['sun', 'gi', 'shafts', 'bloom'])) {
         const p = foreign[k];
+        if (p.pass && typeof p.pass.dispose === 'function') { try { p.pass.dispose(); } catch { /* ignore */ } }
+      }
+      for (const k of /** @type {const} */ (['gi', 'bloom'])) {
+        const p = spreadAlt[k];
         if (p.pass && typeof p.pass.dispose === 'function') { try { p.pass.dispose(); } catch { /* ignore */ } }
       }
       batch.dispose(); fx.dispose(); ui.dispose();

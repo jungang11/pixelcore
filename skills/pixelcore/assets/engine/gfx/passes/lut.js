@@ -5,7 +5,53 @@
 
 import { createProgram, createTarget, createTexture, FULLSCREEN_VS } from '../gl.js';
 import { GRADE_FS, DEBUG_FS, DEBUG_VIEWS, LIGHT_VIEW_STOPS, LIGHT_VIEW_TOP } from '../shaders/lut.glsl.js';
+import { HEADER, BAYER } from '../shaders/common.glsl.js';
 import { getPaletteLUT } from '../palette.js';
+
+/** levels of the ordered spread's pattern (an 8 × 8 order of cells) */
+export const SPREAD_LEVELS = 64;
+
+// ORDERED SPREAD (renderer.setEnvironmentSpread): `u_prev` holds the finished frame under the PREVIOUS environment;
+// the bound target holds the finished frame under the current one. This pass writes the previous px back wherever
+// the px has not crossed yet. A px has crossed when its own fixed threshold is under the level of its scroll plane:
+//   lp = buffer px + the plane's integer scroll (the px's place in its own layer, so the pattern scrolls with the art)
+//   q  = floor(lp / cell)                     cells of `cell` × `cell` px cross together
+//   i  = the 8 × 8 ordered index of q (0 … 63), turned by the plane's phase
+//   crossed  ⇔  (i + 0.5) / 64 < clamp((level − window start) / window length, 0, 1)
+// Both frames are already graded and snapped, so the result is a choice per px between two finished colours.
+const SPREAD_FS = /* glsl */`${HEADER}
+${BAYER}
+uniform sampler2D u_prev;
+uniform ivec2 u_scroll[8];
+uniform vec4 u_plane[8];     // x = turn of the order (0 … 63), y = window start, z = 1 / window length
+uniform vec2 u_lc;           // level 0 … 1, cell size in px
+out vec4 o;
+const int SPREAD_B2[4] = int[4](0, 2, 3, 1);
+void main() {
+  ivec2 px = ivec2(gl_FragCoord.xy);
+  vec4 a = texelFetch(u_prev, px, 0);
+  int cls = min(int(a.a * 255.0 + 0.5), 7);
+  ivec2 q = ivec2(floor((vec2(px + u_scroll[cls]) + 0.5) / u_lc.y));
+  int i = BAYER4[(q.y & 3) * 4 + (q.x & 3)] * 4 + SPREAD_B2[((q.y >> 2) & 1) * 2 + ((q.x >> 2) & 1)];
+  i = (i + int(u_plane[cls].x)) & 63;
+  float lv = clamp((u_lc.x - u_plane[cls].y) * u_plane[cls].z, 0.0, 1.0);
+  if ((float(i) + 0.5) / 64.0 < lv) discard;              // crossed: the current environment's px stays
+  o = a;
+}`;
+
+/**
+ * The ordered spread's threshold of one px, on the CPU (the shader's rule; for tests and tools). With its defaults
+ * it is the renderer's default pattern for the first plane (setEnvironmentSpread: cell 2, turn = plane index × 23).
+ * @param {number} lx @param {number} ly  the px in its own layer (buffer px + the plane's integer scroll)
+ * @param {number} [cell] cell size in px (default 2, the renderer's) @param {number} [turn] turn of the order, 0 … 63
+ * @returns {number} (i + 0.5) / 64: the px has crossed when this is under the plane's level
+ */
+export function spreadThreshold(lx, ly, cell = 2, turn = 0) {
+  const qx = Math.floor((lx + 0.5) / cell), qy = Math.floor((ly + 0.5) / cell);
+  const i = SPREAD_BAYER4[(qy & 3) * 4 + (qx & 3)] * 4 + SPREAD_B2[((qy >> 2) & 1) * 2 + ((qx >> 2) & 1)];
+  return (((i + (turn | 0)) & 63) + 0.5) / 64;
+}
+const SPREAD_BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], SPREAD_B2 = [0, 2, 3, 1];
 
 /**
  * @param {WebGL2RenderingContext} gl
@@ -44,6 +90,12 @@ export function createGradePass(gl, caps, size) {
   // placeholders so no sampler is ever left without a texture
   const dummyLut = createTexture(gl, { width: 1, height: 1, depth: 1, data: new Uint8Array([0, 0, 0, 255]) });
   const dummyPal = createTexture(gl, { width: 1, height: 1, data: new Uint8Array([0, 0, 0, 255]) });
+
+  // ordered spread (renderer.setEnvironmentSpread): the held frame and its program are made on first use, so a
+  // renderer that never spreads allocates and compiles nothing for it
+  /** @type {import('../gl.js').Target|null} */ let hold = null;
+  /** @type {any} */ let keepProg = null;
+  const lc = new Float32Array(2);
 
   const opts = new Float32Array(4), gain1 = new Float32Array(1), post = new Float32Array(4), land = new Float32Array(4), lview = new Float32Array(4);
 
@@ -159,9 +211,46 @@ export function createGradePass(gl, caps, size) {
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       return out.tex[0];
     },
+    /** true once the ordered spread's target and program exist */
+    get spreadReady() { return !!hold; },
+    /** Ordered spread, step 1: copy the frame in the grade target into the hold (the previous environment's finished frame). */
+    spreadHold() {
+      if (!hold) {
+        hold = createTarget(gl, { width: W, height: H, attachments: [{ filter: gl.NEAREST }] });
+        keepProg = createProgram(gl, FULLSCREEN_VS, SPREAD_FS, 'spread');
+        gl.useProgram(keepProg.program);
+        gl.uniform1i(keepProg.loc.u_prev, 0);
+      }
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, target.fbo);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, hold.fbo);
+      gl.disable(gl.SCISSOR_TEST);
+      gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+    },
+    /**
+     * Ordered spread, step 2: write the held px back into the grade target where the px has not crossed.
+     * @param {number} level 0 … 1 @param {number} cell px
+     * @param {Int32Array} scroll per-class integer scroll (gbuffer classes.scroll)
+     * @param {Float32Array} plane per class: turn of the order (0 … 63), window start, 1 / window length, unused
+     */
+    spreadKeep(level, cell, scroll, plane) {
+      if (!hold) return;
+      target.bind();
+      gl.disable(gl.BLEND);
+      gl.useProgram(keepProg.program);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, hold.tex[0]);
+      gl.uniform2iv(keepProg.loc.u_scroll, scroll);
+      gl.uniform4fv(keepProg.loc.u_plane, plane);
+      lc[0] = level; lc[1] = cell;
+      gl.uniform2fv(keepProg.loc.u_lc, lc);
+      gl.bindVertexArray(null);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    },
     dispose() {
       target.dispose();
       scratch.dispose();
+      if (hold) { hold.dispose(); gl.deleteProgram(keepProg.program); hold = null; keepProg = null; }
       gl.deleteProgram(prog.program);
       gl.deleteProgram(dbg.program);
       gl.deleteTexture(dummyLut);

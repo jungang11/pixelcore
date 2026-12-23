@@ -26,6 +26,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isMain } from './lib/cli.mjs';
 import { framesOf, busyMessage, isNoResponse } from './lib/busy.mjs';
 import { rootHash } from './serve.mjs';
 
@@ -1239,6 +1240,6 @@ async function cli() {
   return code;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+if (isMain(import.meta.url)) {
   cli().then((code) => process.exit(code ?? 0), (e) => { console.error(`[harness] fatal: ${e.stack || e}`); process.exit(1); });
 }

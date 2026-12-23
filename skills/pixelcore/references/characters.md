@@ -37,7 +37,7 @@ and the parts you hang on them.
 |---|---|---|
 | a person, or anything that stands upright on two legs with arms | `createBiped` | §0 |
 | an animal-headed or masked upright character | `createBiped` + `drawHead` (your own head) | §0, §0.8 |
-| a four-legged mammal: a dog, a mount, a grazer | `createQuadruped` | §0.4 |
+| a four-legged mammal; a dog | `createQuadruped`; `createDog` | §0.4; §0.9 |
 | a squat body on short folded legs, a hopper | `createPlan` + `GAITS.walk` or `{ table: GAITS.hop, hop: true }` | §0.7 |
 | a small body high on long legs whose ankles bend back (a long-legged strider) | `createPlan`, legs with `bend: -1` | §0.7 |
 | six or eight legs round a shell; a machine on legs, pistons, telescoping arms | `createPlan` + `GAITS.tripod` / `tetrapod`, `finish: 'metal'`, `extend` | §0.7, §17 |
@@ -170,14 +170,14 @@ p.blink = 1; p.nod = 0.35; p.breath = 3 * loopSway(r.time, 8, 2);
 
 A sleeping or resting animal is `createQuadruped` with `pose.mode = 'curl'` (curled, head tucked, tail round the
 front) or `'lie'` (head up), with `breath` from `loopSway` (the back rises in held whole-px steps, 2 px from out to in
-on a small body: under 2 px a breath does not read at 1×) and one ear flick (`pose.ear = loopBump(t, T, 1, 0.6, 0.06)`)
+on a small body: under 2 px a breath does not read at 1×), one ear flick (`pose.ear = loopBump(t, T, 1, 0.6, 0.06)`)
 and one tail-tip twitch per loop (`pose.tail`).
 
 ### 0.3 Riders on a mount or a vehicle
 
 The rider's root is the saddle (or the seat), so it rides every bob of the mount. Draw the mount first, the rider at
 a nearer z (the default `Z.HERO` is nearer than a mount at `Z.ACTOR`), and give the rider's legs a value well apart
-from the mount's coat, or they vanish into it.
+from the mount's coat, or they vanish.
 
 ```js
 const OUT = 0x0b0a0e, REINS = new Float64Array([9, 9, 7, 10]);  // hands forward at the withers
@@ -198,11 +198,11 @@ targets. Draw the part of the vehicle in front of the rider (a door, a side pane
 `createQuadruped({ L, coat, belly, dark, outline, … })`: L is the body length (chest to rump), the top of the back stands
 about 0.8 L high (`J.backV`). Modes: `'stand'`, `'walk'` (with `stride`), `'sit'`, `'lie'`, `'curl'`. Pose fields: `breath`, `ear`
 (0..1 twitch), `tail` (−1..1 swing), `head` (−1 down … 1 up), `look`, `blink`, `turn`, `yaw` (§19), `dx`. It rides in
-whole px as the biped does (option `smooth`).
+whole px like the biped (option `smooth`).
 
 | look | options |
 |---|---|
-| a stocky dog-like body | `legs: 0.42, ears: 'flop'` (the defaults otherwise) |
+| a dog under 30 px long | not this rig: `createDog` (§0.9) |
 | long-legged, long-necked grazer or deer-like | `legs: 0.62, neck: 0.32, headSize: 0.15, snout: 1.2, tailLen: 0.15` |
 | a small, short-legged, long-tailed body | `L: 20, legs: 0.34, snout: 0.35, headSize: 0.2, tailLen: 0.6, ears: 'up'` |
 | a round-eared, bushy-tailed small animal | `ears: 'round', tailW: 0.09` |
@@ -426,7 +426,7 @@ above the ground; NaN = the mode places it. A one-leg rest: `feet[2] = 0; feet[3
 ### 0.8 Depth per draw, joints, held tools
 
 **A depth per draw call.** `R.draw(r, x, y, z)` (biped, four-legged, plan) draws at that depth this frame: an actor
-that circles a post, a fire or a table passes behind and in front of it with one rig.
+circling a post, a fire or a table passes behind and in front of it with one rig.
 
 ```js
 // an actor circling a prop drawn at Z.PROP: behind it on the far half of the circle, in front on the near half
@@ -437,27 +437,74 @@ R.build();
 R.draw(r, x, floorY, Math.sin(a) > 0 ? Z.PROP + 0.01 : Z.PROP - 0.01);
 ```
 
-(`yaw` wins over `turn`; set `yaw: NaN` to go back to `turn`.) For a raw `createFigure`, keep one `liveStyle` and set
+(`yaw` wins over `turn`; `yaw: NaN` goes back to `turn`.) For a raw `createFigure`, keep one `liveStyle` and set
 its `z` before `fig.draw`.
 
 **Joints in the world.** After `build()`, `R.J` holds the joints in rest space (biped: `headU/V`, `neckU/V`,
 `shU/V`, `elU/V`, `handU/V`, `footU/V`, index 0 near, 1 far; plan: `hipU/V/Z`, `jointU/V`, `tipU/V/Z` per limb
 instance) and `R.at(u, v, out)` turns one into px from the drawn root: world = root + out. For a plan's limb set
 the lateral place first: `R.fig.z(R.J.tipZ[i]); R.at(R.J.tipU[i], R.J.tipV[i], out); R.fig.z(0)`. Use it for a
-rope two actors carry (a sagging line from one world point to the other), a carried lamp's light, a spark where
+rope two actors carry (a sagging line between two world points), a carried lamp's light, a spark where
 a hammer lands, a chain's anchor.
 
 **Held tools** are parts in the `'front'` layer drawn in `add`, from the hand along the forearm (§0.1). A tool that
-must stay rigid while the arm moves: aim it from `J.handU/V` with a fixed angle, not along the forearm.
+must stay rigid while the arm moves: aim it from `J.handU/V` at a fixed angle, not along the forearm.
 
 **Telescoping limbs, pistons, antennas.** A plan arm with `extend: px` reaches past `len[0] + len[1]`: the fore part
 slides out as 2–4 nested tubes with `trim` collars. On any figure, `telescope(fig, u0, v0, z0, u1, v1, z1, n, r0, r1,
 part, collarPart)` draws the tubes, and `reachLengths(l1, l2, extend, dist, out)` gives the bone lengths that reach a
 target. A long reach must clear the head: aim the target out in front (u ≥ head u + head radius) before it rises.
 
+### 0.9 A small dog; legs that read on any ground; a figure that waits
+
+**A dog 16–30 px long is `createDog`**, not `createQuadruped`: a blunt muzzle, a short neck, 3 px legs, a carried
+tail and a head that stays outside the body in every pose; standing, about 1.75 L wide with the tail and 0.95 L
+tall.
+
+```js
+const D = createDog({ L: 22, coat: COAT, outline: 0x14100e, ears: 'hang', ground: PATH_TONE });  // COAT: 4–6 steps
+// render, t = scene time in s:
+D.pose.x = x; D.pose.turn = dir;  // feet plant on whole world px; leave x NaN to walk on the spot (pose.stride)
+D.act('trot', t);  // stand walk trot sit lie sleep bow bark sniff scratch shake pant
+D.build(); D.draw(r, x, groundY);
+```
+
+- Options (all but `coat` and `outline` optional): `belly` (a ramp for chest, belly and throat; default the coat
+  one step lighter), `paws` (a pale ramp = socks), `ear`, `muzzle`, `ears: 'hang' | 'prick' | 'crop'`, `earLen`,
+  `legs` .36, `legW` .075, `girth` .4, `headSize` .2, `neck` .14, `snout` .75 (1.2 = long), `tailLen` .4,
+  `tailW` .07, `nose`, `tongue`, `mouth`, `seed`.
+- `D.act(name, t, still?)` is a pure function of t: it writes every pose field but `x, turn, yaw, dx, sy` and adds
+  the idle life (breath, blinks, ear flicks, tail); `still: true` holds the pose. Pose by hand: `mode` (`'stand'`
+  `'walk'` `'trot'` `'sit'` `'lie'` `'curl'` `'bow'` `'scratch'`), `head` (−1 nose on the ground … 1 raised),
+  `jaw`, `tongue`, `kick`, `ear`, `tail`, `wag`, `shake`, `paw`, `breath`, `blink`, `look`. The dog is posed with
+  `act()` and has no plan: `quadrupedPlan` refuses a `createDog` by name, and `createHero` drives one only with a
+  plan of your own whose `apply()` calls `act()`.
+- With `pose.x` set, a foot on the ground keeps its world px until it lifts, at any speed, both ways. After
+  `build()`: `D.feet` = `[u, v]` × 4 (v 0 = on the ground: dust, a print, a sound), `D.marks` = the eye, nose,
+  mouth and tongue rects.
+- A loop: the periods differ (breath 2.6 s, lie 3 s, sleep 3.4 s, blinks 3.7 and 5.3 s, ear 2.9 s), so for one
+  that closes pass `still: true` and set `breath`, `blink`, `ear` and `tail` from `loopSway` / `loopBump`.
+- Reads weakly: `sleep` (a mound with a small head) and `lie` under L 24, `scratch` at every size. Front
+  and back views (`yaw`) are not built: use `turn` ±1. The eye shows at any L.
+
+**Legs that read on any ground: `ground`.** A walker of 20–30 px on a dark floor loses dark legs. Give the tone they
+are seen on: `createBiped({ …, ground: FLOOR_TONE })`, `createDog({ …, ground })`, `legsOn` on a `createHero` (a
+hero's `ground` is the function under its feet), and `apart: true` on an extra part it carries. The silhouette line
+of the legs, the shoes or paws and those parts stays the ink while it stands 0.3 (`colorDistance`) off the ground,
+else it is the lightest leg step lifted toward white until it does (on a pale ground: the ink toward black):
+`lineAgainst(ground, outline, light, min = 0.3)`. That line is a NEW colour: add `lineAgainst(FLOOR_TONE, outline,
+LEGS.at(-1))` to the palette, or name a palette colour with `groundLine`, or the snap gives the legs another hue.
+`R.setGround(tone, line?)` changes it when the feet cross to another ground. It compares albedo tones: under a
+strong coloured key give the lit ground tone. It cures `legs … (lost NN %)` on a dark ground, where a lighter fill
+does not show on a 2 px limb (§0.6).
+
+**A figure that waits** calls `R.idle(t, amount = 1, seed = 0)` (biped) before `build()`: a breath of 3 px out to
+in, a slow weight shift (`lean`), blinks, a look; a pure function of t, not periodic (in a loop use `loopSway`,
+§0.2). Without it the standing breath is 1 px: unseen at 1×.
+
 ## 1. Size and detail first
 
-Decide the height H of every figure before you draw it, as a share of the frame height. At 360 px:
+Decide every figure's height H before you draw it, as a share of the frame height. At 360 px:
 
 | role | game (side view, 8 px tiles) | scene, film, loop, poster |
 |---|---|---|
@@ -494,7 +541,7 @@ a real light (§11); far-side limbs two steps darker where they are thin (joint 
 
 ## 2. Silhouette and readability tests
 
-Run these on every figure at 1× before you add detail, and again at the end.
+Run these on every figure at 1× before adding detail, and again at the end.
 
 `figureCheck(fig, { role, bg })` (§0.6) measures size, head, tones, flat parts and value separation in one call;
 the rest needs eyes:
@@ -856,7 +903,7 @@ H = standing height in px. At 18 px, 1 px = 5.5 % of H: small numbers are big.
 ## 6. Loops, films and crowds
 
 A seamless loop needs every motion periodic in T: functions of `r.time` with whole cycles (`core/period.js` `cycle`,
-`wave`, `pulse`, `loopWind`, and the actor helpers below) instead of simulation. A film replayed from t = 0 may also
+`wave`, `pulse`, `loopWind`, and the actor helpers below), not simulation. A film replayed from t = 0 may also
 simulate (`castScene`, §10). Check: `__px.time(0)` and `__px.time(T)` byte-identical, `record.mjs --motion` seam ≈ the
 mean change per frame, `record.mjs --twice` identical.
 
@@ -896,16 +943,16 @@ farther back: smaller, fogged by their z, slower in px/s.
 
 ### 6.3 Actors on background layers
 
-An actor that lives on a parallax layer (a cart on a far road, walkers on a far ridge, a light crossing a far bridge)
+An actor on a parallax layer (a cart on a far road, walkers on a far ridge, a light crossing a far bridge)
 is drawn per frame at `layerToWorldX(layerPx, parallax, r.camera.x)` (and `layerToWorldY`; the scalar form of
 `liveFromLayer`, `scenes.md` §8.19), at the layer's z, so fog,
-light and parallax match the layer it stands on. Keep it small (crowd row of §1), low contrast and slow; no emissive
+light and parallax match its layer. Keep it small (crowd row of §1), low contrast and slow; no emissive
 accent unless the layer's mood is night.
 
 ### 6.4 Bystanders do something
 
-A second figure that only stands (a shopkeeper, a guard, workers on a far platform) is a prop with a face, and a hero who
-stands at the goal for the last seconds of a clip is the same. Every named figure on screen gets ONE action with a
+A second figure that only stands (a shopkeeper, a guard, workers on a far platform) is a prop with a face, and so is a hero who
+stands at the goal for the last seconds of a clip. Every named figure on screen gets ONE action with a
 start, a hold and a return, on its own cycle count, and the hero's last beat is an action too (light a lamp,
 wave, sit, look up):
 

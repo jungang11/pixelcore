@@ -141,6 +141,13 @@ Everything behind the play plane is frozen and rigid (`light.md` §5). How light
 
 - `layers`: back → front, `{ name, z, parallax, finish?, size?, brush? }`; default brush = the layer's z, occ 255 on a
   parallax-1 layer in or in front of the play band (z ≤ WALL + .02), else 0. Or `layersFromDepth(DEPTH, ['BG3', 'BG2', 'SURFACE', 'NEAR'])`.
+- **A layer you paint after the bake** (a painted body, a part, a tone clock on an empty layer) needs `keep: true` in
+  its def: the bake leaves a layer with no px out of its result, and `r.updateLayerRect` on its name then draws
+  nothing (it returns false; the console says so once). `stats.dropped` lists what was left out; with a stack:
+  `layers: stack.layers.map((l) => (l.name === 'bg2' ? { ...l, keep: true } : l))`. A kept layer costs a scroll plane, and a
+  kept empty layer that is the farthest becomes the far layer: keep only the ones you will paint.
+- **A play plane split over several layers** (ground, trees, houses each on a parallax-1 layer) casts long shadows
+  only with `app.setLayers(baked, { casters: 'all' })` (`light.md` §6).
 - `stages`: in order, `{ name, paint(ctx) }`; `ctx.rng` is forked from the stage NAME (a new stage never reshuffles
   another), `ctx.fork(salt)` per item. A generator `paint` that `yield`s when `ctx.due()` lets `bakeSceneAsync` spread
   the bake over frames.

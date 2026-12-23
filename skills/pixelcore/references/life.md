@@ -101,7 +101,7 @@ length you pass is px of your own frame. `createDeck`, `createFloater` and `crea
 
 | factory | key options (default) | presets | what it does |
 |---|---|---|---|
-| `createBlades(o)` | `x, y, w, count, height` 7, `heightVar` .35, `stiff` 65, `damp` 7, `reach` 9 | grass, reeds, wheat, sprouts | ≤ 48 three-point blades on the line y, 1 px wide (on a small frame they count toward the lone-px limit, 1 % of the frame), one spring each; they lean away from a body and spring back |
+| `createBlades(o)` | `x, y, w, count, height` 7, `heightVar` .35, `stiff` 65, `damp` 7, `reach` 9 | grass, reeds, wheat, sprouts | ≤ 48 three-point blades on the line y, 1 px wide (a line is no speck: only a px alone on a flat field counts toward the lone-px limit), one spring each; they lean away from a body and spring back |
 | `createStrands(o)` | `x, y, w` 0, `len`, `lenVar` .3, `nodes` 5, `loops`, `leaves`, `gain` 1 | vine, rope, chain, ribbon, root, beads | `w: 0` one strand, a width a curtain (about 18 per 100 px); the tip lags the root |
 | `createFringe(o)` | `x, y, w, len, sway` 1, `rows`, `shape` | moss, cloth, icicle (rigid), beads | a ragged mass under an edge; rows shear by whole px, in sections |
 | `createSpan(o)` | `x0, y0, x1, y1, sag` (len / 8), `strands`, `dangle`, `fray`, `riders[]` or `every` + `rider`, `sim` false | cable, rope, garland, bulbs | a line between two points: closed form, or a verlet rope with `sim: true`; riders: bulb (`emissive` 120 in `bulbs`), flag, bead, drop |

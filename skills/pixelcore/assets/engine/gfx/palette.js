@@ -482,6 +482,171 @@ export function paletteBudget(spec, o = {}) {
 }
 
 /**
+ * PALETTES FOR A SCENE WHOSE LIGHT CHANGES: the palette of each state (the two ends of a transition, or more), made
+ * together so that the same colour is the same entry everywhere.
+ *
+ *   const t = transitionPalettes([DAY, DUSK]);            // each: a colour list, or a buildPalette spec
+ *   const [day, dusk] = t.palettes;                       // ≤ 256 each; env.palette takes them as they are
+ *   console.log(t.message);                               // what was merged, and how far
+ *
+ *   1. A colour two states both hold is ONE value, an entry of both palettes: a px that wears it does not change when
+ *      the palette does.
+ *   2. Near-twins ACROSS states (closer than `twin` in Oklab, and no state lists both) become one value in every
+ *      state, so a material whose tone barely moves keeps its entry instead of flipping to a look-alike.
+ *   3. A state still over `max` is thinned on purpose: its closest pair is merged, then the next, the distance rising
+ *      as little as it must and never past `maxTwin`. A merge is the same in every state (rule 1 holds after it).
+ *      Which of a pair survives: a `keep` colour, else the one listed first (the first state, then the order within
+ *      it). No colour is ever replaced by one farther than `maxTwin`.
+ *   4. Every merge is reported. If a state cannot fit without going past `maxTwin`, it throws and says what to cut.
+ *
+ * The palettes of two stops can be on screen together during a spread (renderer.setEnvironmentSpread), each px
+ * wearing one or the other, so each end only has to fit 256 on its own; `both` is their union when that fits too
+ * (one palette for a blendEnv drift between the ends). Pure data: the same in Node and in a page.
+ * @param {Array<ArrayLike<number> | { ramps?: any[], colors?: number[], grey?: number }>} states  two or more states
+ * @param {{ keep?: ArrayLike<number>, twin?: number, maxTwin?: number, max?: number, names?: string[] }} [o]
+ *   keep: colours that survive as they are (never merged INTO another) · twin: the distance under which colours of
+ *   DIFFERENT states are one colour (0.012 ≈ invisible after the snap; 0 = exact matches only) · maxTwin: the
+ *   farthest a colour may move to fit (0.03) · max: entries per palette (256; a number, cut to 2 … 256) · names: of
+ *   the states, for the report. `null` or nothing: the defaults.
+ * @throws {Error} states no array, or more than 32; a state that is neither a colour list nor a spec object (null, a
+ *   number, a function: a misspelt variable), or a list entry that is no 0xRRGGBB number; o no object; max, twin or
+ *   maxTwin not a number (NaN, a string, a function); keep no list; a state that cannot fit (rule 4)
+ * @returns {{ palettes: number[][], both: number[] | null, shared: number[], union: number,
+ *   merged: Array<{ from: number, to: number, d: number, why: 'across' | 'fit', states: string[] }>, twin: number,
+ *   counts: Array<{ name: string, given: number, kept: number }>, map: (hex: number) => number, message: string }}
+ *   palettes: one per state, in the order given, colours in the order first listed · shared: entries every state
+ *   holds · union: distinct entries over all states · merged: from → to (0xRRGGBB), the Oklab distance d, why, and
+ *   the states that listed `from` · twin: the largest d merged (0 = none) · map: the entry a listed colour became
+ */
+export function transitionPalettes(states, o = {}) {
+  if (!Array.isArray(states) || states.length < 1) throw new Error('transitionPalettes: give an array of states (colour lists or buildPalette specs), e.g. transitionPalettes([DAY, DUSK])');
+  if (o === null || o === undefined) o = {};
+  // what was given, for a message (a value that is silently no number made palettes of any size: NaN compares false)
+  const got = (/** @type {any} */ v) => (typeof v === 'function' ? 'a function' : typeof v === 'string' ? `the string '${v}'` : Array.isArray(v) ? 'an array' : String(v));
+  if (typeof o !== 'object' || Array.isArray(o)) throw new Error(`transitionPalettes: the options must be an object, e.g. { keep: [LAMP], max: 256 } (got ${got(o)})`);
+  for (const key of ['max', 'twin', 'maxTwin']) {
+    const v = /** @type {any} */ (o)[key];
+    if (v !== undefined && v !== null && !(typeof v === 'number' && v === v)) throw new Error(`transitionPalettes: ${key} must be a number${key === 'max' ? ' (entries per palette, 2 to 256)' : ' (an Oklab distance, 0 or more)'} (got ${got(v)})`);
+  }
+  const keepList = /** @type {any} */ (o.keep);
+  if (keepList !== undefined && keepList !== null && !(typeof keepList === 'object' && typeof keepList.length === 'number')) throw new Error(`transitionPalettes: keep must be a list of 0xRRGGBB colours (got ${got(keepList)}); one colour is [${typeof keepList === 'number' ? '0x' + (keepList & 0xffffff).toString(16).padStart(6, '0') : 'colour'}]`);
+  const max = Math.max(2, Math.min(256, Math.floor(o.max ?? 256))), maxTwin = Math.max(0, o.maxTwin ?? 0.03), twin = Math.min(maxTwin, Math.max(0, o.twin ?? 0.012));
+  const names = states.map((_, i) => (o.names && o.names[i]) ?? (states.length === 2 ? 'ab'[i] : `state ${i}`));
+  // a state is a list of colours or a spec object; anything else (null, a number, a function: a misspelt variable) made an empty palette
+  states.forEach((st, i) => {
+    const list = Array.isArray(st) || ArrayBuffer.isView(st), which = `state ${i}${o.names && o.names[i] != null ? ` ('${o.names[i]}')` : ''}`;
+    if (!list && (st === null || typeof st !== 'object')) throw new Error(`transitionPalettes: ${which} is ${got(st)}: a state is a list of 0xRRGGBB colours or a buildPalette spec ({ ramps, colors, grey })`);
+    if (Array.isArray(st)) for (let k = 0; k < st.length; k++) if (!(typeof st[k] === 'number' && st[k] === st[k])) throw new Error(`transitionPalettes: ${which}, entry ${k} is ${got(st[k])}: a colour is a 0xRRGGBB number`);
+  });
+  // every distinct colour, in the order first listed: that order is the priority
+  /** @type {number[]} */ const cols = [];
+  /** @type {Map<number, number>} */ const idx = new Map();
+  const lists = states.map((st) => {
+    const list = Array.isArray(st) || ArrayBuffer.isView(st) ? Array.from(/** @type {ArrayLike<number>} */ (st), (c) => c & 0xffffff) : paletteBudget(/** @type {any} */ (st)).colors;
+    const ids = [], seen = new Set();
+    for (const c of list) {
+      let i = idx.get(c);
+      if (i === undefined) { i = cols.length; idx.set(c, i); cols.push(c); }
+      if (!seen.has(i)) { seen.add(i); ids.push(i); }
+    }
+    return ids;
+  });
+  const n = cols.length, lab = cols.map(hexToOklab);
+  const dist = (/** @type {number} */ i, /** @type {number} */ j) => Math.hypot(lab[i][0] - lab[j][0], lab[i][1] - lab[j][1], lab[i][2] - lab[j][2]);
+  const kept = new Uint8Array(n);
+  for (const c of Array.from(o.keep ?? [])) { const i = idx.get(c & 0xffffff); if (i !== undefined) kept[i] = 1; }
+  // which states list colour i (bit s), and the group each colour belongs to (rep[i] = the entry it became)
+  const inState = new Uint32Array(n), rep = new Int32Array(n), why = new Uint8Array(n);
+  if (states.length > 32) throw new Error('transitionPalettes: at most 32 states');
+  lists.forEach((ids, s) => { for (const i of ids) inState[i] |= 1 << s; });
+  /** @type {number[][]} */ const members = [];
+  for (let i = 0; i < n; i++) { rep[i] = i; members.push([i]); }
+  const size = lists.map((ids) => ids.length), has = lists.map((ids) => { const m = new Uint8Array(n); for (const i of ids) m[i] = 1; return m; });
+  // candidate pairs: every two colours within maxTwin, nearest first (ties: the earlier listed)
+  /** @type {Array<[number, number, number]>} */ const pairs = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) { const d = dist(i, j); if (d <= maxTwin) pairs.push([d, j, i]); }
+  pairs.sort((p, q) => p[0] - q[0] || p[1] - q[1] || p[2] - q[2]);
+  /** group `from` becomes entry `to` everywhere */
+  const merge = (/** @type {number} */ from, /** @type {number} */ to, /** @type {number} */ w) => {
+    for (const m of members[from]) { rep[m] = to; members[to].push(m); if (!why[m]) why[m] = w; }
+    members[from] = [];
+    for (let s = 0; s < has.length; s++) if (has[s][from]) { has[s][from] = 0; if (has[s][to]) size[s]--; else has[s][to] = 1; }
+  };
+  /** the pair as (absorbed, survivor), or null when it may not merge under the distance `lim` */
+  const order = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ lim) => {
+    if (kept[a] && kept[b]) return null;
+    const to = kept[a] ? a : kept[b] ? b : Math.min(a, b), from = to === a ? b : a;
+    for (const m of members[from]) if (kept[m] || dist(m, to) > lim) return null;
+    return [from, to];
+  };
+  // rule 2: near-twins across states
+  if (twin > 0) {
+    for (const [d, j, i] of pairs) {
+      if (d >= twin) break;
+      const a = rep[j], b = rep[i];
+      if (a === b) continue;
+      let sa = 0, sb = 0;
+      for (const m of members[a]) sa |= inState[m];
+      for (const m of members[b]) sb |= inState[m];
+      if ((sa & sb) !== 0) continue;                           // a state lists both: its own two tones, left alone unless it is over
+      const p = order(a, b, twin);
+      if (p) merge(p[0], p[1], 1);
+    }
+  }
+  // rule 3: thin a state that is over, nearest pair first
+  for (;;) {
+    let over = -1;
+    for (let s = 0; s < size.length; s++) if (size[s] > max) { over = s; break; }
+    if (over < 0) break;
+    let done = false;
+    for (const [, j, i] of pairs) {
+      const a = rep[j], b = rep[i];
+      if (a === b) continue;
+      let helps = false;
+      for (let s = 0; s < size.length && !helps; s++) helps = size[s] > max && has[s][a] === 1 && has[s][b] === 1;
+      if (!helps) continue;
+      const p = order(a, b, maxTwin);
+      if (!p) continue;
+      merge(p[0], p[1], 2); done = true;
+      break;
+    }
+    if (!done) {
+      let nk = 0;
+      for (let i = 0; i < n; i++) if (kept[i] && has[over][i]) nk++;
+      throw new Error(`transitionPalettes: ${names[over]} still has ${size[over]} colours (at most ${max}: ${size[over] - max} over) after merging every pair closer than Oklab ${maxTwin}` +
+        ` (it listed ${lists[over].length}; ${nk} are kept by \`keep\`). What to cut: fewer steps in its mix / lit ramps (4–5 instead of 6–9);` +
+        ' slice each ramp to the steps a plane really paints; one ramp per far plane, not per object; or raise maxTwin and look at the result (0.03 is already a visible step on a flat area).');
+    }
+  }
+  /** @type {Array<{ from: number, to: number, d: number, why: 'across' | 'fit', states: string[] }>} */ const merged = [];
+  let worst = 0, across = 0;
+  for (let i = 0; i < n; i++) {
+    if (rep[i] === i) continue;
+    const d = dist(i, rep[i]);
+    if (d > worst) worst = d;
+    if (why[i] === 1) across++;
+    merged.push({ from: cols[i], to: cols[rep[i]], d, why: why[i] === 1 ? 'across' : 'fit', states: names.filter((_, s) => (inState[i] >> s) & 1) });
+  }
+  const palettes = lists.map((ids) => { const out = [], seen = new Set(); for (const i of ids) { const r = rep[i]; if (!seen.has(r)) { seen.add(r); out.push(cols[r]); } } return out; });
+  /** @type {number[]} */ const shared = [], all = [];
+  for (let i = 0; i < n; i++) {
+    if (rep[i] !== i) continue;
+    let c = 0;
+    for (let s = 0; s < has.length; s++) c += has[s][i];
+    if (c) all.push(cols[i]);
+    if (c === has.length) shared.push(cols[i]);
+  }
+  const counts = lists.map((ids, s) => ({ name: names[s], given: ids.length, kept: palettes[s].length }));
+  const message = `transition palettes: ${counts.map((c) => `${c.name} ${c.given} → ${c.kept}`).join(', ')} of ${max}; ${shared.length} entries shared by all, ${all.length} in all` +
+    (merged.length ? `; ${merged.length} colours merged (${across} twins across states under Oklab ${twin}, ${merged.length - across} to fit), the farthest by ${worst.toFixed(4)}` : '; nothing merged') +
+    (all.length <= max ? '' : `; no single palette holds all of them (${all.length - max} over): cross the change with a spread, not a blend`);
+  return {
+    palettes, both: all.length <= max ? all : null, shared, union: all.length, merged, twin: worst, counts, message,
+    map: (hex) => { const i = idx.get(hex & 0xffffff); return i === undefined ? hex & 0xffffff : cols[rep[i]]; },
+  };
+}
+
+/**
  * THE COLOURS THE ENGINE'S AIR MAKES over what it covers — god rays / haze (`env.shafts`, ADDED), depth fog
  * (`env.fog`, MIXED toward the fog colour at a plane's depth) and anything else additive you name — computed like the
  * composite and graded like the renderer (gradeColor with env.grade), so a beam of cool haze over a deep warm sky or
@@ -509,7 +674,8 @@ export function airRamps(behind, env, o = {}) {
   const ramp = (f) => { const r = []; for (const b of base) { const h = gradeColor(f(b), g); if (r[r.length - 1] !== h) r.push(h); } out.push(r); };
   const sh = env && env.shafts;
   if (sh && sh.enabled !== false) {
-    const col = sh.color ?? [1, 1, 1], k = (sh.intensity ?? 0.75) * 0.4 * (sh.gain ?? 1) * (1 + ((sh.streak && sh.streak.contrast) ?? 0.26));
+    // haze: the top level × (1 + beam contrast); bars (env.shafts.bars): whole levels up to levelTop, no beam term
+    const col = sh.color ?? [1, 1, 1], k = (sh.intensity ?? 0.75) * 0.4 * (sh.gain ?? 1) * (sh.bars ? sh.levelTop ?? 0.9 : 1 + ((sh.streak && sh.streak.contrast) ?? 0.26));
     const L = Math.max(1, o.levels ?? sh.levels ?? 3);
     for (let l = 1; l <= L; l++) ramp((b) => b.map((v, i) => v + col[i] * k * (l / L)));
   }

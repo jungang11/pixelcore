@@ -430,6 +430,8 @@ export function createCompositePass(gl, caps, size) {
       gl.uniform3fv(L.u_shaft, E.shaft);
       gl.uniform4fv(L.u_shaftCol, E.shaftCol);
       gl.uniform4fv(L.u_shaftQ, E.shaftQ);
+      if (E.barA[0] > 0.5) { gl.uniform4fv(L.u_barB, E.barB); gl.uniform4fv(L.u_barC, E.barC); gl.uniform4fv(L.u_barD, E.barD); }
+      gl.uniform4fv(L.u_barA, E.barA);
       gl.uniform4fv(L.u_far, E.far);
       gl.uniform4fv(L.u_far2, E.far2);
       gl.uniform4fv(L.u_misc, E.misc);

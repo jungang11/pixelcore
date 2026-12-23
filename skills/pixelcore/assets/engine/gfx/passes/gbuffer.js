@@ -100,6 +100,7 @@ export function createGBufferPass(gl, caps, size) {
   // scroll classes (see header)
   const cls = {
     count: 1, world: 0, sky: -1,
+    epoch: 0,                                 // counts buildClasses(): a reader that caches per-class data compares it
     far: -1,                                  // class of the farthest background layer (-1 = none)
     farPar: new Float32Array(2),              // its parallax
     camRange: new Float32Array(2),            // camera travel of the scene in px (0 = the scene is one screen on that axis)
@@ -150,7 +151,7 @@ export function createGBufferPass(gl, caps, size) {
         cs.splice(k, 1);
       }
     }
-    cls.count = cs.length; cls.sky = -1; cls.far = -1;
+    cls.count = cs.length; cls.sky = -1; cls.far = -1; cls.epoch++;
     cls.z.fill(-10);
     for (let i = 0; i < cs.length; i++) {
       const c = cs[i];
@@ -352,7 +353,13 @@ export function createGBufferPass(gl, caps, size) {
   function updateLayerRect(name, x, y, w, h) {
     let l = null;
     for (let i = 0; i < layers.length; i++) if (layers[i].name === name) { l = layers[i]; break; }
-    if (!l) return false;
+    if (!l) {
+      // a name that is not in the set: said once. The usual cause is a layer with no pixels at bake time, which
+      // bakeScene leaves out of its result unless it is asked to keep it.
+      const k = 'unknown ' + name;
+      if (!warned.has(k)) { warned.add(k); console.warn(`[gbuffer] updateLayerRect("${name}"): no such layer in the set given to setLayers (${layers.length ? layers.map((q) => q.name).join(', ') : 'none'}) — nothing was drawn. A layer that is empty when the scene is baked is left out: bake with the layer's \`keep: true\` (or bakeScene's \`keepEmpty: true\`) to paint it later.`); }
+      return false;
+    }
     const s = l.src;
     if (!s) {
       if (!warned.has(name)) { warned.add(name); console.warn(`[gbuffer] updateLayerRect("${name}"): the layer's CPU arrays were released (setLayers keep list)`); }
@@ -703,7 +710,8 @@ export function createGBufferPass(gl, caps, size) {
       for (const l of layers) {
         const world = l.px === 1 && l.py === 1;
         let ci = cls.world;
-        if (!world) for (let i = 0; i < cls.count; i++) if (cls.kind[i] === 1 && cls.z[i] === l.z && cls.px[i] === l.px && cls.py[i] === l.py) { ci = i; break; }
+        // (cls.z is a Float32Array: the layer's z is compared as the float it was stored as)
+        if (!world) for (let i = 0; i < cls.count; i++) if (cls.kind[i] === 1 && cls.z[i] === Math.fround(l.z) && cls.px[i] === l.px && cls.py[i] === l.py) { ci = i; break; }
         out.push({ name: l.name, z: l.z, px: l.px, py: l.py, x: l.x, y: l.y, w: l.w, h: l.h, cls: ci, kind: world ? 'world' : 'layer' });
       }
       if (cls.sky >= 0) out.push({ name: 'sky', z: 1, px: cls.kind[cls.sky] === 2 ? 0 : cls.px[cls.sky], py: cls.kind[cls.sky] === 2 ? 0 : cls.py[cls.sky], x: 0, y: 0, w: 0, h: 0, cls: cls.sky, kind: 'sky' });

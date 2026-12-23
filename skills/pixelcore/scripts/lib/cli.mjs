@@ -1,6 +1,9 @@
 // @ts-check
 // Tiny shared CLI helpers for the pixelcore scripts (Node built-ins only).
 
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 /**
  * Parse argv into positionals and options. `--k v`, `--k=v`, boolean flags listed in `bools`, `-h` = --help.
  * Repeatable options listed in `multi` collect into arrays. Options in `optional` take a value only when the next
@@ -97,6 +100,21 @@ export function runMain(name, main) {
       process.exit(1);
     },
   );
+}
+
+/**
+ * True when this module is the one Node was told to run (its CLI entry-point check). Compares real
+ * paths, not raw URLs: a script reached through a symlink (how agents install shared skills) keeps
+ * process.argv[1] as the symlink path while import.meta.url is Node's resolved real path, so a plain
+ * `===` on the URLs never matches and the script silently no-ops.
+ * @param {string} url import.meta.url of the calling module
+ */
+export function isMain(url) {
+  try {
+    return fs.realpathSync(process.argv[1] ?? '') === fs.realpathSync(fileURLToPath(url));
+  } catch {
+    return false;
+  }
 }
 
 /** @param {number} bytes */

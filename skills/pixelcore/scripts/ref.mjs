@@ -3,8 +3,8 @@
 // ref — print what a deliverable reads, or one section of a reference file. See --help.
 
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { parseArgs, runMain, UsageError } from './lib/cli.mjs';
+import { fileURLToPath } from 'node:url';
+import { parseArgs, runMain, UsageError, isMain } from './lib/cli.mjs';
 import { KINDS, ALIASES, ROUTES, LOOK, CAP_STEP, kindFor, resolveRef, sectionsOf, stepBytes } from './lib/routes.mjs';
 
 const SKILL_DIR = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -125,4 +125,4 @@ async function main() {
   return 0;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) runMain('ref', main);
+if (isMain(import.meta.url)) runMain('ref', main);

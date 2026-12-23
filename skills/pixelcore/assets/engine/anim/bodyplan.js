@@ -41,13 +41,19 @@ export const QUAD_POSE = Object.freeze({ FEET: 0, PITCH: Q_PITCH, LIFT: Q_LIFT, 
  * hind feet braced under) · climb (the same hold, the paws alternating with the distance climbed) · swim (low and
  * level, the legs paddling) · sit (the rig's own sit). Every length is a share of the body length L, so it holds at
  * any size; `speed` (px/s of a full run) follows the frame.
- * @param {{ L: number, pose: any }} Q a createQuadruped
+ * @param {{ L: number, pose: any }} Q a createQuadruped (not a createDog: that one is posed with its own act(), and
+ *   this throws a message that says so)
  * @param {{ speed?: number, walk?: number, run?: number, wallAt?: number, poses?: Record<string, (pose: Float64Array, S: any) => void>, unit?: number }} [o]
  *   walk / run: half stride / L at a walk (0.13) and at full speed (0.3) · wallAt: px from the root to the face of
  *   a wall it clings to or climbs (0.6 L: set it to half the controller's body width + the snout) · poses: extra poses for hero.act()
  * @returns {import('./states.js').BodyPlan}
  */
 export function quadrupedPlan(Q, o = {}) {
+  // the dog (body.js createDog) has act() and a pose record of its own with no `feet`, `pitch` or `lift` to write:
+  // under this plan it threw "Cannot set properties of undefined" in hero.reset()
+  if (Q && typeof (/** @type {any} */ (Q).act) === 'function' && Q.pose && typeof Q.pose === 'object' && Q.pose.feet === undefined && 'paw' in Q.pose) {
+    throw new Error('quadrupedPlan: this rig is a createDog. The dog is posed with act(): D.act(name, t) each frame, then D.build() and D.draw(r, x, y); it is not driven by a plan or by createHero. quadrupedPlan writes pose.feet, pitch and lift, which only createQuadruped has: for a four-legged hero make the body with createQuadruped');
+  }
   const L = Q.L, k = o.unit ?? unitOf(), FS = createFootSample();
   const hw = (o.walk ?? 0.13) * L, hr = (o.run ?? 0.3) * L, stW = 0.68, stR = 0.3;   // stance share: three feet down at a walk; under 0.4 the gallop has its two flights
   const slow = noSlideCycle(hw, stW), fast = noSlideCycle(hr, stR);

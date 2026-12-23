@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
+import { isMain } from './lib/cli.mjs';
 import {
   loadImage, saveImage, createImage, crop, resizeNearest, resizeBox, fitImage, blit, fillRect,
   drawText, textWidth, parseColor, toHex, rgbToOklab, imageToOklab, FONT_H, FONT_W,
@@ -1055,6 +1055,6 @@ function main() {
   } catch (e) { oops(e); }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main();
+if (isMain(import.meta.url)) main();
 
 export { makeSheet, downsample, regionRead };

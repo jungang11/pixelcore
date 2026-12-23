@@ -1,7 +1,7 @@
 // @ts-check
 // Light helpers: area lights from point-light samples (a lit window, a backlit disc, a screen, a fire pit, a glowing
-// doorway), baked emitters that switch on and off during play (createEmitterSwitch) and an environment that blends
-// over time (blendEnv: day → dusk → night).
+// doorway), baked emitters that switch on and off during play (createEmitterSwitch), an environment that blends
+// over time (blendEnv: day → dusk → night) and the stops of an ordered spread laid out on the frame clock (spreadStops).
 //
 //   addAreaLight(r, { shape: 'disc', x, y, r: 94, offset: 2, color, intensity: 0.5, radius: 170 });
 //   addAreaLight(r, { shape: 'rect', x, y, w: 60, h: 40, edges: 'lrb', offset: 2, color, intensity: 0.5, radius: 120 });
@@ -23,6 +23,30 @@
 //   `soft: false` = plain point lights. Leave `samples` out: autoSamples() spaces them so their flat tops overlap.
 // - `gi` (1) scales each sample's GI share like addLight's (lower it when the bounce under the opening is too hot).
 // - Called per frame between begin() and end(); allocates nothing.
+//
+// THE OTHER HELPERS OF THIS FILE, every option (the doc comment at each function says the same at length):
+//   createEmitterSwitch(r, layer, rects, { steps, off, start }) → { count, set(i, level), level(i), setAll(fn) }
+//     layer: the baked layer the emitters are on (the same arrays given to setLayers) · rects: [{ x, y, w, h }, …] in
+//     that layer's texels, one per emitter · steps: levels a rect is quantised to (4) · off: 0xRRGGBB the emitting px
+//     show at level 0 (none: the baked albedo) · start: the level every rect starts at (0 = dark)
+//   blendEnv(out, a, b, t) → out      two full LightEnvs mixed at t 0 … 1 (numbers and numeric arrays mix, the rest
+//     switches at 0.5); `out` is reused: no allocation after the first call
+//   spreadStops({ count, frames, swap, fps, every, loop, light, palette }) → the table of an ordered spread
+//     count: stops · frames: frames per stop (8) · swap: frames of a palette-swap stop (frames) · fps: the clock the
+//     frames are counted on (60) · every: frames per level step (1) · loop: the last stop is followed by the first
+//     light / palette: the KEY each stop wants, an array or a function of the stop index. A key is any value compared
+//     with ===: a number you hand to your own makeEnv(key, palette), a palette array (what env.palette takes), a name.
+//     Default: every stop a new light (its index), one palette. → { period, total, start, light, palette, prev, kind,
+//     held, at(t) → { stop, prev, level, frame } }. Lamps (addLight), emitters and fx are NOT part of a spread: they
+//     change on every px at once, so step them in held levels on the same clock (createEmitterSwitch above).
+//   areasFromEmitters(layer, { max, minPx, gain, shape, join, spread, minEmis, parallax, view, falloff, onMaterial,
+//     unit }) → env.areas entries, one per cluster of emissive px of a baked buffer, the largest first
+//     max: areas kept (8) · minPx: emissive px a cluster needs (6 at 640 × 360, by area) · gain: × the cluster's mean
+//     emissive (1) · shape: 'pool' | 'column' ('pool') · join: px between emitters of one cluster (8, scaled) · spread:
+//     pool size / the cluster's box (3) · minEmis: emissive byte that counts (24) · parallax: the buffer's, a number or
+//     [x, y] (the layer's own, else 1) · view: [w, h] that parallax is taken about (the layer's own, else the frame's)
+//     · falloff, onMaterial: handed to every entry as they are (0.75, 0.6) · unit: the frame the px defaults scale
+//     with (the view)
 
 const TAU = Math.PI * 2;
 const SCRATCH = { x: 0, y: 0, color: /** @type {ArrayLike<number> | undefined} */ (undefined), intensity: 1, radius: 64, kind: /** @type {string | number} */ ('point'), soft: true, gi: 1, important: false, name: '' };
@@ -248,6 +272,122 @@ export function blendEnv(out, a, b, t) {
   const k = t <= 0 ? 0 : t >= 1 ? 1 : t;
   blendInto(/** @type {any} */ (out), a, b, k);
   return out;
+}
+
+// ---- stops for an ordered spread, from time alone ------------------------------------------------------------------
+
+/**
+ * STOPS FOR AN ORDERED SPREAD (renderer.setEnvironmentSpread). A light that changes over time is best moved in whole
+ * STOPS (one environment object per stop, held for a few frames) with each stop spread over its frames a few px at a
+ * time. This lays the stops out on the frame clock and answers, for any time, which stop is on, which stop it is
+ * crossing from, and how far:
+ *
+ *   const stops = spreadStops({ count: 24, frames: 8, loop: true, palette: (i) => (i < 12 ? 'day' : 'dusk') });
+ *   const envOf = (i) => ENVS[i] || (ENVS[i] = makeEnv(stops.light[i], stops.palette[i]));   // ONE object per stop
+ *   // per frame, from scene time t (seconds):
+ *   const s = stops.at(t);
+ *   r.setEnvironment(envOf(s.stop));
+ *   r.setEnvironmentSpread(s.prev < 0 ? null : envOf(s.prev), s.level);
+ *
+ * `light` and `palette` give the key each stop WANTS (an array or a function of the stop index; any values compared
+ * with ===; default: every stop a new light, one palette). The table it returns is the key each stop GETS:
+ *   * a stop on which the palette changes keeps the light of the stop before it (`light[i]` is then the previous
+ *     stop's key), so a light step and a palette swap never land on one frame; the light moves on at the next stop;
+ *   * a stop equal to the one before it is a HOLD: `prev` is −1 and `level` 1 (no spread, one run of the passes).
+ * Within a stop of `frames` frames the level rises by one step every `every` frames (default 1) and reaches 1 on
+ * the stop's last step, so every stop ends on its own plain frame: with frames 8, an eighth of the px that differ
+ * cross per frame. A pure function of its input and of t: the same time gives the same answer on any machine.
+ * `swap` gives a PALETTE-SWAP stop its own length in frames (default: `frames`): a swap re-tones far more px than a
+ * light stop, so `swap: 2 * frames` halves what it changes per frame; the table is then longer by (swap − frames)
+ * per swap (`period` says how long). A frame is the time span [k / fps, (k + 1) / fps), and a time a HAIR under
+ * k / fps counts as frame k, so a frame time that was rounded to six decimals or held in a float32 does not fall
+ * into the frame before (which would cross two steps on one frame and none on the next). The hair is a thousandth of
+ * a frame, and from frame 8,334 on 1.2e-7 of the frame count (twice what a float32 can be off by: 0.03 of a frame
+ * after an hour at 60 fps, 0.05 at 120), a quarter of a frame at most (9.6 hours at 60 fps). Checked for float32
+ * times to 3,600 s at 24, 30, 50, 60 and 120 fps. A time that is no finite number is time 0 on a loop.
+ * FPS: `fps` is the clock the frames are counted on (default 60, the engine's tick). A clip captured at another rate
+ * samples it: at 30 it shows every second step, at 25 two or three steps a frame in turn (an uneven beat). Give the
+ * capture's rate (`fps: 30, frames: 5`) or record at this one.
+ *
+ * @param {{ count: number, frames?: number, swap?: number, fps?: number, every?: number, loop?: boolean,
+ *           light?: ArrayLike<any> | ((i: number) => any), palette?: ArrayLike<any> | ((i: number) => any) }} o
+ *   count: stops · frames: frames per stop (default 8) · swap: frames of a palette-swap stop (default: frames) · fps:
+ *   frames per second (default 60) · every: frames per level step (default 1) · loop: the last stop is followed by
+ *   the first (default false: time outside the table clamps) · light / palette: see above
+ * @throws {Error} count, frames, swap or every not a whole number of 1 or more (2.7 is refused, not cut to 2; '8' is 8); fps not
+ *   a number above 0; light or palette a string or anything else that is neither a list nor a function ('day' would
+ *   be read letter by letter: write ['day']); more than a million stops or 2,147,483,647 frames; a loop whose
+ *   palette changes on every stop
+ * @returns {{ count: number, frames: number, swap: number, fps: number, every: number, loop: boolean, period: number,
+ *            total: number, start: Int32Array, light: any[], palette: any[], prev: Int32Array, kind: Uint8Array, held: number,
+ *            at: (t: number, out?: { stop: number, prev: number, level: number, frame: number }) => { stop: number, prev: number, level: number, frame: number } }}
+ *   period: seconds the table lasts · total: its frames · start: the first frame of each stop · light / palette: the
+ *   key each stop gets · prev: the stop each stop crosses from (−1 = a hold) · kind: 0 hold, 1 light stop, 2 palette
+ *   swap · held: stops whose light waited for a palette swap · at(t, out): { stop, prev, level, frame (frame within
+ *   the stop) }; without `out` it returns one shared object: read it, do not keep it. `start` and `prev` are copies:
+ *   writing to them does not change what at() answers.
+ */
+export function spreadStops(o) {
+  if (!o || typeof o !== 'object') throw new Error('spreadStops: give an object of options; count must be a whole number of stops, 1 or more');
+  // (a number written as a string, '8' from a query string, is that number)
+  const n = (/** @type {any} */ v, /** @type {any} */ d) => (v === undefined ? d : typeof v === 'string' && v.trim() !== '' ? Number(v) : v);
+  const count = n(o.count, undefined), frames = n(o.frames, 8), every = n(o.every, 1), swap = n(o.swap, frames), fps = n(o.fps, 60), loop = !!o.loop;
+  // (a whole number is asked for, not cut to one: swap: frames * 1.5 would lose half a frame a swap, and the period with it)
+  const whole = (/** @type {any} */ v) => typeof v === 'number' && v >= 1 && v <= 0x7fffffff && Math.floor(v) === v;
+  const got = (/** @type {any} */ v) => (typeof v === 'string' ? `the string '${v}'` : String(v));
+  if (!whole(count)) throw new Error(`spreadStops: count must be a whole number of stops, 1 or more (got ${got(o.count)})`);
+  if (!whole(frames) || !whole(every)) throw new Error(`spreadStops: frames and every must be whole numbers, 1 or more (got frames ${got(o.frames)}, every ${got(o.every)})`);
+  if (!(typeof fps === 'number' && fps > 0 && fps < Infinity)) throw new Error(`spreadStops: fps must be a number above 0 (got ${got(o.fps)})`);
+  if (!whole(swap)) throw new Error(`spreadStops: swap (the frames of a palette-swap stop) must be a whole number, 1 or more (got ${got(o.swap)})`);
+  if (count > 1e6 || count * Math.max(frames, swap) > 0x7fffffff) throw new Error(`spreadStops: the table is too long (${count} stops of up to ${Math.max(frames, swap)} frames): at most 1,000,000 stops and 2,147,483,647 frames`);
+  for (const name of ['light', 'palette']) {
+    const v = /** @type {any} */ (o)[name];
+    if (v === undefined || v === null || typeof v === 'function' || (typeof v === 'object' && typeof v.length === 'number')) continue;
+    throw new Error(`spreadStops: ${name} must be a list with a key per stop or a function of the stop index (got ${got(v)}${typeof v === 'string' ? `: one key for every stop is ['${v}']` : ''})`);
+  }
+  const want = (/** @type {any} */ src, /** @type {number} */ i, /** @type {any} */ d) => (typeof src === 'function' ? src(i) : src && src.length ? src[i % src.length] : d);
+  /** @type {any[]} */ const wl = [], /** @type {any[]} */ pal = [], /** @type {any[]} */ light = [];
+  for (let i = 0; i < count; i++) { wl.push(want(o.light, i, i)); pal.push(want(o.palette, i, 0)); light.push(wl[i]); }
+  // a stop on which the palette changes keeps the light of the stop before it. A loop starts the walk at a stop whose
+  // palette does not change, so the rule closes round the seam.
+  let start = 0, held = 0;
+  if (loop && count > 1) {
+    start = -1;
+    for (let i = 0; i < count && start < 0; i++) if (pal[i] === pal[(i + count - 1) % count]) start = i;
+    if (start < 0) throw new Error('spreadStops: the palette changes on every stop of the loop, so the light could never move: give at least one stop the palette of the stop before it');
+  }
+  for (let n = 1; n < count; n++) {
+    const i = (start + n) % count, b = (i + count - 1) % count;
+    if (pal[i] !== pal[b] && light[i] !== light[b]) { light[i] = light[b]; held++; }
+  }
+  const prev = new Int32Array(count).fill(-1), kind = new Uint8Array(count);
+  for (let i = 0; i < count; i++) {
+    if (i === 0 && !loop) continue;
+    const b = (i + count - 1) % count;
+    if (b === i) continue;
+    if (pal[i] !== pal[b]) { prev[i] = b; kind[i] = 2; } else if (light[i] !== light[b]) { prev[i] = b; kind[i] = 1; }
+  }
+  // every stop lasts `frames`, a palette swap `swap`: start[i] = the first frame of stop i, start[count] = the total
+  const first = new Int32Array(count + 1), even = swap === frames;
+  for (let i = 0; i < count; i++) first[i + 1] = first[i] + (kind[i] === 2 ? swap : frames);
+  const total = first[count];
+  const scratch = { stop: 0, prev: -1, level: 1, frame: 0 };
+  // (`first` and `prev` stay in here: at() reads them, so the table hands out copies)
+  return Object.freeze({
+    count, frames, swap, fps, every, loop, period: total / fps, total, start: first.slice(), light, palette: pal, prev: prev.slice(), kind, held,
+    at(/** @type {number} */ t, out = scratch) {
+      // the hair (see above): 1e-3 of a frame; 1.2e-7 of the frame count where that is more; 0.25 at most
+      const x = (+t || 0) * fps, g = (x < 0 ? -x : x) * 1.2e-7;
+      let k = Math.floor(x + (g > 1e-3 ? (g < 0.25 ? g : 0.25) : 1e-3));
+      k = loop ? (Number.isFinite(k) ? ((k % total) + total) % total : 0) : k < 0 ? 0 : k >= total ? total - 1 : k;
+      let e = (k / frames) | 0;
+      if (!even) { let lo = 0, hi = count - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (first[m] <= k) lo = m; else hi = m - 1; } e = lo; }
+      const j = k - first[e], len = first[e + 1] - first[e];
+      out.stop = e; out.prev = prev[e]; out.frame = j;
+      out.level = prev[e] < 0 ? 1 : Math.min(1, (((j / every) | 0) + 1) / Math.ceil(len / every));
+      return out;
+    },
+  });
 }
 
 /** @param {any} out @param {any} a @param {any} b @param {number} k */

@@ -265,7 +265,7 @@ the view.
 | group | API |
 |---|---|
 | frame | `begin(camera, t?)` · `batch` · `fx` · `ui` · `addLight(l)` · `end()` · read-only `camera`, `time` between begin and end |
-| scene | `setLayers(layers, { keep })` (fresh arrays = new scene: re-freezes light) · `updateLayerRect(name, x, y, w, h)` (edit in place, no re-freeze) · `setEnvironment(env)` (read every frame: mutate or lerp it freely) · `preloadPalette(name \| colours, { async })` |
+| scene | `setLayers(layers, { keep, casters })` (fresh arrays = new scene: re-freezes light; `casters: 'all'` or layer names: the parallax-1 layers that make the sun's shadow mask, default the play layer alone, light.md §6; `casterLayers` → `{ mask, merged, left }`) · `updateLayerRect(name, x, y, w, h)` (edit in place, no re-freeze; a name that is no layer of the set returns false and warns once) · `setEnvironment(env)` (read every frame: mutate or lerp it freely) · `setEnvironmentSpread(prev, level = 1, { cell, phase, window })` (ordered spread from the env `prev` to the current one, `level` 0 … 1; off at `null` or 1; `stats.spread`: `{ on, level, cell, frames }`; light.md §17) · `preloadPalette(name \| colours, { async })` |
 | world maps | `setDarkMap(cols, rows, bytes, { x, y, tile: 8 })` / `clearDarkMap()` (world-space darkness × `env.dark`) · `setCasterRects(xywh, n)` (≤ 64 object solids in the sun's shadow mask) · `setScreenShake(dx, dy)` |
 | quality | `setQuality(q)` · `setAutoQuality(true \| { floor, ceil, slowMs: 18.5 })` · `autoQuality` · `setPassEnabled(slot, on)` · `passEnabled(slot)` · `setGuardBand(px)` · `setScale(n)` |
 | tools | `debugView` (one of `DEBUG_VIEW_NAMES`) · `capture(view)` → `{ width, height, data }` · `captureDataURL(view, scale)` (settles first) · `settle(n = 8)` · `bench({ frames, rounds })` → GPU ms per pass · `calibrate()` · `stats` · `ctx` · `layout` · `clientToView(clientX, clientY)` |
@@ -389,8 +389,9 @@ smooth, lit scenes too). `important: true` keeps a light ahead of the budget; `n
 names any light the budget fades and in `stats.lightBudget` (light.md §2). `addAreaLight(r, { shape: 'disc' | 'rect', … })` spreads N point samples just outside a big
 emitter (window, screen, fire pit), soft by default; leave `samples` out (`autoSamples` spaces them by the edge length,
 3–12); intensity is per sample (start ≈ 0.55 × one light's). Light that
-changes during play: `createEmitterSwitch` (baked emitters on / off, no re-freeze) and `blendEnv` (two LightEnvs mixed
-in place), light.md §17.
+changes in play: `createEmitterSwitch` (baked emitters on / off, no re-freeze), `blendEnv` (two LightEnvs mixed
+in place), `spreadStops({ count, frames = 8, swap, fps = 60, every = 1, loop, light, palette })` → `{ period, light,
+palette, prev, kind, held, at(t, out?) → { stop, prev, level, frame } }` (whole stops for `setEnvironmentSpread`), light.md §17.
 
 ## 6. Bake time: PixelBuf, bakeScene, depth, palette
 
@@ -402,8 +403,9 @@ hh, fn)` `capsule` `tri` `poly` `strip` `paintRect(x, y, w, h, fn)` `recolorRect
 Reads: `has` `zAt` `colorAt` `isEdge` `clearAbove`. `toLayer(name, z, parallax)` → a BakedLayer.
 
 **`bakeScene({ seed, view: [W, H], grid | size: [w, h], layers, stages, data })`** → `{ layers, buffers, surface,
-lights, dynamic, stats, ctx }` (`stats.hidden`: px each stage painted under nearer paint). A layer def: `{ name, z, parallax: p | [px, py], size?, finish?, brush? }`, back to
-front; `finish: true` joins lone px, bevels normals. A stage: `{ name, paint(ctx) }` (a generator `*paint` + `if
+lights, dynamic, stats, ctx }` (`stats.hidden`: px each stage painted under nearer paint). A layer def: `{ name, z, parallax: p | [px, py], size?, finish?, brush?, keep? }`, back to
+front; `finish: true` joins lone px, bevels normals; a layer the bake painted nothing on is left out of `layers`
+(`stats.dropped` names them) unless it has `keep: true` (`keepEmpty: true` on the bake keeps them all). A stage: `{ name, paint(ctx) }` (a generator `*paint` + `if
 (ctx.due()) yield` slices it in `bakeSceneAsync`). `ctx`: `layers` (PixelBufs by name), `rng` (a FUNCTION:
 `ctx.rng()` → [0, 1), plus `ctx.rng.range(lo, hi)`, `.int(lo, hi)`, `.chance(p)`, `.pick(list)`; forked per stage name, so
 adding a stage never reshuffles another), `fork(salt)` (a sub-stream per item), `surface` (null without a grid: build one with `parseGrid(rows)` for edge fields even in a still),
@@ -422,7 +424,9 @@ rigid-background rules apply (light.md).
 · `buildPalette({ ramps, colors, grey })` (≤ 256) · `registerPalette(name, colours)` then `env.palette = name` (or a
 STABLE array: LUTs are cached per array identity) · `nearestPaletteColor` · `hexToLinear` for light colours ·
 `litRamp` / `mixRamps` / `gradeColor`: the colours a light makes on a material, for the palette · `airRamps`: the
-colours haze and fog make over the sky and far planes · `paletteBudget(spec)`: what `buildPalette(spec)` would make,
+colours haze and fog make over the sky and far planes (the tones of `shafts.bars` too) · `transitionPalettes(states,
+{ keep, twin, maxTwin, max, names })` → `{ palettes, both, shared, union, merged, twin, counts, map, message }`: the
+palettes of a transition's ends made together (light.md §17) · `paletteBudget(spec)`: what `buildPalette(spec)` would make,
 counted before the page runs, with a plain message near or over 256 (light.md §14).
 
 ## 7. Every other module
@@ -436,7 +440,7 @@ counted before the page runs, with a plain message near or over 256 (light.md §
 | `core/events` | `createEvents()` → `on once off onAny emit record count` | – |
 | `core/input` | `createInput` (keys, pads, `input.pointer`, `input.script.timeline`), `INPUT_PRESETS`, `BASE_ACTIONS`, `createVirtualInput` (an input your code drives: autopilots) | §10.5 |
 | `gfx/lightenv` | `LIGHT_ENV_FIELDS` (every env field: path, default, meaning, range), `envPeriod`, `envDrift` | light.md |
-| `gfx/arealight` | `addAreaLight`, `areaLightSamples`, `autoSamples`, `createEmitterSwitch`, `blendEnv` | light.md §7, §17 |
+| `gfx/arealight` | `addAreaLight`, `areaLightSamples`, `autoSamples`, `createEmitterSwitch`, `blendEnv`, `spreadStops` | light.md §7, §17 |
 | `gfx/governor` | `createGovernor`, `TIERS` (AUTO quality rules) | §11 |
 | `gfx/gl` | `createProgram createTarget createTexture drawFullscreen FULLSCREEN_VS hdrFormat gpuMemory` | §10.2 |
 | `paint/*` | build (`buildWall` `buildRoof` `buildDeck` `buildTruss` `buildHull` `buildCanvas`: plane normals), heapfloor (`heapFloor` `crestRows` `heapMass`), heap (`heapLobes` `heapRow` `paintHeap` `lobeSpread`), cliff (`cliffFace` `facetCell`), ink (`inkRope` `inkCoil` `inkPost` `inkChain` `inkLeaves` `inkForm`), rimbake (`bakeRim` `edgeTowardLight` `edgeFacingLight` `bakeLightStats`), tone, noise (`textureStep`), surface (`reliefNormals`, `shadeNormals`, `shapeNormals`, `castKeyShade`, `paintKeyShade`), pattern (`blockNormal`), hang, scatter (`varySet`), plate, backdrop (`fogBank`), dither, prop, emissive, shape, air (skies, `veilTones`, `mixAir`, `discBody` and its `haze` option, `discCover`), water (`reflectBand`, `tileLayer`), calm (`softField`, `streakField`), clock (`createToneClock`, `loopSpan`, `flickerIn`, `staggerOn`, `seamSteps`, `stepFlicker`), frame (`frameRock`, `frameMember`, `frameRail`, `frameLeaves`), room (`createRoom`, `paintRoom`, `shaftFan`), tree (`treeTrunk`, `crownMass`) | scenes.md §6, §8.9–8.11, §8.27–8.29, light.md §12–13, §16 |
@@ -445,7 +449,7 @@ counted before the page runs, with a plain message near or over 256 (light.md §
 | `world/bake`, `world/blockout` | `bakeScene`, `bakeSceneAsync`, `buildSurface`, `maskSurface`, `layerMask`; a plan: `blockoutScene`, `planGrid` | §6, scenes.md §4–5, light.md §12, translate.md §8 |
 | `world/entity`, `registry` | `Entity EntityList SpatialHash`, `registerEntity` / `createEntity` (spawn by type name), `createRegistry` | – |
 | `phys/*` | `createTilemap`, `createMoverWorld` + `PLATFORMER_FEEL`, `createPlatformer` (ladders, one-ways, slopes, slide, wall slide / jump, swimming: §10.5), `createRide` (lifts, floating decks, carts), `createPilot` + `lintRoute` (route autopilot and its lint), `createHeightfield` (ground at any angle), `createVerlet makeRope makeCloth createPendulum`, `createParticles` (simulated: cannot loop) | characters.md |
-| `anim/*` | game states, cloth tail and the one-call hero `createHero` `createStates` `POSE_STATES` `createClothTail` `contrastRamp` (states.js: characters.md §3.1); body plans `createBiped` (`face`, `pose.feet / crouch / toe / air`, legs `'free'`) `createQuadruped` (body.js), `createPlan` `telescope` `reachLengths` for other bodies (plan.js); key loops `createKeyLoop` `keyLoopAt` (keys.js); wave cloth `createWaveCloth` `waveClothAt` `waveClothDraw` `waveStrip` `ribbonDraw` (cloth.js); `drawTiny` (tiny.js); `figureCheck` `FIGURE_MIN_H`, on the lit frame `figureCheckLit` (`role: 'hero'`, `parts`) `checkActorsLit` (`roles`) `figureMask` `partMasks` `ribbonCheckLit` `colorDistance`, over a clip `figureCover` `occlusionOverClip` `createOcclusionMeter` (readable.js); `createFigure` (figure.js: views by `begin({ yaw })`, `front`, `depth`, `capsuleZ` `limbZ`, `light`); `createWalk` `walkAt` `loopPath` `crowdMember` `layerToWorldX` `loopBlink` `loopBump` `loopSway` (actors.js); springs, IK, chains, gait, rig (pose bank, sculpt grid), creature helpers; wings and flight paths (flight.js), glints (gloss.js), contact / wall shadows (shadow.js), pose sheets, `VIEWS` `turnaroundView` `sheetEnv`, actor boxes `actorBoxFrom` `actorFigure` (sheet.js) | characters.md §0, §0.6–0.8, §3–6, §16–20 |
+| `anim/*` | game states, cloth tail and the one-call hero `createHero` `createStates` `POSE_STATES` `createClothTail` `contrastRamp` (states.js: characters.md §3.1); body plans `createBiped` (`face`, `pose.feet / crouch / toe / air`, legs `'free'`) `createQuadruped`, the small dog `createDog`, `lineAgainst` (body.js: characters.md §0.9), `createPlan` `telescope` `reachLengths` for other bodies (plan.js); key loops `createKeyLoop` `keyLoopAt` (keys.js); wave cloth `createWaveCloth` `waveClothAt` `waveClothDraw` `waveStrip` `ribbonDraw` (cloth.js); `drawTiny` (tiny.js); `figureCheck` `FIGURE_MIN_H`, on the lit frame `figureCheckLit` (`role: 'hero'`, `parts`) `checkActorsLit` (`roles`) `figureMask` `partMasks` `ribbonCheckLit` `colorDistance`, over a clip `figureCover` `occlusionOverClip` `createOcclusionMeter` (readable.js); `createFigure` (figure.js: views by `begin({ yaw })`, `front`, `depth`, `capsuleZ` `limbZ`, `light`); `createWalk` `walkAt` `loopPath` `crowdMember` `layerToWorldX` `loopBlink` `loopBump` `loopSway` (actors.js); springs, IK, chains, gait, rig (pose bank, sculpt grid), creature helpers; wings and flight paths (flight.js), glints (gloss.js), contact / wall shadows (shadow.js), pose sheets, `VIEWS` `turnaroundView` `sheetEnv`, actor boxes `actorBoxFrom` `actorFigure` (sheet.js) | characters.md §0, §0.6–0.8, §3–6, §16–20 |
 | `audio/*` | `createAudio` (`audio.note` for synth notes), `parseManifest`, `playSynth`, `SYNTH_RECIPES` `SYNTH_LOOPS`, `registerSynthAlias`, `SYNTH_VOICES` `playVoice` `noteFreq` `noteMidi`, `createSequencer` (music loops without files), `createScore` (sound on a film's clock), loopers `createLooper` `createStreamLooper`, `renderAudioTrace` `renderScore` `encodeWav` `audioLevels` (offline renders), `plug` (a connection that sums in a fixed order offline) | sound.md |
 | `ui/*` | §5; `createTypewriter` (letter-by-letter text); `stampText(pb, text, x, y, { color, font, align, mirror })` bakes lettering into a layer; `stampPanel` / `stampSlots` bake lit panels and recessed slots | formats.md §4, §7 |
 | `phys/triggers` | `boxesOverlap(a, b, pad)`, `boxContains(b, x, y)`, `createTriggers()` (pickups, checkpoints, zones), `jumpArc(feel)` (re-exported by mover.js) | §10.5 |

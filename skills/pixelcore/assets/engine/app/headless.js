@@ -5,8 +5,8 @@
 //   const app = await createApp({ renderer: createNullRenderer(640, 360), scenes, initial });   // explicit
 //   globalThis.__PX_NODE_RUN__ = true   // or: createApp() picks it by itself when no renderer / canvas can exist
 //
-// Known members behave (begin/end keep camera and time, stats is an object, lightPending is false, capture returns
-// null, environment and frameLights() answer as the real renderer's do); any other member or chained call (r.batch.style(S).capsule(...), r.fx.veil(...), r.ui.rect(...)) is a no-op
+// Known members behave (begin/end keep camera and time, stats is an object with drawCalls, lights and the spread
+// record, off; lightPending is false, capture returns null, environment and frameLights() answer as the real renderer's do); any other member or chained call (r.batch.style(S).capsule(...), r.fx.veil(...), r.ui.rect(...)) is a no-op
 // that returns a chainable stub, so drawing code needs no `if (headless)` branches. Reads of unknown numeric fields
 // give 0 when used as numbers.
 
@@ -42,7 +42,9 @@ export function createNullRenderer(width = frameScale().w, height = frameScale()
     width, height,
     time: 0,
     camera: { x: 0, y: 0 },
-    stats: { drawCalls: 0, lights: 0 },
+    // (stats.spread: the fields the real renderer reports for an ordered spread, off: a page that reads
+    // r.stats.spread.on, as light.md shows, runs here too; setEnvironmentSpread itself is a no-op)
+    stats: { drawCalls: 0, lights: 0, spread: { on: false, level: 1, cell: 2, frames: 0 } },
     lightPending: false, skyPending: false, layersPending: false, contextLost: false,
     debugView: 'final',
     /** @type {any[]} */

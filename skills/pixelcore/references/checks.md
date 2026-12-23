@@ -60,7 +60,7 @@ prints the port). Every script prints a one-line summary and exits non-zero on f
 | locked camera | `rigid.mjs index.html --fixed` | report only: what changes behind the play plane | stills, films, loops |
 | errors | `shot.mjs index.html --out shots/boot.png --strict` (§5) | `0 console errors, 0 exceptions, 0 failed requests, 0 GL errors`, exit 0 | every build you hand over |
 | determinism | `record.mjs … --twice`; two shots + `cmp` | byte-identical | films, loops, stills |
-| loop seam | while working: `record --check` (a verdict: OK / CHECK / FAIL, and the CADENCE line: held steps of equal length); at the end: shot `--t 0` vs `--t T` + `cmp`, `record --motion` | identical; SEAM OK (≈ 1–1.6 × mean change); `CADENCE OK` | loops |
+| loop seam | while working: `record --check` (a verdict: OK / FAIL, and the CADENCE line: held steps of equal length); at the end: shot `--t 0` vs `--t T` + `cmp`, `record --motion` | identical; `SEAM OK` (t = T byte-identical to t = 0); `CADENCE OK`; no `PULSE`, no `LARGE STEP` (§7) | loops |
 | capture time | `record.mjs … --dry-estimate` once; later rounds read `<out>.json` | the final capture starts when NEXT says and ends before the budget (`process.md` §1) | films, games, long loops |
 | boil at rest | `record --motion`, read by eye on the motion map (record prints no boil verdict; §7) | lamps lit, nothing moving: ≤ ~0.4 % of the frame changes per frame | lit scenes |
 | frame time | harness `perf` step, `--uncapped` | p95 well under 16.7 ms, with headroom for weaker machines | games, interactive pages |
@@ -72,7 +72,7 @@ prints the port). Every script prints a one-line summary and exits non-zero on f
 
 | item | measured as |
 |---|---|
-| `lone-px` | px with no equal 4-neighbour: under 1 % of the frame (`look.mjs`'s `isolated` band is the looser 2.5 %) |
+| `lone-px` | specks (a px with no equal 8-neighbour whose eight neighbours are one colour: a single px on a flat field) under 0.15 % of the frame, and the dither field (centres of a full 3×3 checker: a stippled area) under 0.25 %. A dither seam and 1 px lines do not count; stars, sparks and motes are specks. The share of all px with no equal 4-neighbour is printed, not judged. `look.mjs` holds the same two limits (§2) |
 | `two-values` | each connected part of a plane over 2.5 % of the frame (sky and near frame left out), each named plan region of that size, and a whole plane behind the play plane of 5 % or more that stands in parts, spans 0.5 stops in the `light` view (log2 p90 / p10; where that view clips, at light 2+, the light is read from `prelut` over the albedo). With the `normal` view the line says the cause per mass: `a flat face: N % of its px carry a normal`, `a lone face: N % of its normals point one way` (80 % or more), or normals `in more than one direction: the key is too weak against the fill to model it` (a stronger key or less ambient on that plane, `light.md` §12). Though a span passes, it also fails on a named flat or lone face with 50 % or more of it at one light value (`region <name>: NN % of it sits at one light value …`: a pool or a shadow crosses it), and on the play plane's largest connected area of one normal and one light value (within a quarter stop) from 10 % of the frame, plan or no plan (`one area of the play plane, NN.N % of the frame at X,Y (WxH), has one light value …`). After `; ` it says what it left: `not judged: …` (a mass at light 2+ with no `prelut` to read), `too small to judge: …`, `… largest flat area was not read (…)` |
 | `headroom` | fails when one final colour holds 30 % of the px at the clamp (albedo × light reaches `litClamp` on a channel), or 30 % of the px at light 2 or more (the top of the `light` view, whatever `litClamp` the page set), and 2.5 % of the frame; at the top of the view a colour of ONE albedo tone counts only near the clamp itself (brightest channel at 0.8 of `litClamp`): a dark surface in one tone passes. The line says how many albedo tones land on that colour (`where 24 albedo tones land on it`, `all of one albedo tone`). It also reads each surface (connected lit px at one depth, albedo neighbours within 0.12 Oklab): `NN % of the lit side of <a surface at X,Y (WxH) | region NAME> is one colour at litClamp C, #rrggbb, on N.N % of the frame` fails from 60 % of the lit side (its px at half of its p90 light or more) and 1 % of the frame |
 | `plane-shares` | each plane behind the play plane 8 % or more, sky + play 85 % at most, a near plane 10–20 % in 2 tones or more, under 60 % of its inner edge in straight runs. Tones are counted per connected near shape at one depth, from 0.5 % of the frame (`a near shape is one tone: N.N % of the frame at X,Y (WxH), #rrggbb`: under two colours hold 8 % of it and its commonest holds 50 %); a one-colour block of that size in a toned shape likewise (`a flat block of a near shape is one tone: …`); `the near plane is one tone` when every near shape is such a cut-out or none reaches that size |
@@ -147,7 +147,18 @@ What the measures above pass without having looked: the sheet and a 4× crop are
   step where its length lies along the key's direction in the picture. A FLAT face (no normal) is one tone at every
   step: only `createPart` says so, once, on the console (60 % of the art flat, a steady turn).
 - **The starter** (no `--kind`): `sky-built` cannot pass (it has no sky layer); its first round prints
-  `FLAT REGION` [advice] for the sky band.
+  `FLAT REGION` [advice] for the sky band; once its lantern is lit (`--step 130`) it fails `lamp-ramps`.
+- **`lone-px`**: deliberate motes, stars and sparks count as specks, so a starfield can hold the item open. The
+  margin is thin: the cleanest shipped renders read up to 0.12 % specks against the limit of 0.15 %, and stray px on
+  0.25 % of the frame pass on about half of them.
+- **Light that changes.** `PULSE` and `LARGE STEP` count changed px under a still camera and say nothing of what
+  changed. Nothing checks that a spread's two stops keep one `shafts` shape (the console says it once). A
+  frame inside a stop fails `lone-px` at `cell: 1` only.
+- **Casters on several layers.** No check reads `r.casterLayers.left`: a play plane split over layers without
+  `casters` loses its long shadows in silence. A pane that touches the edge of its wall still shows a stair-stepped
+  wedge of shade beside it. One `caster` cap serves every form caster of the frame.
+- **Shaft bars and small dogs.** Nothing measures a bar's shape or where it lands; in a scrolling scene a bar over
+  two planes breaks. `createDog`'s front and back views (`yaw`) are not built: use `turn`.
 
 ## 2. Style metrics: look.mjs
 
@@ -161,7 +172,8 @@ Measure engine captures at internal resolution (`--scale 1`). Luma L is Rec.709 
 
 | metric | what it measures | generic band | `--dark` band | `--calm` band | when it fails, look at |
 |---|---|---|---|---|---|
-| `isolated` | px with no equal 4-neighbour | ≤ 2.5 % | ≤ 2.5 % | ≤ 2.5 % | `--maps` red px: light occlusion fans, rotated edges, dither, thin parts. Stars, sparks and glints are deliberate 1 px marks (`style.md` §3) and count here. The round's `lone-px` item holds the same number to 1 % |
+| `specks` | px with no equal 8-neighbour whose eight neighbours are one colour | ≤ 0.15 % | ≤ 0.15 % | ≤ 0.15 % | `--maps` red px: light occlusion fans, stray px. Stars, sparks and glints are deliberate 1 px marks (`style.md` §3) and count here. The round's `lone-px` item holds the same two limits |
+| `ditherField` | centres of a full 3×3 checker | ≤ 0.25 % | ≤ 0.25 % | ≤ 0.25 % | `--maps` orange px: a stippled area (a wide dither); a seam one or two rows thick has none. Under it look prints the share of all px with no equal 4-neighbour, not judged (dim blue on the map) |
 | `flat` | share of 9×9 windows with L range < .04 (non-dark) | ≤ 22 % | ≤ 22 % | ≤ 50 % | big untextured areas, a light pool resolved to one tone |
 | `contrast` | median 9×9 L range | ≥ .11 | ≥ .06 | ≥ .05 | flat albedo, too much fill light |
 | `largestFlat` | largest one-colour region (non-dark) | ≤ 2.5 % | ≤ 2.5 % | ≤ 2.5 % | `--maps` yellow: a wall or sky band with no variation |
@@ -182,12 +194,14 @@ How the bands work:
 - **Style rows and subject rows.** Four metrics follow the SUBJECT, not the style: `planeDark`, `black`,
   `hueEntropy`, `hot`. Outside a generic band such a row prints `NOTE (generic; a subject metric: not counted)` and
   does not fail the run; against `--ref` it is judged like every other row. The other rows are style rules and
-  FAIL. The last line counts both: `look: FAIL — 2 of 9 banded metrics outside their band (isolated, largestFlat);
-  7 pass; 1 subject metric outside its generic band, not counted (hueEntropy) over 1 image(s) (generic bands, calm)`.
+  FAIL. The last line counts both: `look: FAIL — 2 of 10 banded metrics outside their band (specks, largestFlat);
+  8 pass; 1 subject metric outside its generic band, not counted (hueEntropy) over 1 image(s) (generic bands, calm)`.
 - **Upscaled exports** (a 2× or 3× file) are reduced to their native px first. Bloom and additive fx add colours
   after the palette snap, so `palette` can exceed the registered palette on a correct frame.
 - **With `--ref`:** each band is the range of the reference set, widened by 15 % plus a small absolute slack, on the
-  side where failing is possible. `isolated`, `largestFlat` and `palette` always use the generic band (§10).
+  side where failing is possible. `specks`, `ditherField`, `largestFlat` and `palette` always use the generic band
+  (§10). On a round's `final.png` the planes carry the names the round gave them (`round.json`); a bare PNG is
+  named from its depth picture (`bg1`, `bg2`).
 - **Declared framing ink:** `--frame x,y,w,h` (repeatable, native px) or `--frame near` (every px nearer than `--near`
   in the depth view: a round's `final.png` has its `depth.png` beside it) leaves a framing band out of `dead8` and `flat`, so the numbers show the dead areas inside the
   scene. The frame itself still needs shape and a rim (`scenes.md` §8.10).
@@ -322,8 +336,11 @@ node $S/scripts/shot.mjs index.html --out shots/boot.png --t 0 --strict
   ```
   `record --twice` ends with `--twice OK: all N frames byte-identical`, or `--twice FAILED` naming the first frames
   that differ (exit 1).
-- **Loop seam:** `--t 0` and `--t T` must be byte-identical. Then `record --motion` compares the seam (last → first
-  frame) with the mean change per frame (seamless loops measured 0.91–1.6 × the mean, a non-loop 3 ×).
+- **Loop seam:** `--t 0` and `--t T` must be byte-identical. `record --motion` renders the frame at t = T once
+  more and compares it with the first: `SEAM OK` when they are byte-identical; `SEAM FAIL` when they differ and
+  `--check` asked or the page states a loop (`state().loop`) of which the clip holds a whole number; otherwise
+  `SEAM not judged`, with the numbers. Step mode cannot return to the start: `SEAM not compared` gives the seam's
+  px beside the steps inside the clip, and that is no verdict.
 
   Common breaks:
   - a time-driven env field without `env.loop` (light breath 4.2 s, shaft sway 24 s, breathe 6.5 s);
@@ -332,13 +349,29 @@ node $S/scripts/shot.mjs index.html --out shots/boot.png --t 0 --strict
   - a fractional cycle count;
   - a one-time event keyed to the loop's start, or a stepped flicker whose step lands on the seam (`scenes.md` §8.29).
 
-  `record --check --motion` ends with `SEAM OK / CHECK / FAIL` and the likely cause (`formats.md` §5).
+  `record --check --motion` ends with `SEAM OK / FAIL` and the likely cause (`formats.md` §5).
 
 ## 7. Motion and boil
 
 ```sh
 node $S/scripts/record.mjs index.html --out clips/rest.mp4 --seconds 4 --motion  # writes clips/rest.mp4.motion.png
 ```
+
+**The change per frame.** Every `--motion`, `--check` and `--game` run prints the px that change at a frame step
+(mean, median, 95th percentile, max), the five largest steps with frame and time, and writes the whole series to
+the facts file (`motion.change.counts`: entry i is frame i → i + 1). Then one line on its rhythm:
+
+| line | means | do |
+|---|---|---|
+| `comb: no beat` | no step stands out at a steady spacing | nothing |
+| `comb: a beat every N frames …` | a part that moves in held steps | nothing; `CADENCE` judges its holds |
+| `PULSE - a beat every N frames …` | a comb whose beats each change 8 % of the frame or more: a light or a palette that changes in held stops | spread each stop (`light.md` §17) or make the stops smaller |
+| `LARGE STEP - frame N …` | one frame over 8 % of the frame and 6 × the median step | look at it: `--strip N` |
+
+`--strip [frame]` writes `<out>.strip.png`: six CONSECUTIVE frames at 1:1 round that frame, or round the largest
+step, each labelled with the px that changed against the frame before. `CADENCE nothing to judge` means it was
+checked and no part moves in held steps; `CADENCE in the GIF` (a GIF at a rate with uneven delays, 30 fps) says
+whether every hold lasts a whole number of hundredths there.
 
 `record.mjs --game` is the same for a PLAYED clip or a pan: no SEAM verdict (`--no-seam` alone drops just that), and
 the camera is taken out: each tile is compared at its own plane's shift (the page's `state().cam` per frame, else

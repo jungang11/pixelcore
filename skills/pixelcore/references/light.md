@@ -482,6 +482,37 @@ do not belong here (they shade from the frame while on screen):
 r.setCasterRects(new Float32Array([400, 220, 16, 92,   600, 180, 40, 8]), 2);  // x, y, w, h in world px; null = none
 ```
 
+**A play plane on several layers: say which layers cast.** The key's cast shadows come from ONE world-space mask,
+by default made of one layer: the first parallax-1 layer of the list, or the one named `play`. A tree, a building or
+a vehicle on another parallax-1 layer then shades as a mover does: `actor` px at most (24) and only while on
+screen. Hand the layers over:
+
+```js
+// run: noon
+app.setLayers(baked, { casters: 'all' });  // every parallax-1 layer; or a list: ['tree', 'house', 'ground']
+r.setEnvironment(mergeEnv(env, keyLight({ azimuth: 120, elevation: 35, caster: 96 })));
+```
+
+- The layers then cast as the same art on one layer does, on the ground and on each other, on screen or off.
+  Paint what casts with `occ: OCC_CAST` (a crown, a hull, a wall), the ground `occ: 255` (a slab) or 0 (a floor
+  seen from above: it receives everywhere).
+- Direction is the key's azimuth; length is the caster's own body along the light × cot(elevation), `caster` px
+  at most from the receiver (48 by default, less under a high key). A crown whose underside is h px over the
+  ground needs `caster` above h / sin(azimuth), the px between them along the light (azimuth 90: h). The march
+  stops at `sun.cast.dist` (`keyLight`: 160 × cot(elevation), 192 px at most): under a high key (60°) merge
+  `{ sun: { cast: { dist: 192 } } }` after it, and a shade needing over 192 px does not land. `throw: 0`: every
+  form caster sweeps the whole cap (§22).
+- Only parallax-1 layers can be in the mask: a plane behind
+  keeps baked shade (`bakeCast`, §22). After painting on a member, `r.updateLayerRect(name, x, y, w, h)` moves
+  its shadow by rect. A Batch figure with `occ: OCC_CAST` still shades from the frame, within `actor` px.
+- `r.casterLayers` → `{ mask, merged, left }`: `left` names the parallax-1 layers that hold casters and are not
+  in the mask; it should be empty. The option
+  costs a few ms when the scene is set; a member repainted every frame costs about 2 ms a frame.
+
+**A lit pane on a casting wall** (a window, a hatch, a panel painted `occ: 0` on an `OCC_CAST` body at its
+depth) is part of that body whatever its size while the body encloses it: the wall does not shade it, nor itself
+across it. A mark that reaches the body's edge is an opening: keep 1 px of wall round a pane.
+
 ## 7. Area lights, landing light and light in the air
 
 **Area light.** One point light at the centre of a big emitter sits inside the emitter's own occluders, is soaked,
@@ -524,6 +555,7 @@ r.addLight({ x: 214, y: floorY - 12, color: [1, 0.96, 0.86], intensity: 0.7, rad
 | sky, background layers, through gaps | `env.shafts` (frozen) | yes |
 | on a back wall ON the play plane (interior) | a soft fx volume (`fx.plume`, `turn: 'axis'`, `scenes.md` §8.18) or nested `fx.band` levels (below), drawn behind the actors, PLUS a landing light where it lands | no — locked camera only |
 | glow round a flame | `bloom.glow` (gain ≤ 2, radius 7–10); small lamps: the table below | yes (world-anchored) |
+| a few slanted bars over the sky and the planes behind (a sun shaft with a shape) | `env.shafts.bars` (below) | yes: each plane in its own px |
 
 Shafts composite as haze × smoothstep(zNear .5, zFar .95, z): a back wall at .56 gets ~5 %. Moving the wall to BG1
 shows beams but lamps stop lighting it. For interiors with a locked camera draw beams per frame, at a z just in
@@ -543,6 +575,34 @@ overlay over a textured wall: there the streaky plume of `scenes.md` §8.18 is t
 landing light where it meets the floor: the beam is the air, the landing light the computed light on surfaces and
 actors. `fx.line` with width is a capsule (round ends): use `fx.band`. A window NEAR the viewer throws a fan, not
 parallel bands: `shaftFan` gives one plume per gap between the bars (`scenes.md` §8.27).
+
+**A sun shaft with a shape: `env.shafts.bars`.** Plain `env.shafts` is a haze for a well in a ceiling: over an open
+or painted sky it gives a blot at the gap, or an even veil when pushed. For a few slanted bars of light add `bars`:
+
+```js
+// run: noon — three bars from a gap at layer px (184, 15), along the key
+env.shafts = { intensity: 0.6, color: [1, 0.95, 0.8], levels: 3,
+  bars: { x: 184, y: 15, count: 3, width: 12, pitch: 30, length: 220 } };  // bars: true = the defaults
+registerPalette('scene', buildPalette({ ramps: [SKY, FAR, ...airRamps([...SKY, ...FAR], env)] }));
+```
+
+- `x`, `y`: where the middle of the group starts, in layer px. The bars
+  travel along `sun.dir`, or `shafts.dir` when set (the cut follows these, not `bars.dir`). `width` (14) and
+  `pitch` (2.5 × width) are px ACROSS the light; `count` 3 (16 at most); `vary` .3 per bar, fixed by `seed`;
+  `widen` makes a wedge; `length` steps the level down to nothing; `edge: 3`: an ordered edge, not a
+  hard one; `z` (`zNear`) is their plane.
+- They are whole levels of light, not paint: put their tones in the palette (`airRamps(behind, env)`), or
+  they snap to the nearest entry.
+- Everything behind the play plane receives them (a back wall at WALL depth too). On the play plane,
+  what is 2 px thick or more cuts a bar along the light and takes none. Where a bar should land, add a pool
+  (`env.areas`, `shape: 'pool'`).
+- Rigid: each plane carries the bars in its own px. In a scrolling scene a bar
+  across two planes breaks by the difference of their scrolls: keep a shaft on one plane or the sky.
+- Through a crown or roof ON the play plane: `shafts.zNear: 0.3` (under its depth); the play plane then
+  receives the bars and cuts none.
+- Look with `--view haze`. Moving `x`, `width` or `length` is free (fade a shaft by walking `length` to 1, then
+  `bars` off: 0 = no end); `bars` on or off, a new `intensity`, colour or direction rebuilds the frozen light.
+  The bars do not sway or drift.
 
 **Glow round emitters lands on the wall.** Added as a veil, the bloom round an emitter is one flat colour that
 hides the wall's texture, and a warm glow over a cool wall sums to a grey the palette snaps to a grey or violet
@@ -708,7 +768,7 @@ light behind the play plane: keep it constant (never animate it). Ranges are whe
 
 | field | default | meaning | range · for |
 |---|---|---|---|
-| `palette` / `paletteB` / `paletteMix` | null / null / 0 | registered palette (or a stable colour array; null = no snap); second palette and cross-fade 0..1 | 24–96 colours |
+| `palette` / `paletteB` / `paletteMix` | null / null / 0 | registered palette (or a stable colour array; null = no snap); second palette and cross-fade 0..1 (a blend: its in-between colours are in neither palette; a swap that stays on both: §17) | 24–96 colours |
 | `grade.exposure` / `contrast` / `saturation` | 1 / 1 / 1 | before the shoulder / about 0.5 sRGB / 0 = grey | .8–1.2 / .9–1.1 / .75–1.1 |
 | `grade.tint` | [1,1,1] | multiplies the image (shifts every material) | ~neutral |
 | `grade.shoulder` | .6 | identity below, soft roll-off to 1 above | .5–.8 |
@@ -781,6 +841,7 @@ light behind the play plane: keep it constant (never animate it). Ranges are whe
 | `shafts.source {x, y, radius, radiusY, power}` / `sources[≤2]` | from sky.glow | bright source; radiusY ≫ radius + power 2 = flat-topped column | |
 | `shafts.streak {scale\|count, contrast, speed, parallax, sway, breathe}` | {36, .26, 0, .1, 0, 0} | beam structure (frozen at t = 0) | contrast ≤ .3 |
 | `shafts.levels / levelTop` | 3 / .9 | flat levels, binary beam edges at full res | 3 |
+| `shafts.bars {x, y, count, width, pitch, vary, widen, length, edge, seed, dir, z}` | – (off) / {view middle, 0, 3, 14, width × 2.5, .3, 0, 0 (no end), 0 (hard), 0, shafts.dir or sun.dir, zNear} | a few slanted BARS of light in place of the haze (`true` = the defaults): §7. With it `occlusion` defaults to .7, `midOcclusion` and `softness` to 0 (bg, rigid) | count 2–4, intensity .3–.8 |
 | `shafts.peak / peakNear / peakRange`; `noise / motes / fps / anchor / overlay` | 1 / 1 / [.45, .95]; 0 / 0 / 12 / world / – | frozen resolve (mean vs brightest per layer px); `overlay: 'far'` = KNOWN-BAD mode for testing rigid.mjs | defaults |
 
 **Bloom**
@@ -1184,13 +1245,13 @@ A form under `sun.face` < 1 (noon) still reads: its rim facets (tilted, smaller 
 
 ## 17. Light that changes during play
 
-Two helpers, both pure functions of scene time (deterministic, `shot --t` works):
+Three tools, all pure functions of scene time:
 
 **Emitters that switch** — windows coming on one by one at dusk, a sign flickering on, a row of lamps lit in turn.
 Bake each emitter at FULL emissive as usual, then:
 
 ```js
-// run: night — after setLayers: the windows of the 'far' layer, in layer texels
+// run: night — after setLayers; windows = [{ x, y, w, h }, …], in the 'far' layer's texels
 const far = baked.layers.find((l) => l.name === 'far');
 const sw = createEmitterSwitch(r, far, windows, { off: 0x1c1820 });  // all start at level 0 (dark panes)
 // per frame (render): window i comes on at 3 + i × 0.35 s, over 0.5 s
@@ -1199,9 +1260,8 @@ sw.setAll((i) => clamp01((t - 3 - i * 0.35) / 0.5));
 
 It writes baked × level into the layer's own arrays and re-uploads only that rect (`updateLayerRect`: no
 re-freeze). Levels are quantised to `steps` (4) and a rect uploads only when its step changes. `off` swaps the
-albedo of the emitting px at level 0 (a dark pane instead of pale glass in the fill). The GI, bloom and glow follow
-the next frame. The renderer must still reference the layer's arrays (`setLayers` keeps them all by default; with a
-`keep` list, name the layer). Nothing depends on the camera: `rigid.mjs` sees no slide.
+albedo of the emitting px at level 0 (a dark pane instead of pale glass in the fill). The renderer must still reference the layer's arrays (`setLayers` keeps them all by default; with a
+`keep` list, name the layer).
 
 **An environment that blends** — day to dusk to night, a storm rolling in, lamps taking over from a window:
 
@@ -1214,12 +1274,63 @@ blendEnv(env, DAY, NIGHT, smoothstep(10, 30, t));  // 20 s from day to night
 ```
 
 Every number and numeric array mixes (nested blocks too); strings and booleans switch at the middle; `out` keeps its
-own arrays (no allocation after the first call). Blend colours and intensities freely (sun, ambient, fog colours, sky
-top / bottom / gain, `gi.sky`, bloom, grade, `dark` / `darkFar`). Keep the SHAPE of the frozen background light the
+own arrays (no allocation after the first call). Blend colours and intensities freely. Keep the SHAPE of the frozen background light the
 same in both (shafts geometry, `well`, `sky.glow` position / radius / levels, fog start / density): a changing shape
 re-freezes every frame (§5). A painted sky layer does not follow `sky.top` / `bottom`: recolour it between tone-index
-keys with `createToneClock` (`scenes.md` §8.23), never with an fx rect over it. The palette must hold both ends: build it from
-both envs' ramps (`litRamp` per env), or cross-fade two palettes with `paletteB` / `paletteMix`.
+keys with `createToneClock` (`scenes.md` §8.23). The palette must hold both ends: build it from
+both envs' ramps (`litRamp` per env). `blendEnv` suits a slow drift in few tones under ONE palette; `paletteB` /
+`paletteMix` blends two snapped colours, so its in-between colours are in neither palette.
+
+**Light or a palette that changes over time: whole stops, each one spread** — a day into dusk, a thaw, a storm.
+A light that moves a little every frame re-tones every px near a tone boundary on the same frame, and the snap turns
+that into a pulse; a palette swap can re-colour a third of the frame at once. Never swap the whole frame. Move the
+light in STOPS (one env object per stop, held a few frames) and let each stop cross a few px a frame:
+
+```js
+// run: night — 24 stops of 8 frames in a loop; the day palette for 12 stops, the dusk palette for 12
+const P = transitionPalettes([DAY_COLOURS, DUSK_COLOURS], { names: ['day', 'dusk'], keep: [LAMP] });
+console.log(P.message);  // what was merged, and how far
+const stops = spreadStops({ count: 24, frames: 8, loop: true, palette: (i) => P.palettes[i < 12 ? 0 : 1] });
+const ENVS = [], SPREAD = { cell: 2 };
+const envOf = (i) => ENVS[i] || (ENVS[i] = makeEnv(stops.light[i], stops.palette[i]));  // ONE object per stop
+// per frame (render), t = scene time in s:
+const s = stops.at(t);
+r.setEnvironment(envOf(s.stop));
+r.setEnvironmentSpread(s.prev < 0 ? null : envOf(s.prev), s.level, SPREAD);
+```
+
+Each px shows the stop before until its own threshold is under `level` (0 … 1): it crosses once, and every
+colour on screen is a finished colour of one of the two stops, never a blend, so each stop can wear its own
+palette. The order is an 8 × 8 pattern in each layer's own px: it scrolls with the art.
+
+- `makeEnv(key, palette)` is yours: a full LightEnv from a light key (by default the stop's index) and a palette.
+  Build it from `stops.light[i]` and `stops.palette[i]`, not from `i`: on a stop that swaps the palette the light
+  keeps the key of the stop before, so the two never move on one stop (`stops.kind[i]`: 0 hold, 1 light, 2
+  palette). A new object every frame is a new stop every frame.
+- `frames` sets the share per frame: with 8, an eighth of the px that differ; `swap: 16` gives a palette swap
+  a longer stop of its own. `fps` (60) is the clock the frames count on: record at it or give the capture's
+  (`fps: 30, frames: 5`), else the steps land unevenly. `stops.period`: the table's length in s (the loop).
+- `cell` (1 … 16, default 2): px of a pattern cell. At 1 every frame inside a stop is a 1 px checker and
+  fails `lone-px`.
+- Lamps (`r.addLight`), emitters and fx are not spread: step them in 8–16 held levels on the same clock.
+- ONE palette for both ends (`P.both`) has no swap stop; two full palettes re-tone a quarter of the frame per
+  swap frame: thin the lists (`blockoutScene`'s `spare`) until `P.both` exists, or lengthen `swap`.
+- `window: { sky: [0, 0.5], ground: [0.5, 1] }` lets one plane cross before another; `phase: { name: 0 … 1 }`
+  turns where a plane starts in the order. Both go by layer name (`sky` is the sky). Pass ONE stable options object: it is read by identity.
+- Cost: the passes run twice while a stop crosses (`r.stats.spread.on`), once on a hold or when off. The first
+  spread frame makes a second GI and bloom pass (30 MB at 640 × 360).
+- Keep `shafts`, `well` and the shape of `sky.glow` equal in both stops, or the frozen light is rebuilt on every
+  run (the console says so once); a moving sun with shafts on needs a fixed `shafts.dir`. Only the `final` and
+  `prelut` views are spread.
+
+**Palettes for the two ends are built together**: `transitionPalettes(states, { keep, twin, maxTwin, max, names })`.
+A colour both states list is one entry of both, so a px that wears it does not move in the swap. Near-twins across
+the states (Oklab under `twin`, .012) become one value. A state over 256 is thinned nearest pair first, never
+moving a colour farther than `maxTwin` (.03), the same merge in every state; `P.merged` lists each with its
+distance. `keep` colours never go, otherwise the colour listed first survives: list what matters first. A merge
+knows no areas: `keep` the ramps of large flat areas (sky, cloud, water). A state that cannot fit throws. Under a spread each end needs only its own 256; `P.both` is one
+palette for both (for a `blendEnv` drift), or `null`. Art painted from the lists before the merge: `P.map(colour)`.
+The objects of such a scene change in an order too, and the change is measured per frame: `motion.md` §13.
 
 ## 18. How a material answers light
 
@@ -1372,8 +1483,8 @@ with `mergeEnv(env, patch)` (nested blocks merge); colour and intensity stay the
 - `sun.cast.casterDist` (`caster`) is the MOST px a FORM CASTER (`occ: OCC_CAST`) throws its shadow: 48 as at a 360 px
   short side up to 45° of elevation, 28 at 60°, 13 at 75°, never under 12 (with `length`: length × 48 / 90, at most
   48): ONE cap for every form caster; under it each throws its own body's run along the light ×
-  `sun.cast.casterThrow` (`throw`: cot(elevation), .25–3; §22). The patch carries both: `mergeEnv(env,
-  keyLight(…))` replaces a `casterDist` already in env, so set it with `caster` or after the merge.
+  `sun.cast.casterThrow` (`throw`: cot(elevation), .25–3; §22). `mergeEnv(env, keyLight(…))`
+  replaces a `casterDist` already in env: set it with `caster`.
 
 Choose the key by what it must model, not by time of day: a low elevation for relief and texture, a high one for
 calm; an azimuth across the main forms, never along them (an upright form wants a sideways part in `sun.dir`);
@@ -1427,10 +1538,10 @@ layer. `bakeCast` is that constant, for any plane and between planes. It reads d
   })`: `length` = its height × cot(elevation), `perByte` the same (the throw is `perByte` × the depth gap, capped
   at `length`).
 - **One px holds one occ byte and the nearest paint owns it.** For the KEY's cast an `occ: 0` mark painted ON a
-  form caster at its own depth (within 8 depth bytes, at most 24 px as at 360 between the caster's px along a row
-  or a column) is part of the caster: it casts with it, and the body above it does not shade the body below. A
-  wider opening, or one at another depth, is a hole. For LAMPS an `occ: 0` mark over a casting body is a slot a
-  lamp behind leaks through: an opening or a thin part lying over such a body
+  form caster at its own depth (within 8 depth bytes; enclosed by it at any size, §6, or at most 24 px as at 360
+  between its px along a row or a column) is part of the caster: it casts with it, and the body above it does not
+  shade the body below. A wider unenclosed opening, or one at another depth, is a hole. For LAMPS an `occ: 0` mark
+  over a casting body is a slot a lamp behind leaks through: an opening or a thin part lying over such a body
   keeps the body's occ, or is laid with `tint` / `recolorRect`.
 - **A mover's px replace the layer's baked shade**: art moved by `createPainted` or `createPart` is lit in full
   inside a baked shadow. Paint a piece that stays in the shade before `bakeCast` and lift it (`liftArt`); one that

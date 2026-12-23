@@ -42,7 +42,7 @@ where they teach something: take the rule, not the subject. Px numbers are as at
 | rule | number to aim for | check |
 |---|---|---|
 | one art pixel = one internal px, shown at an integer scale | the output is a whole multiple of the internal size (e.g. 480×270 → ×4 = 1920×1080) | `shot.mjs --scale 2` |
-| no lone pixels on surfaces (points of light excepted, §3) | isolated px under 1 % of the frame in every round (the lone-px look item, §16); `look.mjs` alone flags from 2.5 % | the round's lone px number; `look.mjs --maps` |
+| no lone pixels on surfaces (points of light excepted, §3) | specks under 0.15 % of the frame and stipple under 0.25 % in every round (the lone-px look item, §16; `look.mjs` holds the same) | the round's lone-px line; `look.mjs --maps` |
 | marks are ≥ 2 px; 1 px lines only when connected | — | 3–4× crops |
 | every big mass a lit form; material at 2–3 scales | facets on every big mass in the normal view; no surface one flat tone over about a ninth of the short side | `--view normal,light`, crops |
 | three value planes | dark plane (luma < 0.135) ≤ 40 %; framing ink darker than the scene | `look.mjs` planeDark, frameVsScene |
@@ -92,7 +92,7 @@ broad tone). So:
   light and snap. A star, a spark, a glint or a far window on a dark field reads at 1 px: paint it on the sky layer
   (`starField`, no finish pass), make it emissive (the join pass skips emissive px) or `ctx.keep(x, y)` it. Keep far
   ones dim (§10). They count in
-  `look.mjs isolated`: a starfield adds about its star count / frame px, so say so instead of removing them.
+  `look.mjs specks`: a starfield adds about its star count / frame px, so say so instead of removing them.
   Layers baked with `finish: true` join lone px and 1 px slivers into their neighbours and give thin marks flat normals.
 - **Thin parts do not occlude point lights.** The occlusion march through teeth, rungs, railings and chains draws fine
   streak fans that break into lone px: bake thin parts with `occ: 0` (over a solid: that solid's occ, `light.md` §22), keep rims and big parts occluding,
@@ -101,7 +101,7 @@ broad tone). So:
   rotating parts.
 - **Outlines are selective.** World art has no outline: edges come from value and depth steps. Actors get a 1 px dark
   outline only where they separate from the background. Rings drawn round every clump read as cracked mud.
-- Find stray px with `look.mjs shots/a.png --maps shots/maps` (red = isolated px): the number says how much, the map
+- Find stray px with `look.mjs shots/a.png --maps shots/maps` (red = specks, orange = stipple): the number says how much, the map
   says where.
 
 ## 4. Value planes
@@ -520,7 +520,7 @@ for them in every round sheet (`round.mjs`): the 4× crops of the busiest and th
 | **an overlay instead of light**: a shaft as additive triangles in front of the actors, a glow as rings, a pool painted on | the engine light showed a hot core or discs, so it was replaced by drawing | a landing light (`addLight({ soft: true, aspect })`) for light from an opening; a soft beam (plume with `turn: 'axis'`) behind the actors; panels baked as geometry (`stampPanel`) so the scene lights them | `light.md` §7, `scenes.md` §8.18, `formats.md` §7 |
 | **far planes washed to pale boxes in daylight**; a shaded band flattened to one value | fog tuned for dim scenes; normals turned away from the key to shade part of a band | the high-key daylight recipe (`fog.hue`, `fog.form`, each far plane its own hue a step off the haze); key shade with `castKeyShade` / `paintKeyShade` | `light.md` §4, §12, `scenes.md` §8.24 |
 | **a flash that boils the whole frame**; steam that turns to grey film | an intensity swing feeds the GI everywhere; a lit alpha volume darkens what it covers | a steady light plus a flash part with `gi: 0`; vapour `lit: true` with `absorb` .2–.4 | `light.md` §8, `scenes.md` §8.18 |
-| **lone px over 1 % of the frame** (the lone-px look item: every round measures it, for every kind); busy speckle in the detail plane | single px and 1 px marks, a dithered pool, thin parts that occlude a lamp | clusters ≥ 2 px with quiet gaps (`markMass`, `scallopLine`, `bladeFan`) and connected lines; `lights.dither` .02 at most; thin parts `occ: 0`; `look.mjs --maps` shows the isolated px | §3, §8, §9 |
+| **specks over 0.15 % of the frame, or stipple over 0.25 %** (the lone-px look item: every round measures it, for every kind); busy speckle in the detail plane | single px and 1 px marks, a dithered pool, thin parts that occlude a lamp | clusters ≥ 2 px with quiet gaps (`markMass`, `scallopLine`, `bladeFan`) and connected lines; `lights.dither` .02 at most; thin parts `occ: 0`; `look.mjs --maps` shows them | §3, §8, §9 |
 | a veil or smoke over a saturated sky turning grey or mauve | the alpha mix of two far-apart hues lands on a grey the palette snaps to | `fx.style({ blend: 'mix' })` with `veilTones(…, 'mix')`; for engine shafts and fog, `airRamps` | `scenes.md` §8.18, `light.md` §14 |
 | a time change faked by one darkening rect | the baked sky and windows cannot change on their own | tone-index plates and `createToneClock` for the sky; `createEmitterSwitch` for windows that light one by one | `scenes.md` §8.23, `light.md` §17 |
 | a hard black cone behind a figure next to a lamp | the figure was drawn as a light blocker (`occ 255`) | figures stay `occ: 0` with `contactShadow` / `wallShadow`; `lights.shadowMin` lifts the floor of every cast shadow | `characters.md` §18, `light.md` §4 |
