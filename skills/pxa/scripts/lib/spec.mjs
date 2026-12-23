@@ -1,6 +1,7 @@
 // Workspace, project, style and asset loading: schema validation, semantic checks, defaults (proportion presets),
 // and the resolved build model (rows = animation × view × facing, sprite names, source hash). 05 §2–§5.
 import { checkPatches } from './patch.mjs';
+import { expandKeys } from './tween.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadSchema, validate, formatErrors } from './schema.mjs';
@@ -157,7 +158,7 @@ const KINDS = {
 };
 /** key fields per plan (05 §4.2 keys; every key resets the others) */
 const KEY_FIELDS = {
-  biped: ['dur', 'hands', 'handsZ', 'feet', 'bow', 'lean', 'crouch', 'nod', 'look', 'blink', 'dx', 'flash', 'smear', 'parts', 'notes'],
+  biped: ['dur', 'tween', 'ease', 'hands', 'handsZ', 'feet', 'bow', 'lean', 'crouch', 'nod', 'look', 'blink', 'dx', 'flash', 'smear', 'parts', 'notes'],
   quadruped: ['dur', 'head', 'tail', 'ear', 'pitch', 'lift', 'look', 'blink', 'dx', 'flash', 'notes'],
   plan: ['dur', 'crouch', 'lean', 'nod', 'look', 'bob', 'blink', 'dx', 'flash', 'notes'],
 };
@@ -493,13 +494,15 @@ export function loadAsset(ws, id) {
     // run: createStates' run cycle, seen from any view (front / back: the same pose turned end-on)
     if (['climb', 'states'].includes(kind) && aviews.some((v) => v !== 'side')) E(`${p}.views`, `motion "${kind}" is drawn by createStates in the side view only`);
     if (kind === 'run' && aviews.some((v) => v !== 'side' && v !== 'front' && v !== 'back')) E(`${p}.views`, 'motion "run" is drawn in the side, front and back views');
-    let frames = an.frames, durs;
+    let frames = an.frames, durs, motion = m;
     if (kind === 'keys') {
       if (!m.keys) E(`${p}.motion.keys`, 'is required for kind "keys"');
       const keys = m.keys ?? [];
-      if (frames !== undefined && frames !== keys.length) E(`${p}.frames`, `is ${frames} but motion.keys has ${keys.length} key(s)`);
-      frames = keys.length;
-      durs = keys.map((k) => k.dur ?? 1);
+      const all = expandKeys(keys, an.loop ?? LOOPED.has(kind));      // with the in-betweens (key.tween)
+      if (frames !== undefined && frames !== all.length) E(`${p}.frames`, `is ${frames} but motion.keys has ${all.length} key(s)`);
+      if (all !== keys) motion = { ...m, keys: all };
+      frames = all.length;
+      durs = all.map((k) => k.dur ?? 1);
       const allowed = KEY_FIELDS[plan] ?? [];
       keys.forEach((k, ki) => {
         for (const f of Object.keys(k)) if (!allowed.includes(f)) E(`${p}.motion.keys[${ki}].${f}`, `is not a ${plan} key field (have: ${allowed.join(', ')})`);
@@ -547,7 +550,7 @@ export function loadAsset(ws, id) {
     }
     const loop = an.loop ?? LOOPED.has(kind);
     const grounded = kind === 'stand' || kind === 'walk' || (kind === 'keys' && m.grounded === true);
-    return { name: an.name, fps: an.fps, loop, kind, motion: m, frames, durs, views: aviews, breath, blink, grounded, index: ai };
+    return { name: an.name, fps: an.fps, loop, kind, motion, frames, durs, views: aviews, breath, blink, grounded, index: ai };
   });
   if (errs.length) throw new PxaError(`${rel}: ${errs.length} error(s)`, EXIT.USAGE, { details: errs });
 

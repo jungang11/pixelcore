@@ -54,6 +54,7 @@
               "anchor": { "enum": ["head", "neck", "chest", "hip"], "description": "the joint `at` counts from" },
               "replaces": { "type": "array", "items": { "$ref": "#/$defs/patchPart" }, "uniqueItems": true, "description": "drawn parts cleared first" },
               "over": { "type": "array", "items": { "$ref": "#/$defs/patchPart" }, "uniqueItems": true, "description": "parts the patch may draw over; every other part stays in front" },
+              "hides": { "type": "array", "items": { "$ref": "#/$defs/patchPart" }, "uniqueItems": true, "description": "side view: parts cleared where they would show behind the drawing's rear edge (an elbow under a cape)" },
               "when": { "enum": ["sheathed"], "description": "sheathed: only while the weapon is not in the hand (a scabbard with its hilt)" },
               "part": { "$ref": "#/$defs/patchPart", "description": "the part its px belong to (default: the first of replaces, else body)" },
               "keys": { "type": "object", "additionalProperties": { "type": "string" }, "description": "character -> \"<style ramp>:<step>\", 0 = darkest" },
@@ -125,6 +126,8 @@
       "description": "one held pose; every field not given is reset to its default",
       "properties": {
         "dur": { "type": "integer", "minimum": 1, "maximum": 64, "default": 1, "description": "length in 1/fps units" },
+        "tween": { "type": "integer", "minimum": 0, "maximum": 12, "default": 0, "description": "biped: frames drawn between this key and the next (1/fps each)" },
+        "ease": { "enum": ["linear", "in", "out", "inout"], "default": "inout", "description": "how the in-betweens move: in = speeds up into the next key, out = settles into it" },
         "hands": { "type": "array", "items": { "$ref": "#/$defs/hand" }, "minItems": 4, "maxItems": 4, "description": "biped: [near u, near v, far u, far v], share of H; null = the arm hangs" },
         "handsZ": { "type": "array", "items": { "anyOf": [{ "type": "number", "minimum": -1, "maximum": 1 }, { "type": "null" }] }, "minItems": 2, "maxItems": 2, "description": "biped: lateral place of [near, far] hand, share of H (+ toward the camera in the side view); seen in the front and back views only; null = the arm's own place" },
         "feet": { "$ref": "#/$defs/feet" },

@@ -641,6 +641,28 @@ function applyPose(E, model, rig, row, i, mod, S) {
 }
 
 /**
+ * Where the neck was: every frame of the row posed and built once, then for frame i a function (seconds ago) → [u, v]
+ * rest px relative to now (u ahead, v up). Hanging cloth follows this path late (patch.mjs `stream`).
+ */
+function neckTrack(E, model, rig, row, mod, S) {
+  const a = row.anim, n = a.frames, R = rig.R, at = [], t = [0];
+  for (let i = 0; i < n; i++) {
+    const { dx, dy } = applyPose(E, model, rig, row, i, mod, S);
+    R.build();
+    at.push([R.J.neckU + dx * row.turn, R.J.neckV - dy]);
+    t.push(t[i] + a.durs[i] / a.fps);
+  }
+  const T = t[n];
+  const place = (s) => {
+    if (a.loop) s = ((s % T) + T) % T; else if (s <= 0) return at[0];
+    let i = 0; while (i < n - 1 && t[i + 1] <= s) i++;
+    const k = Math.min(1, (s - t[i]) / (t[i + 1] - t[i])), p = at[i], q = at[i + 1 < n ? i + 1 : a.loop ? 0 : i];
+    return [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k];
+  };
+  return (i) => (ago) => { const f = i % n, p = place(t[f] - ago); return [p[0] - at[f][0], p[1] - at[f][1]]; };
+}
+
+/**
  * 1-frame-lag secondary motion: before frame i the previous frame (i − 1; the last one before frame 0 of a loop) is
  * posed and built once to read where the head and the chest were; the trail is that place minus this frame's (rest px,
  * the root's dx included), so long hair, a ponytail, a hat tip and a skirt's hem follow one frame late.
@@ -727,7 +749,9 @@ export async function renderRows(E, model, order) {
     let dropped = 0;
     // secondary motion (hi tier bipeds, 15 §3): hair ends and a hem trail the head / chest of the previous frame
     const lag = model.body.plan === 'biped' && !mod && hiFamily(model.style.tier) ? trailer(E, model, rig, row, mod, S) : null;
+    const track = model.body.patches?.some((p) => Object.values(p.views).some((v) => v.stream)) ? neckTrack(E, model, rig, row, mod, S) : null;
     const one = (i) => {
+      if (track) rig.R.neckAt = track(i);
       // a smear key: where the blade tip was on the frame before (posed and built once, like the lag)
       const wst = rig.R?.weapon, sk = a.kind === 'keys' ? a.motion.keys[i % a.frames]?.smear ?? 0 : 0;
       if (wst) wst.prev = null;
