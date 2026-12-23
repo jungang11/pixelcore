@@ -44,6 +44,22 @@
         "plan": { "enum": ["biped", "quadruped", "plan", "tiny"] },
         "options": { "type": "object", "description": "upstream constructor options (numbers, strings, booleans; whitelisted per plan)" },
         "ramps": { "type": "object", "additionalProperties": { "$ref": "#/$defs/id" }, "description": "role -> style ramp name" },
+        "patches": {
+          "type": "array", "minItems": 1, "maxItems": 8,
+          "description": "biped, tier hd: hand-placed pixel drawings as text, stamped on the built figure at a joint (scripts/lib/patch.mjs)",
+          "items": {
+            "type": "object", "required": ["id", "anchor", "keys", "views"], "additionalProperties": false,
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "anchor": { "enum": ["head", "neck", "chest", "hip"], "description": "the joint `at` counts from" },
+              "replaces": { "type": "array", "items": { "$ref": "#/$defs/patchPart" }, "uniqueItems": true, "description": "drawn parts cleared first" },
+              "over": { "type": "array", "items": { "$ref": "#/$defs/patchPart" }, "uniqueItems": true, "description": "parts the patch may draw over; every other part stays in front" },
+              "part": { "$ref": "#/$defs/patchPart", "description": "the part its px belong to (default: the first of replaces, else body)" },
+              "keys": { "type": "object", "additionalProperties": { "type": "string" }, "description": "character -> \"<style ramp>:<step>\", 0 = darkest" },
+              "views": { "type": "object", "additionalProperties": false, "properties": { "front": { "$ref": "#/$defs/patchView" }, "side": { "$ref": "#/$defs/patchView" }, "back": { "$ref": "#/$defs/patchView" } } }
+            }
+          }
+        },
         "weapon": {
           "type": "object", "required": ["ramp"], "additionalProperties": false,
           "description": "biped: a blade along the near forearm (or a staff in the near hand, see hold), shown only where a motion or key sets parts.weapon",
@@ -66,6 +82,16 @@
         "views": { "type": "array", "items": { "$ref": "#/$defs/view" }, "minItems": 1, "uniqueItems": true, "description": "subset of the asset views (default all)" },
         "motion": { "$ref": "#/$defs/motion" },
         "notes": { "type": "string" }
+      }
+    },
+    "patchPart": { "enum": ["head", "face", "hair", "hat", "body", "armNear", "armFar", "armMid", "handNear", "handFar", "handMid", "legNear", "legFar", "shoeNear", "shoeFar"] },
+    "patchView": {
+      "type": "object", "required": ["at", "rows"], "additionalProperties": false,
+      "properties": {
+        "at": { "type": "array", "items": { "type": "integer", "minimum": -64, "maximum": 64 }, "minItems": 2, "maxItems": 2, "description": "top left px from the anchor, facing right" },
+        "rows": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 96 }, "minItems": 1, "maxItems": 96, "description": "'.' nothing, '#' outline, else a character of keys; all rows equally long" },
+        "sway": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 95 }, "minItems": 2, "maxItems": 2, "description": "[first, last] row that follows one frame late by 1 px" },
+        "blink": { "type": "object", "additionalProperties": { "type": "string" }, "description": "row index -> the row shown while the eyes are closed" }
       }
     },
     "parts": { "type": "object", "additionalProperties": false, "properties": { "weapon": { "type": "boolean" } } },

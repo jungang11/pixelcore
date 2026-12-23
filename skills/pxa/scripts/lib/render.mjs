@@ -1,6 +1,7 @@
 // CPU renderer (Node, no browser): figure-kit rigs drawn into createUiBuffer cells (V-07: pixel-identical to the GPU
 // albedo). Isolation rules (05 §3, §4.2): setFrame(cellW, cellH, style.unit) before every row, a FRESH rig for every
 // row (animation × view × facing), the rig drawn at (pivot.x, pivot.y − 1) because the pivot is an edge coordinate.
+import { applyPatches } from './patch.mjs';
 import { register } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { parseHex } from './util.mjs';
@@ -496,7 +497,7 @@ function makeRig(E, model, mod) {
     if (style.tier === 'hd') {
       const ctx = { ramps: RA, body, style, outline };
       detailColors(R, ctx);
-      R.detail = () => applyDetail(R, ctx);
+      R.detail = () => { applyDetail(R, ctx); if (body.patches) applyPatches(R, ctx, body.patches); };
       return { R, draw: (t, x, y) => { R.build(); R.detail(); R.draw(t, x, y - 1); } };
     }
     return { R, draw: (t, x, y) => { R.build(); R.draw(t, x, y - 1); } };

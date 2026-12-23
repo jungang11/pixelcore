@@ -1,5 +1,6 @@
 // Workspace, project, style and asset loading: schema validation, semantic checks, defaults (proportion presets),
 // and the resolved build model (rows = animation × view × facing, sprite names, source hash). 05 §2–§5.
+import { checkPatches } from './patch.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadSchema, validate, formatErrors } from './schema.mjs';
@@ -448,6 +449,11 @@ export function loadAsset(ws, id) {
     if (!style.ramps[weapon.ramp]) E('body.weapon.ramp', `style "${style.id}" has no ramp "${weapon.ramp}"`);
     if (weapon.hilt && !style.ramps[weapon.hilt]) E('body.weapon.hilt', `style "${style.id}" has no ramp "${weapon.hilt}"`);
   }
+  const patches = a.body.patches ?? null;
+  if (patches) {
+    if (plan !== 'biped' || style.tier !== 'hd') E('body.patches', 'is supported on a biped with a tier hd style only');
+    else for (const [at, msg] of checkPatches(patches, style, (n) => style.ramps[n].colors?.length ?? style.ramps[n].steps)) E(`body.patches${at}`, msg);
+  }
 
   // views and facing
   const viewsDeclared = Array.isArray(a.views);
@@ -550,7 +556,7 @@ export function loadAsset(ws, id) {
   const model = {
     id, type: a.type, rel, spec: a, style, cell: [w, h], pivot, padding: a.padding ?? ws.defaults.padding,
     ppu: a.ppu ?? style.ppu ?? ws.defaults.ppu, seed: a.seed ?? 1, maxTextureSize: ws.defaults.maxTextureSize,
-    views, viewsDeclared, facing, body: { plan, options, ramps, weapon, raw: a.body }, anims, warnings,
+    views, viewsDeclared, facing, body: { plan, options, ramps, weapon, patches, raw: a.body }, anims, warnings,
     module: a.module ? path.join(ws.dir, 'assets', id, a.module) : null,
     sourceHash: jsonHash({
       asset: stripNotes(a), style: stripNotes({ ...style, rel: undefined }), defaults: { padding: ws.defaults.padding, ppu: ws.defaults.ppu },
