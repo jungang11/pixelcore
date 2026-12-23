@@ -205,6 +205,6 @@ characters. Each character is a step of a style ramp, so colours follow the styl
 units, a strike of 2 units with `smear: 1`, a tail with `smear: 0.5`, a hold of 4+, an eased recovery. `sweep: "short"` when
 the blade must not pass over the head. `spin` (turns) rolls the whole drawn figure over without breaking its px.
 
-**Cost.** You write the keys and the drawings once; the rig draws every frame. `adventurer` has 347 frames from about ten
+**Cost.** You write the keys and the drawings once; the rig draws every frame. `adventurer` has 347 frames from about six
 thousand drawn characters. Leave colour variants and repeated builds to a cheaper model; keep faces, poses and the final
 look for the best one, and let a person judge the look.
