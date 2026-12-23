@@ -2,6 +2,19 @@
 
 새 항목을 위에 추가한다. 날짜는 절대 날짜로 쓴다.
 
+## 2026-12-23 (40) — 원본 pixelcore 0.3.0 병합, `unity-sample/`, 배포 방향 (D-33–D-35)
+
+- 요청 (사용자): 원본 업데이트를 우리 작업을 잃지 않고 가져오기, 방향 점검, B → 환경 정리 → C → A 순서로 진행 (승인), 나중에 다른 사람이 설치해 어떤 AI로든 도트 게임을 만들게
+- **병합 (f244f0c)**: 원본 3커밋 (`8c77ab4`). 두 파일 (`body.js`, `renderer.js`)에서 같은 자리에 양쪽이 추가해 충돌 → 손으로 풀면 `check-public`이 거부하므로, 우리 블록 두 개를 먼저 옮기는 `upstream-patch:` 커밋 (2ee8caf, bdbbe8d, 이동만) 뒤 자동 병합. 절차는 `UPSTREAM.md` "Sync procedure"에 추가
+- 그림 변화 없음: `pxa engine update` 비교 25/25 같은 픽셀 (Vulkan), 골든은 엔진 버전 · integrity만 바뀜, 기본 옵션 렌더 74세트도 0.3.0 원본과 같음. 작업용 프로젝트 재빌드: PNG 103개 바이트 동일, GUID 전부 유지
+- D3D11 (Windows 기본): 0.2.0은 셰이더 링크 실패, 0.3.0은 성공하지만 backdrop 하나에 약 2분 (Vulkan 약 6초), 텍스처 6장 중 1장이 Vulkan 결과와 다름 → `PX_GPU=vulkan` 유지
+- 수정 (a951f9d): 엔진 폴더 교체가 `EPERM`으로 실패하던 것 (하루 두 번 재현, 막 복사한 파일을 Windows가 잡고 있음) → `renameRetry`로 약 5초 재시도 + 테스트
+- **`unity-sample/` (eacfc04)**: 깨끗한 Unity 프로젝트 (732파일, 7.2 MiB). `tools/unity-sample.mjs`가 허용 목록만 복사 → Library · 유료 에셋 · MCP는 들어올 수 없음. 스펙 = examples, 샘플 코드 = `Samples~`임을 테스트가 지킴. 임시 사본을 batchmode로 열어 Village · Playground 누락 스크립트 · 참조 0, 컴파일 에러 0
+- 작업용 프로젝트 Village.unity에서 검증용 `VillageTour` 제거 (사용자 승인): Play하면 바로 조작
+- 검증: Node 전체 (CPU 146 + GPU 5 + 샘플 3), EditMode 137/137, check-public PASS
+- gap: 샘플을 짧은 경로의 새 clone에서 사람이 열어 Play하지는 않음 (긴 임시 경로에서는 Unity 2D Tooling 패키지 파일이 260자 한도로 임포트 실패, 우리 파일은 정상). 원본 0.3.0의 새 기능 (조명 전환, 여러 층 그림자, 빛줄기)은 아직 쓰지 않음
+- 다음: C 시범 (브랜치 `pilot/pixel-patches`, 사용자 판정 대기)
+
 ## 2026-12-09 (39) — M6c 다듬기 3차: (38)의 남은 약점 + Unity 늘어진 빛
 
 - 사용자 "다 끝나면 push까지 해줘" (이 라운드 끝 push 승인). 지난 에이전트 3개는 worktree를 지워 재개 불가 → 새 에이전트 3개 (워크트리가 7364345에서 시작하는 문제: 셋 다 작업 전 main으로 fast-forward 확인)

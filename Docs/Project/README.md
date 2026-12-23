@@ -3,11 +3,11 @@
 pixelcore(upstream, MIT)를 외부 생성기로 써서 **Unity 6 URP 2D 게임 에셋**을 만드는 독립 파이프라인의 설계 문서다.
 upstream 원본 문서는 `skills/pixelcore/`(SKILL.md, references/)에 있다. 이 폴더는 신규 개발 부분만 다룬다.
 
-## 현재 상태 (2026-12-08)
-- Phase 0~3, S0, S1 완료 → **M0 + M1 구현 완료 (사용자 검토·커밋 대기)**: `skills/pxa` CLI, 예제 `examples/sd-hero`, 테스트 61개
+## 현재 상태 (2026-12-23)
+- **최신**: 엔진 pixelcore 0.3.0 병합, 저장소 안 Unity 프로젝트 `unity-sample/`, 배포 방향 `18` (WORK_LOG (40)). M0–M4, M5a, M6c(3맵 마을)까지 커밋·push됨 (0.3.0 이후는 로컬). **다음**: C 캐릭터 품질 시범 판정 → 마을 게임 요소 (대화·상호작용·UI)
+- Phase 0~3, S0, S1 완료 → **M0 + M1 구현 완료**: `skills/pxa` CLI, 예제 `examples/sd-hero`, 테스트 61개
 - 계약: `05` v1 (M1 반영, 결정 기록 §12). 실행: `node skills/pxa/scripts/pxa.mjs --help`, 테스트 `node --test skills/pxa/test`
-- **M2 Unity Import 코어 구현 (사용자 검토·커밋 대기)**: `unity/com.pixelcoreunity.pxa`, EditMode 테스트 63개(리뷰 반영), 구현 노트·U1–U13 상태는 `07` §10
-- **다음**: 사용자 검토 (M1 미리보기 시각 판정, M2 Smoke 씬) → M3 GPU 경로 또는 M4 (`06`)
+- **M2 Unity Import 코어 구현**: `unity/com.pixelcoreunity.pxa`, EditMode 테스트 63개(리뷰 반영), 구현 노트·U1–U13 상태는 `07` §10
 - **S3 캐릭터 품질 목표 (D-24, `15`)**: 스타일 `tier` hi/lo × `proportion` chibi/stylized/normal, 빌드 리포트 Q1–Q13 (Q11–Q13 움직임), 예제 로스터 9개(인간형 5 + lo 1 + 몬스터 2 + 회귀용). 측정 `15` §7, 결과 `14` §9–§10, 애니메이션 2–4차 `14` §12–§14·`17` §4.4–§4.6, 미리보기 `spikes/s3/previews/roster-*.png`·`pass2-*`–`pass4-*`
 - **M3 장면 에셋 1부 (2026-12-07)**: `pxa build <scene>` (GPU 렌더 → 정적 레이어·이동체·빛 변화·fx 시트, `pxa-scene` manifest `05` §13), Unity 장면 프리팹 (`07` §11), 예제 `examples/scenes` 항구. 상태 `06` M3
 - **M3 2부 (2026-12-07)**: 소품 `prop` (`05` §14, 예제 6개), 정적 배경 (`loop` 없는 장면, `05` §13.4), `pxa preview <scene>`, 실내 장면 workshop (갤러리 clocktower 대역 FAIL 3, `16` §13), Unity `Workshop.unity` 패럴랙스 확인 (`07` §11.4). 근거 `spikes/m3/`
@@ -34,6 +34,7 @@ upstream 원본 문서는 `skills/pixelcore/`(SKILL.md, references/)에 있다. 
 | 근거 | [01_SOURCE_ANALYSIS.md](01_SOURCE_ANALYSIS.md) | 원본 상세 분석 (코드 인용) | 참고 |
 | 근거 | [02_VERIFICATION_LOG.md](02_VERIFICATION_LOG.md) | 실측 검증 V-01~V-15 | 참고 |
 | 근거 | [10_PLAN_REVIEW.md](10_PLAN_REVIEW.md) | Phase 3 독립 검토 결과와 반영 내역 | 참고 |
+| 8 | [18_DISTRIBUTION.md](18_DISTRIBUTION.md) | 배포 형태, 설치 흐름, 에이전트 중립 지침 | 사용자·구현자 |
 | 기록 | [WORK_LOG.md](WORK_LOG.md) | 작업 일지 (최신이 위) | 모두 |
 | PoC | [poc/](poc/) | 재현 스크립트: CPU 캐릭터, depth-key 알파, GPU 테스트 페이지 | 구현자 |
 
