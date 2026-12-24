@@ -52,6 +52,22 @@ namespace PixelcoreUnity.Pxa.Editor.Tests
         }
 
         [Test]
+        public void AirSlash_KeptGoing_DoesNotHoldTheHeroUp()
+        {
+            // the attack key is pressed again and again from the moment of the jump: he still comes down
+            float h = 0, v = 8.4f, t = 0, next = 0;
+            int blows = 0;
+            for (; t < 5; t += 1 / 60f)
+            {
+                if (t >= next) { v = PxaActionRules.AirLift(v, blows++, 2.2f); next = t + 0.13f; }
+                if (PxaActionRules.Fall(ref h, ref v, v > 0 ? 25 : 32, 1 / 60f)) break;
+            }
+            Assert.Less(t, 1f, "a jump without slashes lasts about 0.64 s");
+            Assert.AreEqual(2.2f, PxaActionRules.AirLift(-3, 0, 2.2f));
+            Assert.AreEqual(-3, PxaActionRules.AirLift(-3, 1, 2.2f));
+        }
+
+        [Test]
         public void Slide_IsFrameRateIndependent()
         {
             float a = 4, b = 4;

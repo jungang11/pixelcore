@@ -16,6 +16,15 @@ namespace PixelcoreUnity.Pxa
             return true;
         }
 
+        /// <summary>Slashes that one jump allows.</summary>
+        public const int AirBlows = 2;
+
+        /// <summary>
+        /// Vertical speed after an air slash that connects with the air: the first of a jump holds the body up for a moment, the next do not.
+        /// (With a lift for each, somebody who keeps the attack key going never comes down.)
+        /// </summary>
+        public static float AirLift(float speed, int blowsBefore, float lift) => blowsBefore == 0 ? Mathf.Max(speed, lift) : speed;
+
         /// <summary>A speed that dies away: the same loss per second at every frame rate.</summary>
         public static float Slide(float speed, float drag, float dt) => speed * Mathf.Exp(-drag * dt);
 

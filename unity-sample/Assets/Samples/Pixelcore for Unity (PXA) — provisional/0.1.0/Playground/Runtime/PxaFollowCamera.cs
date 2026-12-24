@@ -40,6 +40,8 @@ namespace PixelcoreUnity.Pxa.Samples
             Place(t);
         }
 
+        [Tooltip("0 = no shaking (a setting some players need).")]
+        [Range(0, 1)] public float shakeScale = 1;
         float m_ShakeAt = -100, m_ShakeFor, m_ShakePixels;
 
         /// <summary>Shakes the view by whole pixels for a moment (a hit).</summary>
@@ -71,7 +73,7 @@ namespace PixelcoreUnity.Pxa.Samples
                 p = PxaCharacterMotion.SnapFollow(body, m_Pos - o, pixelsPerUnit) + o;
                 p = PxaCharacterMotion.Snap(Clamp(p), pixelsPerUnit);
             }
-            p += PxaActionRules.Shake(Time.time - m_ShakeAt, m_ShakeFor, m_ShakePixels, pixelsPerUnit);
+            p += PxaActionRules.Shake(Time.time - m_ShakeAt, m_ShakeFor, m_ShakePixels * shakeScale, pixelsPerUnit);
             transform.position = new Vector3(p.x, p.y, transform.position.z);
         }
     }

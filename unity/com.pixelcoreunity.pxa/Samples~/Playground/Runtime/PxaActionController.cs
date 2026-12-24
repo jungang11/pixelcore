@@ -110,6 +110,7 @@ namespace PixelcoreUnity.Pxa.Samples
         float m_WantJump = Never, m_WantAttack = Never, m_WantDash = Never, m_WantRoll = Never;
         Vector2 m_Vel;
         bool m_Left, m_FromLeft, m_Struck, m_Flipped, m_AirDashed;
+        int m_AirBlows;                    // slashes since the feet left the ground
         PxaGait m_WasGait;
         bool m_WasLeft;
         PxaView m_View;
@@ -243,13 +244,15 @@ namespace PixelcoreUnity.Pxa.Samples
             if (jump != null && (!air || (!m_Flipped && flip != null)) && Want(ref m_WantJump))
             {
                 if (air) { Aim(); m_Flipped = true; m_Rise = flipSpeed; Begin(Act.Flip, flip); }
-                else { m_Flipped = m_AirDashed = false; m_Rise = jumpSpeed; Begin(Act.Jump, jump); Dust("jump", m_Left); }
+                else { m_Flipped = m_AirDashed = false; m_AirBlows = 0; m_Rise = jumpSpeed; Begin(Act.Jump, jump); Dust("jump", m_Left); }
                 return true;
             }
+            // in the air a slash is finished before the next one starts, and a jump has only so many
+            if (air && (m_AirBlows >= PxaActionRules.AirBlows || Current == Act.AirAttack && m_T < m_Clip.length * 0.8f)) return false;
             if (Want(ref m_WantAttack))
             {
                 Aim();
-                if (air) return airBlow.clips.side != null && Strike(Act.AirAttack, airBlow);
+                if (air) { if (airBlow.clips.side == null) return false; m_AirBlows++; return Strike(Act.AirAttack, airBlow); }
                 int next = Current == Act.Attack1 ? 1 : Current == Act.Attack2 ? 2 : 0;
                 if (next < combo.Length && combo[next].clips.side != null) return Strike(Act.Attack1 + next, combo[next]);
             }
@@ -356,7 +359,7 @@ namespace PixelcoreUnity.Pxa.Samples
                     return;
             }
             // in the air: jump, somersault, fall, air slash
-            if (Current == Act.AirAttack && !m_Struck && m_T >= airBlow.hitAt) { m_Struck = true; m_Rise = Mathf.Max(m_Rise, 2.2f); Land(airBlow); }
+            if (Current == Act.AirAttack && !m_Struck && m_T >= airBlow.hitAt) { m_Struck = true; m_Rise = PxaActionRules.AirLift(m_Rise, m_AirBlows - 1, 2.2f); Land(airBlow); }
             if (Current == Act.Flip) Ghosts(0.045f);
             if (m_Rise > 0 && !jumpHeld && Current == Act.Jump && m_T > 0.08f) m_Rise -= gravity * 1.6f * dt;     // a short press, a short jump
             var want = new Vector2(move.x * airSpeed, move.y * airSpeed * controller.depthScale * 0.7f);
