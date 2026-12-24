@@ -74,7 +74,8 @@ test('check-public: UPSTREAM.md "Local patches" rows (hashes and files in backti
   const own = localPatches(fs.readFileSync(path.join(REPO, 'UPSTREAM.md'), 'utf8'));
   assert.ok(own.some((p) => p.files.includes('skills/pixelcore/assets/engine/anim/body.js')));
   // pxa's patch level (pinned version `<upstream>+pxa.<n>`) counts the same patches as the table
-  assert.equal(own.length, LOCAL_PATCHES.length, 'skills/pxa/scripts/lib/engine.mjs LOCAL_PATCHES and UPSTREAM.md "Local patches" disagree');
+  const engine = own.filter((p) => p.files.some((f) => f.startsWith('skills/pixelcore/')));      // not a note in the README
+  assert.equal(engine.length, LOCAL_PATCHES.length, 'skills/pxa/scripts/lib/engine.mjs LOCAL_PATCHES and UPSTREAM.md "Local patches" disagree');
 });
 
 // ---- the upstream rule on a throw-away repository: history, listed patches, evil merges ---------------------------
