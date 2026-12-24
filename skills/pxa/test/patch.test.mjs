@@ -55,8 +55,9 @@ test('adventurer: stance, streaming cape, sheathed sword and tweened attack pass
   const r = await renderAsset(S, 'adventurer');
   assert.deepEqual((r.gates ?? []).filter((g) => (g.ok ?? g.pass) === false), []);
   assert.deepEqual(Object.entries(r.quality.q).filter(([, q]) => q.ok === false), []);
-  const atk = r.model.anims.find((a) => a.name === 'attack');
-  assert.ok(atk.frames > r.model.spec.animations.find((a) => a.name === 'attack').motion.keys.length, 'in-betweens were made');
+  const tweened = r.model.spec.animations.filter((a) => a.motion?.keys?.some((k) => k.tween));
+  assert.ok(tweened.length >= 3, 'the hero\'s moves use in-betweens');
+  for (const t of tweened) assert.ok(r.model.anims.find((a) => a.name === t.name).frames > t.motion.keys.length, `${t.name}: in-betweens were made`);
   // the cape trails: its rear edge reaches farther behind in a run than standing
   const [w, h] = r.model.cell, rear = (anim, i) => { const d = frame(r, anim, 'side', i); for (let x = 0; x < w; x++) for (let y = 70; y < h - 12; y++) if (d[(y * w + x) * 4 + 3]) return x; return w; };
   assert.ok(rear('run', 3) < rear('walk', 3), `run ${rear('run', 3)} walk ${rear('walk', 3)}`);

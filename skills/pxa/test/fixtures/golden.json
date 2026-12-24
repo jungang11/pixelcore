@@ -3,13 +3,13 @@
   "engineHash": "sha256:96a353e7599fd333ea8d3a8c191d30990573bb33bd5ac4800b224c475c1d97cb",
   "assets": {
     "adventurer": {
-      "pixels": "sha256:5fc394a08d69dbc839488a97b5e2285299b789bb6c3776eba9bfd92f4e82baf0",
+      "pixels": "sha256:54fc50f9d065def9c0b197fa72a0bd5d6c6c1c877adc63e0e390ec51a20d6d1d",
       "size": [
         2072,
         2930
       ],
       "sprites": 327,
-      "integrity": "sha256:8779ab5932940774be0b6f4a4096df949dda261cf46bb6e68ceb52495f38b89c"
+      "integrity": "sha256:4f0bf2d944ff4f970194a4822afcea64f528b3d9d052b802f8bb689f22510ad3"
     },
     "blacksmith": {
       "pixels": "sha256:d2097dd16359d6904414d51b4511e614652386f8c1602e63d4c19d8920e8acb5",
