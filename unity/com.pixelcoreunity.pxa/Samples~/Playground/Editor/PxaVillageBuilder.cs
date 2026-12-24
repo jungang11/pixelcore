@@ -57,6 +57,8 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
             public NpcDef[] npcs = Array.Empty<NpcDef>();
             [Tooltip("Props to strike (PxaHitTarget): sprite <id>__idle__0.")]
             public NpcDef[] targets = Array.Empty<NpcDef>();
+            [Tooltip("Torches the game burns (effect fx_fire/torch): map px of the base of the flame, y down.")]
+            public Vector2[] fires = Array.Empty<Vector2>();
         }
 
         [Serializable]
@@ -92,6 +94,7 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
                 {
                     sceneId = "village_gate", left = "village_market", walkBandPx = new Vector2(308, 340),
                     ambient = new Color32(0xb4, 0xb8, 0xb8, 0xff), ambientIntensity = 0.95f, glowIntensity = 1.6f,   // torches: orange flames, not a white bloom
+                    fires = new[] { new Vector2(817, 214), new Vector2(964, 214) },
                     npcs = new[] { new NpcDef("knight", 0.62f, 0.3f, PxaView.Side, true), new NpcDef("mage", 0.85f, 0.5f, PxaView.Side, true) },
                 },
             };
@@ -269,8 +272,8 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
             var dust = hero.AddComponent<PxaFootDust>();
             dust.character = heroAnim;
             dust.controller = pc;
-            dust.container = actors.transform;
             dust.pixelsPerUnit = first.ppu;
+            PxaPlaygroundBuilder.MakeEffects(actors.transform, first.ppu);
             follow.target = hero.transform;
             PxaActionSetup.Attach(pc, follow, actors.transform, HeroClip, unlit);
 
@@ -308,6 +311,21 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
                     npcCount++;
                 }
             }
+
+            // ---- fires -------------------------------------------------------------------------------------------
+            foreach (var b in built)
+                for (int i = 0; i < (b.def.fires?.Length ?? 0); i++)
+                {
+                    var go = new GameObject("Torch " + i);
+                    go.transform.SetParent(b.map.actors.transform, false);
+                    go.transform.position = PxaCharacterMotion.Snap(b.ToWorld(b.def.fires[i].x, b.def.fires[i].y), b.ppu);
+                    var r = go.AddComponent<SpriteRenderer>();
+                    if (unlit != null) r.sharedMaterial = unlit;
+                    r.sortingOrder = -30000;                       // on the wall behind everybody
+                    var loop = go.AddComponent<PxaVfxLoop>();
+                    loop.library = PixelcoreUnity.Pxa.Editor.PxaVfxLibraryBuilder.Existing();
+                    loop.offset = i * 0.3f;
+                }
 
             // ---- things to strike ---------------------------------------------------------------------------------
             foreach (var b in built)

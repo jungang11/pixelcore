@@ -14,7 +14,7 @@ namespace PixelcoreUnity.Pxa.Samples
     /// combo, an air slash, and the two moves between moves that make running feel smooth (braking, turning round).
     /// While an action runs, the walking controller and its clip player rest and this component moves the body and plays
     /// the clip. Presses are buffered and a blow can be left (into the next one, a roll, a dash, a jump) once it has
-    /// landed. Feel: hit stop, whole-pixel camera shake, after-images, dust, sparks.
+    /// landed. Feel: hit stop, whole-pixel camera shake, after-images; the arcs, sparks and dust are effects (<see cref="PxaVfx"/>).
     ///
     /// Keys: Space jump (again in the air: somersault), J or left mouse attack, K or right mouse roll, L or Left Ctrl dash.
     /// Gamepad: south jump, north attack, east roll, right shoulder dash. Any clip may be missing: that action is off.
@@ -23,7 +23,7 @@ namespace PixelcoreUnity.Pxa.Samples
     [AddComponentMenu("PXA/Samples/PXA Action Controller")]
     public sealed class PxaActionController : MonoBehaviour
     {
-        public enum Act { None, Stop, Turn, Jump, Fall, Flip, Land, Dash, Roll, Attack1, Attack2, Attack3, AirAttack }
+        public enum Act { None, Stop, Turn, Jump, Fall, Flip, Land, Dash, Roll, Attack1, Attack2, Attack3, AirAttack, Hurt, Scene }
 
         [Serializable]
         public struct Blow
@@ -39,15 +39,19 @@ namespace PixelcoreUnity.Pxa.Samples
             public float hitStop;
             [Tooltip("Camera shake on a hit, pixels.")]
             public float shake;
+            [Tooltip("Effect of the sweep, played at the feet when the blade lands (PxaVfxLibrary key).")]
+            public string arc;
+            [Tooltip("Effect where a target is struck.")]
+            public string spark;
+            [Min(0)] public int damage;
         }
 
         public PxaPlayerController controller;
         public PxaCharacterAnimation character;
         public PxaFollowCamera follow;
-        public PxaFootDust dust;
         [Tooltip("The contact shadow: stays on the ground during a jump.")]
         public Transform shadow;
-        [Tooltip("Parent of the after-images and sparks (the actors' SortingGroup object).")]
+        [Tooltip("Parent of the after-images (the actors' SortingGroup object).")]
         public Transform container;
         public Material effectMaterial;
 
@@ -83,6 +87,16 @@ namespace PixelcoreUnity.Pxa.Samples
         public float Height => m_Height;
         /// <summary>A blow landed on a target.</summary>
         public event Action<Act> Hit;
+        /// <summary>A blade arrives, whether it meets something or not.</summary>
+        public event Action<Act, Blow> Swung;
+        /// <summary>Seconds since the action began.</summary>
+        public float ActTime => m_T;
+        public bool FacesLeft => Current == Act.None ? controller.FacesLeft : m_Left;
+        [Header("Cannot be hit (seconds into the move)")]
+        public Vector2 rollSafe = new Vector2(0.04f, 0.34f);
+        public Vector2 dashSafe = new Vector2(0, 0.18f);
+        /// <summary>In the part of a roll or a dash in which nothing can hit.</summary>
+        public bool Untouchable => Current == Act.Roll && m_T >= rollSafe.x && m_T <= rollSafe.y || Current == Act.Dash && m_T >= dashSafe.x && m_T <= dashSafe.y;
 
         const float Never = -100;
         Rigidbody2D m_Body;
@@ -100,10 +114,8 @@ namespace PixelcoreUnity.Pxa.Samples
         bool m_WasLeft;
         PxaView m_View;
         readonly List<Ghost> m_Ghosts = new List<Ghost>();
-        Texture2D m_SparkTexture;
-        Sprite[] m_Sparks;
 
-        sealed class Ghost { public SpriteRenderer r; public float age, life; public Color c; public Sprite[] frames; }
+        sealed class Ghost { public SpriteRenderer r; public float age, life; public Color c; }
 
         void OnEnable()
         {
@@ -121,10 +133,29 @@ namespace PixelcoreUnity.Pxa.Samples
             if (Current != Act.None) End();
             foreach (var g in m_Ghosts) if (g.r != null) Destroy(g.r.gameObject);
             m_Ghosts.Clear();
-            if (m_Sparks != null) foreach (var s in m_Sparks) Destroy(s);
-            if (m_SparkTexture != null) Destroy(m_SparkTexture);
-            m_Sparks = null;
         }
+
+        /// <summary>Thrown back by a blow (from the left = to the right): whatever was going on ends; in the air the fall goes on.</summary>
+        public void Stagger(AnimationClip clip, int direction, float speed)
+        {
+            m_Left = direction > 0;
+            m_View = PxaView.Side;
+            Begin(Act.Hurt, clip);
+            m_Vel = new Vector2(direction * speed, 0);
+        }
+
+        /// <summary>Plays a clip on the spot (kneeling, picking up, falling); it holds its last frame or repeats until <see cref="EndScene"/> or the next action.</summary>
+        public void PlayScene(AnimationClip clip, bool left, bool loop = false)
+        {
+            m_Left = left;
+            m_View = PxaView.Side;
+            m_SceneLoop = loop;
+            m_Vel = Vector2.zero;
+            Begin(Act.Scene, clip);
+        }
+
+        public void EndScene() { if (Current == Act.Scene) End(); }
+        bool m_SceneLoop;
 
         /// <summary>Asks for an action as its key would (tests, cut-scenes).</summary>
         public void Press(Act a)
@@ -143,7 +174,7 @@ namespace PixelcoreUnity.Pxa.Samples
             TickGhosts(dt);
             if (Current == Act.None) { Idle(move); return; }
             // a door takes the player (PxaMapSwitcher holds the controls): the action ends at once
-            if (controller.scripted && Current != Act.None && !AllowScripted) { End(); return; }
+            if (controller.scripted && Current != Act.Scene && !AllowScripted && m_Height <= 0) { End(); return; }
             if (m_Freeze > 0) { m_Freeze -= dt; return; }
             m_T += dt;
             Run(move, jumpHeld, dt);
@@ -176,13 +207,13 @@ namespace PixelcoreUnity.Pxa.Samples
                 m_FromLeft = wasLeft;
                 Begin(Act.Turn, turn);
                 m_Vel = new Vector2((wasLeft ? -1 : 1) * controller.runSpeed, 0);
-                Puff(wasLeft ? 1 : -1);
+                Dust("dash", !wasLeft);
             }
             else if (ran && gait == PxaGait.Idle && move == Vector2.zero && controller.View == PxaView.Side && stop != null)
             {
                 Begin(Act.Stop, stop);
                 m_Vel = new Vector2((left ? -1 : 1) * controller.runSpeed * 0.9f, 0);
-                Puff(left ? 1 : -1);
+                Dust("dash", !left);
             }
         }
 
@@ -198,7 +229,7 @@ namespace PixelcoreUnity.Pxa.Samples
                 Begin(Act.Dash, dash);
                 m_Rise = 0;
                 m_Vel = new Vector2((m_Left ? -1 : 1) * dashSpeed, 0);
-                if (!air) Puff(m_Left ? 1 : -1);
+                if (!air) Dust("dash", m_Left);
                 return true;
             }
             if (!air && roll != null && Want(ref m_WantRoll))
@@ -206,13 +237,13 @@ namespace PixelcoreUnity.Pxa.Samples
                 var d = Aim();
                 Begin(Act.Roll, roll);
                 m_Vel = new Vector2((m_Left ? -1 : 1) * rollSpeed, d.y * controller.runSpeed * controller.depthScale * 0.6f);
-                Puff(m_Left ? 1 : -1);
+                Dust("dash", m_Left);
                 return true;
             }
             if (jump != null && (!air || (!m_Flipped && flip != null)) && Want(ref m_WantJump))
             {
                 if (air) { Aim(); m_Flipped = true; m_Rise = flipSpeed; Begin(Act.Flip, flip); }
-                else { m_Flipped = m_AirDashed = false; m_Rise = jumpSpeed; Begin(Act.Jump, jump); Puff(m_Left ? 1 : -1); }
+                else { m_Flipped = m_AirDashed = false; m_Rise = jumpSpeed; Begin(Act.Jump, jump); Dust("jump", m_Left); }
                 return true;
             }
             if (Want(ref m_WantAttack))
@@ -227,8 +258,8 @@ namespace PixelcoreUnity.Pxa.Samples
 
         bool Strike(Act a, Blow b)
         {
-            var clip = b.clips.Get(a == Act.AirAttack || a != Act.Attack1 && m_View == PxaView.Side ? PxaView.Side : m_View);
-            Begin(a, clip);
+            m_View = PxaView.Side;             // blows go sideways: the reach is read best in profile
+            Begin(a, b.clips.side);
             m_Struck = false;
             if (a != Act.AirAttack) m_Vel = Vector2.zero;
             return true;
@@ -266,7 +297,7 @@ namespace PixelcoreUnity.Pxa.Samples
             bool side = m_Clip.name.EndsWith("__side", StringComparison.Ordinal);
             bool left = Current == Act.Turn && m_T < turnMirrorAt ? m_FromLeft : m_Left;
             m_Renderer.flipX = side && left;
-            float t = Current == Act.Fall ? Mathf.Repeat(m_T, m_Clip.length) : Mathf.Min(m_T, m_Clip.length - 0.001f);
+            float t = Current == Act.Fall || Current == Act.Scene && m_SceneLoop ? Mathf.Repeat(m_T, m_Clip.length) : Mathf.Min(m_T, m_Clip.length - 0.001f);
             m_Playable.SetTime(t);
             m_Playable.SetTime(t);
             m_Graph.Evaluate();
@@ -286,6 +317,15 @@ namespace PixelcoreUnity.Pxa.Samples
                     if (m_T < turnMirrorAt) m_Vel.x = PxaActionRules.Slide(m_Vel.x, 14, dt);
                     else m_Vel.x = Mathf.MoveTowards(m_Vel.x, (m_Left ? -1 : 1) * controller.runSpeed, 40 * dt);
                     if (TryActions()) return;
+                    if (over) End();
+                    return;
+                case Act.Scene:
+                    m_Vel = Vector2.zero;
+                    return;
+                case Act.Hurt:
+                    m_Vel.x = PxaActionRules.Slide(m_Vel.x, 9, dt);
+                    if (m_Height > 0) PxaActionRules.Fall(ref m_Height, ref m_Rise, fallGravity, dt);
+                    else if (m_T > m_Clip.length * 0.6f && TryActions()) return;
                     if (over) End();
                     return;
                 case Act.Roll:
@@ -308,7 +348,7 @@ namespace PixelcoreUnity.Pxa.Samples
                     return;
                 case Act.Attack1: case Act.Attack2: case Act.Attack3:
                     var b = combo[Current - Act.Attack1];
-                    if (!m_Struck && m_T >= b.hitAt) { m_Struck = true; m_Vel = new Vector2(m_View == PxaView.Side ? (m_Left ? -1 : 1) * b.lunge : 0, 0); Land(b); }
+                    if (!m_Struck && m_T >= b.hitAt) { m_Struck = true; m_Vel = new Vector2((m_Left ? -1 : 1) * b.lunge, 0); Land(b); }
                     m_Vel = m_Vel.normalized * PxaActionRules.Slide(m_Vel.magnitude, 9, dt);
                     if (m_Struck && Current == Act.Attack3 && m_Vel.magnitude > 2) Ghosts(0.03f);
                     if (m_Struck && m_T > b.hitAt + 0.07f && TryActions()) return;
@@ -324,7 +364,7 @@ namespace PixelcoreUnity.Pxa.Samples
             if (Current != Act.AirAttack && Mathf.Abs(move.x) > controller.deadZone) m_Left = move.x < 0;
             if (PxaActionRules.Fall(ref m_Height, ref m_Rise, m_Rise > 0 ? gravity : fallGravity, dt))
             {
-                Puff(1); Puff(-1);
+                Dust("land", false);
                 if (land != null) Begin(Act.Land, land); else End();
                 return;
             }
@@ -336,12 +376,15 @@ namespace PixelcoreUnity.Pxa.Samples
         void Land(Blow b)
         {
             bool any = false;
-            foreach (var t in PxaHitTarget.All)
+            Swung?.Invoke(Current, b);
+            PxaVfx.Play(b.arc, FeetInAir, m_Left, FrontOrder, transform);
+            for (int i = PxaHitTarget.All.Count - 1; i >= 0; i--)          // a target may leave the list when it breaks
             {
+                var t = PxaHitTarget.All[i];
                 if (!PxaActionRules.Reaches(transform.position, m_Left, t.transform.position, b.reach, 0.6f)) continue;
                 any = true;
-                t.Strike(m_Left ? -1 : 1, b.shake);
-                Spark((Vector2)t.transform.position + new Vector2(0, 0.8f + m_Height * 0.5f));
+                PxaVfx.Play(string.IsNullOrEmpty(t.sparkInstead) ? b.spark : t.sparkInstead, (Vector2)t.transform.position + new Vector2(0, t.hitHeight + m_Height * 0.4f), m_Left, short.MaxValue - 1, null, true);
+                t.Strike(m_Left ? -1 : 1, b.shake, b.damage);
             }
             if (!any) return;
             m_Freeze = b.hitStop;
@@ -384,37 +427,26 @@ namespace PixelcoreUnity.Pxa.Samples
         }
 
         // ---- effects -------------------------------------------------------------------------------------------------
-        void Puff(float away) { if (dust != null) dust.Puff(transform.position, new Vector2(away, 0)); }
+        Vector2 FeetInAir => (Vector2)transform.position + new Vector2(0, m_Height);
+        /// <summary>Just in front of the character, inside its sorting group's parent.</summary>
+        int FrontOrder => Order + 1;
+        int Order => GetComponent<UnityEngine.Rendering.SortingGroup>() is { } s ? s.sortingOrder : 0;
+
+        void Dust(string which, bool left) => PxaVfx.Play("fx_dust/" + which, transform.position, left, Order - 1);
 
         void Ghosts(float every)
         {
             if (m_T < m_NextGhost) return;
             m_NextGhost = m_T + every;
-            var g = NewEffect("ghost", m_Renderer.sprite, controller.visual.position, 0.22f, ghostColor);
-            g.r.flipX = m_Renderer.flipX;
-            g.r.sortingOrder = GetComponent<UnityEngine.Rendering.SortingGroup>() is { } s ? s.sortingOrder - 1 : 0;
-        }
-
-        Ghost NewEffect(string n, Sprite s, Vector3 at, float life, Color c)
-        {
-            var r = new GameObject(n) { hideFlags = HideFlags.DontSave }.AddComponent<SpriteRenderer>();
+            var r = new GameObject("ghost") { hideFlags = HideFlags.DontSave }.AddComponent<SpriteRenderer>();
             r.transform.SetParent(container, false);
-            r.transform.position = at;
+            r.transform.position = controller.visual.position;
             if (effectMaterial != null) r.sharedMaterial = effectMaterial;
-            r.sprite = s;
-            r.color = c;
-            var g = new Ghost { r = r, life = life, c = c };
-            m_Ghosts.Add(g);
-            return g;
-        }
-
-        void Spark(Vector2 at)
-        {
-            if (m_Sparks == null) BuildSparks();
-            var p = PxaCharacterMotion.Snap(at, controller.pixelsPerUnit);
-            var g = NewEffect("spark", m_Sparks[0], new Vector3(p.x, p.y, 0), 0.2f, Color.white);
-            g.frames = m_Sparks;
-            g.r.sortingOrder = short.MaxValue - 1;
+            r.sprite = m_Renderer.sprite;
+            r.flipX = m_Renderer.flipX;
+            r.color = ghostColor;
+            r.sortingOrder = Order - 1;
+            m_Ghosts.Add(new Ghost { r = r, life = 0.22f, c = ghostColor });
         }
 
         void TickGhosts(float dt)
@@ -425,43 +457,9 @@ namespace PixelcoreUnity.Pxa.Samples
                 g.age += dt;
                 float k = g.age / g.life;
                 if (k >= 1) { Destroy(g.r.gameObject); m_Ghosts.RemoveAt(i); continue; }
-                if (g.frames != null) g.r.sprite = g.frames[Mathf.Min(g.frames.Length - 1, (int)(k * g.frames.Length))];
-                else { var c = g.c; c.a *= Mathf.Ceil((1 - k) * 3) / 3; g.r.color = c; }     // three steps, no smooth fade
-            }
-        }
-
-        /// <summary>A four-frame impact star on the pixel grid.</summary>
-        void BuildSparks()
-        {
-            const int S = 33, N = 4;
-            m_SparkTexture = new Texture2D(S * N, S, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, hideFlags = HideFlags.DontSave };
-            var px = new Color32[S * N * S];
-            Color32 white = new Color32(255, 252, 236, 255), warm = new Color32(255, 206, 104, 255);
-            float[] r0 = { 0, 2, 7, 12 }, r1 = { 9, 15, 16, 16 }, w = { 2.6f, 2.0f, 1.2f, 0.6f };
-            for (int f = 0; f < N; f++)
-            for (int y = 0; y < S; y++)
-            for (int x = 0; x < S; x++)
-            {
-                float dx = x - S / 2, dy = y - S / 2, d = Mathf.Sqrt(dx * dx + dy * dy);
-                bool on = false; float edge = 1;
-                for (int a = 0; a < 6; a++)
-                {
-                    float an = 0.35f + a * Mathf.PI / 3, len = (a & 1) == 0 ? 1 : 0.62f;
-                    float along = dx * Mathf.Cos(an) + dy * Mathf.Sin(an), off = Mathf.Abs(-dx * Mathf.Sin(an) + dy * Mathf.Cos(an));
-                    if (along < r0[f] || along > r1[f] * len) continue;
-                    float t = (along - r0[f]) / Mathf.Max(1, r1[f] * len - r0[f]), half = w[f] * (1 - t) + 0.35f;
-                    if (off <= half) { on = true; edge = Mathf.Min(edge, off / half); }
-                }
-                if (f == 0 && d < 4) { on = true; edge = 0; }
-                if (on) px[y * S * N + f * S + x] = edge < 0.6f ? white : warm;
-            }
-            m_SparkTexture.SetPixels32(px);
-            m_SparkTexture.Apply(false, true);
-            m_Sparks = new Sprite[N];
-            for (int f = 0; f < N; f++)
-            {
-                m_Sparks[f] = Sprite.Create(m_SparkTexture, new Rect(f * S, 0, S, S), new Vector2(0.5f, 0.5f), controller.pixelsPerUnit, 0, SpriteMeshType.FullRect);
-                m_Sparks[f].hideFlags = HideFlags.DontSave;
+                var c = g.c;
+                c.a *= Mathf.Ceil((1 - k) * 3) / 3;     // three steps, no smooth fade
+                g.r.color = c;
             }
         }
 

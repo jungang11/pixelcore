@@ -3,7 +3,10 @@ using UnityEngine;
 
 namespace PixelcoreUnity.Pxa.Samples
 {
-    /// <summary>Something the action sample's sword can strike (a barrel, a practice post): it rocks on the pixel grid and settles.</summary>
+    /// <summary>
+    /// Something a sword can strike (a barrel, a post, a foe): it rocks on the pixel grid and settles. With
+    /// <see cref="health"/> it breaks when that is used up (<see cref="breakEffect"/>, <see cref="Broken"/>).
+    /// </summary>
     [AddComponentMenu("PXA/Samples/PXA Hit Target")]
     public sealed class PxaHitTarget : MonoBehaviour
     {
@@ -14,7 +17,20 @@ namespace PixelcoreUnity.Pxa.Samples
         public float pixelsPerUnit = 32;
         [Min(0.05f)] public float settle = 0.35f;
 
+        [Tooltip("Where a blow lands on it, units above its feet.")]
+        public float hitHeight = 0.8f;
+        [Tooltip("Damage it takes before it breaks; 0 = never.")]
+        [Min(0)] public int health;
+        [Tooltip("Effect when it breaks (PxaVfxLibrary key).")]
+        public string breakEffect = "fx_ground/splinters";
+
+        [Tooltip("Effect of a blow on it instead of the blow's own (a guard); empty = the blow's.")]
+        public string sparkInstead = "";
+
         public int Strikes { get; private set; }
+        /// <summary>Struck: direction (1 = to the right), damage. Raised before it breaks.</summary>
+        public event System.Action<int, int> Struck;
+        public event System.Action Broken;
 
         float m_Age = 100, m_Pixels;
         int m_Dir;
@@ -33,9 +49,17 @@ namespace PixelcoreUnity.Pxa.Samples
             if (visual != null) visual.localPosition = m_Rest;
         }
 
-        public void Strike(int direction, float pixels)
+        public void Strike(int direction, float pixels, int damage = 1)
         {
             Strikes++;
+            Struck?.Invoke(direction, damage);
+            if (health > 0 && (health -= damage) <= 0)
+            {
+                PxaVfx.Play(breakEffect, transform.position, direction < 0);
+                Broken?.Invoke();
+                gameObject.SetActive(false);
+                return;
+            }
             m_Dir = direction;
             m_Pixels = pixels + 2;
             m_Age = 0;

@@ -29,11 +29,29 @@ namespace PixelcoreUnity.Pxa.Editor
         public string LastLine { get; private set; } = "";
         public string Command { get; private set; }
 
+        /// <summary>
+        /// The pxa.mjs to run: the one set by hand, else the copy inside this package (<c>Tools~</c>, a released package),
+        /// else the one of the repository this package is part of; "" = a <c>pxa</c> command on PATH.
+        /// </summary>
+        public static string Script()
+        {
+            var set = EditorPrefs.GetString(PrefScript, "");
+            if (!string.IsNullOrEmpty(set)) return set;
+            var info = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(PxaCliRun).Assembly);
+            if (info == null) return "";
+            foreach (var rel in new[] { "Tools~/skills/pxa/scripts/pxa.mjs", "../../skills/pxa/scripts/pxa.mjs" })
+            {
+                var p = Path.GetFullPath(Path.Combine(info.resolvedPath, rel));
+                if (File.Exists(p)) return p;
+            }
+            return "";
+        }
+
         /// <summary>Starts <c>pxa &lt;args&gt;</c> in <paramref name="workDir"/>; false with <paramref name="error"/> when it cannot start.</summary>
         public bool Start(string workDir, IList<string> args, out string error)
         {
             error = null;
-            string node = EditorPrefs.GetString(PrefNode, "node"), script = EditorPrefs.GetString(PrefScript, "");
+            string node = EditorPrefs.GetString(PrefNode, "node"), script = Script();
             var psi = new ProcessStartInfo
             {
                 WorkingDirectory = workDir,

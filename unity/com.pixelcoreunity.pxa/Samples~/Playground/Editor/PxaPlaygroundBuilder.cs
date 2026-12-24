@@ -58,7 +58,18 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
         [MenuItem("PXA/Playground/Rebuild Playground Scene (replace)", true)]
         static bool MenuValidate() => !EditorApplication.isPlayingOrWillChangePlaymode;
 
-        internal const string UnlitPath = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
+/// <summary>The scene's effect player with the project's effect library (made when missing); effects sort with the actors.</summary>
+        internal static PxaVfx MakeEffects(Transform container, float ppu)
+        {
+            var fx = new GameObject("Effects").AddComponent<PxaVfx>();
+            fx.library = PixelcoreUnity.Pxa.Editor.PxaVfxLibraryBuilder.Update(true);
+            fx.container = container;
+            fx.pixelsPerUnit = ppu;
+            if (fx.library.effects.Count == 0) Debug.LogWarning("[PXA] no effect sheets yet: copy examples/vfx/assets into the pxa workspace and build them (pxa build --all) for slashes, hits and dust.");
+            return fx;
+        }
+
+                internal const string UnlitPath = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
         internal const string LitPath = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Lit-Default.mat";
         const string Gaits = "idle walk run", Views = "front side back";
 
@@ -187,8 +198,8 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
             var dust = hero.AddComponent<PxaFootDust>();
             dust.character = anim;
             dust.controller = pc;
-            dust.container = actors.transform;
             dust.pixelsPerUnit = ppu;
+            PxaPlaygroundBuilder.MakeEffects(actors.transform, ppu);
 
             // ---- props -------------------------------------------------------------------------------------------
             foreach (var id in cfg.props ?? Array.Empty<string>())
