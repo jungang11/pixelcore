@@ -69,7 +69,7 @@ TextureImporter:
   platformSettings:
   - serializedVersion: 4
     buildTarget: DefaultTexturePlatform
-    maxTextureSize: 2048
+    maxTextureSize: 4096
     resizeAlgorithm: 0
     textureFormat: -1
     textureCompression: 0
@@ -140,11 +140,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 1527
-        width: 108
-        height: 108
+        y: 1809
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -161,12 +161,12 @@ TextureImporter:
       name: merchant__idle__front__1
       rect:
         serializedVersion: 2
-        x: 110
-        y: 1527
-        width: 108
-        height: 108
+        x: 150
+        y: 1809
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -183,12 +183,12 @@ TextureImporter:
       name: merchant__idle__front__2
       rect:
         serializedVersion: 2
-        x: 219
-        y: 1527
-        width: 108
-        height: 108
+        x: 299
+        y: 1809
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -205,12 +205,12 @@ TextureImporter:
       name: merchant__idle__front__3
       rect:
         serializedVersion: 2
-        x: 328
-        y: 1527
-        width: 108
-        height: 108
+        x: 448
+        y: 1809
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -228,11 +228,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 1418
-        width: 108
-        height: 108
+        y: 1696
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -249,12 +249,12 @@ TextureImporter:
       name: merchant__idle__side__1
       rect:
         serializedVersion: 2
-        x: 110
-        y: 1418
-        width: 108
-        height: 108
+        x: 150
+        y: 1696
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -271,12 +271,12 @@ TextureImporter:
       name: merchant__idle__side__2
       rect:
         serializedVersion: 2
-        x: 219
-        y: 1418
-        width: 108
-        height: 108
+        x: 299
+        y: 1696
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -293,12 +293,12 @@ TextureImporter:
       name: merchant__idle__side__3
       rect:
         serializedVersion: 2
-        x: 328
-        y: 1418
-        width: 108
-        height: 108
+        x: 448
+        y: 1696
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -316,11 +316,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 1309
-        width: 108
-        height: 108
+        y: 1583
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -337,12 +337,12 @@ TextureImporter:
       name: merchant__idle__back__1
       rect:
         serializedVersion: 2
-        x: 110
-        y: 1309
-        width: 108
-        height: 108
+        x: 150
+        y: 1583
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -359,12 +359,12 @@ TextureImporter:
       name: merchant__idle__back__2
       rect:
         serializedVersion: 2
-        x: 219
-        y: 1309
-        width: 108
-        height: 108
+        x: 299
+        y: 1583
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -381,12 +381,12 @@ TextureImporter:
       name: merchant__idle__back__3
       rect:
         serializedVersion: 2
-        x: 328
-        y: 1309
-        width: 108
-        height: 108
+        x: 448
+        y: 1583
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -404,11 +404,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 1200
-        width: 108
-        height: 108
+        y: 1470
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -425,12 +425,12 @@ TextureImporter:
       name: merchant__walk__front__1
       rect:
         serializedVersion: 2
-        x: 110
-        y: 1200
-        width: 108
-        height: 108
+        x: 150
+        y: 1470
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -447,12 +447,12 @@ TextureImporter:
       name: merchant__walk__front__2
       rect:
         serializedVersion: 2
-        x: 219
-        y: 1200
-        width: 108
-        height: 108
+        x: 299
+        y: 1470
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -469,12 +469,12 @@ TextureImporter:
       name: merchant__walk__front__3
       rect:
         serializedVersion: 2
-        x: 328
-        y: 1200
-        width: 108
-        height: 108
+        x: 448
+        y: 1470
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -491,12 +491,12 @@ TextureImporter:
       name: merchant__walk__front__4
       rect:
         serializedVersion: 2
-        x: 437
-        y: 1200
-        width: 108
-        height: 108
+        x: 597
+        y: 1470
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -513,12 +513,12 @@ TextureImporter:
       name: merchant__walk__front__5
       rect:
         serializedVersion: 2
-        x: 546
-        y: 1200
-        width: 108
-        height: 108
+        x: 746
+        y: 1470
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -535,12 +535,12 @@ TextureImporter:
       name: merchant__walk__front__6
       rect:
         serializedVersion: 2
-        x: 655
-        y: 1200
-        width: 108
-        height: 108
+        x: 895
+        y: 1470
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -557,12 +557,12 @@ TextureImporter:
       name: merchant__walk__front__7
       rect:
         serializedVersion: 2
-        x: 764
-        y: 1200
-        width: 108
-        height: 108
+        x: 1044
+        y: 1470
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -580,11 +580,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 1091
-        width: 108
-        height: 108
+        y: 1357
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -601,12 +601,12 @@ TextureImporter:
       name: merchant__walk__side__1
       rect:
         serializedVersion: 2
-        x: 110
-        y: 1091
-        width: 108
-        height: 108
+        x: 150
+        y: 1357
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -623,12 +623,12 @@ TextureImporter:
       name: merchant__walk__side__2
       rect:
         serializedVersion: 2
-        x: 219
-        y: 1091
-        width: 108
-        height: 108
+        x: 299
+        y: 1357
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -645,12 +645,12 @@ TextureImporter:
       name: merchant__walk__side__3
       rect:
         serializedVersion: 2
-        x: 328
-        y: 1091
-        width: 108
-        height: 108
+        x: 448
+        y: 1357
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -667,12 +667,12 @@ TextureImporter:
       name: merchant__walk__side__4
       rect:
         serializedVersion: 2
-        x: 437
-        y: 1091
-        width: 108
-        height: 108
+        x: 597
+        y: 1357
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -689,12 +689,12 @@ TextureImporter:
       name: merchant__walk__side__5
       rect:
         serializedVersion: 2
-        x: 546
-        y: 1091
-        width: 108
-        height: 108
+        x: 746
+        y: 1357
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -711,12 +711,12 @@ TextureImporter:
       name: merchant__walk__side__6
       rect:
         serializedVersion: 2
-        x: 655
-        y: 1091
-        width: 108
-        height: 108
+        x: 895
+        y: 1357
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -733,12 +733,12 @@ TextureImporter:
       name: merchant__walk__side__7
       rect:
         serializedVersion: 2
-        x: 764
-        y: 1091
-        width: 108
-        height: 108
+        x: 1044
+        y: 1357
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -756,11 +756,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 982
-        width: 108
-        height: 108
+        y: 1244
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -777,12 +777,12 @@ TextureImporter:
       name: merchant__walk__back__1
       rect:
         serializedVersion: 2
-        x: 110
-        y: 982
-        width: 108
-        height: 108
+        x: 150
+        y: 1244
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -799,12 +799,12 @@ TextureImporter:
       name: merchant__walk__back__2
       rect:
         serializedVersion: 2
-        x: 219
-        y: 982
-        width: 108
-        height: 108
+        x: 299
+        y: 1244
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -821,12 +821,12 @@ TextureImporter:
       name: merchant__walk__back__3
       rect:
         serializedVersion: 2
-        x: 328
-        y: 982
-        width: 108
-        height: 108
+        x: 448
+        y: 1244
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -843,12 +843,12 @@ TextureImporter:
       name: merchant__walk__back__4
       rect:
         serializedVersion: 2
-        x: 437
-        y: 982
-        width: 108
-        height: 108
+        x: 597
+        y: 1244
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -865,12 +865,12 @@ TextureImporter:
       name: merchant__walk__back__5
       rect:
         serializedVersion: 2
-        x: 546
-        y: 982
-        width: 108
-        height: 108
+        x: 746
+        y: 1244
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -887,12 +887,12 @@ TextureImporter:
       name: merchant__walk__back__6
       rect:
         serializedVersion: 2
-        x: 655
-        y: 982
-        width: 108
-        height: 108
+        x: 895
+        y: 1244
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -909,12 +909,12 @@ TextureImporter:
       name: merchant__walk__back__7
       rect:
         serializedVersion: 2
-        x: 764
-        y: 982
-        width: 108
-        height: 108
+        x: 1044
+        y: 1244
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -932,11 +932,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 873
-        width: 108
-        height: 108
+        y: 1131
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -953,12 +953,12 @@ TextureImporter:
       name: merchant__run__front__1
       rect:
         serializedVersion: 2
-        x: 110
-        y: 873
-        width: 108
-        height: 108
+        x: 150
+        y: 1131
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -975,12 +975,12 @@ TextureImporter:
       name: merchant__run__front__2
       rect:
         serializedVersion: 2
-        x: 219
-        y: 873
-        width: 108
-        height: 108
+        x: 299
+        y: 1131
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -997,12 +997,12 @@ TextureImporter:
       name: merchant__run__front__3
       rect:
         serializedVersion: 2
-        x: 328
-        y: 873
-        width: 108
-        height: 108
+        x: 448
+        y: 1131
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1019,12 +1019,12 @@ TextureImporter:
       name: merchant__run__front__4
       rect:
         serializedVersion: 2
-        x: 437
-        y: 873
-        width: 108
-        height: 108
+        x: 597
+        y: 1131
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1041,12 +1041,12 @@ TextureImporter:
       name: merchant__run__front__5
       rect:
         serializedVersion: 2
-        x: 546
-        y: 873
-        width: 108
-        height: 108
+        x: 746
+        y: 1131
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1063,12 +1063,12 @@ TextureImporter:
       name: merchant__run__front__6
       rect:
         serializedVersion: 2
-        x: 655
-        y: 873
-        width: 108
-        height: 108
+        x: 895
+        y: 1131
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1085,12 +1085,12 @@ TextureImporter:
       name: merchant__run__front__7
       rect:
         serializedVersion: 2
-        x: 764
-        y: 873
-        width: 108
-        height: 108
+        x: 1044
+        y: 1131
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1108,11 +1108,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 764
-        width: 108
-        height: 108
+        y: 1018
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1129,12 +1129,12 @@ TextureImporter:
       name: merchant__run__side__1
       rect:
         serializedVersion: 2
-        x: 110
-        y: 764
-        width: 108
-        height: 108
+        x: 150
+        y: 1018
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1151,12 +1151,12 @@ TextureImporter:
       name: merchant__run__side__2
       rect:
         serializedVersion: 2
-        x: 219
-        y: 764
-        width: 108
-        height: 108
+        x: 299
+        y: 1018
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1173,12 +1173,12 @@ TextureImporter:
       name: merchant__run__side__3
       rect:
         serializedVersion: 2
-        x: 328
-        y: 764
-        width: 108
-        height: 108
+        x: 448
+        y: 1018
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1195,12 +1195,12 @@ TextureImporter:
       name: merchant__run__side__4
       rect:
         serializedVersion: 2
-        x: 437
-        y: 764
-        width: 108
-        height: 108
+        x: 597
+        y: 1018
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1217,12 +1217,12 @@ TextureImporter:
       name: merchant__run__side__5
       rect:
         serializedVersion: 2
-        x: 546
-        y: 764
-        width: 108
-        height: 108
+        x: 746
+        y: 1018
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1239,12 +1239,12 @@ TextureImporter:
       name: merchant__run__side__6
       rect:
         serializedVersion: 2
-        x: 655
-        y: 764
-        width: 108
-        height: 108
+        x: 895
+        y: 1018
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1261,12 +1261,12 @@ TextureImporter:
       name: merchant__run__side__7
       rect:
         serializedVersion: 2
-        x: 764
-        y: 764
-        width: 108
-        height: 108
+        x: 1044
+        y: 1018
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1284,11 +1284,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 655
-        width: 108
-        height: 108
+        y: 905
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1305,12 +1305,12 @@ TextureImporter:
       name: merchant__run__back__1
       rect:
         serializedVersion: 2
-        x: 110
-        y: 655
-        width: 108
-        height: 108
+        x: 150
+        y: 905
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1327,12 +1327,12 @@ TextureImporter:
       name: merchant__run__back__2
       rect:
         serializedVersion: 2
-        x: 219
-        y: 655
-        width: 108
-        height: 108
+        x: 299
+        y: 905
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1349,12 +1349,12 @@ TextureImporter:
       name: merchant__run__back__3
       rect:
         serializedVersion: 2
-        x: 328
-        y: 655
-        width: 108
-        height: 108
+        x: 448
+        y: 905
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1371,12 +1371,12 @@ TextureImporter:
       name: merchant__run__back__4
       rect:
         serializedVersion: 2
-        x: 437
-        y: 655
-        width: 108
-        height: 108
+        x: 597
+        y: 905
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1393,12 +1393,12 @@ TextureImporter:
       name: merchant__run__back__5
       rect:
         serializedVersion: 2
-        x: 546
-        y: 655
-        width: 108
-        height: 108
+        x: 746
+        y: 905
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1415,12 +1415,12 @@ TextureImporter:
       name: merchant__run__back__6
       rect:
         serializedVersion: 2
-        x: 655
-        y: 655
-        width: 108
-        height: 108
+        x: 895
+        y: 905
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1437,12 +1437,12 @@ TextureImporter:
       name: merchant__run__back__7
       rect:
         serializedVersion: 2
-        x: 764
-        y: 655
-        width: 108
-        height: 108
+        x: 1044
+        y: 905
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1460,11 +1460,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 546
-        width: 108
-        height: 108
+        y: 792
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1481,12 +1481,12 @@ TextureImporter:
       name: merchant__attack__front__1
       rect:
         serializedVersion: 2
-        x: 110
-        y: 546
-        width: 108
-        height: 108
+        x: 150
+        y: 792
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1503,12 +1503,12 @@ TextureImporter:
       name: merchant__attack__front__2
       rect:
         serializedVersion: 2
-        x: 219
-        y: 546
-        width: 108
-        height: 108
+        x: 299
+        y: 792
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1525,12 +1525,12 @@ TextureImporter:
       name: merchant__attack__front__3
       rect:
         serializedVersion: 2
-        x: 328
-        y: 546
-        width: 108
-        height: 108
+        x: 448
+        y: 792
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1547,12 +1547,12 @@ TextureImporter:
       name: merchant__attack__front__4
       rect:
         serializedVersion: 2
-        x: 437
-        y: 546
-        width: 108
-        height: 108
+        x: 597
+        y: 792
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1570,11 +1570,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 437
-        width: 108
-        height: 108
+        y: 679
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1591,12 +1591,12 @@ TextureImporter:
       name: merchant__attack__side__1
       rect:
         serializedVersion: 2
-        x: 110
-        y: 437
-        width: 108
-        height: 108
+        x: 150
+        y: 679
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1613,12 +1613,12 @@ TextureImporter:
       name: merchant__attack__side__2
       rect:
         serializedVersion: 2
-        x: 219
-        y: 437
-        width: 108
-        height: 108
+        x: 299
+        y: 679
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1635,12 +1635,12 @@ TextureImporter:
       name: merchant__attack__side__3
       rect:
         serializedVersion: 2
-        x: 328
-        y: 437
-        width: 108
-        height: 108
+        x: 448
+        y: 679
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1657,12 +1657,12 @@ TextureImporter:
       name: merchant__attack__side__4
       rect:
         serializedVersion: 2
-        x: 437
-        y: 437
-        width: 108
-        height: 108
+        x: 597
+        y: 679
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1680,11 +1680,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 328
-        width: 108
-        height: 108
+        y: 566
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1701,12 +1701,12 @@ TextureImporter:
       name: merchant__attack__back__1
       rect:
         serializedVersion: 2
-        x: 110
-        y: 328
-        width: 108
-        height: 108
+        x: 150
+        y: 566
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1723,12 +1723,12 @@ TextureImporter:
       name: merchant__attack__back__2
       rect:
         serializedVersion: 2
-        x: 219
-        y: 328
-        width: 108
-        height: 108
+        x: 299
+        y: 566
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1745,12 +1745,12 @@ TextureImporter:
       name: merchant__attack__back__3
       rect:
         serializedVersion: 2
-        x: 328
-        y: 328
-        width: 108
-        height: 108
+        x: 448
+        y: 566
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1767,12 +1767,12 @@ TextureImporter:
       name: merchant__attack__back__4
       rect:
         serializedVersion: 2
-        x: 437
-        y: 328
-        width: 108
-        height: 108
+        x: 597
+        y: 566
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1790,11 +1790,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 219
-        width: 108
-        height: 108
+        y: 453
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1811,12 +1811,12 @@ TextureImporter:
       name: merchant__hurt__front__1
       rect:
         serializedVersion: 2
-        x: 110
-        y: 219
-        width: 108
-        height: 108
+        x: 150
+        y: 453
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1833,12 +1833,12 @@ TextureImporter:
       name: merchant__hurt__front__2
       rect:
         serializedVersion: 2
-        x: 219
-        y: 219
-        width: 108
-        height: 108
+        x: 299
+        y: 453
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1856,11 +1856,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 110
-        width: 108
-        height: 108
+        y: 340
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1877,12 +1877,12 @@ TextureImporter:
       name: merchant__hurt__side__1
       rect:
         serializedVersion: 2
-        x: 110
-        y: 110
-        width: 108
-        height: 108
+        x: 150
+        y: 340
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1899,12 +1899,12 @@ TextureImporter:
       name: merchant__hurt__side__2
       rect:
         serializedVersion: 2
-        x: 219
-        y: 110
-        width: 108
-        height: 108
+        x: 299
+        y: 340
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1922,11 +1922,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 1
-        width: 108
-        height: 108
+        y: 227
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1943,12 +1943,12 @@ TextureImporter:
       name: merchant__hurt__back__1
       rect:
         serializedVersion: 2
-        x: 110
-        y: 1
-        width: 108
-        height: 108
+        x: 150
+        y: 227
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1965,12 +1965,12 @@ TextureImporter:
       name: merchant__hurt__back__2
       rect:
         serializedVersion: 2
-        x: 219
-        y: 1
-        width: 108
-        height: 108
+        x: 299
+        y: 227
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1987,12 +1987,12 @@ TextureImporter:
       name: merchant__walk__front__8
       rect:
         serializedVersion: 2
-        x: 873
-        y: 1200
-        width: 108
-        height: 108
+        x: 1193
+        y: 1470
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2009,12 +2009,12 @@ TextureImporter:
       name: merchant__walk__front__9
       rect:
         serializedVersion: 2
-        x: 982
-        y: 1200
-        width: 108
-        height: 108
+        x: 1342
+        y: 1470
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2031,12 +2031,12 @@ TextureImporter:
       name: merchant__walk__front__10
       rect:
         serializedVersion: 2
-        x: 1091
-        y: 1200
-        width: 108
-        height: 108
+        x: 1491
+        y: 1470
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2053,12 +2053,12 @@ TextureImporter:
       name: merchant__walk__front__11
       rect:
         serializedVersion: 2
-        x: 1200
-        y: 1200
-        width: 108
-        height: 108
+        x: 1640
+        y: 1470
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2075,12 +2075,12 @@ TextureImporter:
       name: merchant__walk__side__8
       rect:
         serializedVersion: 2
-        x: 873
-        y: 1091
-        width: 108
-        height: 108
+        x: 1193
+        y: 1357
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2097,12 +2097,12 @@ TextureImporter:
       name: merchant__walk__side__9
       rect:
         serializedVersion: 2
-        x: 982
-        y: 1091
-        width: 108
-        height: 108
+        x: 1342
+        y: 1357
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2119,12 +2119,12 @@ TextureImporter:
       name: merchant__walk__side__10
       rect:
         serializedVersion: 2
-        x: 1091
-        y: 1091
-        width: 108
-        height: 108
+        x: 1491
+        y: 1357
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2141,12 +2141,12 @@ TextureImporter:
       name: merchant__walk__side__11
       rect:
         serializedVersion: 2
-        x: 1200
-        y: 1091
-        width: 108
-        height: 108
+        x: 1640
+        y: 1357
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2163,12 +2163,12 @@ TextureImporter:
       name: merchant__walk__back__8
       rect:
         serializedVersion: 2
-        x: 873
-        y: 982
-        width: 108
-        height: 108
+        x: 1193
+        y: 1244
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2185,12 +2185,12 @@ TextureImporter:
       name: merchant__walk__back__9
       rect:
         serializedVersion: 2
-        x: 982
-        y: 982
-        width: 108
-        height: 108
+        x: 1342
+        y: 1244
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2207,12 +2207,12 @@ TextureImporter:
       name: merchant__walk__back__10
       rect:
         serializedVersion: 2
-        x: 1091
-        y: 982
-        width: 108
-        height: 108
+        x: 1491
+        y: 1244
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2229,12 +2229,12 @@ TextureImporter:
       name: merchant__walk__back__11
       rect:
         serializedVersion: 2
-        x: 1200
-        y: 982
-        width: 108
-        height: 108
+        x: 1640
+        y: 1244
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2251,12 +2251,12 @@ TextureImporter:
       name: merchant__attack__front__5
       rect:
         serializedVersion: 2
-        x: 546
-        y: 546
-        width: 108
-        height: 108
+        x: 746
+        y: 792
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2273,12 +2273,12 @@ TextureImporter:
       name: merchant__attack__side__5
       rect:
         serializedVersion: 2
-        x: 546
-        y: 437
-        width: 108
-        height: 108
+        x: 746
+        y: 679
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2295,12 +2295,12 @@ TextureImporter:
       name: merchant__attack__back__5
       rect:
         serializedVersion: 2
-        x: 546
-        y: 328
-        width: 108
-        height: 108
+        x: 746
+        y: 566
+        width: 148
+        height: 112
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.5, y: 0.026785715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2309,6 +2309,2514 @@ TextureImporter:
       bones: []
       spriteID: fde1c897b2d7dee968211872748e1b5f
       internalID: -1681760575
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__idle__front__4
+      rect:
+        serializedVersion: 2
+        x: 597
+        y: 1809
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d88faee7e864936310857ba85d17cbbc
+      internalID: 1582523623
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__idle__front__5
+      rect:
+        serializedVersion: 2
+        x: 746
+        y: 1809
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 150869a529b760cd87e18bb88d15c12c
+      internalID: 719244199
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__idle__front__6
+      rect:
+        serializedVersion: 2
+        x: 895
+        y: 1809
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e6ae2a39bdbad486745becaf8f78873b
+      internalID: 1640555950
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__idle__front__7
+      rect:
+        serializedVersion: 2
+        x: 1044
+        y: 1809
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 66d40b4b8300b7226ef6455c5126d1ed
+      internalID: -1440118643
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__idle__front__8
+      rect:
+        serializedVersion: 2
+        x: 1193
+        y: 1809
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2606914b9eee6dd914c76f6bab5ac72f
+      internalID: -1277330428
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__idle__front__9
+      rect:
+        serializedVersion: 2
+        x: 1342
+        y: 1809
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2959a251fba53a4c9c90197dc1735eaa
+      internalID: -1044676956
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__idle__front__10
+      rect:
+        serializedVersion: 2
+        x: 1491
+        y: 1809
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e265d96efe7475b112a06b531b480372
+      internalID: 781000005
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__idle__front__11
+      rect:
+        serializedVersion: 2
+        x: 1640
+        y: 1809
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c0d5ab836957be7211b146b6c619e147
+      internalID: 1283172507
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__idle__side__4
+      rect:
+        serializedVersion: 2
+        x: 597
+        y: 1696
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4cb1f7f79232ce36f15bedc216424aba
+      internalID: -969963761
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__idle__side__5
+      rect:
+        serializedVersion: 2
+        x: 746
+        y: 1696
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 57640930e925d664edf912b5604000d7
+      internalID: -1501637153
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__idle__side__6
+      rect:
+        serializedVersion: 2
+        x: 895
+        y: 1696
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 702c7f586a477a8432de1118833843c3
+      internalID: -998126454
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__idle__side__7
+      rect:
+        serializedVersion: 2
+        x: 1044
+        y: 1696
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d9c9230ebddc242ea8455257bc72407b
+      internalID: 1657449019
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__idle__side__8
+      rect:
+        serializedVersion: 2
+        x: 1193
+        y: 1696
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7dc2733213b9e6c24e8238d4bfa04a1a
+      internalID: -1304828667
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__idle__side__9
+      rect:
+        serializedVersion: 2
+        x: 1342
+        y: 1696
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b8fdb5faec586846a63a0f62d91ddbd2
+      internalID: -998029466
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__idle__side__10
+      rect:
+        serializedVersion: 2
+        x: 1491
+        y: 1696
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7300c7d753e68f32167c213a8b561add
+      internalID: -661049757
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__idle__side__11
+      rect:
+        serializedVersion: 2
+        x: 1640
+        y: 1696
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 37f5bfc16bf4e4d803cc800917fdcfd1
+      internalID: -627777592
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__idle__back__4
+      rect:
+        serializedVersion: 2
+        x: 597
+        y: 1583
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 603dff9ae910949162fb427403bd1c1c
+      internalID: 68604174
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__idle__back__5
+      rect:
+        serializedVersion: 2
+        x: 746
+        y: 1583
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 70e6b4dd94421fda48dd28bbbb81ce6c
+      internalID: 481089709
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__idle__back__6
+      rect:
+        serializedVersion: 2
+        x: 895
+        y: 1583
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 620dabd173ce64d659ac16f309687ec5
+      internalID: 1548941888
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__idle__back__7
+      rect:
+        serializedVersion: 2
+        x: 1044
+        y: 1583
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bf423a9b7f975106d8e3fcb727941d67
+      internalID: 399871635
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__idle__back__8
+      rect:
+        serializedVersion: 2
+        x: 1193
+        y: 1583
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d6942c6b1c7ea3772571e18b5b7ed58f
+      internalID: 1654406791
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__idle__back__9
+      rect:
+        serializedVersion: 2
+        x: 1342
+        y: 1583
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 06b9e5e553a98209745f558df9ce58a6
+      internalID: 1734076545
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__idle__back__10
+      rect:
+        serializedVersion: 2
+        x: 1491
+        y: 1583
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 093a17503a1fcee54246fbf877dd7464
+      internalID: 920030880
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__idle__back__11
+      rect:
+        serializedVersion: 2
+        x: 1640
+        y: 1583
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b95b9448daa360f7ec3fe50a930d31df
+      internalID: 2026306957
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__walk__front__12
+      rect:
+        serializedVersion: 2
+        x: 1789
+        y: 1470
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7c92ed33319c427bc7d868037d332b92
+      internalID: -1567487149
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__walk__front__13
+      rect:
+        serializedVersion: 2
+        x: 1938
+        y: 1470
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c7e55b8efd2f10a0645d38432b3d302e
+      internalID: -1228525617
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__walk__front__14
+      rect:
+        serializedVersion: 2
+        x: 2087
+        y: 1470
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7788ff84ee1049acd21905d909a0ea74
+      internalID: -1088562292
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__walk__front__15
+      rect:
+        serializedVersion: 2
+        x: 2236
+        y: 1470
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ab9ec1ada8b19529fea10ae29170b950
+      internalID: 1619874706
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__walk__side__12
+      rect:
+        serializedVersion: 2
+        x: 1789
+        y: 1357
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dbb4b441e65954f18dda0816178991aa
+      internalID: 569864390
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__walk__side__13
+      rect:
+        serializedVersion: 2
+        x: 1938
+        y: 1357
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 12cb602202d69c1a1331a1e5ee996364
+      internalID: -112068650
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__walk__side__14
+      rect:
+        serializedVersion: 2
+        x: 2087
+        y: 1357
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 91574d8c8ee9f0f929b2f11ed3d82f1c
+      internalID: -1738315998
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__walk__side__15
+      rect:
+        serializedVersion: 2
+        x: 2236
+        y: 1357
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 079503c0933e874189cebbf0f4459c67
+      internalID: -1435321146
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__walk__back__12
+      rect:
+        serializedVersion: 2
+        x: 1789
+        y: 1244
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f4783524871d0a1ed8c4cb98f0658b1c
+      internalID: 1034703621
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__walk__back__13
+      rect:
+        serializedVersion: 2
+        x: 1938
+        y: 1244
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 03ae0f1a46af4366802fb79d9f9244ff
+      internalID: 2083290213
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__walk__back__14
+      rect:
+        serializedVersion: 2
+        x: 2087
+        y: 1244
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0d06f6049ee29a530e8f264c6e5448b6
+      internalID: -1516729369
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__walk__back__15
+      rect:
+        serializedVersion: 2
+        x: 2236
+        y: 1244
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 91e7aadbc814726c5e9e1d452761b87a
+      internalID: 1472253922
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__run__front__8
+      rect:
+        serializedVersion: 2
+        x: 1193
+        y: 1131
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 78843cbc535d2c325ce017cc5a8cdb14
+      internalID: -560529390
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__run__front__9
+      rect:
+        serializedVersion: 2
+        x: 1342
+        y: 1131
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 417bf853e803a6a9e9fef6f2d5644cb8
+      internalID: -15430991
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__run__front__10
+      rect:
+        serializedVersion: 2
+        x: 1491
+        y: 1131
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f7d67b8e09e436735525ef947ab313e9
+      internalID: 603624461
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__run__front__11
+      rect:
+        serializedVersion: 2
+        x: 1640
+        y: 1131
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 265be88050dbd46f534b8a6515a604e6
+      internalID: 631897823
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__run__side__8
+      rect:
+        serializedVersion: 2
+        x: 1193
+        y: 1018
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e5096d9b29d0bd08f709bf8b205e2b24
+      internalID: -1214344067
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__run__side__9
+      rect:
+        serializedVersion: 2
+        x: 1342
+        y: 1018
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1ed93a36e22eaf151b1a0033027e37d3
+      internalID: 1172612350
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__run__side__10
+      rect:
+        serializedVersion: 2
+        x: 1491
+        y: 1018
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 82d76a403561c4e7ccf687949699a9df
+      internalID: 2095980894
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__run__side__11
+      rect:
+        serializedVersion: 2
+        x: 1640
+        y: 1018
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 11b522daef1ac2593c45ca4872d9a9af
+      internalID: 1820130067
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__run__back__8
+      rect:
+        serializedVersion: 2
+        x: 1193
+        y: 905
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4170c3ca6a5bf9e65ed6518f9a5a06c2
+      internalID: 1918858618
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__run__back__9
+      rect:
+        serializedVersion: 2
+        x: 1342
+        y: 905
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5c13ba978f4815900fba7c104b3d685d
+      internalID: -1239756187
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__run__back__10
+      rect:
+        serializedVersion: 2
+        x: 1491
+        y: 905
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 341b0ca4badd985781e564975a8f8deb
+      internalID: -988669103
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__run__back__11
+      rect:
+        serializedVersion: 2
+        x: 1640
+        y: 905
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 08ad2734fae1a4aca5d3f777e1eef36c
+      internalID: -175971333
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__attack__front__6
+      rect:
+        serializedVersion: 2
+        x: 895
+        y: 792
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4438821eab77cd42c71089faac0d6586
+      internalID: -635560376
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__attack__front__7
+      rect:
+        serializedVersion: 2
+        x: 1044
+        y: 792
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2c6805236f63c46d98840e73a000c20f
+      internalID: 311222459
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__attack__front__8
+      rect:
+        serializedVersion: 2
+        x: 1193
+        y: 792
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: aabb56d6ff3f36d12fbd9fb80a7eb4ca
+      internalID: 1753820015
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__attack__front__9
+      rect:
+        serializedVersion: 2
+        x: 1342
+        y: 792
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 14f874c096ff0b5857ddc63138b55cde
+      internalID: -1144014418
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__attack__front__10
+      rect:
+        serializedVersion: 2
+        x: 1491
+        y: 792
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cea802e9c29b5a1fcfa8e5cecd1cf4d8
+      internalID: 1062373536
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__attack__front__11
+      rect:
+        serializedVersion: 2
+        x: 1640
+        y: 792
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fea4915a6233e82db4e037962fab063c
+      internalID: -1216040848
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__attack__front__12
+      rect:
+        serializedVersion: 2
+        x: 1789
+        y: 792
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 130de0a1f9c35071bb857fa535167cc1
+      internalID: 1119422366
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__attack__front__13
+      rect:
+        serializedVersion: 2
+        x: 1938
+        y: 792
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a19876472d99eff4ecee3e2099a40335
+      internalID: 386872943
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__attack__side__6
+      rect:
+        serializedVersion: 2
+        x: 895
+        y: 679
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d78b3836e73f03af0f48c2ebc808f533
+      internalID: -694455933
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__attack__side__7
+      rect:
+        serializedVersion: 2
+        x: 1044
+        y: 679
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 583b332992b6d5bd90d2b1b08be7822c
+      internalID: 1985931381
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__attack__side__8
+      rect:
+        serializedVersion: 2
+        x: 1193
+        y: 679
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2a2f9bdecfa81e62e36dcfb7d3aaffe6
+      internalID: 1410990157
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__attack__side__9
+      rect:
+        serializedVersion: 2
+        x: 1342
+        y: 679
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 26a423da18fc5acf0603ac66242a18eb
+      internalID: 206993297
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__attack__side__10
+      rect:
+        serializedVersion: 2
+        x: 1491
+        y: 679
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 633db201470bf0b5a7f2b89f3b95806c
+      internalID: -1910647957
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__attack__side__11
+      rect:
+        serializedVersion: 2
+        x: 1640
+        y: 679
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 663230a9a296b8fc496b808f5d7ba0ef
+      internalID: 127126517
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__attack__side__12
+      rect:
+        serializedVersion: 2
+        x: 1789
+        y: 679
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 37cf0bcd624fdb9353d5bfbecff3d99a
+      internalID: -286771308
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__attack__side__13
+      rect:
+        serializedVersion: 2
+        x: 1938
+        y: 679
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 16f1038f72fc494e3608c42f64449d02
+      internalID: 1043455467
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__attack__back__6
+      rect:
+        serializedVersion: 2
+        x: 895
+        y: 566
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cfa9eec8f07c8206b79f0f230be9eb45
+      internalID: -171008548
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__attack__back__7
+      rect:
+        serializedVersion: 2
+        x: 1044
+        y: 566
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 537b39f8ab4ad3709526bd6cc8e35b8a
+      internalID: -1332039854
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__attack__back__8
+      rect:
+        serializedVersion: 2
+        x: 1193
+        y: 566
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8b2be394e356bcd564552704cecc049b
+      internalID: -1327487324
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__attack__back__9
+      rect:
+        serializedVersion: 2
+        x: 1342
+        y: 566
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e94066156b0c2ab3e5cfe0f4f73c4b3a
+      internalID: -419851863
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__attack__back__10
+      rect:
+        serializedVersion: 2
+        x: 1491
+        y: 566
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 15813c5f5e3d9d73beaf8c00135561f9
+      internalID: -2146551834
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__attack__back__11
+      rect:
+        serializedVersion: 2
+        x: 1640
+        y: 566
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c0c084215527d0cc2418e6b9b4c0374a
+      internalID: -2003700416
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__attack__back__12
+      rect:
+        serializedVersion: 2
+        x: 1789
+        y: 566
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c23c80c601a9c16aba70df4cca4e2033
+      internalID: -603546489
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__attack__back__13
+      rect:
+        serializedVersion: 2
+        x: 1938
+        y: 566
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ab7fed8b6e7bce51065018b208b1b164
+      internalID: 1195392532
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__hurt__front__3
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 453
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f62dcb302d528124117367321a24284c
+      internalID: -1322317027
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__hurt__front__4
+      rect:
+        serializedVersion: 2
+        x: 597
+        y: 453
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d453cb50e3dbc851f7738cf30fa74f57
+      internalID: 128843636
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__hurt__front__5
+      rect:
+        serializedVersion: 2
+        x: 746
+        y: 453
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 927d5f36dbc0bb1541e46f532a3182a4
+      internalID: 1672132302
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__hurt__front__6
+      rect:
+        serializedVersion: 2
+        x: 895
+        y: 453
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ba9408d4cd03b7fee69d08ba22b35b0e
+      internalID: 665391815
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__hurt__front__7
+      rect:
+        serializedVersion: 2
+        x: 1044
+        y: 453
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 86187536070abb3e93bf8718c8bc5d26
+      internalID: 1813752929
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__hurt__front__8
+      rect:
+        serializedVersion: 2
+        x: 1193
+        y: 453
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 38cb61de4c729404183adb45f3ba5a66
+      internalID: 1813564913
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__hurt__side__3
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 340
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 936e6de923b395290236a414843903f5
+      internalID: 1966085511
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__hurt__side__4
+      rect:
+        serializedVersion: 2
+        x: 597
+        y: 340
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bf58dc12da9cf0a34b98287b0e17e07b
+      internalID: 1836541350
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__hurt__side__5
+      rect:
+        serializedVersion: 2
+        x: 746
+        y: 340
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b8fa302e9601d75d59bae99b13420e42
+      internalID: 108527694
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__hurt__side__6
+      rect:
+        serializedVersion: 2
+        x: 895
+        y: 340
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 39b11765f63bc6f6b01b0315a2ddddd8
+      internalID: -43219011
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__hurt__side__7
+      rect:
+        serializedVersion: 2
+        x: 1044
+        y: 340
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9e39d17ad9783921529f6eb1aeb77e9c
+      internalID: 1484228547
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__hurt__side__8
+      rect:
+        serializedVersion: 2
+        x: 1193
+        y: 340
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ab0f9b4e237ff57b1275a3bc29427f76
+      internalID: -100421633
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__hurt__back__3
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 227
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3452d5dc53843902818ee393c6ae1206
+      internalID: -1788266650
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__hurt__back__4
+      rect:
+        serializedVersion: 2
+        x: 597
+        y: 227
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8f5c9264f67735fd4382bdd3abad6a03
+      internalID: -1555634167
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__hurt__back__5
+      rect:
+        serializedVersion: 2
+        x: 746
+        y: 227
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8e0dc380c2b6b30112f83a49c4df6b95
+      internalID: 1520898045
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__hurt__back__6
+      rect:
+        serializedVersion: 2
+        x: 895
+        y: 227
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: be678090f7d3cb402aa2ca63774f0d7d
+      internalID: -1883000387
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__hurt__back__7
+      rect:
+        serializedVersion: 2
+        x: 1044
+        y: 227
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d823a50ab84eb77e1cfada6938c7af4d
+      internalID: 652796220
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__hurt__back__8
+      rect:
+        serializedVersion: 2
+        x: 1193
+        y: 227
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9dcb5327e090698b5706052096c36939
+      internalID: -612558885
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__talk__front__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 114
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 784596aa3989e794347783e1669edd3d
+      internalID: -132135799
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__talk__front__1
+      rect:
+        serializedVersion: 2
+        x: 150
+        y: 114
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cec99b03ce3eca0f32d323c84c02fdd7
+      internalID: 1426350867
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__talk__front__2
+      rect:
+        serializedVersion: 2
+        x: 299
+        y: 114
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4ae0b705f347e558d908edee77e76e29
+      internalID: -990335043
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__talk__front__3
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 114
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1df32753e34f6206d75d30b4c02c7314
+      internalID: 158991358
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__talk__front__4
+      rect:
+        serializedVersion: 2
+        x: 597
+        y: 114
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a28b2ae1db49923297166790ed7d3d00
+      internalID: -1187117252
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__talk__front__5
+      rect:
+        serializedVersion: 2
+        x: 746
+        y: 114
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f8ac03d629fd63300ed4d29d9718d53e
+      internalID: -730795872
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__talk__front__6
+      rect:
+        serializedVersion: 2
+        x: 895
+        y: 114
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7dd6ecfa8231d6759242b7441ff228c2
+      internalID: -1906822009
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__talk__front__7
+      rect:
+        serializedVersion: 2
+        x: 1044
+        y: 114
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d3c3a88c847a0a4a19be128d2c4aa382
+      internalID: -619691042
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__talk__front__8
+      rect:
+        serializedVersion: 2
+        x: 1193
+        y: 114
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8600c332b69bd10acd93d0943e66db64
+      internalID: -541252
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__talk__front__9
+      rect:
+        serializedVersion: 2
+        x: 1342
+        y: 114
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9e5e091c316ac0903ba60de41460ca2b
+      internalID: 413482712
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__talk__front__10
+      rect:
+        serializedVersion: 2
+        x: 1491
+        y: 114
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 898727bfbaeea299d02e51ca2a55fc14
+      internalID: 734684304
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__talk__front__11
+      rect:
+        serializedVersion: 2
+        x: 1640
+        y: 114
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cc3a8a40503c5d057888536cbb0f89ce
+      internalID: 1969836833
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__talk__side__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 1
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d6162b8163d0d2318d8361e62c011754
+      internalID: -1816416979
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__talk__side__1
+      rect:
+        serializedVersion: 2
+        x: 150
+        y: 1
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 716f51298fd086d10af8be65b6520f2e
+      internalID: -1974493248
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__talk__side__2
+      rect:
+        serializedVersion: 2
+        x: 299
+        y: 1
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 019e58bf7e30e2bd628c7e2b7832b0fe
+      internalID: 873517966
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__talk__side__3
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 1
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 075befc8ae4077e9244053ad90b9624b
+      internalID: 366189721
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__talk__side__4
+      rect:
+        serializedVersion: 2
+        x: 597
+        y: 1
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7a4b4b823d8ba16b1f22bce347f3fbe4
+      internalID: 924356433
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__talk__side__5
+      rect:
+        serializedVersion: 2
+        x: 746
+        y: 1
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8835e43e5efd139467f2b375543cfd73
+      internalID: -1740173546
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__talk__side__6
+      rect:
+        serializedVersion: 2
+        x: 895
+        y: 1
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3021624efa797df9e542b5e82c73a147
+      internalID: -1285336196
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__talk__side__7
+      rect:
+        serializedVersion: 2
+        x: 1044
+        y: 1
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3aa84d4b8a42a715b6f36784cf210d58
+      internalID: 1433169492
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__talk__side__8
+      rect:
+        serializedVersion: 2
+        x: 1193
+        y: 1
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2d780cbc471c4e26439d68200caf8a3f
+      internalID: -770972150
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__talk__side__9
+      rect:
+        serializedVersion: 2
+        x: 1342
+        y: 1
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 240db7173368bd3e7b15fd9de700d416
+      internalID: -598393212
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__talk__side__10
+      rect:
+        serializedVersion: 2
+        x: 1491
+        y: 1
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 84d48af39b21281b473985a3af6ed3ae
+      internalID: -918641553
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: merchant__talk__side__11
+      rect:
+        serializedVersion: 2
+        x: 1640
+        y: 1
+        width: 148
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.026785715}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ec6491294677b12074dd8174350fe533
+      internalID: -1885803494
       vertices: []
       indices: 
       edges: []
@@ -2329,71 +4837,177 @@ TextureImporter:
     nameFileIdTable:
       merchant__attack__back__0: -33499686
       merchant__attack__back__1: -143898660
+      merchant__attack__back__10: -2146551834
+      merchant__attack__back__11: -2003700416
+      merchant__attack__back__12: -603546489
+      merchant__attack__back__13: 1195392532
       merchant__attack__back__2: -658567528
       merchant__attack__back__3: -1704058032
       merchant__attack__back__4: -946263630
       merchant__attack__back__5: -1681760575
+      merchant__attack__back__6: -171008548
+      merchant__attack__back__7: -1332039854
+      merchant__attack__back__8: -1327487324
+      merchant__attack__back__9: -419851863
       merchant__attack__front__0: 1529497284
       merchant__attack__front__1: -1556600280
+      merchant__attack__front__10: 1062373536
+      merchant__attack__front__11: -1216040848
+      merchant__attack__front__12: 1119422366
+      merchant__attack__front__13: 386872943
       merchant__attack__front__2: 759957005
       merchant__attack__front__3: 761247033
       merchant__attack__front__4: 1456600596
       merchant__attack__front__5: -1746575914
+      merchant__attack__front__6: -635560376
+      merchant__attack__front__7: 311222459
+      merchant__attack__front__8: 1753820015
+      merchant__attack__front__9: -1144014418
       merchant__attack__side__0: 1527921519
       merchant__attack__side__1: -1118802563
+      merchant__attack__side__10: -1910647957
+      merchant__attack__side__11: 127126517
+      merchant__attack__side__12: -286771308
+      merchant__attack__side__13: 1043455467
       merchant__attack__side__2: -1850681792
       merchant__attack__side__3: -513185075
       merchant__attack__side__4: -1607501811
       merchant__attack__side__5: -328127568
+      merchant__attack__side__6: -694455933
+      merchant__attack__side__7: 1985931381
+      merchant__attack__side__8: 1410990157
+      merchant__attack__side__9: 206993297
       merchant__hurt__back__0: 514616019
       merchant__hurt__back__1: -1538298780
       merchant__hurt__back__2: 1172721447
+      merchant__hurt__back__3: -1788266650
+      merchant__hurt__back__4: -1555634167
+      merchant__hurt__back__5: 1520898045
+      merchant__hurt__back__6: -1883000387
+      merchant__hurt__back__7: 652796220
+      merchant__hurt__back__8: -612558885
       merchant__hurt__front__0: -1957931855
       merchant__hurt__front__1: -922035098
       merchant__hurt__front__2: 1512287156
+      merchant__hurt__front__3: -1322317027
+      merchant__hurt__front__4: 128843636
+      merchant__hurt__front__5: 1672132302
+      merchant__hurt__front__6: 665391815
+      merchant__hurt__front__7: 1813752929
+      merchant__hurt__front__8: 1813564913
       merchant__hurt__side__0: -1716196530
       merchant__hurt__side__1: 162390057
       merchant__hurt__side__2: 1614248993
+      merchant__hurt__side__3: 1966085511
+      merchant__hurt__side__4: 1836541350
+      merchant__hurt__side__5: 108527694
+      merchant__hurt__side__6: -43219011
+      merchant__hurt__side__7: 1484228547
+      merchant__hurt__side__8: -100421633
       merchant__idle__back__0: 415511058
       merchant__idle__back__1: 1774450777
+      merchant__idle__back__10: 920030880
+      merchant__idle__back__11: 2026306957
       merchant__idle__back__2: -137443364
       merchant__idle__back__3: 294559764
+      merchant__idle__back__4: 68604174
+      merchant__idle__back__5: 481089709
+      merchant__idle__back__6: 1548941888
+      merchant__idle__back__7: 399871635
+      merchant__idle__back__8: 1654406791
+      merchant__idle__back__9: 1734076545
       merchant__idle__front__0: -2132696550
       merchant__idle__front__1: 1339608401
+      merchant__idle__front__10: 781000005
+      merchant__idle__front__11: 1283172507
       merchant__idle__front__2: -1521228588
       merchant__idle__front__3: -885503514
+      merchant__idle__front__4: 1582523623
+      merchant__idle__front__5: 719244199
+      merchant__idle__front__6: 1640555950
+      merchant__idle__front__7: -1440118643
+      merchant__idle__front__8: -1277330428
+      merchant__idle__front__9: -1044676956
       merchant__idle__side__0: 268796002
       merchant__idle__side__1: -1476221823
+      merchant__idle__side__10: -661049757
+      merchant__idle__side__11: -627777592
       merchant__idle__side__2: 1248342007
       merchant__idle__side__3: 266919381
+      merchant__idle__side__4: -969963761
+      merchant__idle__side__5: -1501637153
+      merchant__idle__side__6: -998126454
+      merchant__idle__side__7: 1657449019
+      merchant__idle__side__8: -1304828667
+      merchant__idle__side__9: -998029466
       merchant__run__back__0: 639290760
       merchant__run__back__1: 2067936256
+      merchant__run__back__10: -988669103
+      merchant__run__back__11: -175971333
       merchant__run__back__2: 2028807356
       merchant__run__back__3: -1809776088
       merchant__run__back__4: -547476145
       merchant__run__back__5: -52135039
       merchant__run__back__6: 1054819663
       merchant__run__back__7: -1322635152
+      merchant__run__back__8: 1918858618
+      merchant__run__back__9: -1239756187
       merchant__run__front__0: 1828016514
       merchant__run__front__1: 1012606069
+      merchant__run__front__10: 603624461
+      merchant__run__front__11: 631897823
       merchant__run__front__2: 1907459506
       merchant__run__front__3: 67217060
       merchant__run__front__4: 244270931
       merchant__run__front__5: 366110021
       merchant__run__front__6: -1064718124
       merchant__run__front__7: -1716803293
+      merchant__run__front__8: -560529390
+      merchant__run__front__9: -15430991
       merchant__run__side__0: -1198138919
       merchant__run__side__1: 677736063
+      merchant__run__side__10: 2095980894
+      merchant__run__side__11: 1820130067
       merchant__run__side__2: 1390075465
       merchant__run__side__3: 464590962
       merchant__run__side__4: 283066963
       merchant__run__side__5: 1166447299
       merchant__run__side__6: -2016287369
       merchant__run__side__7: -97882191
+      merchant__run__side__8: -1214344067
+      merchant__run__side__9: 1172612350
+      merchant__talk__front__0: -132135799
+      merchant__talk__front__1: 1426350867
+      merchant__talk__front__10: 734684304
+      merchant__talk__front__11: 1969836833
+      merchant__talk__front__2: -990335043
+      merchant__talk__front__3: 158991358
+      merchant__talk__front__4: -1187117252
+      merchant__talk__front__5: -730795872
+      merchant__talk__front__6: -1906822009
+      merchant__talk__front__7: -619691042
+      merchant__talk__front__8: -541252
+      merchant__talk__front__9: 413482712
+      merchant__talk__side__0: -1816416979
+      merchant__talk__side__1: -1974493248
+      merchant__talk__side__10: -918641553
+      merchant__talk__side__11: -1885803494
+      merchant__talk__side__2: 873517966
+      merchant__talk__side__3: 366189721
+      merchant__talk__side__4: 924356433
+      merchant__talk__side__5: -1740173546
+      merchant__talk__side__6: -1285336196
+      merchant__talk__side__7: 1433169492
+      merchant__talk__side__8: -770972150
+      merchant__talk__side__9: -598393212
       merchant__walk__back__0: 155392257
       merchant__walk__back__1: -1071225376
       merchant__walk__back__10: -1275285145
       merchant__walk__back__11: -740458983
+      merchant__walk__back__12: 1034703621
+      merchant__walk__back__13: 2083290213
+      merchant__walk__back__14: -1516729369
+      merchant__walk__back__15: 1472253922
       merchant__walk__back__2: -81930380
       merchant__walk__back__3: -194431805
       merchant__walk__back__4: -877197765
@@ -2406,6 +5020,10 @@ TextureImporter:
       merchant__walk__front__1: 184952592
       merchant__walk__front__10: -377944741
       merchant__walk__front__11: -1792911923
+      merchant__walk__front__12: -1567487149
+      merchant__walk__front__13: -1228525617
+      merchant__walk__front__14: -1088562292
+      merchant__walk__front__15: 1619874706
       merchant__walk__front__2: -560120587
       merchant__walk__front__3: 1923383722
       merchant__walk__front__4: 1181587770
@@ -2418,6 +5036,10 @@ TextureImporter:
       merchant__walk__side__1: -360157003
       merchant__walk__side__10: 582726325
       merchant__walk__side__11: -2107728379
+      merchant__walk__side__12: 569864390
+      merchant__walk__side__13: -112068650
+      merchant__walk__side__14: -1738315998
+      merchant__walk__side__15: -1435321146
       merchant__walk__side__2: -1310526312
       merchant__walk__side__3: 1610244915
       merchant__walk__side__4: -1792959689
@@ -2428,6 +5050,6 @@ TextureImporter:
       merchant__walk__side__9: 1702228598
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
-  userData: pxa;v1;sha256:53486db3eedebdbce43320442c3d86114b885dfb16b1c87fdad18055f00cd517
+  userData: pxa;v1;sha256:3e91e42c5753112b0cbdc570c4a4dda2e6e324db25db7166502e476cfb9f7812
   assetBundleName: 
   assetBundleVariant: 

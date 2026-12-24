@@ -140,11 +140,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 546
+        y: 680
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -162,11 +162,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 110
-        y: 546
+        y: 680
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -184,11 +184,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 219
-        y: 546
+        y: 680
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -206,11 +206,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 328
-        y: 546
+        y: 680
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -228,11 +228,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 437
+        y: 583
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -250,11 +250,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 110
-        y: 437
+        y: 583
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -272,11 +272,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 219
-        y: 437
+        y: 583
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -294,11 +294,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 328
-        y: 437
+        y: 583
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -316,11 +316,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 328
+        y: 486
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -338,11 +338,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 110
-        y: 328
+        y: 486
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -360,11 +360,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 219
-        y: 328
+        y: 486
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -382,11 +382,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 328
-        y: 328
+        y: 486
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -404,11 +404,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 219
+        y: 195
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -426,11 +426,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 110
-        y: 219
+        y: 195
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -448,11 +448,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 219
-        y: 219
+        y: 195
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -470,11 +470,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 328
-        y: 219
+        y: 195
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -492,11 +492,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 437
-        y: 219
+        y: 195
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -514,11 +514,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 546
-        y: 219
+        y: 195
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -536,11 +536,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 655
-        y: 219
+        y: 195
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -558,11 +558,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 764
-        y: 219
+        y: 195
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -580,11 +580,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 873
-        y: 219
+        y: 195
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -602,11 +602,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 982
-        y: 219
+        y: 195
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -624,11 +624,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1091
-        y: 219
+        y: 195
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -646,11 +646,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1200
-        y: 219
+        y: 195
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -668,11 +668,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 110
+        y: 98
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -690,11 +690,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 110
-        y: 110
+        y: 98
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -712,11 +712,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 219
-        y: 110
+        y: 98
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -734,11 +734,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 328
-        y: 110
+        y: 98
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -756,11 +756,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 437
-        y: 110
+        y: 98
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -778,11 +778,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 546
-        y: 110
+        y: 98
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -800,11 +800,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 655
-        y: 110
+        y: 98
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -822,11 +822,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 764
-        y: 110
+        y: 98
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -844,11 +844,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 873
-        y: 110
+        y: 98
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -866,11 +866,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 982
-        y: 110
+        y: 98
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -888,11 +888,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1091
-        y: 110
+        y: 98
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -910,11 +910,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1200
-        y: 110
+        y: 98
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -934,9 +934,9 @@ TextureImporter:
         x: 1
         y: 1
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -956,9 +956,9 @@ TextureImporter:
         x: 110
         y: 1
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -978,9 +978,9 @@ TextureImporter:
         x: 219
         y: 1
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1000,9 +1000,9 @@ TextureImporter:
         x: 328
         y: 1
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1022,9 +1022,9 @@ TextureImporter:
         x: 437
         y: 1
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1044,9 +1044,9 @@ TextureImporter:
         x: 546
         y: 1
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1066,9 +1066,9 @@ TextureImporter:
         x: 655
         y: 1
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1088,9 +1088,9 @@ TextureImporter:
         x: 764
         y: 1
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1110,9 +1110,9 @@ TextureImporter:
         x: 873
         y: 1
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1132,9 +1132,9 @@ TextureImporter:
         x: 982
         y: 1
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1154,9 +1154,9 @@ TextureImporter:
         x: 1091
         y: 1
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1176,9 +1176,9 @@ TextureImporter:
         x: 1200
         y: 1
         width: 108
-        height: 108
+        height: 96
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.46296296, y: 0.03125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1187,6 +1187,1414 @@ TextureImporter:
       bones: []
       spriteID: 1d85a8de560d288617ea24763226f1be
       internalID: 1805662454
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__idle__front__4
+      rect:
+        serializedVersion: 2
+        x: 437
+        y: 680
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0b98e047f1167f914ca97ffb87a5ae09
+      internalID: -2071932477
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__idle__front__5
+      rect:
+        serializedVersion: 2
+        x: 546
+        y: 680
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f8e5fb1ec0c51df4775828d130917d6e
+      internalID: -1713264153
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__idle__front__6
+      rect:
+        serializedVersion: 2
+        x: 655
+        y: 680
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 41f345a75fc55eb0c2f9b8b03fdd8293
+      internalID: -305702610
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__idle__front__7
+      rect:
+        serializedVersion: 2
+        x: 764
+        y: 680
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6bd2d79403bb64aad30441bdcdd2aa19
+      internalID: -1221989037
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__idle__front__8
+      rect:
+        serializedVersion: 2
+        x: 873
+        y: 680
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1b02a8135f2b1e977412038e0110f183
+      internalID: -201726093
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__idle__front__9
+      rect:
+        serializedVersion: 2
+        x: 982
+        y: 680
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 942e9d46ca2b3606dbbd0097fd89da76
+      internalID: -1418818233
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__idle__front__10
+      rect:
+        serializedVersion: 2
+        x: 1091
+        y: 680
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d7cd5d5b29bd03368d37b4dc7ac74c72
+      internalID: 2056178572
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__idle__front__11
+      rect:
+        serializedVersion: 2
+        x: 1200
+        y: 680
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7b3daf8e6cadc072b9c846ec2570cbba
+      internalID: -1276198056
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__idle__side__4
+      rect:
+        serializedVersion: 2
+        x: 437
+        y: 583
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: da50beb51725a1572c701843d076842e
+      internalID: 564091231
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__idle__side__5
+      rect:
+        serializedVersion: 2
+        x: 546
+        y: 583
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 069f73b505ab0fffbe34cadc6579ea97
+      internalID: -508945783
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__idle__side__6
+      rect:
+        serializedVersion: 2
+        x: 655
+        y: 583
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5752645a57fc74deb72caae1ce9cf56b
+      internalID: -1173789073
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__idle__side__7
+      rect:
+        serializedVersion: 2
+        x: 764
+        y: 583
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 645815106c391c03139d8e89569519f1
+      internalID: 1640599584
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__idle__side__8
+      rect:
+        serializedVersion: 2
+        x: 873
+        y: 583
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 549f9761cdd6f3480533448a0422cf95
+      internalID: -1245153515
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__idle__side__9
+      rect:
+        serializedVersion: 2
+        x: 982
+        y: 583
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 72af743fbb097aaf19fac14d77b7832f
+      internalID: -1118083350
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__idle__side__10
+      rect:
+        serializedVersion: 2
+        x: 1091
+        y: 583
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bb6820626a51a13f362e39e60594bc48
+      internalID: -1374114434
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__idle__side__11
+      rect:
+        serializedVersion: 2
+        x: 1200
+        y: 583
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 63bede5fdfd88615a805fd36a654d080
+      internalID: 1297112675
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__idle__back__4
+      rect:
+        serializedVersion: 2
+        x: 437
+        y: 486
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c19fcd7ae31c4fc492666a1e6c56554f
+      internalID: -1426091167
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__idle__back__5
+      rect:
+        serializedVersion: 2
+        x: 546
+        y: 486
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fcc3add509b34d753134dd7b9ae77d72
+      internalID: 521004349
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__idle__back__6
+      rect:
+        serializedVersion: 2
+        x: 655
+        y: 486
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cebd378f4d9a97014093a944eb9c192a
+      internalID: 865847586
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__idle__back__7
+      rect:
+        serializedVersion: 2
+        x: 764
+        y: 486
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 910d5eac152c163fa4bfa768b5d0ec48
+      internalID: -977484755
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__idle__back__8
+      rect:
+        serializedVersion: 2
+        x: 873
+        y: 486
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e8c904357153724f9fc9cbbe9bd573cf
+      internalID: -1446230659
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__idle__back__9
+      rect:
+        serializedVersion: 2
+        x: 982
+        y: 486
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3e77fc30ca4db4e02c54bb1a4ccdd779
+      internalID: -31700915
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__idle__back__10
+      rect:
+        serializedVersion: 2
+        x: 1091
+        y: 486
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 97c893f00c49fa5a7315b955c37162ea
+      internalID: 2125104546
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__idle__back__11
+      rect:
+        serializedVersion: 2
+        x: 1200
+        y: 486
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 687544f3fa8b7f309e2c53b136e77bf8
+      internalID: -1578833705
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__talk__front__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 389
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c84a23db579f528b52db5852951b2ef2
+      internalID: 1446486633
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__talk__front__1
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 389
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5cfc449e5c238fae9dba5395f3583645
+      internalID: 1561197942
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__talk__front__2
+      rect:
+        serializedVersion: 2
+        x: 219
+        y: 389
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e4b96f04321c0beedf060838c97a3902
+      internalID: -118368992
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__talk__front__3
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 389
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e85454a5fe466af2f074b87d8bbaf6c7
+      internalID: -43447366
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__talk__front__4
+      rect:
+        serializedVersion: 2
+        x: 437
+        y: 389
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5781bad8d081662afef64946e28f22fa
+      internalID: 232897257
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__talk__front__5
+      rect:
+        serializedVersion: 2
+        x: 546
+        y: 389
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b7fe4618cab13e0ad49f0c42b0ac3d95
+      internalID: 1722047993
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__talk__front__6
+      rect:
+        serializedVersion: 2
+        x: 655
+        y: 389
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a56388e0968052cceb4b97aaad3e8a1d
+      internalID: -886598185
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__talk__front__7
+      rect:
+        serializedVersion: 2
+        x: 764
+        y: 389
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c7cc1f6c05265bb52c8aced04b65aa7f
+      internalID: 424748130
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__talk__front__8
+      rect:
+        serializedVersion: 2
+        x: 873
+        y: 389
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 07f85c184ce705feb7e9e2fe5215120c
+      internalID: -1574285130
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__talk__front__9
+      rect:
+        serializedVersion: 2
+        x: 982
+        y: 389
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e3f5a642df005a7b8ce944996e8338df
+      internalID: -1607642611
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__talk__front__10
+      rect:
+        serializedVersion: 2
+        x: 1091
+        y: 389
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5997f6315155173f09fb7b8a1180ad08
+      internalID: -1393251771
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__talk__front__11
+      rect:
+        serializedVersion: 2
+        x: 1200
+        y: 389
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fc195a99443a4ddc3d14bf0786d77cd3
+      internalID: -1306248896
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__talk__front__12
+      rect:
+        serializedVersion: 2
+        x: 1309
+        y: 389
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 18a16191c4cd89ab701581b1265cb888
+      internalID: 2033599776
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__talk__front__13
+      rect:
+        serializedVersion: 2
+        x: 1418
+        y: 389
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6e531d6e2b4170d37d13b731a9989ad0
+      internalID: -1396793499
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__talk__side__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 292
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c5dd4afda71abe42abd64ea37fa9b7a3
+      internalID: 1741194723
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__talk__side__1
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 292
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6de25541d731889ed310a34de3ae0600
+      internalID: 139768972
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__talk__side__2
+      rect:
+        serializedVersion: 2
+        x: 219
+        y: 292
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5afb9f6cb8dbd23d4be5d0e823cdb9f7
+      internalID: -1405457172
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__talk__side__3
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 292
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 23209f5583b4d95528c02094a93ff3e5
+      internalID: 63737202
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__talk__side__4
+      rect:
+        serializedVersion: 2
+        x: 437
+        y: 292
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bf671e84a5ec0845af916f9a57ed55a5
+      internalID: 1717249898
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__talk__side__5
+      rect:
+        serializedVersion: 2
+        x: 546
+        y: 292
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 22b6f6f1cc23021a43b1364e61ae5962
+      internalID: 168905556
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__talk__side__6
+      rect:
+        serializedVersion: 2
+        x: 655
+        y: 292
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c6972d14f233df55233162fa21e4ef03
+      internalID: -1554915245
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__talk__side__7
+      rect:
+        serializedVersion: 2
+        x: 764
+        y: 292
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d9bb0f37ef62c3af95009c4bccdc99b6
+      internalID: -1214457386
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__talk__side__8
+      rect:
+        serializedVersion: 2
+        x: 873
+        y: 292
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0e3f9bbf13c441adc99b544caa7fc448
+      internalID: -717593561
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__talk__side__9
+      rect:
+        serializedVersion: 2
+        x: 982
+        y: 292
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ca0e890a35590564061fe1d71a8e35b6
+      internalID: -1560945978
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__talk__side__10
+      rect:
+        serializedVersion: 2
+        x: 1091
+        y: 292
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 643606e5f91bf4d885097d7d57468750
+      internalID: -1639907404
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__talk__side__11
+      rect:
+        serializedVersion: 2
+        x: 1200
+        y: 292
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 47bb7f5912b920ae9cd21109d4cb21b7
+      internalID: 2112119525
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__talk__side__12
+      rect:
+        serializedVersion: 2
+        x: 1309
+        y: 292
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9a741523ac1f75c4b8d555f05d9f4b52
+      internalID: 1523996077
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__talk__side__13
+      rect:
+        serializedVersion: 2
+        x: 1418
+        y: 292
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 47983baf9b4df7a3be8cecb00f8afe66
+      internalID: -1262919334
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__walk__front__12
+      rect:
+        serializedVersion: 2
+        x: 1309
+        y: 195
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d40c77a9aeeeec8bc68e0152e6569945
+      internalID: 528787745
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__walk__front__13
+      rect:
+        serializedVersion: 2
+        x: 1418
+        y: 195
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d5589500680dda40d2851629ea0615b2
+      internalID: -717891800
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__walk__front__14
+      rect:
+        serializedVersion: 2
+        x: 1527
+        y: 195
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 51afd1c6284e7b205db3b0793499a5df
+      internalID: 2041299577
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__walk__front__15
+      rect:
+        serializedVersion: 2
+        x: 1636
+        y: 195
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7f7d2762e8ee426ae94fbfbf46e76d46
+      internalID: 496019895
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__walk__side__12
+      rect:
+        serializedVersion: 2
+        x: 1309
+        y: 98
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f84f5d92982920fd4f06b1e23b85a7b6
+      internalID: -790867955
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__walk__side__13
+      rect:
+        serializedVersion: 2
+        x: 1418
+        y: 98
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ada4636dfd459cb52542ec951a7efe59
+      internalID: -981745314
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__walk__side__14
+      rect:
+        serializedVersion: 2
+        x: 1527
+        y: 98
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c12a67f5691b95bcca2e485cf26d1c97
+      internalID: -522724951
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__walk__side__15
+      rect:
+        serializedVersion: 2
+        x: 1636
+        y: 98
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3b62206902239d2d249abd41777a8ac2
+      internalID: 1145763330
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__walk__back__12
+      rect:
+        serializedVersion: 2
+        x: 1309
+        y: 1
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ef08fa1de3938b7a3fad7f655c090ed9
+      internalID: -1800620598
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__walk__back__13
+      rect:
+        serializedVersion: 2
+        x: 1418
+        y: 1
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a7232d88aa1210c058ec2883fa06e8a2
+      internalID: -1303008970
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__walk__back__14
+      rect:
+        serializedVersion: 2
+        x: 1527
+        y: 1
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 08f6113be3e06bc728f4a4c40b2a017b
+      internalID: -825807004
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: elder__walk__back__15
+      rect:
+        serializedVersion: 2
+        x: 1636
+        y: 1
+        width: 108
+        height: 96
+      alignment: 9
+      pivot: {x: 0.46296296, y: 0.03125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d55359e1a55969f27ebf7c2fa5fcd886
+      internalID: -2083369542
       vertices: []
       indices: 
       edges: []
@@ -1207,20 +2615,76 @@ TextureImporter:
     nameFileIdTable:
       elder__idle__back__0: -95118261
       elder__idle__back__1: -518447574
+      elder__idle__back__10: 2125104546
+      elder__idle__back__11: -1578833705
       elder__idle__back__2: -1168124471
       elder__idle__back__3: 1802063059
+      elder__idle__back__4: -1426091167
+      elder__idle__back__5: 521004349
+      elder__idle__back__6: 865847586
+      elder__idle__back__7: -977484755
+      elder__idle__back__8: -1446230659
+      elder__idle__back__9: -31700915
       elder__idle__front__0: -1709072911
       elder__idle__front__1: 1480348330
+      elder__idle__front__10: 2056178572
+      elder__idle__front__11: -1276198056
       elder__idle__front__2: -721667253
       elder__idle__front__3: 1755072267
+      elder__idle__front__4: -2071932477
+      elder__idle__front__5: -1713264153
+      elder__idle__front__6: -305702610
+      elder__idle__front__7: -1221989037
+      elder__idle__front__8: -201726093
+      elder__idle__front__9: -1418818233
       elder__idle__side__0: -798933626
       elder__idle__side__1: -1986383226
+      elder__idle__side__10: -1374114434
+      elder__idle__side__11: 1297112675
       elder__idle__side__2: -1715138955
       elder__idle__side__3: 604936263
+      elder__idle__side__4: 564091231
+      elder__idle__side__5: -508945783
+      elder__idle__side__6: -1173789073
+      elder__idle__side__7: 1640599584
+      elder__idle__side__8: -1245153515
+      elder__idle__side__9: -1118083350
+      elder__talk__front__0: 1446486633
+      elder__talk__front__1: 1561197942
+      elder__talk__front__10: -1393251771
+      elder__talk__front__11: -1306248896
+      elder__talk__front__12: 2033599776
+      elder__talk__front__13: -1396793499
+      elder__talk__front__2: -118368992
+      elder__talk__front__3: -43447366
+      elder__talk__front__4: 232897257
+      elder__talk__front__5: 1722047993
+      elder__talk__front__6: -886598185
+      elder__talk__front__7: 424748130
+      elder__talk__front__8: -1574285130
+      elder__talk__front__9: -1607642611
+      elder__talk__side__0: 1741194723
+      elder__talk__side__1: 139768972
+      elder__talk__side__10: -1639907404
+      elder__talk__side__11: 2112119525
+      elder__talk__side__12: 1523996077
+      elder__talk__side__13: -1262919334
+      elder__talk__side__2: -1405457172
+      elder__talk__side__3: 63737202
+      elder__talk__side__4: 1717249898
+      elder__talk__side__5: 168905556
+      elder__talk__side__6: -1554915245
+      elder__talk__side__7: -1214457386
+      elder__talk__side__8: -717593561
+      elder__talk__side__9: -1560945978
       elder__walk__back__0: -1839958806
       elder__walk__back__1: -1589081583
       elder__walk__back__10: 699442451
       elder__walk__back__11: 1805662454
+      elder__walk__back__12: -1800620598
+      elder__walk__back__13: -1303008970
+      elder__walk__back__14: -825807004
+      elder__walk__back__15: -2083369542
       elder__walk__back__2: -911092019
       elder__walk__back__3: 394180319
       elder__walk__back__4: -1442776233
@@ -1233,6 +2697,10 @@ TextureImporter:
       elder__walk__front__1: 1192897324
       elder__walk__front__10: -1863717336
       elder__walk__front__11: -1587807361
+      elder__walk__front__12: 528787745
+      elder__walk__front__13: -717891800
+      elder__walk__front__14: 2041299577
+      elder__walk__front__15: 496019895
       elder__walk__front__2: -917617130
       elder__walk__front__3: 909168478
       elder__walk__front__4: -7186194
@@ -1245,6 +2713,10 @@ TextureImporter:
       elder__walk__side__1: 128048496
       elder__walk__side__10: 788154956
       elder__walk__side__11: 1300779779
+      elder__walk__side__12: -790867955
+      elder__walk__side__13: -981745314
+      elder__walk__side__14: -522724951
+      elder__walk__side__15: 1145763330
       elder__walk__side__2: -926491800
       elder__walk__side__3: -1912592066
       elder__walk__side__4: 485661923
@@ -1255,6 +2727,6 @@ TextureImporter:
       elder__walk__side__9: 1045899370
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
-  userData: pxa;v1;sha256:478b04bad2f627b72143693f451f58c45df3397820f8c6a9700b11f0401734f7
+  userData: pxa;v1;sha256:f9aa26e9890b4f724e009748b68109b3468fa1f027a83f459a5f41d48b84bb9c
   assetBundleName: 
   assetBundleVariant: 

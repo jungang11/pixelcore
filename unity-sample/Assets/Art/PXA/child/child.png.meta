@@ -140,11 +140,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 546
-        width: 108
-        height: 108
+        y: 838
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -161,12 +161,12 @@ TextureImporter:
       name: child__idle__front__1
       rect:
         serializedVersion: 2
-        x: 110
-        y: 546
-        width: 108
-        height: 108
+        x: 102
+        y: 838
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -183,12 +183,12 @@ TextureImporter:
       name: child__idle__front__2
       rect:
         serializedVersion: 2
-        x: 219
-        y: 546
-        width: 108
-        height: 108
+        x: 203
+        y: 838
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -205,12 +205,12 @@ TextureImporter:
       name: child__idle__front__3
       rect:
         serializedVersion: 2
-        x: 328
-        y: 546
-        width: 108
-        height: 108
+        x: 304
+        y: 838
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -228,11 +228,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 437
-        width: 108
-        height: 108
+        y: 745
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -249,12 +249,12 @@ TextureImporter:
       name: child__idle__side__1
       rect:
         serializedVersion: 2
-        x: 110
-        y: 437
-        width: 108
-        height: 108
+        x: 102
+        y: 745
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -271,12 +271,12 @@ TextureImporter:
       name: child__idle__side__2
       rect:
         serializedVersion: 2
-        x: 219
-        y: 437
-        width: 108
-        height: 108
+        x: 203
+        y: 745
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -293,12 +293,12 @@ TextureImporter:
       name: child__idle__side__3
       rect:
         serializedVersion: 2
-        x: 328
-        y: 437
-        width: 108
-        height: 108
+        x: 304
+        y: 745
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -316,11 +316,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 328
-        width: 108
-        height: 108
+        y: 652
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -337,12 +337,12 @@ TextureImporter:
       name: child__idle__back__1
       rect:
         serializedVersion: 2
-        x: 110
-        y: 328
-        width: 108
-        height: 108
+        x: 102
+        y: 652
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -359,12 +359,12 @@ TextureImporter:
       name: child__idle__back__2
       rect:
         serializedVersion: 2
-        x: 219
-        y: 328
-        width: 108
-        height: 108
+        x: 203
+        y: 652
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -381,12 +381,12 @@ TextureImporter:
       name: child__idle__back__3
       rect:
         serializedVersion: 2
-        x: 328
-        y: 328
-        width: 108
-        height: 108
+        x: 304
+        y: 652
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -404,11 +404,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 219
-        width: 108
-        height: 108
+        y: 559
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -425,12 +425,12 @@ TextureImporter:
       name: child__walk__front__1
       rect:
         serializedVersion: 2
-        x: 110
-        y: 219
-        width: 108
-        height: 108
+        x: 102
+        y: 559
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -447,12 +447,12 @@ TextureImporter:
       name: child__walk__front__2
       rect:
         serializedVersion: 2
-        x: 219
-        y: 219
-        width: 108
-        height: 108
+        x: 203
+        y: 559
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -469,12 +469,12 @@ TextureImporter:
       name: child__walk__front__3
       rect:
         serializedVersion: 2
-        x: 328
-        y: 219
-        width: 108
-        height: 108
+        x: 304
+        y: 559
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -491,12 +491,12 @@ TextureImporter:
       name: child__walk__front__4
       rect:
         serializedVersion: 2
-        x: 437
-        y: 219
-        width: 108
-        height: 108
+        x: 405
+        y: 559
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -513,12 +513,12 @@ TextureImporter:
       name: child__walk__front__5
       rect:
         serializedVersion: 2
-        x: 546
-        y: 219
-        width: 108
-        height: 108
+        x: 506
+        y: 559
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -535,12 +535,12 @@ TextureImporter:
       name: child__walk__front__6
       rect:
         serializedVersion: 2
-        x: 655
-        y: 219
-        width: 108
-        height: 108
+        x: 607
+        y: 559
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -557,12 +557,12 @@ TextureImporter:
       name: child__walk__front__7
       rect:
         serializedVersion: 2
-        x: 764
-        y: 219
-        width: 108
-        height: 108
+        x: 708
+        y: 559
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -579,12 +579,12 @@ TextureImporter:
       name: child__walk__front__8
       rect:
         serializedVersion: 2
-        x: 873
-        y: 219
-        width: 108
-        height: 108
+        x: 809
+        y: 559
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -601,12 +601,12 @@ TextureImporter:
       name: child__walk__front__9
       rect:
         serializedVersion: 2
-        x: 982
-        y: 219
-        width: 108
-        height: 108
+        x: 910
+        y: 559
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -623,12 +623,12 @@ TextureImporter:
       name: child__walk__front__10
       rect:
         serializedVersion: 2
-        x: 1091
-        y: 219
-        width: 108
-        height: 108
+        x: 1011
+        y: 559
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -645,12 +645,12 @@ TextureImporter:
       name: child__walk__front__11
       rect:
         serializedVersion: 2
-        x: 1200
-        y: 219
-        width: 108
-        height: 108
+        x: 1112
+        y: 559
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -668,11 +668,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 110
-        width: 108
-        height: 108
+        y: 466
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -689,12 +689,12 @@ TextureImporter:
       name: child__walk__side__1
       rect:
         serializedVersion: 2
-        x: 110
-        y: 110
-        width: 108
-        height: 108
+        x: 102
+        y: 466
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -711,12 +711,12 @@ TextureImporter:
       name: child__walk__side__2
       rect:
         serializedVersion: 2
-        x: 219
-        y: 110
-        width: 108
-        height: 108
+        x: 203
+        y: 466
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -733,12 +733,12 @@ TextureImporter:
       name: child__walk__side__3
       rect:
         serializedVersion: 2
-        x: 328
-        y: 110
-        width: 108
-        height: 108
+        x: 304
+        y: 466
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -755,12 +755,12 @@ TextureImporter:
       name: child__walk__side__4
       rect:
         serializedVersion: 2
-        x: 437
-        y: 110
-        width: 108
-        height: 108
+        x: 405
+        y: 466
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -777,12 +777,12 @@ TextureImporter:
       name: child__walk__side__5
       rect:
         serializedVersion: 2
-        x: 546
-        y: 110
-        width: 108
-        height: 108
+        x: 506
+        y: 466
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -799,12 +799,12 @@ TextureImporter:
       name: child__walk__side__6
       rect:
         serializedVersion: 2
-        x: 655
-        y: 110
-        width: 108
-        height: 108
+        x: 607
+        y: 466
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -821,12 +821,12 @@ TextureImporter:
       name: child__walk__side__7
       rect:
         serializedVersion: 2
-        x: 764
-        y: 110
-        width: 108
-        height: 108
+        x: 708
+        y: 466
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -843,12 +843,12 @@ TextureImporter:
       name: child__walk__side__8
       rect:
         serializedVersion: 2
-        x: 873
-        y: 110
-        width: 108
-        height: 108
+        x: 809
+        y: 466
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -865,12 +865,12 @@ TextureImporter:
       name: child__walk__side__9
       rect:
         serializedVersion: 2
-        x: 982
-        y: 110
-        width: 108
-        height: 108
+        x: 910
+        y: 466
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -887,12 +887,12 @@ TextureImporter:
       name: child__walk__side__10
       rect:
         serializedVersion: 2
-        x: 1091
-        y: 110
-        width: 108
-        height: 108
+        x: 1011
+        y: 466
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -909,12 +909,12 @@ TextureImporter:
       name: child__walk__side__11
       rect:
         serializedVersion: 2
-        x: 1200
-        y: 110
-        width: 108
-        height: 108
+        x: 1112
+        y: 466
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -932,11 +932,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 1
-        width: 108
-        height: 108
+        y: 373
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -953,12 +953,12 @@ TextureImporter:
       name: child__walk__back__1
       rect:
         serializedVersion: 2
-        x: 110
-        y: 1
-        width: 108
-        height: 108
+        x: 102
+        y: 373
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -975,12 +975,12 @@ TextureImporter:
       name: child__walk__back__2
       rect:
         serializedVersion: 2
-        x: 219
-        y: 1
-        width: 108
-        height: 108
+        x: 203
+        y: 373
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -997,12 +997,12 @@ TextureImporter:
       name: child__walk__back__3
       rect:
         serializedVersion: 2
-        x: 328
-        y: 1
-        width: 108
-        height: 108
+        x: 304
+        y: 373
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1019,12 +1019,12 @@ TextureImporter:
       name: child__walk__back__4
       rect:
         serializedVersion: 2
-        x: 437
-        y: 1
-        width: 108
-        height: 108
+        x: 405
+        y: 373
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1041,12 +1041,12 @@ TextureImporter:
       name: child__walk__back__5
       rect:
         serializedVersion: 2
-        x: 546
-        y: 1
-        width: 108
-        height: 108
+        x: 506
+        y: 373
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1063,12 +1063,12 @@ TextureImporter:
       name: child__walk__back__6
       rect:
         serializedVersion: 2
-        x: 655
-        y: 1
-        width: 108
-        height: 108
+        x: 607
+        y: 373
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1085,12 +1085,12 @@ TextureImporter:
       name: child__walk__back__7
       rect:
         serializedVersion: 2
-        x: 764
-        y: 1
-        width: 108
-        height: 108
+        x: 708
+        y: 373
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1107,12 +1107,12 @@ TextureImporter:
       name: child__walk__back__8
       rect:
         serializedVersion: 2
-        x: 873
-        y: 1
-        width: 108
-        height: 108
+        x: 809
+        y: 373
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1129,12 +1129,12 @@ TextureImporter:
       name: child__walk__back__9
       rect:
         serializedVersion: 2
-        x: 982
-        y: 1
-        width: 108
-        height: 108
+        x: 910
+        y: 373
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1151,12 +1151,12 @@ TextureImporter:
       name: child__walk__back__10
       rect:
         serializedVersion: 2
-        x: 1091
-        y: 1
-        width: 108
-        height: 108
+        x: 1011
+        y: 373
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1173,12 +1173,12 @@ TextureImporter:
       name: child__walk__back__11
       rect:
         serializedVersion: 2
-        x: 1200
-        y: 1
-        width: 108
-        height: 108
+        x: 1112
+        y: 373
+        width: 100
+        height: 92
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.48, y: 0.032608695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1187,6 +1187,1766 @@ TextureImporter:
       bones: []
       spriteID: a02e146725ae54e2240b90e6389d9e93
       internalID: 969421609
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__idle__front__4
+      rect:
+        serializedVersion: 2
+        x: 405
+        y: 838
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 68d5192d01c34261980a379615fbb385
+      internalID: -1907076526
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__idle__front__5
+      rect:
+        serializedVersion: 2
+        x: 506
+        y: 838
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bd3495a93be0a0f98e0ce7925228f2a5
+      internalID: -1916874015
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__idle__front__6
+      rect:
+        serializedVersion: 2
+        x: 607
+        y: 838
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 99577602203b84a8e26bffc369944356
+      internalID: 1528845991
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__idle__front__7
+      rect:
+        serializedVersion: 2
+        x: 708
+        y: 838
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: aa236037c2a09456eb0917a69ec87ae8
+      internalID: -259617535
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__idle__front__8
+      rect:
+        serializedVersion: 2
+        x: 809
+        y: 838
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 085961b1a7e630f0bd7a42b2242ee809
+      internalID: 1015891863
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__idle__front__9
+      rect:
+        serializedVersion: 2
+        x: 910
+        y: 838
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8f8b2f4ed9cde5bc5ab9311de69549bd
+      internalID: -621288838
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__idle__front__10
+      rect:
+        serializedVersion: 2
+        x: 1011
+        y: 838
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7e72fc778a996bcf8d7781cb490a2265
+      internalID: 173786231
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__idle__front__11
+      rect:
+        serializedVersion: 2
+        x: 1112
+        y: 838
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 906611cc8a6f9bf6be0c153b997f8428
+      internalID: 1235082547
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__idle__side__4
+      rect:
+        serializedVersion: 2
+        x: 405
+        y: 745
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5549944b6b43d1ad6fc1e6a32362e37d
+      internalID: -1679736997
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__idle__side__5
+      rect:
+        serializedVersion: 2
+        x: 506
+        y: 745
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e246c809198708dfd65e2d86fb53fdcc
+      internalID: 1993979585
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__idle__side__6
+      rect:
+        serializedVersion: 2
+        x: 607
+        y: 745
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e9cd93eae114a0832672d7fb8d0f5d57
+      internalID: 1284355402
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__idle__side__7
+      rect:
+        serializedVersion: 2
+        x: 708
+        y: 745
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 53d14ca27cb23472fdb9746f0abcaaee
+      internalID: 792054797
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__idle__side__8
+      rect:
+        serializedVersion: 2
+        x: 809
+        y: 745
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c7a43a25b91b6a829d51e44e1633044a
+      internalID: 1782211179
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__idle__side__9
+      rect:
+        serializedVersion: 2
+        x: 910
+        y: 745
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e535a14f874e39e1c3257464f0b70bd3
+      internalID: -971135523
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__idle__side__10
+      rect:
+        serializedVersion: 2
+        x: 1011
+        y: 745
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f508c9c621e77e8819b32292abdc5e6c
+      internalID: -1066589930
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__idle__side__11
+      rect:
+        serializedVersion: 2
+        x: 1112
+        y: 745
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c6aac328fd4f80f5be747e39c6072b99
+      internalID: 1078074960
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__idle__back__4
+      rect:
+        serializedVersion: 2
+        x: 405
+        y: 652
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5da3fd6a2ea901f855de7ca6629cd3ef
+      internalID: 1869810684
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__idle__back__5
+      rect:
+        serializedVersion: 2
+        x: 506
+        y: 652
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 20f6e0d24654eb665d880a5bc9f6e549
+      internalID: -167411701
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__idle__back__6
+      rect:
+        serializedVersion: 2
+        x: 607
+        y: 652
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: aeb608e3aef5db2672c0c242f4d92614
+      internalID: -772651572
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__idle__back__7
+      rect:
+        serializedVersion: 2
+        x: 708
+        y: 652
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e8b1404d7f31a6758ab15e9fd66bd848
+      internalID: 158096716
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__idle__back__8
+      rect:
+        serializedVersion: 2
+        x: 809
+        y: 652
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9f40f62e1c129450b81ba0a67f7fdd55
+      internalID: 480984804
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__idle__back__9
+      rect:
+        serializedVersion: 2
+        x: 910
+        y: 652
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7013bf251c961e24f57cee93f045e8aa
+      internalID: -1598296794
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__idle__back__10
+      rect:
+        serializedVersion: 2
+        x: 1011
+        y: 652
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 460f23eddb8282e483cb1ddd4237470c
+      internalID: -866340371
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__idle__back__11
+      rect:
+        serializedVersion: 2
+        x: 1112
+        y: 652
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dd19cce0cdb89f031f0efe4eaa1ad775
+      internalID: -931716678
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__walk__front__12
+      rect:
+        serializedVersion: 2
+        x: 1213
+        y: 559
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e95c6cf1774a14ad7f50c4a656476ca9
+      internalID: -823881433
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__walk__front__13
+      rect:
+        serializedVersion: 2
+        x: 1314
+        y: 559
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d23a3d77ee0f881c07071fbcd243cc5f
+      internalID: -1493689054
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__walk__front__14
+      rect:
+        serializedVersion: 2
+        x: 1415
+        y: 559
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 522c365fd9beba8cc8142feddc0bc92a
+      internalID: 215090829
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__walk__front__15
+      rect:
+        serializedVersion: 2
+        x: 1516
+        y: 559
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e7447241a943b34be1e8bee32765dec4
+      internalID: -787195176
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__walk__side__12
+      rect:
+        serializedVersion: 2
+        x: 1213
+        y: 466
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 35dd7b3c5b3ff5e07168dae806fd82f9
+      internalID: -414604215
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__walk__side__13
+      rect:
+        serializedVersion: 2
+        x: 1314
+        y: 466
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 93fc8809521d3e6e901f4b09d8b672b0
+      internalID: -1266245960
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__walk__side__14
+      rect:
+        serializedVersion: 2
+        x: 1415
+        y: 466
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7e9a56502da8c113f7da907f740c6470
+      internalID: 939987045
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__walk__side__15
+      rect:
+        serializedVersion: 2
+        x: 1516
+        y: 466
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7701f6711154b6a31fb9f64adba5d83b
+      internalID: 763971834
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__walk__back__12
+      rect:
+        serializedVersion: 2
+        x: 1213
+        y: 373
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6e02e394c2e19c47e2d9a8bd33e69a6c
+      internalID: -502363369
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__walk__back__13
+      rect:
+        serializedVersion: 2
+        x: 1314
+        y: 373
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 28d26e0951908608d8884e4ede2293ca
+      internalID: -1891254757
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__walk__back__14
+      rect:
+        serializedVersion: 2
+        x: 1415
+        y: 373
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0e790a086d2b9aefab672ea437b75ae0
+      internalID: 514756551
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__walk__back__15
+      rect:
+        serializedVersion: 2
+        x: 1516
+        y: 373
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 164bc8231a2d1546e9b1f289b9cf0e14
+      internalID: 1466843969
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__talk__front__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 280
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 24132a74d5133367d21f09562b056906
+      internalID: -2050707764
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__talk__front__1
+      rect:
+        serializedVersion: 2
+        x: 102
+        y: 280
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e07ce7d9582e03e67144fe1c3b5e74ed
+      internalID: 2073263283
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__talk__front__2
+      rect:
+        serializedVersion: 2
+        x: 203
+        y: 280
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 669999f74eae88d1a3f414c409a600dd
+      internalID: -1755886200
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__talk__front__3
+      rect:
+        serializedVersion: 2
+        x: 304
+        y: 280
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: aebdb9e4804b9608daf14e442f18cf73
+      internalID: -1920080015
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__talk__front__4
+      rect:
+        serializedVersion: 2
+        x: 405
+        y: 280
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 684d0fddfa4f872c40aa949424fc55aa
+      internalID: -842256745
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__talk__front__5
+      rect:
+        serializedVersion: 2
+        x: 506
+        y: 280
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9d84431d433e11b71420bbf05c646b6f
+      internalID: 1581216457
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__talk__front__6
+      rect:
+        serializedVersion: 2
+        x: 607
+        y: 280
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: df343d07d09a2c4ba8fae09629107c11
+      internalID: -1704004636
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__talk__front__7
+      rect:
+        serializedVersion: 2
+        x: 708
+        y: 280
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c34790fe8767066bd720f8ca21f59de3
+      internalID: 1007806039
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__talk__front__8
+      rect:
+        serializedVersion: 2
+        x: 809
+        y: 280
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9162063408b65d0394b6b96483d6a471
+      internalID: -1657221744
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__talk__front__9
+      rect:
+        serializedVersion: 2
+        x: 910
+        y: 280
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ae6edf066291a3bb6e023ba48634beb5
+      internalID: -1530313598
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__talk__front__10
+      rect:
+        serializedVersion: 2
+        x: 1011
+        y: 280
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 78c31203b6de9891d468f21e32effe6d
+      internalID: 1431082170
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__talk__side__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 187
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9f5e8ef506417ebd7fabed2d3120031d
+      internalID: -163865747
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__talk__side__1
+      rect:
+        serializedVersion: 2
+        x: 102
+        y: 187
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 70f28c157ee9eb8efadbf67a76bd8d26
+      internalID: -990827872
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__talk__side__2
+      rect:
+        serializedVersion: 2
+        x: 203
+        y: 187
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a4f86039c963afbaf6c034f3a1938015
+      internalID: -210136305
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__talk__side__3
+      rect:
+        serializedVersion: 2
+        x: 304
+        y: 187
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b4ee347db5bf51005a994c20e5c5f558
+      internalID: -117365005
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__talk__side__4
+      rect:
+        serializedVersion: 2
+        x: 405
+        y: 187
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bd73c523ce50228eb536e628cd1aa5ce
+      internalID: 2038005056
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__talk__side__5
+      rect:
+        serializedVersion: 2
+        x: 506
+        y: 187
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cfc25e4a0e7f53ea2115cbf82d50c0b9
+      internalID: 1457856132
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__talk__side__6
+      rect:
+        serializedVersion: 2
+        x: 607
+        y: 187
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9e6244b7b36ad5e790dfbe4a601b44d9
+      internalID: 481786261
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__talk__side__7
+      rect:
+        serializedVersion: 2
+        x: 708
+        y: 187
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 305bff1d6bd394f81023292acff6b694
+      internalID: 261525840
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__talk__side__8
+      rect:
+        serializedVersion: 2
+        x: 809
+        y: 187
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ef7124206c2371a55156f8d150703ce3
+      internalID: 279735732
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__talk__side__9
+      rect:
+        serializedVersion: 2
+        x: 910
+        y: 187
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3055822082d1e25cb675290c9b8944fb
+      internalID: -137972175
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__talk__side__10
+      rect:
+        serializedVersion: 2
+        x: 1011
+        y: 187
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: de1e3341e52eb7f7f33c69d7ba7bb1ef
+      internalID: 847398383
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__cheer__front__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 94
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 28b11aaa55a13d6306ca501d08987ebb
+      internalID: 1067801863
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__cheer__front__1
+      rect:
+        serializedVersion: 2
+        x: 102
+        y: 94
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1a01c7efa16d6f03fb3b319ce7168035
+      internalID: -126136934
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__cheer__front__2
+      rect:
+        serializedVersion: 2
+        x: 203
+        y: 94
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 234350778129c98524c85e0ebb914823
+      internalID: -162183501
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__cheer__front__3
+      rect:
+        serializedVersion: 2
+        x: 304
+        y: 94
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dcb764001f634c2e26560608a394891f
+      internalID: -2032014168
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__cheer__front__4
+      rect:
+        serializedVersion: 2
+        x: 405
+        y: 94
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b89dd4522f3f4c035a9b3ea1c8896476
+      internalID: -398220864
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__cheer__front__5
+      rect:
+        serializedVersion: 2
+        x: 506
+        y: 94
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e3a27724b2cabc499182dba1c87107a9
+      internalID: -947276804
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__cheer__front__6
+      rect:
+        serializedVersion: 2
+        x: 607
+        y: 94
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ebf91d2277de4f76a07f172619780781
+      internalID: 945787194
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__cheer__front__7
+      rect:
+        serializedVersion: 2
+        x: 708
+        y: 94
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cd8c96b309d5e1cdda627f4926669dbf
+      internalID: -1224002993
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__cheer__front__8
+      rect:
+        serializedVersion: 2
+        x: 809
+        y: 94
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bd60475333022ccb0182f4bc1a95d1ea
+      internalID: -549854179
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__cheer__front__9
+      rect:
+        serializedVersion: 2
+        x: 910
+        y: 94
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b99e0dfa87849be727662cdb7fde6bba
+      internalID: 2044680450
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__cheer__front__10
+      rect:
+        serializedVersion: 2
+        x: 1011
+        y: 94
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c923f5454d9c80c0cbb6702ca84e84c5
+      internalID: 120540830
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__cheer__side__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 1
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: edfc1b1d05733ed66d3652806627c3e0
+      internalID: 1992031566
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__cheer__side__1
+      rect:
+        serializedVersion: 2
+        x: 102
+        y: 1
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d9b3712c53b2bd7309032772b60abe83
+      internalID: -1047750729
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__cheer__side__2
+      rect:
+        serializedVersion: 2
+        x: 203
+        y: 1
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 45f5cfc2451f626c24071eff00f9b5b3
+      internalID: -1110421142
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__cheer__side__3
+      rect:
+        serializedVersion: 2
+        x: 304
+        y: 1
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f8e0391ad62f3bb8e9ac9104e1b0ed40
+      internalID: -1724164938
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__cheer__side__4
+      rect:
+        serializedVersion: 2
+        x: 405
+        y: 1
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8413616f369fa03a7b8c548a1396d6ca
+      internalID: -216430551
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__cheer__side__5
+      rect:
+        serializedVersion: 2
+        x: 506
+        y: 1
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 610bbba883559a9c05718735e24fd6c4
+      internalID: -1485081464
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__cheer__side__6
+      rect:
+        serializedVersion: 2
+        x: 607
+        y: 1
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0ffc6280ae7112cc7945edd072e0be40
+      internalID: 1837953638
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__cheer__side__7
+      rect:
+        serializedVersion: 2
+        x: 708
+        y: 1
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b49976764c94499fe39906495a6fe6cd
+      internalID: 630058712
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__cheer__side__8
+      rect:
+        serializedVersion: 2
+        x: 809
+        y: 1
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 609f5486e944f251f7c0d4d84bd31068
+      internalID: -264190185
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__cheer__side__9
+      rect:
+        serializedVersion: 2
+        x: 910
+        y: 1
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c1ce91f4f08567eef4fff83516a4bfa8
+      internalID: -1374435511
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: child__cheer__side__10
+      rect:
+        serializedVersion: 2
+        x: 1011
+        y: 1
+        width: 100
+        height: 92
+      alignment: 9
+      pivot: {x: 0.48, y: 0.032608695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 116a1a0f6014b541713862aa8f26f034
+      internalID: 1314995088
       vertices: []
       indices: 
       edges: []
@@ -1205,22 +2965,94 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
+      child__cheer__front__0: 1067801863
+      child__cheer__front__1: -126136934
+      child__cheer__front__10: 120540830
+      child__cheer__front__2: -162183501
+      child__cheer__front__3: -2032014168
+      child__cheer__front__4: -398220864
+      child__cheer__front__5: -947276804
+      child__cheer__front__6: 945787194
+      child__cheer__front__7: -1224002993
+      child__cheer__front__8: -549854179
+      child__cheer__front__9: 2044680450
+      child__cheer__side__0: 1992031566
+      child__cheer__side__1: -1047750729
+      child__cheer__side__10: 1314995088
+      child__cheer__side__2: -1110421142
+      child__cheer__side__3: -1724164938
+      child__cheer__side__4: -216430551
+      child__cheer__side__5: -1485081464
+      child__cheer__side__6: 1837953638
+      child__cheer__side__7: 630058712
+      child__cheer__side__8: -264190185
+      child__cheer__side__9: -1374435511
       child__idle__back__0: -1979234433
       child__idle__back__1: -1289570669
+      child__idle__back__10: -866340371
+      child__idle__back__11: -931716678
       child__idle__back__2: 1249418452
       child__idle__back__3: 427321121
+      child__idle__back__4: 1869810684
+      child__idle__back__5: -167411701
+      child__idle__back__6: -772651572
+      child__idle__back__7: 158096716
+      child__idle__back__8: 480984804
+      child__idle__back__9: -1598296794
       child__idle__front__0: 507471965
       child__idle__front__1: 595241715
+      child__idle__front__10: 173786231
+      child__idle__front__11: 1235082547
       child__idle__front__2: 664549804
       child__idle__front__3: 1207716652
+      child__idle__front__4: -1907076526
+      child__idle__front__5: -1916874015
+      child__idle__front__6: 1528845991
+      child__idle__front__7: -259617535
+      child__idle__front__8: 1015891863
+      child__idle__front__9: -621288838
       child__idle__side__0: -547876236
       child__idle__side__1: -897043135
+      child__idle__side__10: -1066589930
+      child__idle__side__11: 1078074960
       child__idle__side__2: -1450173818
       child__idle__side__3: 1067630794
+      child__idle__side__4: -1679736997
+      child__idle__side__5: 1993979585
+      child__idle__side__6: 1284355402
+      child__idle__side__7: 792054797
+      child__idle__side__8: 1782211179
+      child__idle__side__9: -971135523
+      child__talk__front__0: -2050707764
+      child__talk__front__1: 2073263283
+      child__talk__front__10: 1431082170
+      child__talk__front__2: -1755886200
+      child__talk__front__3: -1920080015
+      child__talk__front__4: -842256745
+      child__talk__front__5: 1581216457
+      child__talk__front__6: -1704004636
+      child__talk__front__7: 1007806039
+      child__talk__front__8: -1657221744
+      child__talk__front__9: -1530313598
+      child__talk__side__0: -163865747
+      child__talk__side__1: -990827872
+      child__talk__side__10: 847398383
+      child__talk__side__2: -210136305
+      child__talk__side__3: -117365005
+      child__talk__side__4: 2038005056
+      child__talk__side__5: 1457856132
+      child__talk__side__6: 481786261
+      child__talk__side__7: 261525840
+      child__talk__side__8: 279735732
+      child__talk__side__9: -137972175
       child__walk__back__0: -1807784897
       child__walk__back__1: 222986026
       child__walk__back__10: -730513395
       child__walk__back__11: 969421609
+      child__walk__back__12: -502363369
+      child__walk__back__13: -1891254757
+      child__walk__back__14: 514756551
+      child__walk__back__15: 1466843969
       child__walk__back__2: 1240435377
       child__walk__back__3: -874477542
       child__walk__back__4: 1027869841
@@ -1233,6 +3065,10 @@ TextureImporter:
       child__walk__front__1: -660837655
       child__walk__front__10: 571340830
       child__walk__front__11: 1511625514
+      child__walk__front__12: -823881433
+      child__walk__front__13: -1493689054
+      child__walk__front__14: 215090829
+      child__walk__front__15: -787195176
       child__walk__front__2: 1413148769
       child__walk__front__3: 715459229
       child__walk__front__4: -525251711
@@ -1245,6 +3081,10 @@ TextureImporter:
       child__walk__side__1: 1036696475
       child__walk__side__10: 1294794109
       child__walk__side__11: -1192027096
+      child__walk__side__12: -414604215
+      child__walk__side__13: -1266245960
+      child__walk__side__14: 939987045
+      child__walk__side__15: 763971834
       child__walk__side__2: 882154865
       child__walk__side__3: -1398792969
       child__walk__side__4: 1071379208
@@ -1255,6 +3095,6 @@ TextureImporter:
       child__walk__side__9: -589161222
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
-  userData: pxa;v1;sha256:9cdb12ecb421fa5aa9e9bfdd1f7420c32770c08eede0b9e36ff314fca4fbc669
+  userData: pxa;v1;sha256:49f5505a9453b26fe245fa0dc90a2920bf7ad4a3ba79fa296a66f1acd320936f
   assetBundleName: 
   assetBundleVariant: 

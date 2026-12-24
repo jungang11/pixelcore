@@ -140,7 +140,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 1527
+        y: 1745
         width: 108
         height: 108
       alignment: 9
@@ -162,7 +162,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 110
-        y: 1527
+        y: 1745
         width: 108
         height: 108
       alignment: 9
@@ -184,7 +184,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 219
-        y: 1527
+        y: 1745
         width: 108
         height: 108
       alignment: 9
@@ -206,7 +206,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 328
-        y: 1527
+        y: 1745
         width: 108
         height: 108
       alignment: 9
@@ -228,7 +228,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 1418
+        y: 1636
         width: 108
         height: 108
       alignment: 9
@@ -250,7 +250,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 110
-        y: 1418
+        y: 1636
         width: 108
         height: 108
       alignment: 9
@@ -272,7 +272,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 219
-        y: 1418
+        y: 1636
         width: 108
         height: 108
       alignment: 9
@@ -294,7 +294,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 328
-        y: 1418
+        y: 1636
         width: 108
         height: 108
       alignment: 9
@@ -316,7 +316,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 1309
+        y: 1527
         width: 108
         height: 108
       alignment: 9
@@ -338,7 +338,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 110
-        y: 1309
+        y: 1527
         width: 108
         height: 108
       alignment: 9
@@ -360,7 +360,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 219
-        y: 1309
+        y: 1527
         width: 108
         height: 108
       alignment: 9
@@ -382,7 +382,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 328
-        y: 1309
+        y: 1527
         width: 108
         height: 108
       alignment: 9
@@ -404,7 +404,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 1200
+        y: 1418
         width: 108
         height: 108
       alignment: 9
@@ -426,7 +426,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 110
-        y: 1200
+        y: 1418
         width: 108
         height: 108
       alignment: 9
@@ -448,7 +448,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 219
-        y: 1200
+        y: 1418
         width: 108
         height: 108
       alignment: 9
@@ -470,7 +470,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 328
-        y: 1200
+        y: 1418
         width: 108
         height: 108
       alignment: 9
@@ -492,7 +492,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 437
-        y: 1200
+        y: 1418
         width: 108
         height: 108
       alignment: 9
@@ -514,7 +514,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 546
-        y: 1200
+        y: 1418
         width: 108
         height: 108
       alignment: 9
@@ -536,7 +536,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 655
-        y: 1200
+        y: 1418
         width: 108
         height: 108
       alignment: 9
@@ -558,7 +558,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 764
-        y: 1200
+        y: 1418
         width: 108
         height: 108
       alignment: 9
@@ -580,7 +580,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 1091
+        y: 1309
         width: 108
         height: 108
       alignment: 9
@@ -602,7 +602,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 110
-        y: 1091
+        y: 1309
         width: 108
         height: 108
       alignment: 9
@@ -624,7 +624,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 219
-        y: 1091
+        y: 1309
         width: 108
         height: 108
       alignment: 9
@@ -646,7 +646,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 328
-        y: 1091
+        y: 1309
         width: 108
         height: 108
       alignment: 9
@@ -668,7 +668,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 437
-        y: 1091
+        y: 1309
         width: 108
         height: 108
       alignment: 9
@@ -690,7 +690,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 546
-        y: 1091
+        y: 1309
         width: 108
         height: 108
       alignment: 9
@@ -712,7 +712,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 655
-        y: 1091
+        y: 1309
         width: 108
         height: 108
       alignment: 9
@@ -734,7 +734,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 764
-        y: 1091
+        y: 1309
         width: 108
         height: 108
       alignment: 9
@@ -756,7 +756,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 982
+        y: 1200
         width: 108
         height: 108
       alignment: 9
@@ -778,7 +778,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 110
-        y: 982
+        y: 1200
         width: 108
         height: 108
       alignment: 9
@@ -800,7 +800,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 219
-        y: 982
+        y: 1200
         width: 108
         height: 108
       alignment: 9
@@ -822,7 +822,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 328
-        y: 982
+        y: 1200
         width: 108
         height: 108
       alignment: 9
@@ -844,7 +844,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 437
-        y: 982
+        y: 1200
         width: 108
         height: 108
       alignment: 9
@@ -866,7 +866,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 546
-        y: 982
+        y: 1200
         width: 108
         height: 108
       alignment: 9
@@ -888,7 +888,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 655
-        y: 982
+        y: 1200
         width: 108
         height: 108
       alignment: 9
@@ -910,7 +910,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 764
-        y: 982
+        y: 1200
         width: 108
         height: 108
       alignment: 9
@@ -932,7 +932,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 873
+        y: 1091
         width: 108
         height: 108
       alignment: 9
@@ -954,7 +954,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 110
-        y: 873
+        y: 1091
         width: 108
         height: 108
       alignment: 9
@@ -976,7 +976,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 219
-        y: 873
+        y: 1091
         width: 108
         height: 108
       alignment: 9
@@ -998,7 +998,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 328
-        y: 873
+        y: 1091
         width: 108
         height: 108
       alignment: 9
@@ -1020,7 +1020,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 437
-        y: 873
+        y: 1091
         width: 108
         height: 108
       alignment: 9
@@ -1042,7 +1042,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 546
-        y: 873
+        y: 1091
         width: 108
         height: 108
       alignment: 9
@@ -1064,7 +1064,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 655
-        y: 873
+        y: 1091
         width: 108
         height: 108
       alignment: 9
@@ -1086,7 +1086,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 764
-        y: 873
+        y: 1091
         width: 108
         height: 108
       alignment: 9
@@ -1108,7 +1108,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 764
+        y: 982
         width: 108
         height: 108
       alignment: 9
@@ -1130,7 +1130,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 110
-        y: 764
+        y: 982
         width: 108
         height: 108
       alignment: 9
@@ -1152,7 +1152,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 219
-        y: 764
+        y: 982
         width: 108
         height: 108
       alignment: 9
@@ -1174,7 +1174,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 328
-        y: 764
+        y: 982
         width: 108
         height: 108
       alignment: 9
@@ -1196,7 +1196,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 437
-        y: 764
+        y: 982
         width: 108
         height: 108
       alignment: 9
@@ -1218,7 +1218,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 546
-        y: 764
+        y: 982
         width: 108
         height: 108
       alignment: 9
@@ -1240,7 +1240,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 655
-        y: 764
+        y: 982
         width: 108
         height: 108
       alignment: 9
@@ -1262,7 +1262,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 764
-        y: 764
+        y: 982
         width: 108
         height: 108
       alignment: 9
@@ -1284,7 +1284,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 655
+        y: 873
         width: 108
         height: 108
       alignment: 9
@@ -1306,7 +1306,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 110
-        y: 655
+        y: 873
         width: 108
         height: 108
       alignment: 9
@@ -1328,7 +1328,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 219
-        y: 655
+        y: 873
         width: 108
         height: 108
       alignment: 9
@@ -1350,7 +1350,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 328
-        y: 655
+        y: 873
         width: 108
         height: 108
       alignment: 9
@@ -1372,7 +1372,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 437
-        y: 655
+        y: 873
         width: 108
         height: 108
       alignment: 9
@@ -1394,7 +1394,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 546
-        y: 655
+        y: 873
         width: 108
         height: 108
       alignment: 9
@@ -1416,7 +1416,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 655
-        y: 655
+        y: 873
         width: 108
         height: 108
       alignment: 9
@@ -1438,7 +1438,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 764
-        y: 655
+        y: 873
         width: 108
         height: 108
       alignment: 9
@@ -1460,7 +1460,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 546
+        y: 764
         width: 108
         height: 108
       alignment: 9
@@ -1482,7 +1482,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 110
-        y: 546
+        y: 764
         width: 108
         height: 108
       alignment: 9
@@ -1504,7 +1504,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 219
-        y: 546
+        y: 764
         width: 108
         height: 108
       alignment: 9
@@ -1526,7 +1526,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 328
-        y: 546
+        y: 764
         width: 108
         height: 108
       alignment: 9
@@ -1548,7 +1548,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 437
-        y: 546
+        y: 764
         width: 108
         height: 108
       alignment: 9
@@ -1570,7 +1570,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 437
+        y: 655
         width: 108
         height: 108
       alignment: 9
@@ -1592,7 +1592,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 110
-        y: 437
+        y: 655
         width: 108
         height: 108
       alignment: 9
@@ -1614,7 +1614,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 219
-        y: 437
+        y: 655
         width: 108
         height: 108
       alignment: 9
@@ -1636,7 +1636,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 328
-        y: 437
+        y: 655
         width: 108
         height: 108
       alignment: 9
@@ -1658,7 +1658,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 437
-        y: 437
+        y: 655
         width: 108
         height: 108
       alignment: 9
@@ -1680,7 +1680,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 328
+        y: 546
         width: 108
         height: 108
       alignment: 9
@@ -1702,7 +1702,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 110
-        y: 328
+        y: 546
         width: 108
         height: 108
       alignment: 9
@@ -1724,7 +1724,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 219
-        y: 328
+        y: 546
         width: 108
         height: 108
       alignment: 9
@@ -1746,7 +1746,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 328
-        y: 328
+        y: 546
         width: 108
         height: 108
       alignment: 9
@@ -1768,7 +1768,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 437
-        y: 328
+        y: 546
         width: 108
         height: 108
       alignment: 9
@@ -1790,7 +1790,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 219
+        y: 437
         width: 108
         height: 108
       alignment: 9
@@ -1812,7 +1812,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 110
-        y: 219
+        y: 437
         width: 108
         height: 108
       alignment: 9
@@ -1834,7 +1834,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 219
-        y: 219
+        y: 437
         width: 108
         height: 108
       alignment: 9
@@ -1856,7 +1856,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 110
+        y: 328
         width: 108
         height: 108
       alignment: 9
@@ -1878,7 +1878,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 110
-        y: 110
+        y: 328
         width: 108
         height: 108
       alignment: 9
@@ -1900,7 +1900,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 219
-        y: 110
+        y: 328
         width: 108
         height: 108
       alignment: 9
@@ -1922,7 +1922,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 1
+        y: 219
         width: 108
         height: 108
       alignment: 9
@@ -1944,7 +1944,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 110
-        y: 1
+        y: 219
         width: 108
         height: 108
       alignment: 9
@@ -1966,7 +1966,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 219
-        y: 1
+        y: 219
         width: 108
         height: 108
       alignment: 9
@@ -1988,7 +1988,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 873
-        y: 1200
+        y: 1418
         width: 108
         height: 108
       alignment: 9
@@ -2010,7 +2010,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 982
-        y: 1200
+        y: 1418
         width: 108
         height: 108
       alignment: 9
@@ -2032,7 +2032,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1091
-        y: 1200
+        y: 1418
         width: 108
         height: 108
       alignment: 9
@@ -2054,7 +2054,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1200
-        y: 1200
+        y: 1418
         width: 108
         height: 108
       alignment: 9
@@ -2076,7 +2076,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 873
-        y: 1091
+        y: 1309
         width: 108
         height: 108
       alignment: 9
@@ -2098,7 +2098,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 982
-        y: 1091
+        y: 1309
         width: 108
         height: 108
       alignment: 9
@@ -2120,7 +2120,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1091
-        y: 1091
+        y: 1309
         width: 108
         height: 108
       alignment: 9
@@ -2142,7 +2142,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1200
-        y: 1091
+        y: 1309
         width: 108
         height: 108
       alignment: 9
@@ -2164,7 +2164,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 873
-        y: 982
+        y: 1200
         width: 108
         height: 108
       alignment: 9
@@ -2186,7 +2186,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 982
-        y: 982
+        y: 1200
         width: 108
         height: 108
       alignment: 9
@@ -2208,7 +2208,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1091
-        y: 982
+        y: 1200
         width: 108
         height: 108
       alignment: 9
@@ -2230,7 +2230,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1200
-        y: 982
+        y: 1200
         width: 108
         height: 108
       alignment: 9
@@ -2252,7 +2252,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 546
-        y: 546
+        y: 764
         width: 108
         height: 108
       alignment: 9
@@ -2274,7 +2274,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 546
-        y: 437
+        y: 655
         width: 108
         height: 108
       alignment: 9
@@ -2296,7 +2296,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 546
-        y: 328
+        y: 546
         width: 108
         height: 108
       alignment: 9
@@ -2309,6 +2309,1326 @@ TextureImporter:
       bones: []
       spriteID: f84fed68eb30c679e7ff2abcbeeaf75b
       internalID: -583845872
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__idle__front__4
+      rect:
+        serializedVersion: 2
+        x: 437
+        y: 1745
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 31460971f03609ecf034fa48edf440e1
+      internalID: -1293659787
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__idle__front__5
+      rect:
+        serializedVersion: 2
+        x: 546
+        y: 1745
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: efda3c857603b04895c1491028565e3c
+      internalID: 205860294
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__idle__front__6
+      rect:
+        serializedVersion: 2
+        x: 655
+        y: 1745
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8804e1aa24ee069557418e12f58d16d3
+      internalID: -1648152524
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__idle__front__7
+      rect:
+        serializedVersion: 2
+        x: 764
+        y: 1745
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4f51a79603ade9b474081bfe0126d1a1
+      internalID: 2137421239
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__idle__front__8
+      rect:
+        serializedVersion: 2
+        x: 873
+        y: 1745
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1f9c9bb8c82b40b139157694ca67175d
+      internalID: 1811259962
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__idle__front__9
+      rect:
+        serializedVersion: 2
+        x: 982
+        y: 1745
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d9f5da7969e2b31b344ab13ab903374e
+      internalID: 537776635
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__idle__front__10
+      rect:
+        serializedVersion: 2
+        x: 1091
+        y: 1745
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1c8fc458bd809b952f3a9c68c0a6b113
+      internalID: -1888042640
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__idle__front__11
+      rect:
+        serializedVersion: 2
+        x: 1200
+        y: 1745
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 69410b17bdee1d4fc446387c3b09335c
+      internalID: -1498614566
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__idle__side__4
+      rect:
+        serializedVersion: 2
+        x: 437
+        y: 1636
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ded223aa401fdd0046c49449f2096382
+      internalID: -2036452154
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__idle__side__5
+      rect:
+        serializedVersion: 2
+        x: 546
+        y: 1636
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 40db9233d22b147de041adcf466eccc4
+      internalID: -548397141
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__idle__side__6
+      rect:
+        serializedVersion: 2
+        x: 655
+        y: 1636
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: affded2c76639578bfcff46b7c205a15
+      internalID: 1595729765
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__idle__side__7
+      rect:
+        serializedVersion: 2
+        x: 764
+        y: 1636
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fac851f181252a1b8dfba0b55d9526b4
+      internalID: 829854318
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__idle__side__8
+      rect:
+        serializedVersion: 2
+        x: 873
+        y: 1636
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ba85f7d1fff70cf45f36e14adf18edfe
+      internalID: 1941400156
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__idle__side__9
+      rect:
+        serializedVersion: 2
+        x: 982
+        y: 1636
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5b18415358adb53aa9f6f45e5d68510e
+      internalID: -1825793293
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__idle__side__10
+      rect:
+        serializedVersion: 2
+        x: 1091
+        y: 1636
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 34c392193bb86a1d8721e44716056a74
+      internalID: 1211995501
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__idle__side__11
+      rect:
+        serializedVersion: 2
+        x: 1200
+        y: 1636
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4cbf5110fe97aab25615e4a09e509227
+      internalID: -1699715941
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__idle__back__4
+      rect:
+        serializedVersion: 2
+        x: 437
+        y: 1527
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 967ffb92631f58674f0b281a2e119adb
+      internalID: 176362805
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__idle__back__5
+      rect:
+        serializedVersion: 2
+        x: 546
+        y: 1527
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bdc7dde9a8681d2073a7ba3988d3f614
+      internalID: -860706330
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__idle__back__6
+      rect:
+        serializedVersion: 2
+        x: 655
+        y: 1527
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7b162dbed105cacd746ac0d42d3060fd
+      internalID: 1823673751
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__idle__back__7
+      rect:
+        serializedVersion: 2
+        x: 764
+        y: 1527
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4de3f9072bb8290fad0a3fc359d678df
+      internalID: 406171457
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__idle__back__8
+      rect:
+        serializedVersion: 2
+        x: 873
+        y: 1527
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0906a023d052834de98c77cb1022915f
+      internalID: -755988742
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__idle__back__9
+      rect:
+        serializedVersion: 2
+        x: 982
+        y: 1527
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: eebdeef6a4bcd3e6fef77b399513134e
+      internalID: -2106482498
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__idle__back__10
+      rect:
+        serializedVersion: 2
+        x: 1091
+        y: 1527
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ac2b78609319c80e1094bd9d3254c997
+      internalID: 1836390021
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__idle__back__11
+      rect:
+        serializedVersion: 2
+        x: 1200
+        y: 1527
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e8370dbfe847145e11c54505bd6173e2
+      internalID: 1130599406
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__walk__front__12
+      rect:
+        serializedVersion: 2
+        x: 1309
+        y: 1418
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dbb65bcc9a0ba1e2ed3eb9ff4ae1f24e
+      internalID: 914668786
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__walk__front__13
+      rect:
+        serializedVersion: 2
+        x: 1418
+        y: 1418
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7f8c8191efeb11c5777fd5e996ae4f64
+      internalID: 1588031655
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__walk__front__14
+      rect:
+        serializedVersion: 2
+        x: 1527
+        y: 1418
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6947ab2dd4fa4425f1c67edaaa710e0f
+      internalID: -1817022558
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__walk__front__15
+      rect:
+        serializedVersion: 2
+        x: 1636
+        y: 1418
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d211f9be15bcfce85784dffaba623437
+      internalID: 1861681986
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__walk__side__12
+      rect:
+        serializedVersion: 2
+        x: 1309
+        y: 1309
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ab9cd5fcdc1b1649261c57f9c048ca14
+      internalID: -1209970031
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__walk__side__13
+      rect:
+        serializedVersion: 2
+        x: 1418
+        y: 1309
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 24a11d77974e5cf13ec46b7c4c24472c
+      internalID: -1408067952
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__walk__side__14
+      rect:
+        serializedVersion: 2
+        x: 1527
+        y: 1309
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b74aedf8d73e6edf67631119ea68f7dc
+      internalID: -1159111918
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__walk__side__15
+      rect:
+        serializedVersion: 2
+        x: 1636
+        y: 1309
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7cd1676d6560d020095b2c3eadd08a69
+      internalID: -1153643137
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__walk__back__12
+      rect:
+        serializedVersion: 2
+        x: 1309
+        y: 1200
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 991eb30b6347cd5ef1f03eb436411caf
+      internalID: 1402724043
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__walk__back__13
+      rect:
+        serializedVersion: 2
+        x: 1418
+        y: 1200
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5f5d1ff57223bbcf423abc75b89e2fd1
+      internalID: 432669753
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__walk__back__14
+      rect:
+        serializedVersion: 2
+        x: 1527
+        y: 1200
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 68e4e7f7cce459fb92eaa5b661d786e6
+      internalID: -1146345983
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__walk__back__15
+      rect:
+        serializedVersion: 2
+        x: 1636
+        y: 1200
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 72d84f8ef34599d9c190e622c8cc1c16
+      internalID: -2093250364
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__talk__front__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 110
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 193933fdcc8d89256130696fdcbfa458
+      internalID: -1162821246
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__talk__front__1
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 110
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 71bc31a22f6ec993986af72ac19f23ed
+      internalID: 1281038336
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__talk__front__2
+      rect:
+        serializedVersion: 2
+        x: 219
+        y: 110
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ad72577d0521a186dc5b484e876c138d
+      internalID: -2135048109
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__talk__front__3
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 110
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d414904540d8584d278990e2cc8e6308
+      internalID: 1601905779
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__talk__front__4
+      rect:
+        serializedVersion: 2
+        x: 437
+        y: 110
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9b7c0d342aae07f0cd7d0644f2dfa854
+      internalID: -483884108
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__talk__front__5
+      rect:
+        serializedVersion: 2
+        x: 546
+        y: 110
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3f64f699e57a79f6c6c526fc093149b7
+      internalID: 1861012565
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__talk__front__6
+      rect:
+        serializedVersion: 2
+        x: 655
+        y: 110
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 34604dc796fa4f583632989a7f5a8041
+      internalID: 1659308326
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__talk__front__7
+      rect:
+        serializedVersion: 2
+        x: 764
+        y: 110
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5afa1d236b846868ef836e47a03a3db3
+      internalID: -1867590757
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__talk__front__8
+      rect:
+        serializedVersion: 2
+        x: 873
+        y: 110
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 44c9e7c1c13675912f702d98b728206b
+      internalID: 2055739913
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__talk__front__9
+      rect:
+        serializedVersion: 2
+        x: 982
+        y: 110
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ac6d6f8567f062a74c63f702ce1f5e39
+      internalID: -408827124
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__talk__front__10
+      rect:
+        serializedVersion: 2
+        x: 1091
+        y: 110
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f43f309e209996ed00d355d35bc2d27b
+      internalID: 542036380
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__talk__front__11
+      rect:
+        serializedVersion: 2
+        x: 1200
+        y: 110
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3a5649675f69529ac5a25ca0fe3ca9a4
+      internalID: 581077553
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__talk__side__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 1
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5e5e9fe85c55f230dd88cfcca5a3da8e
+      internalID: 1018025327
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__talk__side__1
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 1
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 383779beec7bf098dab752a1947ffb6d
+      internalID: -501417263
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__talk__side__2
+      rect:
+        serializedVersion: 2
+        x: 219
+        y: 1
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 26eec3514b2aee314369371df8f14ad9
+      internalID: -1296307627
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__talk__side__3
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 1
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3a655d40f6990aa89f8c0047c65d1742
+      internalID: -769744047
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__talk__side__4
+      rect:
+        serializedVersion: 2
+        x: 437
+        y: 1
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e3b368c4ec7a469f2fd657bc6573bda2
+      internalID: 1029862564
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__talk__side__5
+      rect:
+        serializedVersion: 2
+        x: 546
+        y: 1
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8e26062cabf4fe0187c9c81eef5487c1
+      internalID: -1960205324
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__talk__side__6
+      rect:
+        serializedVersion: 2
+        x: 655
+        y: 1
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6afdb46173e9033d4c2abd7e2e2a69a6
+      internalID: -1234181201
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__talk__side__7
+      rect:
+        serializedVersion: 2
+        x: 764
+        y: 1
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7ed04b2a7b82e700db3d673f767b66df
+      internalID: -382377014
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__talk__side__8
+      rect:
+        serializedVersion: 2
+        x: 873
+        y: 1
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8fa3bbe1bd15bd2e64afc7c74368b614
+      internalID: -1587692647
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__talk__side__9
+      rect:
+        serializedVersion: 2
+        x: 982
+        y: 1
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1cd6038c78ec4a5ea28e3a6de9fcb14e
+      internalID: 1080133590
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__talk__side__10
+      rect:
+        serializedVersion: 2
+        x: 1091
+        y: 1
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 10d6de88b4640fa1c629eac67004a603
+      internalID: -888319747
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: villager__talk__side__11
+      rect:
+        serializedVersion: 2
+        x: 1200
+        y: 1
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.44444445, y: 0.027777778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2c22b45bd0f8369b78a1335e1f9b4bb1
+      internalID: 585169933
       vertices: []
       indices: 
       edges: []
@@ -2356,16 +3676,40 @@ TextureImporter:
       villager__hurt__side__2: 307773451
       villager__idle__back__0: -678558100
       villager__idle__back__1: 137975169
+      villager__idle__back__10: 1836390021
+      villager__idle__back__11: 1130599406
       villager__idle__back__2: -1281539668
       villager__idle__back__3: -433779274
+      villager__idle__back__4: 176362805
+      villager__idle__back__5: -860706330
+      villager__idle__back__6: 1823673751
+      villager__idle__back__7: 406171457
+      villager__idle__back__8: -755988742
+      villager__idle__back__9: -2106482498
       villager__idle__front__0: -350446033
       villager__idle__front__1: -1500744084
+      villager__idle__front__10: -1888042640
+      villager__idle__front__11: -1498614566
       villager__idle__front__2: -1528792616
       villager__idle__front__3: -543958651
+      villager__idle__front__4: -1293659787
+      villager__idle__front__5: 205860294
+      villager__idle__front__6: -1648152524
+      villager__idle__front__7: 2137421239
+      villager__idle__front__8: 1811259962
+      villager__idle__front__9: 537776635
       villager__idle__side__0: 1473664595
       villager__idle__side__1: 2081168832
+      villager__idle__side__10: 1211995501
+      villager__idle__side__11: -1699715941
       villager__idle__side__2: 635663086
       villager__idle__side__3: 1445822263
+      villager__idle__side__4: -2036452154
+      villager__idle__side__5: -548397141
+      villager__idle__side__6: 1595729765
+      villager__idle__side__7: 829854318
+      villager__idle__side__8: 1941400156
+      villager__idle__side__9: -1825793293
       villager__run__back__0: -1163516301
       villager__run__back__1: -32649472
       villager__run__back__2: 2073989307
@@ -2390,10 +3734,38 @@ TextureImporter:
       villager__run__side__5: -370137906
       villager__run__side__6: -1268979218
       villager__run__side__7: 899141035
+      villager__talk__front__0: -1162821246
+      villager__talk__front__1: 1281038336
+      villager__talk__front__10: 542036380
+      villager__talk__front__11: 581077553
+      villager__talk__front__2: -2135048109
+      villager__talk__front__3: 1601905779
+      villager__talk__front__4: -483884108
+      villager__talk__front__5: 1861012565
+      villager__talk__front__6: 1659308326
+      villager__talk__front__7: -1867590757
+      villager__talk__front__8: 2055739913
+      villager__talk__front__9: -408827124
+      villager__talk__side__0: 1018025327
+      villager__talk__side__1: -501417263
+      villager__talk__side__10: -888319747
+      villager__talk__side__11: 585169933
+      villager__talk__side__2: -1296307627
+      villager__talk__side__3: -769744047
+      villager__talk__side__4: 1029862564
+      villager__talk__side__5: -1960205324
+      villager__talk__side__6: -1234181201
+      villager__talk__side__7: -382377014
+      villager__talk__side__8: -1587692647
+      villager__talk__side__9: 1080133590
       villager__walk__back__0: -193491696
       villager__walk__back__1: 1165435202
       villager__walk__back__10: 1770868466
       villager__walk__back__11: -1520677408
+      villager__walk__back__12: 1402724043
+      villager__walk__back__13: 432669753
+      villager__walk__back__14: -1146345983
+      villager__walk__back__15: -2093250364
       villager__walk__back__2: 1961165534
       villager__walk__back__3: 1627528041
       villager__walk__back__4: -117476760
@@ -2406,6 +3778,10 @@ TextureImporter:
       villager__walk__front__1: -712624151
       villager__walk__front__10: -882029756
       villager__walk__front__11: 1671584705
+      villager__walk__front__12: 914668786
+      villager__walk__front__13: 1588031655
+      villager__walk__front__14: -1817022558
+      villager__walk__front__15: 1861681986
       villager__walk__front__2: 277639974
       villager__walk__front__3: 89426072
       villager__walk__front__4: 328338955
@@ -2418,6 +3794,10 @@ TextureImporter:
       villager__walk__side__1: 572305304
       villager__walk__side__10: -1384475411
       villager__walk__side__11: -1013867855
+      villager__walk__side__12: -1209970031
+      villager__walk__side__13: -1408067952
+      villager__walk__side__14: -1159111918
+      villager__walk__side__15: -1153643137
       villager__walk__side__2: 164160109
       villager__walk__side__3: 393445287
       villager__walk__side__4: 991754319
@@ -2428,6 +3808,6 @@ TextureImporter:
       villager__walk__side__9: 1624182347
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
-  userData: pxa;v1;sha256:fcfa3ea37afdcca22264fdcb24284b32f37a15da9f8d5322c5967ba708574971
+  userData: pxa;v1;sha256:0a6e24ef416f6d1322a4eae64ad5e65acec9e45785afb171b49a4e4e70b05770
   assetBundleName: 
   assetBundleVariant: 

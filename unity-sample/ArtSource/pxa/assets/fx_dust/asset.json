@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "id": "fx_dust",
+  "type": "vfx",
+  "style": "effects",
+  "cell": [80, 40],
+  "pivot": [40, 36],
+  "animations": [
+    {
+      "name": "step",
+      "fps": 18,
+      "frames": 5,
+      "lit": true,
+      "layers": [
+        {
+          "kind": "puff",
+          "ramp": "dust",
+          "n": 4,
+          "spread": [100, 175],
+          "dist": [1, 9],
+          "size": [[0, 2.6], [0.3, 4], [1, 2]],
+          "squash": 0.7,
+          "rise": [0, 2],
+          "floor": true,
+          "erode": [0, 0.5]
+        }
+      ]
+    },
+    {
+      "name": "jump",
+      "fps": 22,
+      "frames": 8,
+      "lit": true,
+      "layers": [
+        {
+          "kind": "puff",
+          "ramp": "dust",
+          "n": 5,
+          "spread": [160, 185],
+          "dist": [3, 21],
+          "size": [[0, 3], [0.25, 5], [1, 1.2]],
+          "squash": 0.6,
+          "floor": true,
+          "erode": [0, 0.7],
+          "at": [0, 1]
+        },
+        {
+          "kind": "puff",
+          "ramp": "dust",
+          "n": 5,
+          "spread": [-5, 20],
+          "dist": [3, 21],
+          "size": [[0, 3], [0.25, 5], [1, 1.2]],
+          "squash": 0.6,
+          "floor": true,
+          "erode": [0, 0.7],
+          "at": [0, 1]
+        }
+      ]
+    },
+    {
+      "name": "land",
+      "fps": 22,
+      "frames": 9,
+      "lit": true,
+      "layers": [
+        {
+          "kind": "puff",
+          "ramp": "dust",
+          "n": 6,
+          "spread": [150, 184],
+          "dist": [5, 29],
+          "size": [[0, 4], [0.2, 6.4], [1, 1.2]],
+          "squash": 0.6,
+          "floor": true,
+          "erode": [0, 0.7],
+          "at": [0, 1]
+        },
+        {
+          "kind": "puff",
+          "ramp": "dust",
+          "n": 6,
+          "spread": [-4, 30],
+          "dist": [5, 29],
+          "size": [[0, 4], [0.2, 6.4], [1, 1.2]],
+          "squash": 0.6,
+          "floor": true,
+          "erode": [0, 0.7],
+          "at": [0, 1]
+        }
+      ]
+    },
+    {
+      "name": "dash",
+      "fps": 24,
+      "frames": 8,
+      "lit": true,
+      "notes": "behind a dash or a turn: goes back from the pivot",
+      "layers": [
+        {
+          "kind": "puff",
+          "ramp": "dust",
+          "n": 8,
+          "spread": [165, 180],
+          "dist": [0, 32],
+          "size": [[0, 4.5], [0.2, 6], [1, 1]],
+          "squash": 0.9,
+          "rise": [0, 3],
+          "floor": true,
+          "erode": [0, 0.75],
+          "at": [2, 2]
+        }
+      ]
+    }
+  ],
+  "notes": "Ground dust. Lies on the ground line (floor), thrown aside, eaten away."
+}

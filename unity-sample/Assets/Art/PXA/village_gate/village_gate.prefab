@@ -587,7 +587,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &4665302920919825766
 Transform:
   m_ObjectHideFlags: 0
@@ -679,7 +679,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &3659828391145459288
 Transform:
   m_ObjectHideFlags: 0
@@ -863,14 +863,6 @@ MonoBehaviour:
     target: {fileID: 7130541140736183442}
     parallax: {x: 1, y: 1}
     rest: {x: -2.5, y: 1.3125}
-  - id: Lights/torch_gate_l
-    target: {fileID: 3659828391145459288}
-    parallax: {x: 1, y: 1}
-    rest: {x: -0.125, y: -0.9375}
-  - id: Lights/torch_gate_r
-    target: {fileID: 2355607585634847639}
-    parallax: {x: 1, y: 1}
-    rest: {x: 4.46875, y: -0.9375}
 --- !u!1 &3597456930677283747
 GameObject:
   m_ObjectHideFlags: 0
@@ -888,7 +880,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &2355607585634847639
 Transform:
   m_ObjectHideFlags: 0
@@ -1043,8 +1035,6 @@ MonoBehaviour:
   targetCamera: {fileID: 0}
   m_Lights:
   - {fileID: 4956253057928763299}
-  - {fileID: 2325760625112336976}
-  - {fileID: 1090874347256731252}
   m_Glow:
   - {fileID: 6579454754927004162}
 --- !u!1 &4939127046928143078
@@ -1282,7 +1272,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &5511059938257041023
 Transform:
   m_ObjectHideFlags: 0

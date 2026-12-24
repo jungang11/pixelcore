@@ -445,11 +445,12 @@ function palisade(/** @type {any} */ P, /** @type {number} */ x0, /** @type {num
   }
 }
 
-/** a burning torch: a stick on an iron bracket, an iron cup, an orange-yellow flame (a small pale centre only), a scene light */
-function torch(/** @type {any} */ P, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {string} */ name, intensity = 0.9) {
+/** a torch: a stick on an iron bracket, an iron cup; burning (`name`) also an orange-yellow flame (a small pale centre only) and a scene light. Without a name it is unlit: the game puts its own fire there. */
+function torch(/** @type {any} */ P, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {string | null} */ name, intensity = 0.9) {
   beam(P, x - px(4), y + px(9), x, y + px(9), 2, z, x, IRON, 1);
   beam(P, x, y + px(16), x + 2, y + 1, 3, z - 0.002, x + 1, TIMBER, 3);
   P.brush({ z: z - 0.004, occ: 0 }); P.rect(x - 2, y - 1, px(7), 3, IRON[1]); P.rect(x - 2, y - 1, px(7), 1, IRON[3]);
+  if (!name) return;
   P.brush({ z: z - 0.008, occ: 0, emis: 100 });
   const rows = [5, 5, 5, 4, 4, 4, 3, 3, 2, 2, 1, 1];
   for (const [j, w] of rows.entries()) {
@@ -689,8 +690,8 @@ function paintPlay(ctx) {
   beam(P, g1 - px(6), BASE - px(92), g1 - px(30), BASE - px(117), px(5), ZP.gate - 0.002, 641, LOG, 2);
   P.brush({ z: ZP.roof - 0.004, occ: 0 });
   buildRoof(P, { x: g0 - px(30), y: BASE - px(184), w: g1 - g0 + px(60), h: px(38), kind: 'hip', top: [px(50), px(50)], ramp: ROOF, rows: 'shingle', seed: 642 });   // a level ridge, lower than the tower's
-  torch(P, g0 - px(10), BASE - px(84), ZP.gate - 0.02, 'torch_gate_l');
-  torch(P, g1 + px(9), BASE - px(84), ZP.gate - 0.02, 'torch_gate_r');
+  torch(P, g0 - px(10), BASE - px(84), ZP.gate - 0.02, null);
+  torch(P, g1 + px(9), BASE - px(84), ZP.gate - 0.02, null);
   rock(P, g1 + px(70), BASE + px(4), px(10), px(7), ZP.bush, 650);
   bush(P, g0 - px(76), BASE + px(4), px(10), px(8), ZP.bush, 651);
 

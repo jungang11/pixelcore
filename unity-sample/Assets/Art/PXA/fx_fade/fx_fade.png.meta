@@ -1,0 +1,1030 @@
+fileFormatVersion: 2
+guid: 4d072571e12924540ba2bb888c00e52e
+TextureImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 32
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: fx_fade__dissolve__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 235
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f857be387a90b4e9d685cbc7aadc3411
+      internalID: -1433789425
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__dissolve__1
+      rect:
+        serializedVersion: 2
+        x: 178
+        y: 235
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 628066b9b970541d34a27f0b61655652
+      internalID: -1590521956
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__dissolve__2
+      rect:
+        serializedVersion: 2
+        x: 355
+        y: 235
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5c666e5d5bab825bcc26acfbc22fe575
+      internalID: -1496651164
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__dissolve__3
+      rect:
+        serializedVersion: 2
+        x: 532
+        y: 235
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bf802824e311b19635bdb2e2909ee389
+      internalID: -1783193777
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__dissolve__4
+      rect:
+        serializedVersion: 2
+        x: 709
+        y: 235
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f5862c5a7363df8b2ca272c59e33fd49
+      internalID: 1224946231
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__dissolve__5
+      rect:
+        serializedVersion: 2
+        x: 886
+        y: 235
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 98ea198dcd8a5b9db2290b730efcaabf
+      internalID: -672356922
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__dissolve__6
+      rect:
+        serializedVersion: 2
+        x: 1063
+        y: 235
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 99c2d0e93f5e0c559072962fdd429e04
+      internalID: -582560106
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__dissolve__7
+      rect:
+        serializedVersion: 2
+        x: 1240
+        y: 235
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a06df78396d83f26bf16e80aec2f7c7a
+      internalID: -1077650358
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__dissolve__8
+      rect:
+        serializedVersion: 2
+        x: 1417
+        y: 235
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d5290cba6ecad5ecdd1c4f00bc580d5e
+      internalID: -1221552515
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__dissolve__9
+      rect:
+        serializedVersion: 2
+        x: 1594
+        y: 235
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9a922921b775b3a24fa7f109958ced4c
+      internalID: -866178141
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__dissolve__10
+      rect:
+        serializedVersion: 2
+        x: 1771
+        y: 235
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 770141cfdaa6c4cc8e2239ed08245430
+      internalID: 511043022
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__dissolve__11
+      rect:
+        serializedVersion: 2
+        x: 1948
+        y: 235
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e4f2262f37649470d5371e73e78589a4
+      internalID: 529864466
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__bones__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 118
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3da845c334df5b80ce7cb7e3d27abf7e
+      internalID: 877493061
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__bones__1
+      rect:
+        serializedVersion: 2
+        x: 178
+        y: 118
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 77809a616fbf6246fe6da95354f83c36
+      internalID: -2067325189
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__bones__2
+      rect:
+        serializedVersion: 2
+        x: 355
+        y: 118
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 21a6b0f3bfb590527a437f1bef122af4
+      internalID: 1481813580
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__bones__3
+      rect:
+        serializedVersion: 2
+        x: 532
+        y: 118
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c45480694595f6c8673c5b1a209a46ce
+      internalID: 1777555972
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__bones__4
+      rect:
+        serializedVersion: 2
+        x: 709
+        y: 118
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 13e66d57d28cb900090dfd5071fb7528
+      internalID: 973431831
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__bones__5
+      rect:
+        serializedVersion: 2
+        x: 886
+        y: 118
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fdce9049cb1237baa40b18291283bd3b
+      internalID: 1570994932
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__bones__6
+      rect:
+        serializedVersion: 2
+        x: 1063
+        y: 118
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a47ec5c3a733046eeb16c5eda60f462c
+      internalID: -19444028
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__bones__7
+      rect:
+        serializedVersion: 2
+        x: 1240
+        y: 118
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d646da74e8c3c1155449557cdb8387f5
+      internalID: -170145733
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__bones__8
+      rect:
+        serializedVersion: 2
+        x: 1417
+        y: 118
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e1c3d665776142c3bb0994ec28026fce
+      internalID: 401020620
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__bones__9
+      rect:
+        serializedVersion: 2
+        x: 1594
+        y: 118
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f7b40329de2f6d3d874ffd7a11fa631f
+      internalID: 932545527
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__bones__10
+      rect:
+        serializedVersion: 2
+        x: 1771
+        y: 118
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7d01327ad67811e2130b383bc9ec7867
+      internalID: -2129101457
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__bones__11
+      rect:
+        serializedVersion: 2
+        x: 1948
+        y: 118
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b83c6b3eb654c70e93871efe55925e9e
+      internalID: 816885020
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__bones__12
+      rect:
+        serializedVersion: 2
+        x: 2125
+        y: 118
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9401809a2d9f54af996ab2fa321883a2
+      internalID: 1639166489
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__bones__13
+      rect:
+        serializedVersion: 2
+        x: 2302
+        y: 118
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1ad36af1e99b552fe2e88241dfa35aab
+      internalID: 1442656920
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__spawn__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 1
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 817563d1908fdfaa2db5f9f737188fcf
+      internalID: 2100982160
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__spawn__1
+      rect:
+        serializedVersion: 2
+        x: 178
+        y: 1
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ec61a2b825473205d32624a75f5d8470
+      internalID: 1522199200
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__spawn__2
+      rect:
+        serializedVersion: 2
+        x: 355
+        y: 1
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 34ee1309bac0f3d8b6c0582218880858
+      internalID: 828131658
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__spawn__3
+      rect:
+        serializedVersion: 2
+        x: 532
+        y: 1
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a6459f1e0540fe4539d27d5915c893a3
+      internalID: -154028396
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__spawn__4
+      rect:
+        serializedVersion: 2
+        x: 709
+        y: 1
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c5a4370f043aa4e1a978a8191a47b53b
+      internalID: 2072277391
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__spawn__5
+      rect:
+        serializedVersion: 2
+        x: 886
+        y: 1
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 234027e26c7d891d8cdaf5117e83c11c
+      internalID: 848412131
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__spawn__6
+      rect:
+        serializedVersion: 2
+        x: 1063
+        y: 1
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e9b79cfe6c3a176ec72cc71bd64d5e74
+      internalID: 227382753
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__spawn__7
+      rect:
+        serializedVersion: 2
+        x: 1240
+        y: 1
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c86e4cc4e8660d0357703a3b7326c4ce
+      internalID: -2059453916
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__spawn__8
+      rect:
+        serializedVersion: 2
+        x: 1417
+        y: 1
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ca719d3d08aecb43e6d85d1a77f93100
+      internalID: 990883725
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__spawn__9
+      rect:
+        serializedVersion: 2
+        x: 1594
+        y: 1
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cff3c612bec4724eed09674e955e0615
+      internalID: -1111589448
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__spawn__10
+      rect:
+        serializedVersion: 2
+        x: 1771
+        y: 1
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: be6a046672d13a636e2eb4e7e0de851c
+      internalID: -1050300936
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_fade__spawn__11
+      rect:
+        serializedVersion: 2
+        x: 1948
+        y: 1
+        width: 176
+        height: 116
+      alignment: 9
+      pivot: {x: 0.5, y: 0.10344828}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0fb2dc2bf882c57c23c078f145e07503
+      internalID: 265588441
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 8bee5d1298f988140963fbf3697a130e
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      fx_fade__bones__0: 877493061
+      fx_fade__bones__1: -2067325189
+      fx_fade__bones__10: -2129101457
+      fx_fade__bones__11: 816885020
+      fx_fade__bones__12: 1639166489
+      fx_fade__bones__13: 1442656920
+      fx_fade__bones__2: 1481813580
+      fx_fade__bones__3: 1777555972
+      fx_fade__bones__4: 973431831
+      fx_fade__bones__5: 1570994932
+      fx_fade__bones__6: -19444028
+      fx_fade__bones__7: -170145733
+      fx_fade__bones__8: 401020620
+      fx_fade__bones__9: 932545527
+      fx_fade__dissolve__0: -1433789425
+      fx_fade__dissolve__1: -1590521956
+      fx_fade__dissolve__10: 511043022
+      fx_fade__dissolve__11: 529864466
+      fx_fade__dissolve__2: -1496651164
+      fx_fade__dissolve__3: -1783193777
+      fx_fade__dissolve__4: 1224946231
+      fx_fade__dissolve__5: -672356922
+      fx_fade__dissolve__6: -582560106
+      fx_fade__dissolve__7: -1077650358
+      fx_fade__dissolve__8: -1221552515
+      fx_fade__dissolve__9: -866178141
+      fx_fade__spawn__0: 2100982160
+      fx_fade__spawn__1: 1522199200
+      fx_fade__spawn__10: -1050300936
+      fx_fade__spawn__11: 265588441
+      fx_fade__spawn__2: 828131658
+      fx_fade__spawn__3: -154028396
+      fx_fade__spawn__4: 2072277391
+      fx_fade__spawn__5: 848412131
+      fx_fade__spawn__6: 227382753
+      fx_fade__spawn__7: -2059453916
+      fx_fade__spawn__8: 990883725
+      fx_fade__spawn__9: -1111589448
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: pxa;v1;sha256:255cb122e6b3c37fac2e0dc72ce73a2c0108fe66e085f7ba76dff80296cef398
+  assetBundleName: 
+  assetBundleVariant: 

@@ -1,0 +1,959 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0ea86dd710569835bafab2586ec93ec3, type: 3}
+  m_Name: PxaVfxLibrary
+  m_EditorClassIdentifier: PixelcoreUnity.Pxa.Runtime::PixelcoreUnity.Pxa.PxaVfxLibrary
+  effects:
+  - key: fx_dust/dash
+    frames:
+    - {fileID: -402628818, guid: adaee988337774443b94b96951e7f5c2, type: 3}
+    - {fileID: -1807838681, guid: adaee988337774443b94b96951e7f5c2, type: 3}
+    - {fileID: 88137255, guid: adaee988337774443b94b96951e7f5c2, type: 3}
+    - {fileID: -964716012, guid: adaee988337774443b94b96951e7f5c2, type: 3}
+    - {fileID: 2116161699, guid: adaee988337774443b94b96951e7f5c2, type: 3}
+    - {fileID: -1950462199, guid: adaee988337774443b94b96951e7f5c2, type: 3}
+    - {fileID: 1104353970, guid: adaee988337774443b94b96951e7f5c2, type: 3}
+    - {fileID: -1711145020, guid: adaee988337774443b94b96951e7f5c2, type: 3}
+    starts:
+    - 0
+    - 0.041666668
+    - 0.083333336
+    - 0.125
+    - 0.16666667
+    - 0.20833333
+    - 0.25
+    - 0.29166666
+    length: 0.33333334
+    loop: 0
+    lit: 1
+    lightIntensity: 0
+    lightRadius: 0
+    lightColor: {r: 1, g: 1, b: 1, a: 1}
+    lightAt: {x: 0, y: 0}
+  - key: fx_dust/jump
+    frames:
+    - {fileID: -300342260, guid: adaee988337774443b94b96951e7f5c2, type: 3}
+    - {fileID: -1064560874, guid: adaee988337774443b94b96951e7f5c2, type: 3}
+    - {fileID: -2006256365, guid: adaee988337774443b94b96951e7f5c2, type: 3}
+    - {fileID: 86792829, guid: adaee988337774443b94b96951e7f5c2, type: 3}
+    - {fileID: -269765886, guid: adaee988337774443b94b96951e7f5c2, type: 3}
+    - {fileID: 537961706, guid: adaee988337774443b94b96951e7f5c2, type: 3}
+    - {fileID: 1535024718, guid: adaee988337774443b94b96951e7f5c2, type: 3}
+    - {fileID: 719118261, guid: adaee988337774443b94b96951e7f5c2, type: 3}
+    starts:
+    - 0
+    - 0.045454547
+    - 0.09090909
+    - 0.13636364
+    - 0.18181819
+    - 0.22727273
+    - 0.27272728
+    - 0.3181818
+    length: 0.36363637
+    loop: 0
+    lit: 1
+    lightIntensity: 0
+    lightRadius: 0
+    lightColor: {r: 1, g: 1, b: 1, a: 1}
+    lightAt: {x: 0, y: 0}
+  - key: fx_dust/land
+    frames:
+    - {fileID: 1090665466, guid: adaee988337774443b94b96951e7f5c2, type: 3}
+    - {fileID: 768498316, guid: adaee988337774443b94b96951e7f5c2, type: 3}
+    - {fileID: -833388334, guid: adaee988337774443b94b96951e7f5c2, type: 3}
+    - {fileID: 1273737972, guid: adaee988337774443b94b96951e7f5c2, type: 3}
+    - {fileID: 806203046, guid: adaee988337774443b94b96951e7f5c2, type: 3}
+    - {fileID: 451082572, guid: adaee988337774443b94b96951e7f5c2, type: 3}
+    - {fileID: 791587843, guid: adaee988337774443b94b96951e7f5c2, type: 3}
+    - {fileID: -1999260133, guid: adaee988337774443b94b96951e7f5c2, type: 3}
+    - {fileID: -912557748, guid: adaee988337774443b94b96951e7f5c2, type: 3}
+    starts:
+    - 0
+    - 0.045454547
+    - 0.09090909
+    - 0.13636364
+    - 0.18181819
+    - 0.22727273
+    - 0.27272728
+    - 0.3181818
+    - 0.36363637
+    length: 0.4090909
+    loop: 0
+    lit: 1
+    lightIntensity: 0
+    lightRadius: 0
+    lightColor: {r: 1, g: 1, b: 1, a: 1}
+    lightAt: {x: 0, y: 0}
+  - key: fx_dust/step
+    frames:
+    - {fileID: 949169799, guid: adaee988337774443b94b96951e7f5c2, type: 3}
+    - {fileID: -736380278, guid: adaee988337774443b94b96951e7f5c2, type: 3}
+    - {fileID: -1326058930, guid: adaee988337774443b94b96951e7f5c2, type: 3}
+    - {fileID: 189337489, guid: adaee988337774443b94b96951e7f5c2, type: 3}
+    starts:
+    - 0
+    - 0.055555556
+    - 0.11111111
+    - 0.16666667
+    length: 0.22222222
+    loop: 0
+    lit: 1
+    lightIntensity: 0
+    lightRadius: 0
+    lightColor: {r: 1, g: 1, b: 1, a: 1}
+    lightAt: {x: 0, y: 0}
+  - key: fx_fade/bones
+    frames:
+    - {fileID: 877493061, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: -2067325189, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: 1481813580, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: 1777555972, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: 973431831, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: 1570994932, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: -19444028, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: -170145733, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: 401020620, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: 932545527, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: -2129101457, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: 816885020, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: 1639166489, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: 1442656920, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    starts:
+    - 0
+    - 0.041666668
+    - 0.083333336
+    - 0.125
+    - 0.16666667
+    - 0.20833333
+    - 0.25
+    - 0.29166666
+    - 0.33333334
+    - 0.375
+    - 0.41666666
+    - 0.45833334
+    - 0.5
+    - 0.5416667
+    length: 0.5833333
+    loop: 0
+    lit: 1
+    lightIntensity: 0
+    lightRadius: 0
+    lightColor: {r: 1, g: 1, b: 1, a: 1}
+    lightAt: {x: 0, y: 0}
+  - key: fx_fade/dissolve
+    frames:
+    - {fileID: -1433789425, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: -1590521956, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: -1496651164, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: -1783193777, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: 1224946231, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: -672356922, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: -582560106, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: -1077650358, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: -1221552515, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: -866178141, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: 511043022, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: 529864466, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    starts:
+    - 0
+    - 0.05
+    - 0.1
+    - 0.15
+    - 0.2
+    - 0.25
+    - 0.3
+    - 0.35
+    - 0.4
+    - 0.45
+    - 0.5
+    - 0.55
+    length: 0.6
+    loop: 0
+    lit: 0
+    lightIntensity: 0.6
+    lightRadius: 1.875
+    lightColor: {r: 0.42352942, g: 0.78431374, b: 0.7372549, a: 1}
+    lightAt: {x: 0, y: 0.9375}
+  - key: fx_fade/spawn
+    frames:
+    - {fileID: 2100982160, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: 1522199200, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: 828131658, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: -154028396, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: 2072277391, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: 848412131, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: 227382753, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: -2059453916, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: 990883725, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: -1111589448, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: -1050300936, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    - {fileID: 265588441, guid: 4d072571e12924540ba2bb888c00e52e, type: 3}
+    starts:
+    - 0
+    - 0.045454547
+    - 0.09090909
+    - 0.13636364
+    - 0.18181819
+    - 0.22727273
+    - 0.27272728
+    - 0.3181818
+    - 0.36363637
+    - 0.4090909
+    - 0.45454547
+    - 0.5
+    length: 0.54545456
+    loop: 0
+    lit: 0
+    lightIntensity: 0.8
+    lightRadius: 2.1875
+    lightColor: {r: 0.42352942, g: 0.78431374, b: 0.7372549, a: 1}
+    lightAt: {x: 0, y: 0.25}
+  - key: fx_fire/campfire
+    frames:
+    - {fileID: 1419842548, guid: f61079ea1c5220d4e9c4abcab6080221, type: 3}
+    - {fileID: -1336190880, guid: f61079ea1c5220d4e9c4abcab6080221, type: 3}
+    - {fileID: -624127730, guid: f61079ea1c5220d4e9c4abcab6080221, type: 3}
+    - {fileID: 326580639, guid: f61079ea1c5220d4e9c4abcab6080221, type: 3}
+    - {fileID: -768632896, guid: f61079ea1c5220d4e9c4abcab6080221, type: 3}
+    - {fileID: -163520726, guid: f61079ea1c5220d4e9c4abcab6080221, type: 3}
+    - {fileID: -1803643895, guid: f61079ea1c5220d4e9c4abcab6080221, type: 3}
+    - {fileID: -1279201978, guid: f61079ea1c5220d4e9c4abcab6080221, type: 3}
+    starts:
+    - 0
+    - 0.083333336
+    - 0.16666667
+    - 0.25
+    - 0.33333334
+    - 0.41666666
+    - 0.5
+    - 0.5833333
+    length: 0.6666667
+    loop: 1
+    lit: 0
+    lightIntensity: 1.25
+    lightRadius: 4.6875
+    lightColor: {r: 1, g: 0.49411765, b: 0.17254902, a: 1}
+    lightAt: {x: 0, y: 0.4375}
+  - key: fx_fire/light_up
+    frames:
+    - {fileID: -2142749676, guid: f61079ea1c5220d4e9c4abcab6080221, type: 3}
+    - {fileID: 1857124099, guid: f61079ea1c5220d4e9c4abcab6080221, type: 3}
+    - {fileID: 1033554347, guid: f61079ea1c5220d4e9c4abcab6080221, type: 3}
+    - {fileID: 1370694423, guid: f61079ea1c5220d4e9c4abcab6080221, type: 3}
+    - {fileID: -1566490940, guid: f61079ea1c5220d4e9c4abcab6080221, type: 3}
+    - {fileID: 924585389, guid: f61079ea1c5220d4e9c4abcab6080221, type: 3}
+    - {fileID: 60456063, guid: f61079ea1c5220d4e9c4abcab6080221, type: 3}
+    - {fileID: -1744862677, guid: f61079ea1c5220d4e9c4abcab6080221, type: 3}
+    - {fileID: -1029233525, guid: f61079ea1c5220d4e9c4abcab6080221, type: 3}
+    - {fileID: 1750290317, guid: f61079ea1c5220d4e9c4abcab6080221, type: 3}
+    starts:
+    - 0
+    - 0.05
+    - 0.1
+    - 0.15
+    - 0.2
+    - 0.25
+    - 0.3
+    - 0.35
+    - 0.4
+    - 0.45
+    length: 0.5
+    loop: 0
+    lit: 0
+    lightIntensity: 1.8
+    lightRadius: 4.6875
+    lightColor: {r: 1, g: 0.65882355, b: 0.3137255, a: 1}
+    lightAt: {x: 0, y: 0.5}
+  - key: fx_fire/torch
+    frames:
+    - {fileID: -258272567, guid: f61079ea1c5220d4e9c4abcab6080221, type: 3}
+    - {fileID: -1546426181, guid: f61079ea1c5220d4e9c4abcab6080221, type: 3}
+    - {fileID: -671661254, guid: f61079ea1c5220d4e9c4abcab6080221, type: 3}
+    - {fileID: 711490417, guid: f61079ea1c5220d4e9c4abcab6080221, type: 3}
+    - {fileID: -703070237, guid: f61079ea1c5220d4e9c4abcab6080221, type: 3}
+    - {fileID: -1748737399, guid: f61079ea1c5220d4e9c4abcab6080221, type: 3}
+    - {fileID: -1820481479, guid: f61079ea1c5220d4e9c4abcab6080221, type: 3}
+    - {fileID: -959886718, guid: f61079ea1c5220d4e9c4abcab6080221, type: 3}
+    starts:
+    - 0
+    - 0.083333336
+    - 0.16666667
+    - 0.25
+    - 0.33333334
+    - 0.41666666
+    - 0.5
+    - 0.5833333
+    length: 0.6666667
+    loop: 1
+    lit: 0
+    lightIntensity: 1.1
+    lightRadius: 3.4375
+    lightColor: {r: 1, g: 0.50980395, b: 0.1882353, a: 1}
+    lightAt: {x: 0, y: 0.4375}
+  - key: fx_ground/rocks
+    frames:
+    - {fileID: -692440294, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: 1607695760, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: 182148267, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: -226030239, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: -120450553, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: 1061106821, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: -1514814869, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: -43698901, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: -2096706713, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: -1610584632, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: 719999553, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: 1818859417, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    starts:
+    - 0
+    - 0.041666668
+    - 0.083333336
+    - 0.125
+    - 0.16666667
+    - 0.20833333
+    - 0.25
+    - 0.29166666
+    - 0.33333334
+    - 0.375
+    - 0.41666666
+    - 0.45833334
+    length: 0.5
+    loop: 0
+    lit: 1
+    lightIntensity: 0
+    lightRadius: 0
+    lightColor: {r: 1, g: 1, b: 1, a: 1}
+    lightAt: {x: 0, y: 0}
+  - key: fx_ground/slam
+    frames:
+    - {fileID: -1530065188, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: 515971897, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: -59689241, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: -1852323794, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: 794874603, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: -754961991, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: -131461481, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: 796083522, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: -888652176, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: 1787164367, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: -931196611, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: 1552972362, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    starts:
+    - 0
+    - 0.03846154
+    - 0.115384616
+    - 0.15384616
+    - 0.1923077
+    - 0.23076923
+    - 0.26923078
+    - 0.30769232
+    - 0.34615386
+    - 0.3846154
+    - 0.42307693
+    - 0.46153846
+    length: 0.5
+    loop: 0
+    lit: 0
+    lightIntensity: 0.9
+    lightRadius: 2.8125
+    lightColor: {r: 1, g: 0.7529412, b: 0.5019608, a: 1}
+    lightAt: {x: 0, y: 0.25}
+  - key: fx_ground/splinters
+    frames:
+    - {fileID: 1772119148, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: 1478215926, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: -1267209397, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: 908342356, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: 2010328680, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: -40408716, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: -1084414944, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: -1637806029, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: 1869054550, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: 1839032667, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: -1709036455, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    - {fileID: 1909810646, guid: 5a6be12dc37fffc48adbe26a20acc588, type: 3}
+    starts:
+    - 0
+    - 0.041666668
+    - 0.083333336
+    - 0.125
+    - 0.16666667
+    - 0.20833333
+    - 0.25
+    - 0.29166666
+    - 0.33333334
+    - 0.375
+    - 0.41666666
+    - 0.45833334
+    length: 0.5
+    loop: 0
+    lit: 1
+    lightIntensity: 0
+    lightRadius: 0
+    lightColor: {r: 1, g: 1, b: 1, a: 1}
+    lightAt: {x: 0, y: 0}
+  - key: fx_hit/flint
+    frames:
+    - {fileID: 583354532, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: 1429648472, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: -1486556628, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: -551991757, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: -2005674553, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    starts:
+    - 0
+    - 0.033333335
+    - 0.06666667
+    - 0.1
+    - 0.13333334
+    length: 0.16666667
+    loop: 0
+    lit: 0
+    lightIntensity: 0.8
+    lightRadius: 1.0625
+    lightColor: {r: 1, g: 0.7529412, b: 0.4392157, a: 1}
+    lightAt: {x: 0, y: 0}
+  - key: fx_hit/guard
+    frames:
+    - {fileID: -1864628136, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: -1052492142, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: -377854447, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: -1839986644, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: 932809359, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: 731042509, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: -1538462440, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    starts:
+    - 0
+    - 0.033333335
+    - 0.1
+    - 0.13333334
+    - 0.16666667
+    - 0.2
+    - 0.23333333
+    length: 0.26666668
+    loop: 0
+    lit: 0
+    lightIntensity: 1
+    lightRadius: 1.75
+    lightColor: {r: 0.8117647, g: 0.8784314, b: 1, a: 1}
+    lightAt: {x: 0, y: 0}
+  - key: fx_hit/heavy
+    frames:
+    - {fileID: 1219128529, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: 1943276652, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: 694580729, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: -718974073, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: 1882466655, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: -2127207977, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: -2121560327, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: 251171900, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: 853006099, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: -265175359, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    starts:
+    - 0
+    - 0.033333335
+    - 0.1
+    - 0.16666667
+    - 0.2
+    - 0.23333333
+    - 0.26666668
+    - 0.3
+    - 0.33333334
+    - 0.36666667
+    length: 0.4
+    loop: 0
+    lit: 0
+    lightIntensity: 1.6
+    lightRadius: 3
+    lightColor: {r: 1, g: 0.6901961, b: 0.3764706, a: 1}
+    lightAt: {x: 0, y: 0}
+  - key: fx_hit/hurt
+    frames:
+    - {fileID: 958525740, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: -373706775, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: -1016430218, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: -1793739554, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: 1357441747, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: 192354965, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: -832873585, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    starts:
+    - 0
+    - 0.033333335
+    - 0.06666667
+    - 0.1
+    - 0.13333334
+    - 0.16666667
+    - 0.2
+    length: 0.23333333
+    loop: 0
+    lit: 0
+    lightIntensity: 0.9
+    lightRadius: 1.75
+    lightColor: {r: 1, g: 0.47843137, b: 0.3137255, a: 1}
+    lightAt: {x: 0, y: 0}
+  - key: fx_hit/light
+    frames:
+    - {fileID: 892303635, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: 1318394114, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: 704326731, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: 532336866, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: -233447742, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: -451730969, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    - {fileID: -276117041, guid: cd81bb9ab52687743b86ee15d8fbaeab, type: 3}
+    starts:
+    - 0
+    - 0.033333335
+    - 0.1
+    - 0.13333334
+    - 0.16666667
+    - 0.2
+    - 0.23333333
+    length: 0.26666668
+    loop: 0
+    lit: 0
+    lightIntensity: 1.1
+    lightRadius: 1.875
+    lightColor: {r: 1, g: 0.8117647, b: 0.5019608, a: 1}
+    lightAt: {x: 0, y: 0}
+  - key: fx_magic/bolt
+    frames:
+    - {fileID: -36737699, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: -1751450276, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: 632333681, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: -771808158, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: -1651898548, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: 2069794827, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    starts:
+    - 0
+    - 0.0625
+    - 0.125
+    - 0.1875
+    - 0.25
+    - 0.3125
+    length: 0.375
+    loop: 1
+    lit: 0
+    lightIntensity: 1.1
+    lightRadius: 2.1875
+    lightColor: {r: 0.7058824, g: 0.5411765, b: 1, a: 1}
+    lightAt: {x: 0, y: 1.25}
+  - key: fx_magic/burst
+    frames:
+    - {fileID: 954234832, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: 1864972783, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: 1053385994, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: -413993026, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: 2108674546, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: 643063504, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: 821898944, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: 1479817832, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: 1711358653, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: 955587003, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    starts:
+    - 0
+    - 0.03846154
+    - 0.07692308
+    - 0.115384616
+    - 0.15384616
+    - 0.1923077
+    - 0.23076923
+    - 0.26923078
+    - 0.30769232
+    - 0.34615386
+    length: 0.3846154
+    loop: 0
+    lit: 0
+    lightIntensity: 1.7
+    lightRadius: 3.4375
+    lightColor: {r: 0.76862746, g: 0.6039216, b: 1, a: 1}
+    lightAt: {x: 0, y: 1.25}
+  - key: fx_magic/gather
+    frames:
+    - {fileID: -1251787269, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: 771142827, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: -1480408879, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: 875645991, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: -1181551662, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: -734464836, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: 1190689052, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: 907467886, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: 583627120, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: -1053469928, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: -1830399107, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: 1578759979, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: -1156905943, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: -1149994628, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    starts:
+    - 0
+    - 0.041666668
+    - 0.083333336
+    - 0.125
+    - 0.16666667
+    - 0.20833333
+    - 0.25
+    - 0.29166666
+    - 0.33333334
+    - 0.375
+    - 0.41666666
+    - 0.45833334
+    - 0.5
+    - 0.5416667
+    length: 0.5833333
+    loop: 0
+    lit: 0
+    lightIntensity: 0.9
+    lightRadius: 2.5
+    lightColor: {r: 0.65882355, g: 0.47058824, b: 1, a: 1}
+    lightAt: {x: 0, y: 0.3125}
+  - key: fx_magic/strike
+    frames:
+    - {fileID: 412144601, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: -1888204137, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: -1047107856, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: 1034006485, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: -415900997, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: 186594410, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: 1759655697, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    - {fileID: -1810311675, guid: ff78126d30f514645a5b49ebe74b1b15, type: 3}
+    starts:
+    - 0
+    - 0.041666668
+    - 0.083333336
+    - 0.125
+    - 0.16666667
+    - 0.20833333
+    - 0.25
+    - 0.29166666
+    length: 0.33333334
+    loop: 0
+    lit: 0
+    lightIntensity: 2.2
+    lightRadius: 4.6875
+    lightColor: {r: 0.84705883, g: 0.7529412, b: 1, a: 1}
+    lightAt: {x: 0, y: 0.9375}
+  - key: fx_pickup/glint
+    frames:
+    - {fileID: 5054877, guid: 1a3c93575799c4b4a8c4330bdaaed8fb, type: 3}
+    - {fileID: -2102565421, guid: 1a3c93575799c4b4a8c4330bdaaed8fb, type: 3}
+    - {fileID: 1376657336, guid: 1a3c93575799c4b4a8c4330bdaaed8fb, type: 3}
+    - {fileID: -728475699, guid: 1a3c93575799c4b4a8c4330bdaaed8fb, type: 3}
+    - {fileID: 1640451856, guid: 1a3c93575799c4b4a8c4330bdaaed8fb, type: 3}
+    - {fileID: 98994456, guid: 1a3c93575799c4b4a8c4330bdaaed8fb, type: 3}
+    - {fileID: 64786054, guid: 1a3c93575799c4b4a8c4330bdaaed8fb, type: 3}
+    - {fileID: 1164515969, guid: 1a3c93575799c4b4a8c4330bdaaed8fb, type: 3}
+    starts:
+    - 0
+    - 0.071428575
+    - 0.14285715
+    - 0.21428572
+    - 0.2857143
+    - 0.35714287
+    - 0.42857143
+    - 0.5
+    length: 0.5714286
+    loop: 0
+    lit: 0
+    lightIntensity: 0
+    lightRadius: 0
+    lightColor: {r: 1, g: 1, b: 1, a: 1}
+    lightAt: {x: 0, y: 0}
+  - key: fx_pickup/heal
+    frames:
+    - {fileID: 736302811, guid: 1a3c93575799c4b4a8c4330bdaaed8fb, type: 3}
+    - {fileID: 1836449254, guid: 1a3c93575799c4b4a8c4330bdaaed8fb, type: 3}
+    - {fileID: -1369403206, guid: 1a3c93575799c4b4a8c4330bdaaed8fb, type: 3}
+    - {fileID: -934070432, guid: 1a3c93575799c4b4a8c4330bdaaed8fb, type: 3}
+    - {fileID: -407716255, guid: 1a3c93575799c4b4a8c4330bdaaed8fb, type: 3}
+    - {fileID: -220109719, guid: 1a3c93575799c4b4a8c4330bdaaed8fb, type: 3}
+    - {fileID: -1515712188, guid: 1a3c93575799c4b4a8c4330bdaaed8fb, type: 3}
+    - {fileID: 1850328166, guid: 1a3c93575799c4b4a8c4330bdaaed8fb, type: 3}
+    - {fileID: -701834805, guid: 1a3c93575799c4b4a8c4330bdaaed8fb, type: 3}
+    - {fileID: -1263194502, guid: 1a3c93575799c4b4a8c4330bdaaed8fb, type: 3}
+    - {fileID: -1186725934, guid: 1a3c93575799c4b4a8c4330bdaaed8fb, type: 3}
+    - {fileID: 115419338, guid: 1a3c93575799c4b4a8c4330bdaaed8fb, type: 3}
+    - {fileID: -962823846, guid: 1a3c93575799c4b4a8c4330bdaaed8fb, type: 3}
+    starts:
+    - 0
+    - 0.05
+    - 0.1
+    - 0.15
+    - 0.2
+    - 0.25
+    - 0.3
+    - 0.35
+    - 0.4
+    - 0.45
+    - 0.5
+    - 0.55
+    - 0.6
+    length: 0.65
+    loop: 0
+    lit: 0
+    lightIntensity: 1.2
+    lightRadius: 3.125
+    lightColor: {r: 0.54901963, g: 0.9098039, b: 0.8156863, a: 1}
+    lightAt: {x: 0, y: 0.75}
+  - key: fx_pickup/take
+    frames:
+    - {fileID: 1356266618, guid: 1a3c93575799c4b4a8c4330bdaaed8fb, type: 3}
+    - {fileID: -444381271, guid: 1a3c93575799c4b4a8c4330bdaaed8fb, type: 3}
+    - {fileID: -965682558, guid: 1a3c93575799c4b4a8c4330bdaaed8fb, type: 3}
+    - {fileID: -1718144666, guid: 1a3c93575799c4b4a8c4330bdaaed8fb, type: 3}
+    - {fileID: 1531439503, guid: 1a3c93575799c4b4a8c4330bdaaed8fb, type: 3}
+    - {fileID: -2009707966, guid: 1a3c93575799c4b4a8c4330bdaaed8fb, type: 3}
+    - {fileID: -1356834721, guid: 1a3c93575799c4b4a8c4330bdaaed8fb, type: 3}
+    - {fileID: -594100661, guid: 1a3c93575799c4b4a8c4330bdaaed8fb, type: 3}
+    - {fileID: -404478943, guid: 1a3c93575799c4b4a8c4330bdaaed8fb, type: 3}
+    starts:
+    - 0
+    - 0.041666668
+    - 0.083333336
+    - 0.125
+    - 0.16666667
+    - 0.20833333
+    - 0.25
+    - 0.29166666
+    - 0.33333334
+    length: 0.375
+    loop: 0
+    lit: 0
+    lightIntensity: 1
+    lightRadius: 2.1875
+    lightColor: {r: 1, g: 0.8862745, b: 0.5411765, a: 1}
+    lightAt: {x: 0, y: 0.4375}
+  - key: fx_slash/air
+    frames:
+    - {fileID: 1121700578, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: 1100351614, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: -1718573859, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: 1868093681, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: 1773549478, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: -217699470, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: -578260570, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    starts:
+    - 0
+    - 0.033333335
+    - 0.06666667
+    - 0.1
+    - 0.13333334
+    - 0.16666667
+    - 0.2
+    length: 0.23333333
+    loop: 0
+    lit: 0
+    lightIntensity: 0.45
+    lightRadius: 1.875
+    lightColor: {r: 0.7372549, g: 0.84705883, b: 1, a: 1}
+    lightAt: {x: 0.9375, y: 1.4375}
+  - key: fx_slash/cut
+    frames:
+    - {fileID: -1007058135, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: -862624525, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: -750387821, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: -1002247570, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: 1804316871, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: -1540749002, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: 2130714564, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    starts:
+    - 0
+    - 0.033333335
+    - 0.06666667
+    - 0.1
+    - 0.13333334
+    - 0.16666667
+    - 0.2
+    length: 0.23333333
+    loop: 0
+    lit: 0
+    lightIntensity: 0.45
+    lightRadius: 1.875
+    lightColor: {r: 0.7372549, g: 0.84705883, b: 1, a: 1}
+    lightAt: {x: 0.9375, y: 1.4375}
+  - key: fx_slash/foe
+    frames:
+    - {fileID: 427327297, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: 1229782576, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: 987229680, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: 495924505, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: 898388575, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: 1280655611, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: -813266447, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    starts:
+    - 0
+    - 0.033333335
+    - 0.06666667
+    - 0.1
+    - 0.13333334
+    - 0.16666667
+    - 0.2
+    length: 0.23333333
+    loop: 0
+    lit: 0
+    lightIntensity: 0.35
+    lightRadius: 1.5625
+    lightColor: {r: 1, g: 0.6901961, b: 0.3764706, a: 1}
+    lightAt: {x: 0.9375, y: 1.3125}
+  - key: fx_slash/foe_thrust
+    frames:
+    - {fileID: 1031171325, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: 173425781, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: 1099177736, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: 969964415, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: 1599771553, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: 1772839591, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    starts:
+    - 0
+    - 0.033333335
+    - 0.06666667
+    - 0.1
+    - 0.13333334
+    - 0.16666667
+    length: 0.2
+    loop: 0
+    lit: 0
+    lightIntensity: 0.35
+    lightRadius: 1.5625
+    lightColor: {r: 1, g: 0.6901961, b: 0.3764706, a: 1}
+    lightAt: {x: 1.75, y: 1.09375}
+  - key: fx_slash/heavy
+    frames:
+    - {fileID: -762581556, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: 31023612, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: 1162036494, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: 1038423706, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: -582119118, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: -484281227, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: 221882717, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: 1853994326, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: 1215898235, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    starts:
+    - 0
+    - 0.033333335
+    - 0.06666667
+    - 0.1
+    - 0.13333334
+    - 0.16666667
+    - 0.2
+    - 0.23333333
+    - 0.26666668
+    length: 0.3
+    loop: 0
+    lit: 0
+    lightIntensity: 1.6
+    lightRadius: 3
+    lightColor: {r: 1, g: 0.6901961, b: 0.3764706, a: 1}
+    lightAt: {x: 0, y: 0}
+  - key: fx_slash/rise
+    frames:
+    - {fileID: -681900035, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: -2109589073, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: -1692487171, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: -283382490, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: 679816421, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: -275715829, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: 164791857, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    starts:
+    - 0
+    - 0.033333335
+    - 0.06666667
+    - 0.1
+    - 0.13333334
+    - 0.16666667
+    - 0.2
+    length: 0.23333333
+    loop: 0
+    lit: 0
+    lightIntensity: 0.45
+    lightRadius: 1.875
+    lightColor: {r: 0.7372549, g: 0.84705883, b: 1, a: 1}
+    lightAt: {x: 0.9375, y: 1.4375}
+  - key: fx_slash/thrust
+    frames:
+    - {fileID: 479961400, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: -131347335, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: 318107062, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: -1380864308, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: -115024697, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: -1258111484, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    - {fileID: -917555779, guid: 1a17f79a9e8610a479f670e0d6865eed, type: 3}
+    starts:
+    - 0
+    - 0.033333335
+    - 0.06666667
+    - 0.1
+    - 0.13333334
+    - 0.16666667
+    - 0.2
+    length: 0.23333333
+    loop: 0
+    lit: 0
+    lightIntensity: 0.6
+    lightRadius: 1.875
+    lightColor: {r: 0.7372549, g: 0.84705883, b: 1, a: 1}
+    lightAt: {x: 1.5625, y: 1.28125}
+  - key: fx_tell/danger
+    frames:
+    - {fileID: 732887724, guid: c50b5b097e196324ba8e0c6268865b54, type: 3}
+    - {fileID: -1325121724, guid: c50b5b097e196324ba8e0c6268865b54, type: 3}
+    - {fileID: 538513369, guid: c50b5b097e196324ba8e0c6268865b54, type: 3}
+    - {fileID: -80141756, guid: c50b5b097e196324ba8e0c6268865b54, type: 3}
+    - {fileID: 137153768, guid: c50b5b097e196324ba8e0c6268865b54, type: 3}
+    - {fileID: 1204329550, guid: c50b5b097e196324ba8e0c6268865b54, type: 3}
+    - {fileID: -714753684, guid: c50b5b097e196324ba8e0c6268865b54, type: 3}
+    - {fileID: -649150523, guid: c50b5b097e196324ba8e0c6268865b54, type: 3}
+    - {fileID: 2013161712, guid: c50b5b097e196324ba8e0c6268865b54, type: 3}
+    - {fileID: 1787713437, guid: c50b5b097e196324ba8e0c6268865b54, type: 3}
+    starts:
+    - 0
+    - 0.041666668
+    - 0.083333336
+    - 0.125
+    - 0.16666667
+    - 0.20833333
+    - 0.25
+    - 0.29166666
+    - 0.33333334
+    - 0.375
+    length: 0.41666666
+    loop: 0
+    lit: 0
+    lightIntensity: 0.9
+    lightRadius: 1.5
+    lightColor: {r: 1, g: 0.3529412, b: 0.2509804, a: 1}
+    lightAt: {x: 0, y: 0}
+  - key: fx_tell/glint
+    frames:
+    - {fileID: 1164904042, guid: c50b5b097e196324ba8e0c6268865b54, type: 3}
+    - {fileID: 537061841, guid: c50b5b097e196324ba8e0c6268865b54, type: 3}
+    - {fileID: -2124499702, guid: c50b5b097e196324ba8e0c6268865b54, type: 3}
+    - {fileID: -942668936, guid: c50b5b097e196324ba8e0c6268865b54, type: 3}
+    - {fileID: 1871783151, guid: c50b5b097e196324ba8e0c6268865b54, type: 3}
+    - {fileID: 1379164977, guid: c50b5b097e196324ba8e0c6268865b54, type: 3}
+    - {fileID: -1983861814, guid: c50b5b097e196324ba8e0c6268865b54, type: 3}
+    - {fileID: -728264782, guid: c50b5b097e196324ba8e0c6268865b54, type: 3}
+    starts:
+    - 0
+    - 0.041666668
+    - 0.083333336
+    - 0.125
+    - 0.16666667
+    - 0.20833333
+    - 0.25
+    - 0.29166666
+    length: 0.33333334
+    loop: 0
+    lit: 0
+    lightIntensity: 0
+    lightRadius: 0
+    lightColor: {r: 1, g: 1, b: 1, a: 1}
+    lightAt: {x: 0, y: 0}
+  unlit: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
+  litMaterial: {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}

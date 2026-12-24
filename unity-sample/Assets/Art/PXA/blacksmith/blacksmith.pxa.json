@@ -2,12 +2,20 @@
   "animations": [
     {
       "clip": "idle__front",
-      "fps": 10,
+      "fps": 8,
       "frames": [
-        { "dur": 3, "sprite": "blacksmith__idle__front__0" },
-        { "dur": 2, "sprite": "blacksmith__idle__front__1" },
-        { "dur": 3, "sprite": "blacksmith__idle__front__2" },
-        { "dur": 2, "sprite": "blacksmith__idle__front__3" }
+        { "dur": 1, "sprite": "blacksmith__idle__front__0" },
+        { "dur": 1, "sprite": "blacksmith__idle__front__1" },
+        { "dur": 1, "sprite": "blacksmith__idle__front__2" },
+        { "dur": 1, "sprite": "blacksmith__idle__front__3" },
+        { "dur": 1, "sprite": "blacksmith__idle__front__4" },
+        { "dur": 1, "sprite": "blacksmith__idle__front__5" },
+        { "dur": 1, "sprite": "blacksmith__idle__front__6" },
+        { "dur": 1, "sprite": "blacksmith__idle__front__7" },
+        { "dur": 1, "sprite": "blacksmith__idle__front__8" },
+        { "dur": 1, "sprite": "blacksmith__idle__front__9" },
+        { "dur": 1, "sprite": "blacksmith__idle__front__10" },
+        { "dur": 1, "sprite": "blacksmith__idle__front__11" }
       ],
       "loop": true,
       "name": "idle",
@@ -15,12 +23,20 @@
     },
     {
       "clip": "idle__side",
-      "fps": 10,
+      "fps": 8,
       "frames": [
-        { "dur": 3, "sprite": "blacksmith__idle__side__0" },
-        { "dur": 2, "sprite": "blacksmith__idle__side__1" },
-        { "dur": 3, "sprite": "blacksmith__idle__side__2" },
-        { "dur": 2, "sprite": "blacksmith__idle__side__3" }
+        { "dur": 1, "sprite": "blacksmith__idle__side__0" },
+        { "dur": 1, "sprite": "blacksmith__idle__side__1" },
+        { "dur": 1, "sprite": "blacksmith__idle__side__2" },
+        { "dur": 1, "sprite": "blacksmith__idle__side__3" },
+        { "dur": 1, "sprite": "blacksmith__idle__side__4" },
+        { "dur": 1, "sprite": "blacksmith__idle__side__5" },
+        { "dur": 1, "sprite": "blacksmith__idle__side__6" },
+        { "dur": 1, "sprite": "blacksmith__idle__side__7" },
+        { "dur": 1, "sprite": "blacksmith__idle__side__8" },
+        { "dur": 1, "sprite": "blacksmith__idle__side__9" },
+        { "dur": 1, "sprite": "blacksmith__idle__side__10" },
+        { "dur": 1, "sprite": "blacksmith__idle__side__11" }
       ],
       "loop": true,
       "name": "idle",
@@ -28,12 +44,20 @@
     },
     {
       "clip": "idle__back",
-      "fps": 10,
+      "fps": 8,
       "frames": [
-        { "dur": 3, "sprite": "blacksmith__idle__back__0" },
-        { "dur": 2, "sprite": "blacksmith__idle__back__1" },
-        { "dur": 3, "sprite": "blacksmith__idle__back__2" },
-        { "dur": 2, "sprite": "blacksmith__idle__back__3" }
+        { "dur": 1, "sprite": "blacksmith__idle__back__0" },
+        { "dur": 1, "sprite": "blacksmith__idle__back__1" },
+        { "dur": 1, "sprite": "blacksmith__idle__back__2" },
+        { "dur": 1, "sprite": "blacksmith__idle__back__3" },
+        { "dur": 1, "sprite": "blacksmith__idle__back__4" },
+        { "dur": 1, "sprite": "blacksmith__idle__back__5" },
+        { "dur": 1, "sprite": "blacksmith__idle__back__6" },
+        { "dur": 1, "sprite": "blacksmith__idle__back__7" },
+        { "dur": 1, "sprite": "blacksmith__idle__back__8" },
+        { "dur": 1, "sprite": "blacksmith__idle__back__9" },
+        { "dur": 1, "sprite": "blacksmith__idle__back__10" },
+        { "dur": 1, "sprite": "blacksmith__idle__back__11" }
       ],
       "loop": true,
       "name": "idle",
@@ -41,7 +65,7 @@
     },
     {
       "clip": "walk__front",
-      "fps": 12,
+      "fps": 16,
       "frames": [
         { "dur": 1, "sprite": "blacksmith__walk__front__0" },
         { "dur": 1, "sprite": "blacksmith__walk__front__1" },
@@ -54,7 +78,11 @@
         { "dur": 1, "sprite": "blacksmith__walk__front__8" },
         { "dur": 1, "sprite": "blacksmith__walk__front__9" },
         { "dur": 1, "sprite": "blacksmith__walk__front__10" },
-        { "dur": 1, "sprite": "blacksmith__walk__front__11" }
+        { "dur": 1, "sprite": "blacksmith__walk__front__11" },
+        { "dur": 1, "sprite": "blacksmith__walk__front__12" },
+        { "dur": 1, "sprite": "blacksmith__walk__front__13" },
+        { "dur": 1, "sprite": "blacksmith__walk__front__14" },
+        { "dur": 1, "sprite": "blacksmith__walk__front__15" }
       ],
       "loop": true,
       "name": "walk",
@@ -62,7 +90,7 @@
     },
     {
       "clip": "walk__side",
-      "fps": 12,
+      "fps": 16,
       "frames": [
         { "dur": 1, "sprite": "blacksmith__walk__side__0" },
         { "dur": 1, "sprite": "blacksmith__walk__side__1" },
@@ -75,7 +103,11 @@
         { "dur": 1, "sprite": "blacksmith__walk__side__8" },
         { "dur": 1, "sprite": "blacksmith__walk__side__9" },
         { "dur": 1, "sprite": "blacksmith__walk__side__10" },
-        { "dur": 1, "sprite": "blacksmith__walk__side__11" }
+        { "dur": 1, "sprite": "blacksmith__walk__side__11" },
+        { "dur": 1, "sprite": "blacksmith__walk__side__12" },
+        { "dur": 1, "sprite": "blacksmith__walk__side__13" },
+        { "dur": 1, "sprite": "blacksmith__walk__side__14" },
+        { "dur": 1, "sprite": "blacksmith__walk__side__15" }
       ],
       "loop": true,
       "name": "walk",
@@ -83,7 +115,7 @@
     },
     {
       "clip": "walk__back",
-      "fps": 12,
+      "fps": 16,
       "frames": [
         { "dur": 1, "sprite": "blacksmith__walk__back__0" },
         { "dur": 1, "sprite": "blacksmith__walk__back__1" },
@@ -96,19 +128,90 @@
         { "dur": 1, "sprite": "blacksmith__walk__back__8" },
         { "dur": 1, "sprite": "blacksmith__walk__back__9" },
         { "dur": 1, "sprite": "blacksmith__walk__back__10" },
-        { "dur": 1, "sprite": "blacksmith__walk__back__11" }
+        { "dur": 1, "sprite": "blacksmith__walk__back__11" },
+        { "dur": 1, "sprite": "blacksmith__walk__back__12" },
+        { "dur": 1, "sprite": "blacksmith__walk__back__13" },
+        { "dur": 1, "sprite": "blacksmith__walk__back__14" },
+        { "dur": 1, "sprite": "blacksmith__walk__back__15" }
       ],
       "loop": true,
       "name": "walk",
       "view": "back"
+    },
+    {
+      "clip": "talk__front",
+      "fps": 10,
+      "frames": [
+        { "dur": 3, "sprite": "blacksmith__talk__front__0" },
+        { "dur": 1, "sprite": "blacksmith__talk__front__1" },
+        { "dur": 1, "sprite": "blacksmith__talk__front__2" },
+        { "dur": 2, "sprite": "blacksmith__talk__front__3" },
+        { "dur": 1, "sprite": "blacksmith__talk__front__4" },
+        { "dur": 1, "sprite": "blacksmith__talk__front__5" },
+        { "dur": 3, "sprite": "blacksmith__talk__front__6" },
+        { "dur": 1, "sprite": "blacksmith__talk__front__7" },
+        { "dur": 2, "sprite": "blacksmith__talk__front__8" },
+        { "dur": 1, "sprite": "blacksmith__talk__front__9" },
+        { "dur": 3, "sprite": "blacksmith__talk__front__10" },
+        { "dur": 1, "sprite": "blacksmith__talk__front__11" }
+      ],
+      "loop": true,
+      "name": "talk",
+      "view": "front"
+    },
+    {
+      "clip": "talk__side",
+      "fps": 10,
+      "frames": [
+        { "dur": 3, "sprite": "blacksmith__talk__side__0" },
+        { "dur": 1, "sprite": "blacksmith__talk__side__1" },
+        { "dur": 1, "sprite": "blacksmith__talk__side__2" },
+        { "dur": 2, "sprite": "blacksmith__talk__side__3" },
+        { "dur": 1, "sprite": "blacksmith__talk__side__4" },
+        { "dur": 1, "sprite": "blacksmith__talk__side__5" },
+        { "dur": 3, "sprite": "blacksmith__talk__side__6" },
+        { "dur": 1, "sprite": "blacksmith__talk__side__7" },
+        { "dur": 2, "sprite": "blacksmith__talk__side__8" },
+        { "dur": 1, "sprite": "blacksmith__talk__side__9" },
+        { "dur": 3, "sprite": "blacksmith__talk__side__10" },
+        { "dur": 1, "sprite": "blacksmith__talk__side__11" }
+      ],
+      "loop": true,
+      "name": "talk",
+      "view": "side"
+    },
+    {
+      "clip": "hammer__side",
+      "fps": 16,
+      "frames": [
+        { "dur": 1, "sprite": "blacksmith__hammer__side__0" },
+        { "dur": 1, "sprite": "blacksmith__hammer__side__1" },
+        { "dur": 1, "sprite": "blacksmith__hammer__side__2" },
+        { "dur": 1, "sprite": "blacksmith__hammer__side__3" },
+        { "dur": 1, "sprite": "blacksmith__hammer__side__4" },
+        { "dur": 1, "sprite": "blacksmith__hammer__side__5" },
+        { "dur": 1, "sprite": "blacksmith__hammer__side__6" },
+        { "dur": 2, "sprite": "blacksmith__hammer__side__7" },
+        { "dur": 2, "sprite": "blacksmith__hammer__side__8" },
+        { "dur": 1, "sprite": "blacksmith__hammer__side__9" },
+        { "dur": 2, "sprite": "blacksmith__hammer__side__10" },
+        { "dur": 1, "sprite": "blacksmith__hammer__side__11" },
+        { "dur": 1, "sprite": "blacksmith__hammer__side__12" },
+        { "dur": 1, "sprite": "blacksmith__hammer__side__13" },
+        { "dur": 1, "sprite": "blacksmith__hammer__side__14" },
+        { "dur": 1, "sprite": "blacksmith__hammer__side__15" }
+      ],
+      "loop": true,
+      "name": "hammer",
+      "view": "side"
     }
   ],
   "asset": {
     "id": "blacksmith",
-    "sourceHash": "sha256:5e43c806daae778e51528e492250cca7385ca765b0607304f836d7d5cacf5b08",
+    "sourceHash": "sha256:1b22f7aa0dd08c082138b388ab631a079ef2cb25d9a14727d78785f3a078eab4",
     "type": "character"
   },
-  "cell": { "h": 108, "padding": 1, "w": 108 },
+  "cell": { "h": 124, "padding": 1, "w": 148 },
   "facing": { "draw": "right", "flip": "runtime" },
   "format": "pxa-sheet",
   "generator": {
@@ -118,330 +221,797 @@
     "renderer": "cpu",
     "version": "0.1.0"
   },
-  "integrity": "sha256:d5c855ba5a51a482e9717a77606a2922c1b8d149e5b8aa98da07415e21118c84",
+  "integrity": "sha256:03a0a7d9d435052ff1de88cddb4bcb7d6c03d6bd4f017eb16de7c019cd67b07e",
   "lighting": "baked",
   "palette": [
+    "#191928",
     "#1c1222",
-    "#282741",
-    "#2c2c38",
+    "#353546",
+    "#3c3a44",
     "#40231e",
-    "#411b17",
-    "#46587e",
-    "#5a5e6c",
+    "#4b271c",
+    "#4f505d",
+    "#5f1b23",
     "#653830",
-    "#778aa6",
-    "#7a4428",
+    "#6e3f1d",
+    "#6e6e7a",
+    "#78736c",
     "#7a5038",
-    "#888d98",
+    "#8a5a34",
+    "#98a0ae",
+    "#9e9890",
     "#a2846e",
-    "#a47c62",
-    "#b6c6d7",
+    "#ad8c6c",
+    "#b04a2a",
+    "#b4bbc5",
     "#b97a55",
-    "#c2c6cd",
+    "#c08a3a",
+    "#c2b9ad",
+    "#cd8362",
     "#cea282",
     "#d3c2b1",
-    "#e8cfb7",
-    "#efe6d9"
+    "#d3cabe",
+    "#d5dbe1",
+    "#d8a434",
+    "#e1d7a9",
+    "#e6e6dd",
+    "#e8cfb7"
   ],
   "schema": 1,
   "sprites": [
     {
       "id": "a3b320799b21bd9a6c37a41ec6137e87",
       "name": "blacksmith__idle__front__0",
-      "pivot": [48, 105],
-      "rect": [1, 1, 108, 108]
+      "pivot": [66, 121],
+      "rect": [1, 1, 148, 124]
     },
     {
       "id": "5ff6169d2cd198822d9e8c3130b869c6",
       "name": "blacksmith__idle__front__1",
-      "pivot": [48, 105],
-      "rect": [110, 1, 108, 108]
+      "pivot": [66, 121],
+      "rect": [150, 1, 148, 124]
     },
     {
       "id": "6686869d335ecd32ee895cd551cc2669",
       "name": "blacksmith__idle__front__2",
-      "pivot": [48, 105],
-      "rect": [219, 1, 108, 108]
+      "pivot": [66, 121],
+      "rect": [299, 1, 148, 124]
     },
     {
       "id": "1d729872cc5f59dc08ca761a27563fec",
       "name": "blacksmith__idle__front__3",
-      "pivot": [48, 105],
-      "rect": [328, 1, 108, 108]
+      "pivot": [66, 121],
+      "rect": [448, 1, 148, 124]
+    },
+    {
+      "id": "037de3ae56fa8405255f352591241751",
+      "name": "blacksmith__idle__front__4",
+      "pivot": [66, 121],
+      "rect": [597, 1, 148, 124]
+    },
+    {
+      "id": "ca8acdb5ce1c477e2724801809e3a446",
+      "name": "blacksmith__idle__front__5",
+      "pivot": [66, 121],
+      "rect": [746, 1, 148, 124]
+    },
+    {
+      "id": "5acea5705f657032b8e77c076a44ccfa",
+      "name": "blacksmith__idle__front__6",
+      "pivot": [66, 121],
+      "rect": [895, 1, 148, 124]
+    },
+    {
+      "id": "4c92d05c67cc27d985b3ac9026b71b69",
+      "name": "blacksmith__idle__front__7",
+      "pivot": [66, 121],
+      "rect": [1044, 1, 148, 124]
+    },
+    {
+      "id": "6d602c327271b495c061c8d31b60f8f3",
+      "name": "blacksmith__idle__front__8",
+      "pivot": [66, 121],
+      "rect": [1193, 1, 148, 124]
+    },
+    {
+      "id": "cc32fc621763176dd35be91655cfa029",
+      "name": "blacksmith__idle__front__9",
+      "pivot": [66, 121],
+      "rect": [1342, 1, 148, 124]
+    },
+    {
+      "id": "803da3dbcb2d43fd71b490c936365996",
+      "name": "blacksmith__idle__front__10",
+      "pivot": [66, 121],
+      "rect": [1491, 1, 148, 124]
+    },
+    {
+      "id": "7e66d551b24516a990ddb712fc53b7c8",
+      "name": "blacksmith__idle__front__11",
+      "pivot": [66, 121],
+      "rect": [1640, 1, 148, 124]
     },
     {
       "id": "b358e5456d9be7d3a76cb2e81b588c7b",
       "name": "blacksmith__idle__side__0",
-      "pivot": [48, 105],
-      "rect": [1, 110, 108, 108]
+      "pivot": [66, 121],
+      "rect": [1, 126, 148, 124]
     },
     {
       "id": "b4a2c92ee07195f947f08f3896845e9e",
       "name": "blacksmith__idle__side__1",
-      "pivot": [48, 105],
-      "rect": [110, 110, 108, 108]
+      "pivot": [66, 121],
+      "rect": [150, 126, 148, 124]
     },
     {
       "id": "7884cb0bfbaabfddf3a6a13ab7423a5b",
       "name": "blacksmith__idle__side__2",
-      "pivot": [48, 105],
-      "rect": [219, 110, 108, 108]
+      "pivot": [66, 121],
+      "rect": [299, 126, 148, 124]
     },
     {
       "id": "b9ad2a87aaa637f3916b23fe541175ff",
       "name": "blacksmith__idle__side__3",
-      "pivot": [48, 105],
-      "rect": [328, 110, 108, 108]
+      "pivot": [66, 121],
+      "rect": [448, 126, 148, 124]
+    },
+    {
+      "id": "fdc0ba254f1732c117af2456f1300e15",
+      "name": "blacksmith__idle__side__4",
+      "pivot": [66, 121],
+      "rect": [597, 126, 148, 124]
+    },
+    {
+      "id": "be94c3d4cbb3cccaa783a13e0eb34155",
+      "name": "blacksmith__idle__side__5",
+      "pivot": [66, 121],
+      "rect": [746, 126, 148, 124]
+    },
+    {
+      "id": "72e36a4d909f6169ad53284d548054c0",
+      "name": "blacksmith__idle__side__6",
+      "pivot": [66, 121],
+      "rect": [895, 126, 148, 124]
+    },
+    {
+      "id": "0bd419fa2f6b214843a22d48f93fc086",
+      "name": "blacksmith__idle__side__7",
+      "pivot": [66, 121],
+      "rect": [1044, 126, 148, 124]
+    },
+    {
+      "id": "6769b1825c48bc7854a993ce4ccb079a",
+      "name": "blacksmith__idle__side__8",
+      "pivot": [66, 121],
+      "rect": [1193, 126, 148, 124]
+    },
+    {
+      "id": "a7e2120db4f47f1fc16fff0b622ae777",
+      "name": "blacksmith__idle__side__9",
+      "pivot": [66, 121],
+      "rect": [1342, 126, 148, 124]
+    },
+    {
+      "id": "8fac6e1323b7f509d4ccb39f577d31b1",
+      "name": "blacksmith__idle__side__10",
+      "pivot": [66, 121],
+      "rect": [1491, 126, 148, 124]
+    },
+    {
+      "id": "e425591f785342b75fc4f6ce298c18b5",
+      "name": "blacksmith__idle__side__11",
+      "pivot": [66, 121],
+      "rect": [1640, 126, 148, 124]
     },
     {
       "id": "6706765f459d545a562a3e6b8671ee94",
       "name": "blacksmith__idle__back__0",
-      "pivot": [48, 105],
-      "rect": [1, 219, 108, 108]
+      "pivot": [66, 121],
+      "rect": [1, 251, 148, 124]
     },
     {
       "id": "4e434bfa4a4b88e572d4d009f225403b",
       "name": "blacksmith__idle__back__1",
-      "pivot": [48, 105],
-      "rect": [110, 219, 108, 108]
+      "pivot": [66, 121],
+      "rect": [150, 251, 148, 124]
     },
     {
       "id": "ce0a9419e421e757caf2ba1b37cff4ea",
       "name": "blacksmith__idle__back__2",
-      "pivot": [48, 105],
-      "rect": [219, 219, 108, 108]
+      "pivot": [66, 121],
+      "rect": [299, 251, 148, 124]
     },
     {
       "id": "c6bcba913214b4a873cdc46ad2de1987",
       "name": "blacksmith__idle__back__3",
-      "pivot": [48, 105],
-      "rect": [328, 219, 108, 108]
+      "pivot": [66, 121],
+      "rect": [448, 251, 148, 124]
+    },
+    {
+      "id": "7fbdcf8906e11efa5b4613456afdfaf2",
+      "name": "blacksmith__idle__back__4",
+      "pivot": [66, 121],
+      "rect": [597, 251, 148, 124]
+    },
+    {
+      "id": "0ef9247c0f0f0d8ba2ef1fd8a9404cc9",
+      "name": "blacksmith__idle__back__5",
+      "pivot": [66, 121],
+      "rect": [746, 251, 148, 124]
+    },
+    {
+      "id": "6f05899bc87b26d0b2675ddc983a005c",
+      "name": "blacksmith__idle__back__6",
+      "pivot": [66, 121],
+      "rect": [895, 251, 148, 124]
+    },
+    {
+      "id": "96c8428fcd509465835048ec5d5ec0b9",
+      "name": "blacksmith__idle__back__7",
+      "pivot": [66, 121],
+      "rect": [1044, 251, 148, 124]
+    },
+    {
+      "id": "6b65f8276473c0617c20da1720e9de77",
+      "name": "blacksmith__idle__back__8",
+      "pivot": [66, 121],
+      "rect": [1193, 251, 148, 124]
+    },
+    {
+      "id": "587d1fe7c20d035afadae4dd99c3f249",
+      "name": "blacksmith__idle__back__9",
+      "pivot": [66, 121],
+      "rect": [1342, 251, 148, 124]
+    },
+    {
+      "id": "bd60552e47684b6b485efc135ac9311c",
+      "name": "blacksmith__idle__back__10",
+      "pivot": [66, 121],
+      "rect": [1491, 251, 148, 124]
+    },
+    {
+      "id": "9f59318aa50baea55ec41c4151c8296f",
+      "name": "blacksmith__idle__back__11",
+      "pivot": [66, 121],
+      "rect": [1640, 251, 148, 124]
     },
     {
       "id": "2c3582af5cf68571e820db5316b95d3e",
       "name": "blacksmith__walk__front__0",
-      "pivot": [48, 105],
-      "rect": [1, 328, 108, 108]
+      "pivot": [66, 121],
+      "rect": [1, 376, 148, 124]
     },
     {
       "id": "d8b21e997eaefde2d114c3a055d6208b",
       "name": "blacksmith__walk__front__1",
-      "pivot": [48, 105],
-      "rect": [110, 328, 108, 108]
+      "pivot": [66, 121],
+      "rect": [150, 376, 148, 124]
     },
     {
       "id": "c96777e5c0edeb01eb0ea89880085637",
       "name": "blacksmith__walk__front__2",
-      "pivot": [48, 105],
-      "rect": [219, 328, 108, 108]
+      "pivot": [66, 121],
+      "rect": [299, 376, 148, 124]
     },
     {
       "id": "5335b03cd3adad82fa4ad97919cbb822",
       "name": "blacksmith__walk__front__3",
-      "pivot": [48, 105],
-      "rect": [328, 328, 108, 108]
+      "pivot": [66, 121],
+      "rect": [448, 376, 148, 124]
     },
     {
       "id": "60c835701685ad6da3bf405265eb97f2",
       "name": "blacksmith__walk__front__4",
-      "pivot": [48, 105],
-      "rect": [437, 328, 108, 108]
+      "pivot": [66, 121],
+      "rect": [597, 376, 148, 124]
     },
     {
       "id": "2dfc4cf83ee8c0d44ad05633e0ad2a32",
       "name": "blacksmith__walk__front__5",
-      "pivot": [48, 105],
-      "rect": [546, 328, 108, 108]
+      "pivot": [66, 121],
+      "rect": [746, 376, 148, 124]
     },
     {
       "id": "3033c05fee952c297ddb619579d7c38c",
       "name": "blacksmith__walk__front__6",
-      "pivot": [48, 105],
-      "rect": [655, 328, 108, 108]
+      "pivot": [66, 121],
+      "rect": [895, 376, 148, 124]
     },
     {
       "id": "9a858ad430ed7b8db0d657e5698d10ba",
       "name": "blacksmith__walk__front__7",
-      "pivot": [48, 105],
-      "rect": [764, 328, 108, 108]
+      "pivot": [66, 121],
+      "rect": [1044, 376, 148, 124]
     },
     {
       "id": "2a50a226e4e73db341ce19dd5fc82191",
       "name": "blacksmith__walk__front__8",
-      "pivot": [48, 105],
-      "rect": [873, 328, 108, 108]
+      "pivot": [66, 121],
+      "rect": [1193, 376, 148, 124]
     },
     {
       "id": "aece69ec12518f85534e6649652db3e5",
       "name": "blacksmith__walk__front__9",
-      "pivot": [48, 105],
-      "rect": [982, 328, 108, 108]
+      "pivot": [66, 121],
+      "rect": [1342, 376, 148, 124]
     },
     {
       "id": "ef6bb2efcc6a080f6cbfcec4cd2a4fee",
       "name": "blacksmith__walk__front__10",
-      "pivot": [48, 105],
-      "rect": [1091, 328, 108, 108]
+      "pivot": [66, 121],
+      "rect": [1491, 376, 148, 124]
     },
     {
       "id": "f18a3ac542b9d2bc67de3d69640ac41a",
       "name": "blacksmith__walk__front__11",
-      "pivot": [48, 105],
-      "rect": [1200, 328, 108, 108]
+      "pivot": [66, 121],
+      "rect": [1640, 376, 148, 124]
+    },
+    {
+      "id": "2d2bf17fe2c1dda12c22de22697f6304",
+      "name": "blacksmith__walk__front__12",
+      "pivot": [66, 121],
+      "rect": [1789, 376, 148, 124]
+    },
+    {
+      "id": "2347a23166ef59ecbd5b4ae097b3fc63",
+      "name": "blacksmith__walk__front__13",
+      "pivot": [66, 121],
+      "rect": [1938, 376, 148, 124]
+    },
+    {
+      "id": "e6ee57dc1e44c92c815210c15998583b",
+      "name": "blacksmith__walk__front__14",
+      "pivot": [66, 121],
+      "rect": [2087, 376, 148, 124]
+    },
+    {
+      "id": "7e3b58730d954860ab6f305fda8f9542",
+      "name": "blacksmith__walk__front__15",
+      "pivot": [66, 121],
+      "rect": [2236, 376, 148, 124]
     },
     {
       "id": "eeedf8675e00d8059aef527c14b8bfe0",
       "name": "blacksmith__walk__side__0",
-      "pivot": [48, 105],
-      "rect": [1, 437, 108, 108]
+      "pivot": [66, 121],
+      "rect": [1, 501, 148, 124]
     },
     {
       "id": "c20252a0fd4013d27f01dedc50c1d63e",
       "name": "blacksmith__walk__side__1",
-      "pivot": [48, 105],
-      "rect": [110, 437, 108, 108]
+      "pivot": [66, 121],
+      "rect": [150, 501, 148, 124]
     },
     {
       "id": "e4754bd05f526f8f42e7e3728b8be149",
       "name": "blacksmith__walk__side__2",
-      "pivot": [48, 105],
-      "rect": [219, 437, 108, 108]
+      "pivot": [66, 121],
+      "rect": [299, 501, 148, 124]
     },
     {
       "id": "5019c50a6286f69d2784e9df1d469db2",
       "name": "blacksmith__walk__side__3",
-      "pivot": [48, 105],
-      "rect": [328, 437, 108, 108]
+      "pivot": [66, 121],
+      "rect": [448, 501, 148, 124]
     },
     {
       "id": "28cbd514c56715b8d8f8b2d8486fa571",
       "name": "blacksmith__walk__side__4",
-      "pivot": [48, 105],
-      "rect": [437, 437, 108, 108]
+      "pivot": [66, 121],
+      "rect": [597, 501, 148, 124]
     },
     {
       "id": "afa8aeaab8277462c85c7aea3c134eaa",
       "name": "blacksmith__walk__side__5",
-      "pivot": [48, 105],
-      "rect": [546, 437, 108, 108]
+      "pivot": [66, 121],
+      "rect": [746, 501, 148, 124]
     },
     {
       "id": "5f13012e051f2c2efa04737ccfcdcb18",
       "name": "blacksmith__walk__side__6",
-      "pivot": [48, 105],
-      "rect": [655, 437, 108, 108]
+      "pivot": [66, 121],
+      "rect": [895, 501, 148, 124]
     },
     {
       "id": "cc03f9660a41bb032c8e797a257d552c",
       "name": "blacksmith__walk__side__7",
-      "pivot": [48, 105],
-      "rect": [764, 437, 108, 108]
+      "pivot": [66, 121],
+      "rect": [1044, 501, 148, 124]
     },
     {
       "id": "e6381737679e23d05e4e74ab1ff7dc89",
       "name": "blacksmith__walk__side__8",
-      "pivot": [48, 105],
-      "rect": [873, 437, 108, 108]
+      "pivot": [66, 121],
+      "rect": [1193, 501, 148, 124]
     },
     {
       "id": "7b6f12e2ca682a9c15c67c041fb989e9",
       "name": "blacksmith__walk__side__9",
-      "pivot": [48, 105],
-      "rect": [982, 437, 108, 108]
+      "pivot": [66, 121],
+      "rect": [1342, 501, 148, 124]
     },
     {
       "id": "e11772f4a19b202355b195f3ef3b3119",
       "name": "blacksmith__walk__side__10",
-      "pivot": [48, 105],
-      "rect": [1091, 437, 108, 108]
+      "pivot": [66, 121],
+      "rect": [1491, 501, 148, 124]
     },
     {
       "id": "156381776f3fad86354bb4f93bbada4e",
       "name": "blacksmith__walk__side__11",
-      "pivot": [48, 105],
-      "rect": [1200, 437, 108, 108]
+      "pivot": [66, 121],
+      "rect": [1640, 501, 148, 124]
+    },
+    {
+      "id": "8751e22e9db9e70b8baf9e5c509af880",
+      "name": "blacksmith__walk__side__12",
+      "pivot": [66, 121],
+      "rect": [1789, 501, 148, 124]
+    },
+    {
+      "id": "991c4a21536e90232218bd6c57668045",
+      "name": "blacksmith__walk__side__13",
+      "pivot": [66, 121],
+      "rect": [1938, 501, 148, 124]
+    },
+    {
+      "id": "59fe7ffadef9328486f02fa1674727e2",
+      "name": "blacksmith__walk__side__14",
+      "pivot": [66, 121],
+      "rect": [2087, 501, 148, 124]
+    },
+    {
+      "id": "00b1862c4a0fca1ddb4655c65611d204",
+      "name": "blacksmith__walk__side__15",
+      "pivot": [66, 121],
+      "rect": [2236, 501, 148, 124]
     },
     {
       "id": "837fe36ad5ab91f2eeeaa4a7f4a4290d",
       "name": "blacksmith__walk__back__0",
-      "pivot": [48, 105],
-      "rect": [1, 546, 108, 108]
+      "pivot": [66, 121],
+      "rect": [1, 626, 148, 124]
     },
     {
       "id": "d05cfdf3c04e7d7768498afffd8269a6",
       "name": "blacksmith__walk__back__1",
-      "pivot": [48, 105],
-      "rect": [110, 546, 108, 108]
+      "pivot": [66, 121],
+      "rect": [150, 626, 148, 124]
     },
     {
       "id": "2e2e6f87e97520c3bf9a8c5d522bbc3f",
       "name": "blacksmith__walk__back__2",
-      "pivot": [48, 105],
-      "rect": [219, 546, 108, 108]
+      "pivot": [66, 121],
+      "rect": [299, 626, 148, 124]
     },
     {
       "id": "433083fe451d077545a73ac0811d28d6",
       "name": "blacksmith__walk__back__3",
-      "pivot": [48, 105],
-      "rect": [328, 546, 108, 108]
+      "pivot": [66, 121],
+      "rect": [448, 626, 148, 124]
     },
     {
       "id": "3b0d4dc301733deb23844a8323434a58",
       "name": "blacksmith__walk__back__4",
-      "pivot": [48, 105],
-      "rect": [437, 546, 108, 108]
+      "pivot": [66, 121],
+      "rect": [597, 626, 148, 124]
     },
     {
       "id": "7fa727f864d7fbe5942a5502eb798180",
       "name": "blacksmith__walk__back__5",
-      "pivot": [48, 105],
-      "rect": [546, 546, 108, 108]
+      "pivot": [66, 121],
+      "rect": [746, 626, 148, 124]
     },
     {
       "id": "1354436d6bfa5e44329bc66167a4dbf5",
       "name": "blacksmith__walk__back__6",
-      "pivot": [48, 105],
-      "rect": [655, 546, 108, 108]
+      "pivot": [66, 121],
+      "rect": [895, 626, 148, 124]
     },
     {
       "id": "22286405767c6cc2142a50facbe77217",
       "name": "blacksmith__walk__back__7",
-      "pivot": [48, 105],
-      "rect": [764, 546, 108, 108]
+      "pivot": [66, 121],
+      "rect": [1044, 626, 148, 124]
     },
     {
       "id": "3fcd966c5c4591f2dfca8cc31ea219d1",
       "name": "blacksmith__walk__back__8",
-      "pivot": [48, 105],
-      "rect": [873, 546, 108, 108]
+      "pivot": [66, 121],
+      "rect": [1193, 626, 148, 124]
     },
     {
       "id": "fe9406ffd96c33f763bc963bd69e0465",
       "name": "blacksmith__walk__back__9",
-      "pivot": [48, 105],
-      "rect": [982, 546, 108, 108]
+      "pivot": [66, 121],
+      "rect": [1342, 626, 148, 124]
     },
     {
       "id": "6e016bf2f661988b324347378376cdaa",
       "name": "blacksmith__walk__back__10",
-      "pivot": [48, 105],
-      "rect": [1091, 546, 108, 108]
+      "pivot": [66, 121],
+      "rect": [1491, 626, 148, 124]
     },
     {
       "id": "b379b457e2fcf54276d2b80f59713c98",
       "name": "blacksmith__walk__back__11",
-      "pivot": [48, 105],
-      "rect": [1200, 546, 108, 108]
+      "pivot": [66, 121],
+      "rect": [1640, 626, 148, 124]
+    },
+    {
+      "id": "4bda7b729c3650a0dc01d58058f556b3",
+      "name": "blacksmith__walk__back__12",
+      "pivot": [66, 121],
+      "rect": [1789, 626, 148, 124]
+    },
+    {
+      "id": "fc196a8c0896587384cb1cae855e3268",
+      "name": "blacksmith__walk__back__13",
+      "pivot": [66, 121],
+      "rect": [1938, 626, 148, 124]
+    },
+    {
+      "id": "86cb527d2e653c786880e7ec9f49b7d4",
+      "name": "blacksmith__walk__back__14",
+      "pivot": [66, 121],
+      "rect": [2087, 626, 148, 124]
+    },
+    {
+      "id": "1077f2c931af8ba287928ff9de729aea",
+      "name": "blacksmith__walk__back__15",
+      "pivot": [66, 121],
+      "rect": [2236, 626, 148, 124]
+    },
+    {
+      "id": "aaa313774d79758c1c6ccf258f5240f3",
+      "name": "blacksmith__talk__front__0",
+      "pivot": [66, 121],
+      "rect": [1, 751, 148, 124]
+    },
+    {
+      "id": "2c3a3f8316e9f70715e2d4e9e24f2a43",
+      "name": "blacksmith__talk__front__1",
+      "pivot": [66, 121],
+      "rect": [150, 751, 148, 124]
+    },
+    {
+      "id": "9ffb34d57a2bcf4119b3ac5307d5c0cc",
+      "name": "blacksmith__talk__front__2",
+      "pivot": [66, 121],
+      "rect": [299, 751, 148, 124]
+    },
+    {
+      "id": "e8c004cc3ff727e6888c1497eca835f3",
+      "name": "blacksmith__talk__front__3",
+      "pivot": [66, 121],
+      "rect": [448, 751, 148, 124]
+    },
+    {
+      "id": "153beca7ca8fbb2792b51c6034ee70f1",
+      "name": "blacksmith__talk__front__4",
+      "pivot": [66, 121],
+      "rect": [597, 751, 148, 124]
+    },
+    {
+      "id": "d48583908b42b65c7a0f0ef91250f4f0",
+      "name": "blacksmith__talk__front__5",
+      "pivot": [66, 121],
+      "rect": [746, 751, 148, 124]
+    },
+    {
+      "id": "c8c9d5ff5de101900cba05697605eb9b",
+      "name": "blacksmith__talk__front__6",
+      "pivot": [66, 121],
+      "rect": [895, 751, 148, 124]
+    },
+    {
+      "id": "bdc99da4d6027de8d152b071bd292c81",
+      "name": "blacksmith__talk__front__7",
+      "pivot": [66, 121],
+      "rect": [1044, 751, 148, 124]
+    },
+    {
+      "id": "ae12499d5c25e851b0e6c24b902278ed",
+      "name": "blacksmith__talk__front__8",
+      "pivot": [66, 121],
+      "rect": [1193, 751, 148, 124]
+    },
+    {
+      "id": "dc1221ace3745ecb876d1dba63a47b0c",
+      "name": "blacksmith__talk__front__9",
+      "pivot": [66, 121],
+      "rect": [1342, 751, 148, 124]
+    },
+    {
+      "id": "421af895e224cef7e8b9906f48aaf592",
+      "name": "blacksmith__talk__front__10",
+      "pivot": [66, 121],
+      "rect": [1491, 751, 148, 124]
+    },
+    {
+      "id": "808abdc6ca4d454d92ee9c54e6c9d86f",
+      "name": "blacksmith__talk__front__11",
+      "pivot": [66, 121],
+      "rect": [1640, 751, 148, 124]
+    },
+    {
+      "id": "40bc8d3868c2cb57ed64e38e7fab166a",
+      "name": "blacksmith__talk__side__0",
+      "pivot": [66, 121],
+      "rect": [1, 876, 148, 124]
+    },
+    {
+      "id": "717c2762cf87825b8202cffc907ef133",
+      "name": "blacksmith__talk__side__1",
+      "pivot": [66, 121],
+      "rect": [150, 876, 148, 124]
+    },
+    {
+      "id": "741c235a29797b0b06ff847c0b35c3e8",
+      "name": "blacksmith__talk__side__2",
+      "pivot": [66, 121],
+      "rect": [299, 876, 148, 124]
+    },
+    {
+      "id": "c8e04ab50abddf93e8d36ba9d09993af",
+      "name": "blacksmith__talk__side__3",
+      "pivot": [66, 121],
+      "rect": [448, 876, 148, 124]
+    },
+    {
+      "id": "add9cadf5199e95c501fabe58127ea57",
+      "name": "blacksmith__talk__side__4",
+      "pivot": [66, 121],
+      "rect": [597, 876, 148, 124]
+    },
+    {
+      "id": "ad6c7446b68cb6469c39da6b8b2124d6",
+      "name": "blacksmith__talk__side__5",
+      "pivot": [66, 121],
+      "rect": [746, 876, 148, 124]
+    },
+    {
+      "id": "38f32711c2f80702a84b829b89471c19",
+      "name": "blacksmith__talk__side__6",
+      "pivot": [66, 121],
+      "rect": [895, 876, 148, 124]
+    },
+    {
+      "id": "45db9dae10cb5231ddd3e4ad5d5f896b",
+      "name": "blacksmith__talk__side__7",
+      "pivot": [66, 121],
+      "rect": [1044, 876, 148, 124]
+    },
+    {
+      "id": "833b96ce5b0749b2b6a4fe30fb8364b8",
+      "name": "blacksmith__talk__side__8",
+      "pivot": [66, 121],
+      "rect": [1193, 876, 148, 124]
+    },
+    {
+      "id": "cbdb05e347c7e91105aadf7123edb3df",
+      "name": "blacksmith__talk__side__9",
+      "pivot": [66, 121],
+      "rect": [1342, 876, 148, 124]
+    },
+    {
+      "id": "012ae79db87c5a3dba01bb4da99c1d80",
+      "name": "blacksmith__talk__side__10",
+      "pivot": [66, 121],
+      "rect": [1491, 876, 148, 124]
+    },
+    {
+      "id": "d4e2185892f8ec6c7926f5bf08b5bb85",
+      "name": "blacksmith__talk__side__11",
+      "pivot": [66, 121],
+      "rect": [1640, 876, 148, 124]
+    },
+    {
+      "id": "696df0fe6844484b266cc6730b768e1e",
+      "name": "blacksmith__hammer__side__0",
+      "pivot": [66, 121],
+      "rect": [1, 1001, 148, 124]
+    },
+    {
+      "id": "378d1330f69cf855be33c9bb299c3aaa",
+      "name": "blacksmith__hammer__side__1",
+      "pivot": [66, 121],
+      "rect": [150, 1001, 148, 124]
+    },
+    {
+      "id": "38f0b228120457af7072fcfe538919de",
+      "name": "blacksmith__hammer__side__2",
+      "pivot": [66, 121],
+      "rect": [299, 1001, 148, 124]
+    },
+    {
+      "id": "71b0995d2c0f4af893ae836fb723786c",
+      "name": "blacksmith__hammer__side__3",
+      "pivot": [66, 121],
+      "rect": [448, 1001, 148, 124]
+    },
+    {
+      "id": "8577ad3bac05d5f96d494da156c721e2",
+      "name": "blacksmith__hammer__side__4",
+      "pivot": [66, 121],
+      "rect": [597, 1001, 148, 124]
+    },
+    {
+      "id": "0719c6e953d58c6511451a1550e238a6",
+      "name": "blacksmith__hammer__side__5",
+      "pivot": [66, 121],
+      "rect": [746, 1001, 148, 124]
+    },
+    {
+      "id": "8050192125a3238124fc0061dafd8854",
+      "name": "blacksmith__hammer__side__6",
+      "pivot": [66, 121],
+      "rect": [895, 1001, 148, 124]
+    },
+    {
+      "id": "c2b233186ca774fd829e0d93cd48f9cb",
+      "name": "blacksmith__hammer__side__7",
+      "pivot": [66, 121],
+      "rect": [1044, 1001, 148, 124]
+    },
+    {
+      "id": "dda26b2a815e9b89179452478cc5cce3",
+      "name": "blacksmith__hammer__side__8",
+      "pivot": [66, 121],
+      "rect": [1193, 1001, 148, 124]
+    },
+    {
+      "id": "94c58ebb8371b4da4797bc5f429b7afc",
+      "name": "blacksmith__hammer__side__9",
+      "pivot": [66, 121],
+      "rect": [1342, 1001, 148, 124]
+    },
+    {
+      "id": "8bc31b870b81d54b60156eb6744f548b",
+      "name": "blacksmith__hammer__side__10",
+      "pivot": [66, 121],
+      "rect": [1491, 1001, 148, 124]
+    },
+    {
+      "id": "06198560fd4f1bda2cadeab1d25a0fe1",
+      "name": "blacksmith__hammer__side__11",
+      "pivot": [66, 121],
+      "rect": [1640, 1001, 148, 124]
+    },
+    {
+      "id": "2be6acdf686913ddf3a971d55c3ecfb6",
+      "name": "blacksmith__hammer__side__12",
+      "pivot": [66, 121],
+      "rect": [1789, 1001, 148, 124]
+    },
+    {
+      "id": "26e25a1efd0f0c5e83898cdf6e4bb206",
+      "name": "blacksmith__hammer__side__13",
+      "pivot": [66, 121],
+      "rect": [1938, 1001, 148, 124]
+    },
+    {
+      "id": "7d0b9fff1ab2cb2e350ad5e178140075",
+      "name": "blacksmith__hammer__side__14",
+      "pivot": [66, 121],
+      "rect": [2087, 1001, 148, 124]
+    },
+    {
+      "id": "30c6fde011f4b4301b615656bbdd1065",
+      "name": "blacksmith__hammer__side__15",
+      "pivot": [66, 121],
+      "rect": [2236, 1001, 148, 124]
     }
   ],
   "texture": {
     "alpha": "binary",
     "file": "blacksmith.png",
     "filter": "point",
-    "height": 655,
-    "pixels": "sha256:cac1fe988660b84d69fc85aae405b37a6d0a8a095e5647982ce771f45f84d5bc",
+    "height": 1126,
+    "pixels": "sha256:d2097dd16359d6904414d51b4511e614652386f8c1602e63d4c19d8920e8acb5",
     "ppu": 32,
-    "sha256": "c0b9091cc4255c782304db388fccdc3a66909baae0b9fb37d2f392214e29a434",
-    "width": 1309
+    "sha256": "95ed0a53b4f3614ba232a46658d1637adf5f7a6ab9f3f8294d236940702478ee",
+    "width": 2385
   }
 }

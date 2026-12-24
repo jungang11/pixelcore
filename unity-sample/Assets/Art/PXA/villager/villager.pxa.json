@@ -2,12 +2,20 @@
   "animations": [
     {
       "clip": "idle__front",
-      "fps": 10,
+      "fps": 8,
       "frames": [
-        { "dur": 3, "sprite": "villager__idle__front__0" },
-        { "dur": 2, "sprite": "villager__idle__front__1" },
-        { "dur": 3, "sprite": "villager__idle__front__2" },
-        { "dur": 2, "sprite": "villager__idle__front__3" }
+        { "dur": 1, "sprite": "villager__idle__front__0" },
+        { "dur": 1, "sprite": "villager__idle__front__1" },
+        { "dur": 1, "sprite": "villager__idle__front__2" },
+        { "dur": 1, "sprite": "villager__idle__front__3" },
+        { "dur": 1, "sprite": "villager__idle__front__4" },
+        { "dur": 1, "sprite": "villager__idle__front__5" },
+        { "dur": 1, "sprite": "villager__idle__front__6" },
+        { "dur": 1, "sprite": "villager__idle__front__7" },
+        { "dur": 1, "sprite": "villager__idle__front__8" },
+        { "dur": 1, "sprite": "villager__idle__front__9" },
+        { "dur": 1, "sprite": "villager__idle__front__10" },
+        { "dur": 1, "sprite": "villager__idle__front__11" }
       ],
       "loop": true,
       "name": "idle",
@@ -15,12 +23,20 @@
     },
     {
       "clip": "idle__side",
-      "fps": 10,
+      "fps": 8,
       "frames": [
-        { "dur": 3, "sprite": "villager__idle__side__0" },
-        { "dur": 2, "sprite": "villager__idle__side__1" },
-        { "dur": 3, "sprite": "villager__idle__side__2" },
-        { "dur": 2, "sprite": "villager__idle__side__3" }
+        { "dur": 1, "sprite": "villager__idle__side__0" },
+        { "dur": 1, "sprite": "villager__idle__side__1" },
+        { "dur": 1, "sprite": "villager__idle__side__2" },
+        { "dur": 1, "sprite": "villager__idle__side__3" },
+        { "dur": 1, "sprite": "villager__idle__side__4" },
+        { "dur": 1, "sprite": "villager__idle__side__5" },
+        { "dur": 1, "sprite": "villager__idle__side__6" },
+        { "dur": 1, "sprite": "villager__idle__side__7" },
+        { "dur": 1, "sprite": "villager__idle__side__8" },
+        { "dur": 1, "sprite": "villager__idle__side__9" },
+        { "dur": 1, "sprite": "villager__idle__side__10" },
+        { "dur": 1, "sprite": "villager__idle__side__11" }
       ],
       "loop": true,
       "name": "idle",
@@ -28,12 +44,20 @@
     },
     {
       "clip": "idle__back",
-      "fps": 10,
+      "fps": 8,
       "frames": [
-        { "dur": 3, "sprite": "villager__idle__back__0" },
-        { "dur": 2, "sprite": "villager__idle__back__1" },
-        { "dur": 3, "sprite": "villager__idle__back__2" },
-        { "dur": 2, "sprite": "villager__idle__back__3" }
+        { "dur": 1, "sprite": "villager__idle__back__0" },
+        { "dur": 1, "sprite": "villager__idle__back__1" },
+        { "dur": 1, "sprite": "villager__idle__back__2" },
+        { "dur": 1, "sprite": "villager__idle__back__3" },
+        { "dur": 1, "sprite": "villager__idle__back__4" },
+        { "dur": 1, "sprite": "villager__idle__back__5" },
+        { "dur": 1, "sprite": "villager__idle__back__6" },
+        { "dur": 1, "sprite": "villager__idle__back__7" },
+        { "dur": 1, "sprite": "villager__idle__back__8" },
+        { "dur": 1, "sprite": "villager__idle__back__9" },
+        { "dur": 1, "sprite": "villager__idle__back__10" },
+        { "dur": 1, "sprite": "villager__idle__back__11" }
       ],
       "loop": true,
       "name": "idle",
@@ -41,7 +65,7 @@
     },
     {
       "clip": "walk__front",
-      "fps": 12,
+      "fps": 16,
       "frames": [
         { "dur": 1, "sprite": "villager__walk__front__0" },
         { "dur": 1, "sprite": "villager__walk__front__1" },
@@ -54,7 +78,11 @@
         { "dur": 1, "sprite": "villager__walk__front__8" },
         { "dur": 1, "sprite": "villager__walk__front__9" },
         { "dur": 1, "sprite": "villager__walk__front__10" },
-        { "dur": 1, "sprite": "villager__walk__front__11" }
+        { "dur": 1, "sprite": "villager__walk__front__11" },
+        { "dur": 1, "sprite": "villager__walk__front__12" },
+        { "dur": 1, "sprite": "villager__walk__front__13" },
+        { "dur": 1, "sprite": "villager__walk__front__14" },
+        { "dur": 1, "sprite": "villager__walk__front__15" }
       ],
       "loop": true,
       "name": "walk",
@@ -62,7 +90,7 @@
     },
     {
       "clip": "walk__side",
-      "fps": 12,
+      "fps": 16,
       "frames": [
         { "dur": 1, "sprite": "villager__walk__side__0" },
         { "dur": 1, "sprite": "villager__walk__side__1" },
@@ -75,7 +103,11 @@
         { "dur": 1, "sprite": "villager__walk__side__8" },
         { "dur": 1, "sprite": "villager__walk__side__9" },
         { "dur": 1, "sprite": "villager__walk__side__10" },
-        { "dur": 1, "sprite": "villager__walk__side__11" }
+        { "dur": 1, "sprite": "villager__walk__side__11" },
+        { "dur": 1, "sprite": "villager__walk__side__12" },
+        { "dur": 1, "sprite": "villager__walk__side__13" },
+        { "dur": 1, "sprite": "villager__walk__side__14" },
+        { "dur": 1, "sprite": "villager__walk__side__15" }
       ],
       "loop": true,
       "name": "walk",
@@ -83,7 +115,7 @@
     },
     {
       "clip": "walk__back",
-      "fps": 12,
+      "fps": 16,
       "frames": [
         { "dur": 1, "sprite": "villager__walk__back__0" },
         { "dur": 1, "sprite": "villager__walk__back__1" },
@@ -96,7 +128,11 @@
         { "dur": 1, "sprite": "villager__walk__back__8" },
         { "dur": 1, "sprite": "villager__walk__back__9" },
         { "dur": 1, "sprite": "villager__walk__back__10" },
-        { "dur": 1, "sprite": "villager__walk__back__11" }
+        { "dur": 1, "sprite": "villager__walk__back__11" },
+        { "dur": 1, "sprite": "villager__walk__back__12" },
+        { "dur": 1, "sprite": "villager__walk__back__13" },
+        { "dur": 1, "sprite": "villager__walk__back__14" },
+        { "dur": 1, "sprite": "villager__walk__back__15" }
       ],
       "loop": true,
       "name": "walk",
@@ -104,7 +140,7 @@
     },
     {
       "clip": "run__front",
-      "fps": 13,
+      "fps": 12,
       "frames": [
         { "dur": 1, "sprite": "villager__run__front__0" },
         { "dur": 1, "sprite": "villager__run__front__1" },
@@ -121,7 +157,7 @@
     },
     {
       "clip": "run__side",
-      "fps": 13,
+      "fps": 12,
       "frames": [
         { "dur": 1, "sprite": "villager__run__side__0" },
         { "dur": 1, "sprite": "villager__run__side__1" },
@@ -138,7 +174,7 @@
     },
     {
       "clip": "run__back",
-      "fps": 13,
+      "fps": 12,
       "frames": [
         { "dur": 1, "sprite": "villager__run__back__0" },
         { "dur": 1, "sprite": "villager__run__back__1" },
@@ -233,11 +269,53 @@
       "loop": false,
       "name": "hurt",
       "view": "back"
+    },
+    {
+      "clip": "talk__front",
+      "fps": 10,
+      "frames": [
+        { "dur": 2, "sprite": "villager__talk__front__0" },
+        { "dur": 1, "sprite": "villager__talk__front__1" },
+        { "dur": 1, "sprite": "villager__talk__front__2" },
+        { "dur": 2, "sprite": "villager__talk__front__3" },
+        { "dur": 2, "sprite": "villager__talk__front__4" },
+        { "dur": 1, "sprite": "villager__talk__front__5" },
+        { "dur": 1, "sprite": "villager__talk__front__6" },
+        { "dur": 2, "sprite": "villager__talk__front__7" },
+        { "dur": 1, "sprite": "villager__talk__front__8" },
+        { "dur": 1, "sprite": "villager__talk__front__9" },
+        { "dur": 1, "sprite": "villager__talk__front__10" },
+        { "dur": 3, "sprite": "villager__talk__front__11" }
+      ],
+      "loop": true,
+      "name": "talk",
+      "view": "front"
+    },
+    {
+      "clip": "talk__side",
+      "fps": 10,
+      "frames": [
+        { "dur": 2, "sprite": "villager__talk__side__0" },
+        { "dur": 1, "sprite": "villager__talk__side__1" },
+        { "dur": 1, "sprite": "villager__talk__side__2" },
+        { "dur": 2, "sprite": "villager__talk__side__3" },
+        { "dur": 2, "sprite": "villager__talk__side__4" },
+        { "dur": 1, "sprite": "villager__talk__side__5" },
+        { "dur": 1, "sprite": "villager__talk__side__6" },
+        { "dur": 2, "sprite": "villager__talk__side__7" },
+        { "dur": 1, "sprite": "villager__talk__side__8" },
+        { "dur": 1, "sprite": "villager__talk__side__9" },
+        { "dur": 1, "sprite": "villager__talk__side__10" },
+        { "dur": 3, "sprite": "villager__talk__side__11" }
+      ],
+      "loop": true,
+      "name": "talk",
+      "view": "side"
     }
   ],
   "asset": {
     "id": "villager",
-    "sourceHash": "sha256:b3be8299e09dfaa62176187c8977b211d21d4beddb6dd9c1f3e2cf24afdfb5a9",
+    "sourceHash": "sha256:a2b01743a4a27b21d027452fa0333de648a84c88272c8b627d1e9502e97b9ea2",
     "type": "character"
   },
   "cell": { "h": 108, "padding": 1, "w": 108 },
@@ -250,7 +328,7 @@
     "renderer": "cpu",
     "version": "0.1.0"
   },
-  "integrity": "sha256:fcfa3ea37afdcca22264fdcb24284b32f37a15da9f8d5322c5967ba708574971",
+  "integrity": "sha256:0a6e24ef416f6d1322a4eae64ad5e65acec9e45785afb171b49a4e4e70b05770",
   "lighting": "baked",
   "palette": [
     "#0a4837",
@@ -258,13 +336,16 @@
     "#40231e",
     "#4f8a5a",
     "#5f1b23",
+    "#6e3f1d",
     "#6e655b",
+    "#776854",
     "#7a5038",
     "#7e5248",
     "#89ac83",
     "#a2846e",
     "#b04a2a",
     "#b6c8c3",
+    "#c08a3a",
     "#c4d6b9",
     "#c6bdbc",
     "#cadcce",
@@ -272,25 +353,39 @@
     "#cdc6b2",
     "#cfbbbd",
     "#d3c2b1",
+    "#d4ac76",
+    "#d4c5bb",
     "#d4d1ce",
+    "#d6d2cc",
     "#d7cbc3",
     "#d8cbc8",
+    "#d8cda8",
     "#d8d5c6",
     "#dce6da",
+    "#dedabf",
     "#e3dad4",
     "#e6a882",
+    "#e6e6dd",
     "#e7c9bf",
+    "#e8e9d8",
     "#ebc2a1",
+    "#ecd3b2",
+    "#ecdcc4",
     "#edc0a5",
     "#edf3ea",
-    "#efe6d9",
     "#f0dad0",
     "#f0eee8",
+    "#f2e6d6",
     "#f2ede8",
+    "#f3f0e5",
     "#f3f2ee",
     "#f4ddc6",
+    "#f5f4ec",
     "#f8e5da",
+    "#f8f8f3",
+    "#f8f8f5",
     "#f9ede3",
+    "#f9f2e8",
     "#faece4",
     "#fcf5ee"
   ],
@@ -321,6 +416,54 @@
       "rect": [328, 1, 108, 108]
     },
     {
+      "id": "31460971f03609ecf034fa48edf440e1",
+      "name": "villager__idle__front__4",
+      "pivot": [48, 105],
+      "rect": [437, 1, 108, 108]
+    },
+    {
+      "id": "efda3c857603b04895c1491028565e3c",
+      "name": "villager__idle__front__5",
+      "pivot": [48, 105],
+      "rect": [546, 1, 108, 108]
+    },
+    {
+      "id": "8804e1aa24ee069557418e12f58d16d3",
+      "name": "villager__idle__front__6",
+      "pivot": [48, 105],
+      "rect": [655, 1, 108, 108]
+    },
+    {
+      "id": "4f51a79603ade9b474081bfe0126d1a1",
+      "name": "villager__idle__front__7",
+      "pivot": [48, 105],
+      "rect": [764, 1, 108, 108]
+    },
+    {
+      "id": "1f9c9bb8c82b40b139157694ca67175d",
+      "name": "villager__idle__front__8",
+      "pivot": [48, 105],
+      "rect": [873, 1, 108, 108]
+    },
+    {
+      "id": "d9f5da7969e2b31b344ab13ab903374e",
+      "name": "villager__idle__front__9",
+      "pivot": [48, 105],
+      "rect": [982, 1, 108, 108]
+    },
+    {
+      "id": "1c8fc458bd809b952f3a9c68c0a6b113",
+      "name": "villager__idle__front__10",
+      "pivot": [48, 105],
+      "rect": [1091, 1, 108, 108]
+    },
+    {
+      "id": "69410b17bdee1d4fc446387c3b09335c",
+      "name": "villager__idle__front__11",
+      "pivot": [48, 105],
+      "rect": [1200, 1, 108, 108]
+    },
+    {
       "id": "a857e8144e59412060125626bd1bd6d9",
       "name": "villager__idle__side__0",
       "pivot": [48, 105],
@@ -345,6 +488,54 @@
       "rect": [328, 110, 108, 108]
     },
     {
+      "id": "ded223aa401fdd0046c49449f2096382",
+      "name": "villager__idle__side__4",
+      "pivot": [48, 105],
+      "rect": [437, 110, 108, 108]
+    },
+    {
+      "id": "40db9233d22b147de041adcf466eccc4",
+      "name": "villager__idle__side__5",
+      "pivot": [48, 105],
+      "rect": [546, 110, 108, 108]
+    },
+    {
+      "id": "affded2c76639578bfcff46b7c205a15",
+      "name": "villager__idle__side__6",
+      "pivot": [48, 105],
+      "rect": [655, 110, 108, 108]
+    },
+    {
+      "id": "fac851f181252a1b8dfba0b55d9526b4",
+      "name": "villager__idle__side__7",
+      "pivot": [48, 105],
+      "rect": [764, 110, 108, 108]
+    },
+    {
+      "id": "ba85f7d1fff70cf45f36e14adf18edfe",
+      "name": "villager__idle__side__8",
+      "pivot": [48, 105],
+      "rect": [873, 110, 108, 108]
+    },
+    {
+      "id": "5b18415358adb53aa9f6f45e5d68510e",
+      "name": "villager__idle__side__9",
+      "pivot": [48, 105],
+      "rect": [982, 110, 108, 108]
+    },
+    {
+      "id": "34c392193bb86a1d8721e44716056a74",
+      "name": "villager__idle__side__10",
+      "pivot": [48, 105],
+      "rect": [1091, 110, 108, 108]
+    },
+    {
+      "id": "4cbf5110fe97aab25615e4a09e509227",
+      "name": "villager__idle__side__11",
+      "pivot": [48, 105],
+      "rect": [1200, 110, 108, 108]
+    },
+    {
       "id": "dc1e58514cb7e597c6cf8160d8387541",
       "name": "villager__idle__back__0",
       "pivot": [48, 105],
@@ -367,6 +558,54 @@
       "name": "villager__idle__back__3",
       "pivot": [48, 105],
       "rect": [328, 219, 108, 108]
+    },
+    {
+      "id": "967ffb92631f58674f0b281a2e119adb",
+      "name": "villager__idle__back__4",
+      "pivot": [48, 105],
+      "rect": [437, 219, 108, 108]
+    },
+    {
+      "id": "bdc7dde9a8681d2073a7ba3988d3f614",
+      "name": "villager__idle__back__5",
+      "pivot": [48, 105],
+      "rect": [546, 219, 108, 108]
+    },
+    {
+      "id": "7b162dbed105cacd746ac0d42d3060fd",
+      "name": "villager__idle__back__6",
+      "pivot": [48, 105],
+      "rect": [655, 219, 108, 108]
+    },
+    {
+      "id": "4de3f9072bb8290fad0a3fc359d678df",
+      "name": "villager__idle__back__7",
+      "pivot": [48, 105],
+      "rect": [764, 219, 108, 108]
+    },
+    {
+      "id": "0906a023d052834de98c77cb1022915f",
+      "name": "villager__idle__back__8",
+      "pivot": [48, 105],
+      "rect": [873, 219, 108, 108]
+    },
+    {
+      "id": "eebdeef6a4bcd3e6fef77b399513134e",
+      "name": "villager__idle__back__9",
+      "pivot": [48, 105],
+      "rect": [982, 219, 108, 108]
+    },
+    {
+      "id": "ac2b78609319c80e1094bd9d3254c997",
+      "name": "villager__idle__back__10",
+      "pivot": [48, 105],
+      "rect": [1091, 219, 108, 108]
+    },
+    {
+      "id": "e8370dbfe847145e11c54505bd6173e2",
+      "name": "villager__idle__back__11",
+      "pivot": [48, 105],
+      "rect": [1200, 219, 108, 108]
     },
     {
       "id": "5794cb894a6bf09578a94b182f2eba3d",
@@ -441,6 +680,30 @@
       "rect": [1200, 328, 108, 108]
     },
     {
+      "id": "dbb65bcc9a0ba1e2ed3eb9ff4ae1f24e",
+      "name": "villager__walk__front__12",
+      "pivot": [48, 105],
+      "rect": [1309, 328, 108, 108]
+    },
+    {
+      "id": "7f8c8191efeb11c5777fd5e996ae4f64",
+      "name": "villager__walk__front__13",
+      "pivot": [48, 105],
+      "rect": [1418, 328, 108, 108]
+    },
+    {
+      "id": "6947ab2dd4fa4425f1c67edaaa710e0f",
+      "name": "villager__walk__front__14",
+      "pivot": [48, 105],
+      "rect": [1527, 328, 108, 108]
+    },
+    {
+      "id": "d211f9be15bcfce85784dffaba623437",
+      "name": "villager__walk__front__15",
+      "pivot": [48, 105],
+      "rect": [1636, 328, 108, 108]
+    },
+    {
       "id": "6ece8c17f8f89ccfd70258ed21cc8646",
       "name": "villager__walk__side__0",
       "pivot": [48, 105],
@@ -513,6 +776,30 @@
       "rect": [1200, 437, 108, 108]
     },
     {
+      "id": "ab9cd5fcdc1b1649261c57f9c048ca14",
+      "name": "villager__walk__side__12",
+      "pivot": [48, 105],
+      "rect": [1309, 437, 108, 108]
+    },
+    {
+      "id": "24a11d77974e5cf13ec46b7c4c24472c",
+      "name": "villager__walk__side__13",
+      "pivot": [48, 105],
+      "rect": [1418, 437, 108, 108]
+    },
+    {
+      "id": "b74aedf8d73e6edf67631119ea68f7dc",
+      "name": "villager__walk__side__14",
+      "pivot": [48, 105],
+      "rect": [1527, 437, 108, 108]
+    },
+    {
+      "id": "7cd1676d6560d020095b2c3eadd08a69",
+      "name": "villager__walk__side__15",
+      "pivot": [48, 105],
+      "rect": [1636, 437, 108, 108]
+    },
+    {
       "id": "b9feea56f40e50bf0592a93a099d609b",
       "name": "villager__walk__back__0",
       "pivot": [48, 105],
@@ -583,6 +870,30 @@
       "name": "villager__walk__back__11",
       "pivot": [48, 105],
       "rect": [1200, 546, 108, 108]
+    },
+    {
+      "id": "991eb30b6347cd5ef1f03eb436411caf",
+      "name": "villager__walk__back__12",
+      "pivot": [48, 105],
+      "rect": [1309, 546, 108, 108]
+    },
+    {
+      "id": "5f5d1ff57223bbcf423abc75b89e2fd1",
+      "name": "villager__walk__back__13",
+      "pivot": [48, 105],
+      "rect": [1418, 546, 108, 108]
+    },
+    {
+      "id": "68e4e7f7cce459fb92eaa5b661d786e6",
+      "name": "villager__walk__back__14",
+      "pivot": [48, 105],
+      "rect": [1527, 546, 108, 108]
+    },
+    {
+      "id": "72d84f8ef34599d9c190e622c8cc1c16",
+      "name": "villager__walk__back__15",
+      "pivot": [48, 105],
+      "rect": [1636, 546, 108, 108]
     },
     {
       "id": "5769f3e6377b40d942cd5150d4501d08",
@@ -889,16 +1200,160 @@
       "name": "villager__hurt__back__2",
       "pivot": [48, 105],
       "rect": [219, 1527, 108, 108]
+    },
+    {
+      "id": "193933fdcc8d89256130696fdcbfa458",
+      "name": "villager__talk__front__0",
+      "pivot": [48, 105],
+      "rect": [1, 1636, 108, 108]
+    },
+    {
+      "id": "71bc31a22f6ec993986af72ac19f23ed",
+      "name": "villager__talk__front__1",
+      "pivot": [48, 105],
+      "rect": [110, 1636, 108, 108]
+    },
+    {
+      "id": "ad72577d0521a186dc5b484e876c138d",
+      "name": "villager__talk__front__2",
+      "pivot": [48, 105],
+      "rect": [219, 1636, 108, 108]
+    },
+    {
+      "id": "d414904540d8584d278990e2cc8e6308",
+      "name": "villager__talk__front__3",
+      "pivot": [48, 105],
+      "rect": [328, 1636, 108, 108]
+    },
+    {
+      "id": "9b7c0d342aae07f0cd7d0644f2dfa854",
+      "name": "villager__talk__front__4",
+      "pivot": [48, 105],
+      "rect": [437, 1636, 108, 108]
+    },
+    {
+      "id": "3f64f699e57a79f6c6c526fc093149b7",
+      "name": "villager__talk__front__5",
+      "pivot": [48, 105],
+      "rect": [546, 1636, 108, 108]
+    },
+    {
+      "id": "34604dc796fa4f583632989a7f5a8041",
+      "name": "villager__talk__front__6",
+      "pivot": [48, 105],
+      "rect": [655, 1636, 108, 108]
+    },
+    {
+      "id": "5afa1d236b846868ef836e47a03a3db3",
+      "name": "villager__talk__front__7",
+      "pivot": [48, 105],
+      "rect": [764, 1636, 108, 108]
+    },
+    {
+      "id": "44c9e7c1c13675912f702d98b728206b",
+      "name": "villager__talk__front__8",
+      "pivot": [48, 105],
+      "rect": [873, 1636, 108, 108]
+    },
+    {
+      "id": "ac6d6f8567f062a74c63f702ce1f5e39",
+      "name": "villager__talk__front__9",
+      "pivot": [48, 105],
+      "rect": [982, 1636, 108, 108]
+    },
+    {
+      "id": "f43f309e209996ed00d355d35bc2d27b",
+      "name": "villager__talk__front__10",
+      "pivot": [48, 105],
+      "rect": [1091, 1636, 108, 108]
+    },
+    {
+      "id": "3a5649675f69529ac5a25ca0fe3ca9a4",
+      "name": "villager__talk__front__11",
+      "pivot": [48, 105],
+      "rect": [1200, 1636, 108, 108]
+    },
+    {
+      "id": "5e5e9fe85c55f230dd88cfcca5a3da8e",
+      "name": "villager__talk__side__0",
+      "pivot": [48, 105],
+      "rect": [1, 1745, 108, 108]
+    },
+    {
+      "id": "383779beec7bf098dab752a1947ffb6d",
+      "name": "villager__talk__side__1",
+      "pivot": [48, 105],
+      "rect": [110, 1745, 108, 108]
+    },
+    {
+      "id": "26eec3514b2aee314369371df8f14ad9",
+      "name": "villager__talk__side__2",
+      "pivot": [48, 105],
+      "rect": [219, 1745, 108, 108]
+    },
+    {
+      "id": "3a655d40f6990aa89f8c0047c65d1742",
+      "name": "villager__talk__side__3",
+      "pivot": [48, 105],
+      "rect": [328, 1745, 108, 108]
+    },
+    {
+      "id": "e3b368c4ec7a469f2fd657bc6573bda2",
+      "name": "villager__talk__side__4",
+      "pivot": [48, 105],
+      "rect": [437, 1745, 108, 108]
+    },
+    {
+      "id": "8e26062cabf4fe0187c9c81eef5487c1",
+      "name": "villager__talk__side__5",
+      "pivot": [48, 105],
+      "rect": [546, 1745, 108, 108]
+    },
+    {
+      "id": "6afdb46173e9033d4c2abd7e2e2a69a6",
+      "name": "villager__talk__side__6",
+      "pivot": [48, 105],
+      "rect": [655, 1745, 108, 108]
+    },
+    {
+      "id": "7ed04b2a7b82e700db3d673f767b66df",
+      "name": "villager__talk__side__7",
+      "pivot": [48, 105],
+      "rect": [764, 1745, 108, 108]
+    },
+    {
+      "id": "8fa3bbe1bd15bd2e64afc7c74368b614",
+      "name": "villager__talk__side__8",
+      "pivot": [48, 105],
+      "rect": [873, 1745, 108, 108]
+    },
+    {
+      "id": "1cd6038c78ec4a5ea28e3a6de9fcb14e",
+      "name": "villager__talk__side__9",
+      "pivot": [48, 105],
+      "rect": [982, 1745, 108, 108]
+    },
+    {
+      "id": "10d6de88b4640fa1c629eac67004a603",
+      "name": "villager__talk__side__10",
+      "pivot": [48, 105],
+      "rect": [1091, 1745, 108, 108]
+    },
+    {
+      "id": "2c22b45bd0f8369b78a1335e1f9b4bb1",
+      "name": "villager__talk__side__11",
+      "pivot": [48, 105],
+      "rect": [1200, 1745, 108, 108]
     }
   ],
   "texture": {
     "alpha": "binary",
     "file": "villager.png",
     "filter": "point",
-    "height": 1636,
-    "pixels": "sha256:8b888caa830efaf443a4f55286a69930178e5a119c117d117f8bcce80e410216",
+    "height": 1854,
+    "pixels": "sha256:e22c8a802aad50be57e3ca20c06254792d236946fe6a731bdb5e4a36c9567da5",
     "ppu": 32,
-    "sha256": "8e9fdedafb455ac303ec090acc2e7539d586282c2038b86e0c36a8cd2303c4cc",
-    "width": 1309
+    "sha256": "ffa42804079f43a991229359ccd39462d0b6cedd39a96983575f62f2ee3e23de",
+    "width": 1745
   }
 }

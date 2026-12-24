@@ -69,7 +69,7 @@ TextureImporter:
   platformSettings:
   - serializedVersion: 4
     buildTarget: DefaultTexturePlatform
-    maxTextureSize: 2048
+    maxTextureSize: 4096
     resizeAlgorithm: 0
     textureFormat: -1
     textureCompression: 0
@@ -140,11 +140,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 1583
-        width: 118
-        height: 112
+        y: 2332
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -161,12 +161,12 @@ TextureImporter:
       name: knight__idle__front__1
       rect:
         serializedVersion: 2
-        x: 120
-        y: 1583
-        width: 118
-        height: 112
+        x: 132
+        y: 2332
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -183,12 +183,12 @@ TextureImporter:
       name: knight__idle__front__2
       rect:
         serializedVersion: 2
-        x: 239
-        y: 1583
-        width: 118
-        height: 112
+        x: 263
+        y: 2332
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -205,12 +205,12 @@ TextureImporter:
       name: knight__idle__front__3
       rect:
         serializedVersion: 2
-        x: 358
-        y: 1583
-        width: 118
-        height: 112
+        x: 394
+        y: 2332
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -228,11 +228,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 1470
-        width: 118
-        height: 112
+        y: 2221
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -249,12 +249,12 @@ TextureImporter:
       name: knight__idle__side__1
       rect:
         serializedVersion: 2
-        x: 120
-        y: 1470
-        width: 118
-        height: 112
+        x: 132
+        y: 2221
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -271,12 +271,12 @@ TextureImporter:
       name: knight__idle__side__2
       rect:
         serializedVersion: 2
-        x: 239
-        y: 1470
-        width: 118
-        height: 112
+        x: 263
+        y: 2221
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -293,12 +293,12 @@ TextureImporter:
       name: knight__idle__side__3
       rect:
         serializedVersion: 2
-        x: 358
-        y: 1470
-        width: 118
-        height: 112
+        x: 394
+        y: 2221
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -316,11 +316,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 1357
-        width: 118
-        height: 112
+        y: 2110
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -337,12 +337,12 @@ TextureImporter:
       name: knight__idle__back__1
       rect:
         serializedVersion: 2
-        x: 120
-        y: 1357
-        width: 118
-        height: 112
+        x: 132
+        y: 2110
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -359,12 +359,12 @@ TextureImporter:
       name: knight__idle__back__2
       rect:
         serializedVersion: 2
-        x: 239
-        y: 1357
-        width: 118
-        height: 112
+        x: 263
+        y: 2110
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -381,12 +381,12 @@ TextureImporter:
       name: knight__idle__back__3
       rect:
         serializedVersion: 2
-        x: 358
-        y: 1357
-        width: 118
-        height: 112
+        x: 394
+        y: 2110
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -404,11 +404,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 1244
-        width: 118
-        height: 112
+        y: 1999
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -425,12 +425,12 @@ TextureImporter:
       name: knight__walk__front__1
       rect:
         serializedVersion: 2
-        x: 120
-        y: 1244
-        width: 118
-        height: 112
+        x: 132
+        y: 1999
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -447,12 +447,12 @@ TextureImporter:
       name: knight__walk__front__2
       rect:
         serializedVersion: 2
-        x: 239
-        y: 1244
-        width: 118
-        height: 112
+        x: 263
+        y: 1999
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -469,12 +469,12 @@ TextureImporter:
       name: knight__walk__front__3
       rect:
         serializedVersion: 2
-        x: 358
-        y: 1244
-        width: 118
-        height: 112
+        x: 394
+        y: 1999
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -491,12 +491,12 @@ TextureImporter:
       name: knight__walk__front__4
       rect:
         serializedVersion: 2
-        x: 477
-        y: 1244
-        width: 118
-        height: 112
+        x: 525
+        y: 1999
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -513,12 +513,12 @@ TextureImporter:
       name: knight__walk__front__5
       rect:
         serializedVersion: 2
-        x: 596
-        y: 1244
-        width: 118
-        height: 112
+        x: 656
+        y: 1999
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -535,12 +535,12 @@ TextureImporter:
       name: knight__walk__front__6
       rect:
         serializedVersion: 2
-        x: 715
-        y: 1244
-        width: 118
-        height: 112
+        x: 787
+        y: 1999
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -557,12 +557,12 @@ TextureImporter:
       name: knight__walk__front__7
       rect:
         serializedVersion: 2
-        x: 834
-        y: 1244
-        width: 118
-        height: 112
+        x: 918
+        y: 1999
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -580,11 +580,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 1131
-        width: 118
-        height: 112
+        y: 1888
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -601,12 +601,12 @@ TextureImporter:
       name: knight__walk__side__1
       rect:
         serializedVersion: 2
-        x: 120
-        y: 1131
-        width: 118
-        height: 112
+        x: 132
+        y: 1888
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -623,12 +623,12 @@ TextureImporter:
       name: knight__walk__side__2
       rect:
         serializedVersion: 2
-        x: 239
-        y: 1131
-        width: 118
-        height: 112
+        x: 263
+        y: 1888
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -645,12 +645,12 @@ TextureImporter:
       name: knight__walk__side__3
       rect:
         serializedVersion: 2
-        x: 358
-        y: 1131
-        width: 118
-        height: 112
+        x: 394
+        y: 1888
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -667,12 +667,12 @@ TextureImporter:
       name: knight__walk__side__4
       rect:
         serializedVersion: 2
-        x: 477
-        y: 1131
-        width: 118
-        height: 112
+        x: 525
+        y: 1888
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -689,12 +689,12 @@ TextureImporter:
       name: knight__walk__side__5
       rect:
         serializedVersion: 2
-        x: 596
-        y: 1131
-        width: 118
-        height: 112
+        x: 656
+        y: 1888
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -711,12 +711,12 @@ TextureImporter:
       name: knight__walk__side__6
       rect:
         serializedVersion: 2
-        x: 715
-        y: 1131
-        width: 118
-        height: 112
+        x: 787
+        y: 1888
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -733,12 +733,12 @@ TextureImporter:
       name: knight__walk__side__7
       rect:
         serializedVersion: 2
-        x: 834
-        y: 1131
-        width: 118
-        height: 112
+        x: 918
+        y: 1888
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -756,11 +756,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 1018
-        width: 118
-        height: 112
+        y: 1777
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -777,12 +777,12 @@ TextureImporter:
       name: knight__walk__back__1
       rect:
         serializedVersion: 2
-        x: 120
-        y: 1018
-        width: 118
-        height: 112
+        x: 132
+        y: 1777
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -799,12 +799,12 @@ TextureImporter:
       name: knight__walk__back__2
       rect:
         serializedVersion: 2
-        x: 239
-        y: 1018
-        width: 118
-        height: 112
+        x: 263
+        y: 1777
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -821,12 +821,12 @@ TextureImporter:
       name: knight__walk__back__3
       rect:
         serializedVersion: 2
-        x: 358
-        y: 1018
-        width: 118
-        height: 112
+        x: 394
+        y: 1777
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -843,12 +843,12 @@ TextureImporter:
       name: knight__walk__back__4
       rect:
         serializedVersion: 2
-        x: 477
-        y: 1018
-        width: 118
-        height: 112
+        x: 525
+        y: 1777
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -865,12 +865,12 @@ TextureImporter:
       name: knight__walk__back__5
       rect:
         serializedVersion: 2
-        x: 596
-        y: 1018
-        width: 118
-        height: 112
+        x: 656
+        y: 1777
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -887,12 +887,12 @@ TextureImporter:
       name: knight__walk__back__6
       rect:
         serializedVersion: 2
-        x: 715
-        y: 1018
-        width: 118
-        height: 112
+        x: 787
+        y: 1777
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -909,12 +909,12 @@ TextureImporter:
       name: knight__walk__back__7
       rect:
         serializedVersion: 2
-        x: 834
-        y: 1018
-        width: 118
-        height: 112
+        x: 918
+        y: 1777
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -932,11 +932,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 905
-        width: 118
-        height: 112
+        y: 1666
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -953,12 +953,12 @@ TextureImporter:
       name: knight__run__front__1
       rect:
         serializedVersion: 2
-        x: 120
-        y: 905
-        width: 118
-        height: 112
+        x: 132
+        y: 1666
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -975,12 +975,12 @@ TextureImporter:
       name: knight__run__front__2
       rect:
         serializedVersion: 2
-        x: 239
-        y: 905
-        width: 118
-        height: 112
+        x: 263
+        y: 1666
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -997,12 +997,12 @@ TextureImporter:
       name: knight__run__front__3
       rect:
         serializedVersion: 2
-        x: 358
-        y: 905
-        width: 118
-        height: 112
+        x: 394
+        y: 1666
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1019,12 +1019,12 @@ TextureImporter:
       name: knight__run__front__4
       rect:
         serializedVersion: 2
-        x: 477
-        y: 905
-        width: 118
-        height: 112
+        x: 525
+        y: 1666
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1041,12 +1041,12 @@ TextureImporter:
       name: knight__run__front__5
       rect:
         serializedVersion: 2
-        x: 596
-        y: 905
-        width: 118
-        height: 112
+        x: 656
+        y: 1666
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1063,12 +1063,12 @@ TextureImporter:
       name: knight__run__front__6
       rect:
         serializedVersion: 2
-        x: 715
-        y: 905
-        width: 118
-        height: 112
+        x: 787
+        y: 1666
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1085,12 +1085,12 @@ TextureImporter:
       name: knight__run__front__7
       rect:
         serializedVersion: 2
-        x: 834
-        y: 905
-        width: 118
-        height: 112
+        x: 918
+        y: 1666
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1108,11 +1108,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 792
-        width: 118
-        height: 112
+        y: 1555
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1129,12 +1129,12 @@ TextureImporter:
       name: knight__run__side__1
       rect:
         serializedVersion: 2
-        x: 120
-        y: 792
-        width: 118
-        height: 112
+        x: 132
+        y: 1555
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1151,12 +1151,12 @@ TextureImporter:
       name: knight__run__side__2
       rect:
         serializedVersion: 2
-        x: 239
-        y: 792
-        width: 118
-        height: 112
+        x: 263
+        y: 1555
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1173,12 +1173,12 @@ TextureImporter:
       name: knight__run__side__3
       rect:
         serializedVersion: 2
-        x: 358
-        y: 792
-        width: 118
-        height: 112
+        x: 394
+        y: 1555
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1195,12 +1195,12 @@ TextureImporter:
       name: knight__run__side__4
       rect:
         serializedVersion: 2
-        x: 477
-        y: 792
-        width: 118
-        height: 112
+        x: 525
+        y: 1555
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1217,12 +1217,12 @@ TextureImporter:
       name: knight__run__side__5
       rect:
         serializedVersion: 2
-        x: 596
-        y: 792
-        width: 118
-        height: 112
+        x: 656
+        y: 1555
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1239,12 +1239,12 @@ TextureImporter:
       name: knight__run__side__6
       rect:
         serializedVersion: 2
-        x: 715
-        y: 792
-        width: 118
-        height: 112
+        x: 787
+        y: 1555
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1261,12 +1261,12 @@ TextureImporter:
       name: knight__run__side__7
       rect:
         serializedVersion: 2
-        x: 834
-        y: 792
-        width: 118
-        height: 112
+        x: 918
+        y: 1555
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1284,11 +1284,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 679
-        width: 118
-        height: 112
+        y: 1444
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1305,12 +1305,12 @@ TextureImporter:
       name: knight__run__back__1
       rect:
         serializedVersion: 2
-        x: 120
-        y: 679
-        width: 118
-        height: 112
+        x: 132
+        y: 1444
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1327,12 +1327,12 @@ TextureImporter:
       name: knight__run__back__2
       rect:
         serializedVersion: 2
-        x: 239
-        y: 679
-        width: 118
-        height: 112
+        x: 263
+        y: 1444
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1349,12 +1349,12 @@ TextureImporter:
       name: knight__run__back__3
       rect:
         serializedVersion: 2
-        x: 358
-        y: 679
-        width: 118
-        height: 112
+        x: 394
+        y: 1444
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1371,12 +1371,12 @@ TextureImporter:
       name: knight__run__back__4
       rect:
         serializedVersion: 2
-        x: 477
-        y: 679
-        width: 118
-        height: 112
+        x: 525
+        y: 1444
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1393,12 +1393,12 @@ TextureImporter:
       name: knight__run__back__5
       rect:
         serializedVersion: 2
-        x: 596
-        y: 679
-        width: 118
-        height: 112
+        x: 656
+        y: 1444
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1415,12 +1415,12 @@ TextureImporter:
       name: knight__run__back__6
       rect:
         serializedVersion: 2
-        x: 715
-        y: 679
-        width: 118
-        height: 112
+        x: 787
+        y: 1444
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1437,12 +1437,12 @@ TextureImporter:
       name: knight__run__back__7
       rect:
         serializedVersion: 2
-        x: 834
-        y: 679
-        width: 118
-        height: 112
+        x: 918
+        y: 1444
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1460,11 +1460,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 566
-        width: 118
-        height: 112
+        y: 1333
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1481,12 +1481,12 @@ TextureImporter:
       name: knight__attack__front__1
       rect:
         serializedVersion: 2
-        x: 120
-        y: 566
-        width: 118
-        height: 112
+        x: 132
+        y: 1333
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1503,12 +1503,12 @@ TextureImporter:
       name: knight__attack__front__2
       rect:
         serializedVersion: 2
-        x: 239
-        y: 566
-        width: 118
-        height: 112
+        x: 263
+        y: 1333
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1525,12 +1525,12 @@ TextureImporter:
       name: knight__attack__front__3
       rect:
         serializedVersion: 2
-        x: 358
-        y: 566
-        width: 118
-        height: 112
+        x: 394
+        y: 1333
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1547,12 +1547,12 @@ TextureImporter:
       name: knight__attack__front__4
       rect:
         serializedVersion: 2
-        x: 477
-        y: 566
-        width: 118
-        height: 112
+        x: 525
+        y: 1333
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1569,12 +1569,12 @@ TextureImporter:
       name: knight__attack__front__5
       rect:
         serializedVersion: 2
-        x: 596
-        y: 566
-        width: 118
-        height: 112
+        x: 656
+        y: 1333
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1592,11 +1592,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 453
-        width: 118
-        height: 112
+        y: 1222
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1613,12 +1613,12 @@ TextureImporter:
       name: knight__attack__side__1
       rect:
         serializedVersion: 2
-        x: 120
-        y: 453
-        width: 118
-        height: 112
+        x: 132
+        y: 1222
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1635,12 +1635,12 @@ TextureImporter:
       name: knight__attack__side__2
       rect:
         serializedVersion: 2
-        x: 239
-        y: 453
-        width: 118
-        height: 112
+        x: 263
+        y: 1222
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1657,12 +1657,12 @@ TextureImporter:
       name: knight__attack__side__3
       rect:
         serializedVersion: 2
-        x: 358
-        y: 453
-        width: 118
-        height: 112
+        x: 394
+        y: 1222
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1679,12 +1679,12 @@ TextureImporter:
       name: knight__attack__side__4
       rect:
         serializedVersion: 2
-        x: 477
-        y: 453
-        width: 118
-        height: 112
+        x: 525
+        y: 1222
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1701,12 +1701,12 @@ TextureImporter:
       name: knight__attack__side__5
       rect:
         serializedVersion: 2
-        x: 596
-        y: 453
-        width: 118
-        height: 112
+        x: 656
+        y: 1222
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1724,11 +1724,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 340
-        width: 118
-        height: 112
+        y: 1111
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1745,12 +1745,12 @@ TextureImporter:
       name: knight__attack__back__1
       rect:
         serializedVersion: 2
-        x: 120
-        y: 340
-        width: 118
-        height: 112
+        x: 132
+        y: 1111
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1767,12 +1767,12 @@ TextureImporter:
       name: knight__attack__back__2
       rect:
         serializedVersion: 2
-        x: 239
-        y: 340
-        width: 118
-        height: 112
+        x: 263
+        y: 1111
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1789,12 +1789,12 @@ TextureImporter:
       name: knight__attack__back__3
       rect:
         serializedVersion: 2
-        x: 358
-        y: 340
-        width: 118
-        height: 112
+        x: 394
+        y: 1111
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1811,12 +1811,12 @@ TextureImporter:
       name: knight__attack__back__4
       rect:
         serializedVersion: 2
-        x: 477
-        y: 340
-        width: 118
-        height: 112
+        x: 525
+        y: 1111
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1833,12 +1833,12 @@ TextureImporter:
       name: knight__attack__back__5
       rect:
         serializedVersion: 2
-        x: 596
-        y: 340
-        width: 118
-        height: 112
+        x: 656
+        y: 1111
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1856,11 +1856,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 227
-        width: 118
-        height: 112
+        y: 667
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1877,12 +1877,12 @@ TextureImporter:
       name: knight__hurt__front__1
       rect:
         serializedVersion: 2
-        x: 120
-        y: 227
-        width: 118
-        height: 112
+        x: 132
+        y: 667
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1899,12 +1899,12 @@ TextureImporter:
       name: knight__hurt__front__2
       rect:
         serializedVersion: 2
-        x: 239
-        y: 227
-        width: 118
-        height: 112
+        x: 263
+        y: 667
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1922,11 +1922,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 114
-        width: 118
-        height: 112
+        y: 556
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1943,12 +1943,12 @@ TextureImporter:
       name: knight__hurt__side__1
       rect:
         serializedVersion: 2
-        x: 120
-        y: 114
-        width: 118
-        height: 112
+        x: 132
+        y: 556
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1965,12 +1965,12 @@ TextureImporter:
       name: knight__hurt__side__2
       rect:
         serializedVersion: 2
-        x: 239
-        y: 114
-        width: 118
-        height: 112
+        x: 263
+        y: 556
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1988,11 +1988,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 1
-        width: 118
-        height: 112
+        y: 445
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2009,12 +2009,12 @@ TextureImporter:
       name: knight__hurt__back__1
       rect:
         serializedVersion: 2
-        x: 120
-        y: 1
-        width: 118
-        height: 112
+        x: 132
+        y: 445
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2031,12 +2031,12 @@ TextureImporter:
       name: knight__hurt__back__2
       rect:
         serializedVersion: 2
-        x: 239
-        y: 1
-        width: 118
-        height: 112
+        x: 263
+        y: 445
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2053,12 +2053,12 @@ TextureImporter:
       name: knight__walk__front__8
       rect:
         serializedVersion: 2
-        x: 953
-        y: 1244
-        width: 118
-        height: 112
+        x: 1049
+        y: 1999
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2075,12 +2075,12 @@ TextureImporter:
       name: knight__walk__front__9
       rect:
         serializedVersion: 2
-        x: 1072
-        y: 1244
-        width: 118
-        height: 112
+        x: 1180
+        y: 1999
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2097,12 +2097,12 @@ TextureImporter:
       name: knight__walk__front__10
       rect:
         serializedVersion: 2
-        x: 1191
-        y: 1244
-        width: 118
-        height: 112
+        x: 1311
+        y: 1999
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2119,12 +2119,12 @@ TextureImporter:
       name: knight__walk__front__11
       rect:
         serializedVersion: 2
-        x: 1310
-        y: 1244
-        width: 118
-        height: 112
+        x: 1442
+        y: 1999
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2141,12 +2141,12 @@ TextureImporter:
       name: knight__walk__side__8
       rect:
         serializedVersion: 2
-        x: 953
-        y: 1131
-        width: 118
-        height: 112
+        x: 1049
+        y: 1888
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2163,12 +2163,12 @@ TextureImporter:
       name: knight__walk__side__9
       rect:
         serializedVersion: 2
-        x: 1072
-        y: 1131
-        width: 118
-        height: 112
+        x: 1180
+        y: 1888
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2185,12 +2185,12 @@ TextureImporter:
       name: knight__walk__side__10
       rect:
         serializedVersion: 2
-        x: 1191
-        y: 1131
-        width: 118
-        height: 112
+        x: 1311
+        y: 1888
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2207,12 +2207,12 @@ TextureImporter:
       name: knight__walk__side__11
       rect:
         serializedVersion: 2
-        x: 1310
-        y: 1131
-        width: 118
-        height: 112
+        x: 1442
+        y: 1888
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2229,12 +2229,12 @@ TextureImporter:
       name: knight__walk__back__8
       rect:
         serializedVersion: 2
-        x: 953
-        y: 1018
-        width: 118
-        height: 112
+        x: 1049
+        y: 1777
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2251,12 +2251,12 @@ TextureImporter:
       name: knight__walk__back__9
       rect:
         serializedVersion: 2
-        x: 1072
-        y: 1018
-        width: 118
-        height: 112
+        x: 1180
+        y: 1777
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2273,12 +2273,12 @@ TextureImporter:
       name: knight__walk__back__10
       rect:
         serializedVersion: 2
-        x: 1191
-        y: 1018
-        width: 118
-        height: 112
+        x: 1311
+        y: 1777
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2295,12 +2295,12 @@ TextureImporter:
       name: knight__walk__back__11
       rect:
         serializedVersion: 2
-        x: 1310
-        y: 1018
-        width: 118
-        height: 112
+        x: 1442
+        y: 1777
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2317,12 +2317,12 @@ TextureImporter:
       name: knight__attack__front__6
       rect:
         serializedVersion: 2
-        x: 715
-        y: 566
-        width: 118
-        height: 112
+        x: 787
+        y: 1333
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2339,12 +2339,12 @@ TextureImporter:
       name: knight__attack__side__6
       rect:
         serializedVersion: 2
-        x: 715
-        y: 453
-        width: 118
-        height: 112
+        x: 787
+        y: 1222
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2361,12 +2361,12 @@ TextureImporter:
       name: knight__attack__back__6
       rect:
         serializedVersion: 2
-        x: 715
-        y: 340
-        width: 118
-        height: 112
+        x: 787
+        y: 1111
+        width: 130
+        height: 110
       alignment: 9
-      pivot: {x: 0.43220338, y: 0.026785715}
+      pivot: {x: 0.46153846, y: 0.018181818}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2375,6 +2375,4010 @@ TextureImporter:
       bones: []
       spriteID: a615bb07832cca2c309a461b63cdec5c
       internalID: 2139644907
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__front__4
+      rect:
+        serializedVersion: 2
+        x: 525
+        y: 2332
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 498053e9c34bd0c1ff4a0ab65478703f
+      internalID: 1297102782
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__front__5
+      rect:
+        serializedVersion: 2
+        x: 656
+        y: 2332
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0a3d279efb8997502b4f00c84f9d0aac
+      internalID: -1329480231
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__front__6
+      rect:
+        serializedVersion: 2
+        x: 787
+        y: 2332
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a03d34e005172c9d513a823621bc7434
+      internalID: -1815743455
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__front__7
+      rect:
+        serializedVersion: 2
+        x: 918
+        y: 2332
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9fd25992fe2a67e0e23d87a89f5e3265
+      internalID: -2083846779
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__front__8
+      rect:
+        serializedVersion: 2
+        x: 1049
+        y: 2332
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0974cfc94cccd6cc3ac4f52d46cfedfa
+      internalID: 1905009439
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__front__9
+      rect:
+        serializedVersion: 2
+        x: 1180
+        y: 2332
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 526b66267f1d161b3d4385ef33029fa3
+      internalID: 1164071258
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__front__10
+      rect:
+        serializedVersion: 2
+        x: 1311
+        y: 2332
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 35f376e56e3e0e27c41c29ef56bf8c55
+      internalID: 943414136
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__front__11
+      rect:
+        serializedVersion: 2
+        x: 1442
+        y: 2332
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b4005f5bbc05561c4947939c5b191586
+      internalID: -1562876907
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__side__4
+      rect:
+        serializedVersion: 2
+        x: 525
+        y: 2221
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c670e506f1d5da49260d202468a480c3
+      internalID: 594584999
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__side__5
+      rect:
+        serializedVersion: 2
+        x: 656
+        y: 2221
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1b178534b9d8729fff7940586d31a479
+      internalID: -1992457909
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__side__6
+      rect:
+        serializedVersion: 2
+        x: 787
+        y: 2221
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2aca159f06b277d0b3adb6ac6e80e898
+      internalID: 1231898611
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__side__7
+      rect:
+        serializedVersion: 2
+        x: 918
+        y: 2221
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3477cbaba5f9112e201829932af63441
+      internalID: 321381245
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__side__8
+      rect:
+        serializedVersion: 2
+        x: 1049
+        y: 2221
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d3cfe3bec5d770f662166b6a4e496d30
+      internalID: 1752715039
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__side__9
+      rect:
+        serializedVersion: 2
+        x: 1180
+        y: 2221
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0fa58b7d8e69ff885e4b656d7c4114a4
+      internalID: 1142184510
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__side__10
+      rect:
+        serializedVersion: 2
+        x: 1311
+        y: 2221
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e551ecb88441784e012c0ea79c7220f3
+      internalID: -1031891673
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__side__11
+      rect:
+        serializedVersion: 2
+        x: 1442
+        y: 2221
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 713718bd0181b0ad326ad0cbe6b3b7bf
+      internalID: -714255038
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__back__4
+      rect:
+        serializedVersion: 2
+        x: 525
+        y: 2110
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4cea56514a4268a20d9b0ec53cab42ce
+      internalID: 1431454467
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__back__5
+      rect:
+        serializedVersion: 2
+        x: 656
+        y: 2110
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 80e37ce806b9ec6ea687d307a97af703
+      internalID: 326348672
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__back__6
+      rect:
+        serializedVersion: 2
+        x: 787
+        y: 2110
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fcd452c5ea1cdcec99b5b76ba438e7fb
+      internalID: -496442918
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__back__7
+      rect:
+        serializedVersion: 2
+        x: 918
+        y: 2110
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 096f27888231042269dc45b239d217ac
+      internalID: 1443010725
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__back__8
+      rect:
+        serializedVersion: 2
+        x: 1049
+        y: 2110
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: eb9ad65a1be25ee57dd5d02d38805a3f
+      internalID: -864870961
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__back__9
+      rect:
+        serializedVersion: 2
+        x: 1180
+        y: 2110
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 094eedaff520a1a31fec0f0df634462a
+      internalID: 490775909
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__back__10
+      rect:
+        serializedVersion: 2
+        x: 1311
+        y: 2110
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e537d23523611f9598d562872e9849c9
+      internalID: 1545306475
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__idle__back__11
+      rect:
+        serializedVersion: 2
+        x: 1442
+        y: 2110
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3012f6d7bb4fdb5deae5ccc4f93c7328
+      internalID: 667137349
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__front__12
+      rect:
+        serializedVersion: 2
+        x: 1573
+        y: 1999
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a5b8a88922028378ae92b25e84056a8d
+      internalID: 277776154
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__front__13
+      rect:
+        serializedVersion: 2
+        x: 1704
+        y: 1999
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2e680a29abbbe51ed2e90345e70e1068
+      internalID: -845065737
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__front__14
+      rect:
+        serializedVersion: 2
+        x: 1835
+        y: 1999
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 566a6ddbed279fa9f0c128dada07cced
+      internalID: 172504673
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__front__15
+      rect:
+        serializedVersion: 2
+        x: 1966
+        y: 1999
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f99c98f1d55d0dbefa10e263e821fda9
+      internalID: -213273077
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__side__12
+      rect:
+        serializedVersion: 2
+        x: 1573
+        y: 1888
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6ea9460eb99b5106d3be926e5a2d90ae
+      internalID: -528864711
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__side__13
+      rect:
+        serializedVersion: 2
+        x: 1704
+        y: 1888
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b5664bb6a558b07fb18a96fc963da040
+      internalID: -1230086597
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__side__14
+      rect:
+        serializedVersion: 2
+        x: 1835
+        y: 1888
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2cddb1292a6a2c6492db31451a457fba
+      internalID: -787881124
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__side__15
+      rect:
+        serializedVersion: 2
+        x: 1966
+        y: 1888
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 69a63c18ff20bfcb0f0c0682cbf6568a
+      internalID: 1041020613
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__back__12
+      rect:
+        serializedVersion: 2
+        x: 1573
+        y: 1777
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d41efcfb9621ad94c7594bffb2d79215
+      internalID: -843328921
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__back__13
+      rect:
+        serializedVersion: 2
+        x: 1704
+        y: 1777
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 172e8a894bbd6c9d9c48824635c1c07f
+      internalID: -527111713
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__back__14
+      rect:
+        serializedVersion: 2
+        x: 1835
+        y: 1777
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8bf9b981177802ad5488bb479d206550
+      internalID: 479878729
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__walk__back__15
+      rect:
+        serializedVersion: 2
+        x: 1966
+        y: 1777
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7df4bb1cdf0c38ede4fa2dbf92ab8348
+      internalID: 639129529
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__front__8
+      rect:
+        serializedVersion: 2
+        x: 1049
+        y: 1666
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bd3e6fe4520c172dd223bd83099c2dad
+      internalID: 2036505283
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__front__9
+      rect:
+        serializedVersion: 2
+        x: 1180
+        y: 1666
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7a610bbde61cf4074a6780edbc827875
+      internalID: 1863219834
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__front__10
+      rect:
+        serializedVersion: 2
+        x: 1311
+        y: 1666
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e19e3e52e0bf92b2b64392385e6f8b0d
+      internalID: 1162864578
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__front__11
+      rect:
+        serializedVersion: 2
+        x: 1442
+        y: 1666
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b03213f55d08aaf0252ea63cba57f3f3
+      internalID: -632774933
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__side__8
+      rect:
+        serializedVersion: 2
+        x: 1049
+        y: 1555
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f2eeb01fc17cc764af96dde4b9e9ef13
+      internalID: -1692129298
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__side__9
+      rect:
+        serializedVersion: 2
+        x: 1180
+        y: 1555
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b2e24a56daf64114a017d07a7fedb954
+      internalID: 1356059943
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__side__10
+      rect:
+        serializedVersion: 2
+        x: 1311
+        y: 1555
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1ce32362a212feafb32ecbaa4070b270
+      internalID: -1325922172
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__side__11
+      rect:
+        serializedVersion: 2
+        x: 1442
+        y: 1555
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c93998120ffb02497b2c62c42fb9542d
+      internalID: -58094483
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__back__8
+      rect:
+        serializedVersion: 2
+        x: 1049
+        y: 1444
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 28e995ed3ed00c376947e06fce3613a3
+      internalID: -443850757
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__back__9
+      rect:
+        serializedVersion: 2
+        x: 1180
+        y: 1444
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3b0daf6b06fb96e95faa475e3a64c7ba
+      internalID: -45019579
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__back__10
+      rect:
+        serializedVersion: 2
+        x: 1311
+        y: 1444
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 40f3f3e46842fcbfc5f8f815b9bc4339
+      internalID: 2119914693
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__run__back__11
+      rect:
+        serializedVersion: 2
+        x: 1442
+        y: 1444
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5ccb2bc4e24045724454d76f388737e0
+      internalID: -1455570440
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__front__7
+      rect:
+        serializedVersion: 2
+        x: 918
+        y: 1333
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: be23b60e10ca8585cf11484078018f58
+      internalID: 1151565285
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__front__8
+      rect:
+        serializedVersion: 2
+        x: 1049
+        y: 1333
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 41990d2275ad17623c5def19a61de095
+      internalID: -31695986
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__front__9
+      rect:
+        serializedVersion: 2
+        x: 1180
+        y: 1333
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 76db843f0b4ebbe10f3328fea57bf255
+      internalID: -1732479447
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__front__10
+      rect:
+        serializedVersion: 2
+        x: 1311
+        y: 1333
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5697deac37fb6720847e4d989b899d9a
+      internalID: -991812925
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__front__11
+      rect:
+        serializedVersion: 2
+        x: 1442
+        y: 1333
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d2a858e5bd934ac2cda2a45909b542f9
+      internalID: 821942574
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__front__12
+      rect:
+        serializedVersion: 2
+        x: 1573
+        y: 1333
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f416c38adaec0a51660f64ef83dcfd19
+      internalID: -2004333752
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__front__13
+      rect:
+        serializedVersion: 2
+        x: 1704
+        y: 1333
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2878f71ec33deef303fce49e0c2a9dbd
+      internalID: 272783878
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__front__14
+      rect:
+        serializedVersion: 2
+        x: 1835
+        y: 1333
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4fd6766e5cafbf6a4a1620d979497cec
+      internalID: 93066338
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__front__15
+      rect:
+        serializedVersion: 2
+        x: 1966
+        y: 1333
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 777c480f527ac89f0aa4616c78baa8aa
+      internalID: -1185636743
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__side__7
+      rect:
+        serializedVersion: 2
+        x: 918
+        y: 1222
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c2ee6fd3b29d5212823ce5f266851c94
+      internalID: -1521674175
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__side__8
+      rect:
+        serializedVersion: 2
+        x: 1049
+        y: 1222
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9231948c03720e0a6fc0fcaa44e8f696
+      internalID: 427376111
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__side__9
+      rect:
+        serializedVersion: 2
+        x: 1180
+        y: 1222
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 767ff7f879255de6c3a9ec591378d0c0
+      internalID: -1223685839
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__side__10
+      rect:
+        serializedVersion: 2
+        x: 1311
+        y: 1222
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 09c0e28ae8a6b3eee6ba7147642ae2e4
+      internalID: 964060750
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__side__11
+      rect:
+        serializedVersion: 2
+        x: 1442
+        y: 1222
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: eb6377c52470bb7d7d013001c7d314e0
+      internalID: -252099941
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__side__12
+      rect:
+        serializedVersion: 2
+        x: 1573
+        y: 1222
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cfb4819d04e336a5c4d13495081d328f
+      internalID: 1971821712
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__side__13
+      rect:
+        serializedVersion: 2
+        x: 1704
+        y: 1222
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8e380a0c50b813f0a6a6cdbc4445d47a
+      internalID: -1466819741
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__side__14
+      rect:
+        serializedVersion: 2
+        x: 1835
+        y: 1222
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4fde6108e80f60c165ee32c3718c43ed
+      internalID: 1062777395
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__side__15
+      rect:
+        serializedVersion: 2
+        x: 1966
+        y: 1222
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4f2d4035b784bd270e3eb7291cd44732
+      internalID: 292795926
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__back__7
+      rect:
+        serializedVersion: 2
+        x: 918
+        y: 1111
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 479aec54a2181e6cf0280877ec5b885b
+      internalID: -1176138645
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__back__8
+      rect:
+        serializedVersion: 2
+        x: 1049
+        y: 1111
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9ec471b19f3ea554e5836425245d2665
+      internalID: 947014456
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__back__9
+      rect:
+        serializedVersion: 2
+        x: 1180
+        y: 1111
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a264713d2b86a8ca57ff1d478d965246
+      internalID: -5770311
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__back__10
+      rect:
+        serializedVersion: 2
+        x: 1311
+        y: 1111
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c89bfe948ddfd065a9d54985a9275870
+      internalID: 1938393868
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__back__11
+      rect:
+        serializedVersion: 2
+        x: 1442
+        y: 1111
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 84a6cf0b97ea8d75277ea50f8389bc15
+      internalID: -1601395685
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__back__12
+      rect:
+        serializedVersion: 2
+        x: 1573
+        y: 1111
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c32fb55c975f5c6df1a43a5ab9dbdd8c
+      internalID: 1713702413
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__back__13
+      rect:
+        serializedVersion: 2
+        x: 1704
+        y: 1111
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 78c8d38fcd4fb76c6179f9d6a778dfd4
+      internalID: -1261141229
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__back__14
+      rect:
+        serializedVersion: 2
+        x: 1835
+        y: 1111
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f9f8b5ab3c76bfc61ad65985d522078c
+      internalID: -1655220448
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack__back__15
+      rect:
+        serializedVersion: 2
+        x: 1966
+        y: 1111
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ee67bc6af29da7918b2c688818fee26a
+      internalID: -1621461704
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__front__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 1000
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: aef9b9b9db32f50db03022fe89533607
+      internalID: -48844832
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__front__1
+      rect:
+        serializedVersion: 2
+        x: 132
+        y: 1000
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b3075e2140c34f74094211b3c1f6ea71
+      internalID: -913015041
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__front__2
+      rect:
+        serializedVersion: 2
+        x: 263
+        y: 1000
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 96485074d6ebe071921c1d0203bdf5ec
+      internalID: 1774344205
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__front__3
+      rect:
+        serializedVersion: 2
+        x: 394
+        y: 1000
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 64d6a897702000cc0914aa2f38042373
+      internalID: 1673243042
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__front__4
+      rect:
+        serializedVersion: 2
+        x: 525
+        y: 1000
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6deec21f0a09529bdc5cc4435f331e6c
+      internalID: -1421854246
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__front__5
+      rect:
+        serializedVersion: 2
+        x: 656
+        y: 1000
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f074d46e6142d2ac379e66d2796d979e
+      internalID: -905742931
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__front__6
+      rect:
+        serializedVersion: 2
+        x: 787
+        y: 1000
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 94de53b6d3962da4eeeb60fff7deb62e
+      internalID: 1371932081
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__front__7
+      rect:
+        serializedVersion: 2
+        x: 918
+        y: 1000
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 040bccb4a47800f00d55e90c5b3f3943
+      internalID: -1438597473
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__front__8
+      rect:
+        serializedVersion: 2
+        x: 1049
+        y: 1000
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8b6d1cc3cff9f49306e0c5070d651550
+      internalID: 1430841972
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__front__9
+      rect:
+        serializedVersion: 2
+        x: 1180
+        y: 1000
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6d403bd07c27af53abe3fd199029e4e4
+      internalID: -1326083078
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__front__10
+      rect:
+        serializedVersion: 2
+        x: 1311
+        y: 1000
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2275e2873331203152b24434c74b38e9
+      internalID: 1732521836
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__front__11
+      rect:
+        serializedVersion: 2
+        x: 1442
+        y: 1000
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2b0a6dd0617c535e4ef79c41e690b736
+      internalID: 986686086
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__front__12
+      rect:
+        serializedVersion: 2
+        x: 1573
+        y: 1000
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 45d074d927d877ab3c3f5852cd9dbc07
+      internalID: -1743187451
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__front__13
+      rect:
+        serializedVersion: 2
+        x: 1704
+        y: 1000
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c3f5bfb60082809e998de0bc873dee64
+      internalID: 1042031289
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__front__14
+      rect:
+        serializedVersion: 2
+        x: 1835
+        y: 1000
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b4cc83df3fb54dfc6b67cad6dc2e219b
+      internalID: 331788095
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__side__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 889
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8e64bd3e7a2b1399389dd5ef47437aef
+      internalID: -664384940
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__side__1
+      rect:
+        serializedVersion: 2
+        x: 132
+        y: 889
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: be3d6ac20d6ab92694b02e22041e254b
+      internalID: 858052210
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__side__2
+      rect:
+        serializedVersion: 2
+        x: 263
+        y: 889
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 87070528b78531273a54f39dd2e4a15c
+      internalID: -281269255
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__side__3
+      rect:
+        serializedVersion: 2
+        x: 394
+        y: 889
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 29eb9dbf8049d1d0b4df1a896f172e7b
+      internalID: 856721803
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__side__4
+      rect:
+        serializedVersion: 2
+        x: 525
+        y: 889
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c361703d526e89fc9f9aa2a598f06f23
+      internalID: -1456010251
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__side__5
+      rect:
+        serializedVersion: 2
+        x: 656
+        y: 889
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fa159fd21295a47b21fb2709fb5465bb
+      internalID: -679906793
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__side__6
+      rect:
+        serializedVersion: 2
+        x: 787
+        y: 889
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fbb7a79bddc76bd4a73c4b55d6a407a1
+      internalID: 570840081
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__side__7
+      rect:
+        serializedVersion: 2
+        x: 918
+        y: 889
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 755f9df35942ede90eb1016b3c61695a
+      internalID: 144517645
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__side__8
+      rect:
+        serializedVersion: 2
+        x: 1049
+        y: 889
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2f77c27fd88c0a5c3a8304beef86fe32
+      internalID: -174185434
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__side__9
+      rect:
+        serializedVersion: 2
+        x: 1180
+        y: 889
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0cf7e2c341766a1e75388e1ec01f54d4
+      internalID: 614098683
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__side__10
+      rect:
+        serializedVersion: 2
+        x: 1311
+        y: 889
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a15f6b9d3a684280ec4eda0f5255dcc7
+      internalID: 1474886514
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__side__11
+      rect:
+        serializedVersion: 2
+        x: 1442
+        y: 889
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fd0928b1b711d7ff602d53819acfed81
+      internalID: 1659367071
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__side__12
+      rect:
+        serializedVersion: 2
+        x: 1573
+        y: 889
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ead739ea164debf6c812658d1e062a21
+      internalID: 1801601786
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__side__13
+      rect:
+        serializedVersion: 2
+        x: 1704
+        y: 889
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: da785de5399b1f8426be82d69b904d15
+      internalID: 565579017
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__side__14
+      rect:
+        serializedVersion: 2
+        x: 1835
+        y: 889
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 682a165bf89018bdb518e2853c164399
+      internalID: 757491805
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__back__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 778
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 97f2aaeaf2fa5e7734422655feed63a8
+      internalID: -1788235486
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__back__1
+      rect:
+        serializedVersion: 2
+        x: 132
+        y: 778
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6525dea13c3d6c8891294c485b2a8c20
+      internalID: 1160478549
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__back__2
+      rect:
+        serializedVersion: 2
+        x: 263
+        y: 778
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6dfce7de1ea24c4b7e18058659ef4ed0
+      internalID: 1567693009
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__back__3
+      rect:
+        serializedVersion: 2
+        x: 394
+        y: 778
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9493d2332021148368f437682c1c3469
+      internalID: -2133702101
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__back__4
+      rect:
+        serializedVersion: 2
+        x: 525
+        y: 778
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 67d30363063009763bbc256fad1bd340
+      internalID: 884333419
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__back__5
+      rect:
+        serializedVersion: 2
+        x: 656
+        y: 778
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: aca8b87915f9cf9f0fea321ccc8d5171
+      internalID: 1294236823
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__back__6
+      rect:
+        serializedVersion: 2
+        x: 787
+        y: 778
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c57281817d60ad3d14759f885615b70a
+      internalID: 324777603
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__back__7
+      rect:
+        serializedVersion: 2
+        x: 918
+        y: 778
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3f1ee5029e77edabe047e511b560d55d
+      internalID: -504536493
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__back__8
+      rect:
+        serializedVersion: 2
+        x: 1049
+        y: 778
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cd6385eca3c9200b5c9d83ef54e8fd9f
+      internalID: -41299494
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__back__9
+      rect:
+        serializedVersion: 2
+        x: 1180
+        y: 778
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fe4c64e02aaffa94966804c79e4e4a31
+      internalID: -1341082499
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__back__10
+      rect:
+        serializedVersion: 2
+        x: 1311
+        y: 778
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6942ffdad774878e42724de8122adf49
+      internalID: 554642534
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__back__11
+      rect:
+        serializedVersion: 2
+        x: 1442
+        y: 778
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: da655097a2d6c415f563ffa3f5e0362c
+      internalID: 1558947495
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__back__12
+      rect:
+        serializedVersion: 2
+        x: 1573
+        y: 778
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f474ad17dd7603aa4a5624287a6f13b1
+      internalID: -323368099
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__back__13
+      rect:
+        serializedVersion: 2
+        x: 1704
+        y: 778
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9d22ca68eb985b29a0b70b8c5ea9fe41
+      internalID: 168771732
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__attack2__back__14
+      rect:
+        serializedVersion: 2
+        x: 1835
+        y: 778
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 704d3b72b387d0b1c921f99d1ee76f52
+      internalID: 1285385005
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__hurt__front__3
+      rect:
+        serializedVersion: 2
+        x: 394
+        y: 667
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3e4a57076ea0ba5de036f9506851dc2a
+      internalID: 1036179585
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__hurt__front__4
+      rect:
+        serializedVersion: 2
+        x: 525
+        y: 667
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7392316071ff58c0fddd7c222f761eb0
+      internalID: -1623069787
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__hurt__front__5
+      rect:
+        serializedVersion: 2
+        x: 656
+        y: 667
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ffdc2176a68fb80aa46348e5b7274908
+      internalID: 743158712
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__hurt__front__6
+      rect:
+        serializedVersion: 2
+        x: 787
+        y: 667
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5e6aa4dc388c15d0e3cd1536302501b3
+      internalID: -451928009
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__hurt__front__7
+      rect:
+        serializedVersion: 2
+        x: 918
+        y: 667
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5b3060d36ecafc952107150f9f671b92
+      internalID: -1745444
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__hurt__front__8
+      rect:
+        serializedVersion: 2
+        x: 1049
+        y: 667
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: edc2d1f66d0c8ebd7a7ece07a8603891
+      internalID: 324629889
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__hurt__side__3
+      rect:
+        serializedVersion: 2
+        x: 394
+        y: 556
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6c60f8d7ea6183262db5e09e86e158e3
+      internalID: 1709216034
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__hurt__side__4
+      rect:
+        serializedVersion: 2
+        x: 525
+        y: 556
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fe334965073a7fd4864fc06d3a36cda1
+      internalID: -605458448
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__hurt__side__5
+      rect:
+        serializedVersion: 2
+        x: 656
+        y: 556
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c172afb6dafd02d7e35ee040f53df6b0
+      internalID: -1288622072
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__hurt__side__6
+      rect:
+        serializedVersion: 2
+        x: 787
+        y: 556
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2e730d6352d14d83186802c2d1c51509
+      internalID: -636805449
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__hurt__side__7
+      rect:
+        serializedVersion: 2
+        x: 918
+        y: 556
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d7e8dd6ad98619947e27896a584cacd0
+      internalID: 1479400818
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__hurt__side__8
+      rect:
+        serializedVersion: 2
+        x: 1049
+        y: 556
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 84e78d64e200bd4bd4c26301940ab1a8
+      internalID: 1712834414
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__hurt__back__3
+      rect:
+        serializedVersion: 2
+        x: 394
+        y: 445
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8aa0b6d966cf3a8e52b21c230f806dbd
+      internalID: 1725186023
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__hurt__back__4
+      rect:
+        serializedVersion: 2
+        x: 525
+        y: 445
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: be79973eb68162a591e0e8eae232a425
+      internalID: 202359783
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__hurt__back__5
+      rect:
+        serializedVersion: 2
+        x: 656
+        y: 445
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7d8c1b1c2300f707f1bfc7eb132daa80
+      internalID: 959642211
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__hurt__back__6
+      rect:
+        serializedVersion: 2
+        x: 787
+        y: 445
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2d4d584c78414c4c77c1ff03486f7da9
+      internalID: -2123426270
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__hurt__back__7
+      rect:
+        serializedVersion: 2
+        x: 918
+        y: 445
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4823ebb6a945dc150e99e139e3857d14
+      internalID: 1252583936
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__hurt__back__8
+      rect:
+        serializedVersion: 2
+        x: 1049
+        y: 445
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b345a48bf3c0f36604bbd5e5fe5bf3da
+      internalID: 1149065455
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__talk__front__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 334
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 188ab64310ae5aa0fe035edc0e440761
+      internalID: -151022921
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__talk__front__1
+      rect:
+        serializedVersion: 2
+        x: 132
+        y: 334
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fbeb669c8269820c13fe805bcd28be30
+      internalID: 2040849866
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__talk__front__2
+      rect:
+        serializedVersion: 2
+        x: 263
+        y: 334
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fd557e8e485f51854b84e6a236b02614
+      internalID: -101057744
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__talk__front__3
+      rect:
+        serializedVersion: 2
+        x: 394
+        y: 334
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c24389a20658954e6d303224566fd03d
+      internalID: -2071283881
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__talk__front__4
+      rect:
+        serializedVersion: 2
+        x: 525
+        y: 334
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4e03cbcc30fdb7bb0a417a6e51dea0f5
+      internalID: -1316874598
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__talk__front__5
+      rect:
+        serializedVersion: 2
+        x: 656
+        y: 334
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9d2ea99507b445661010bf5a94c7ca0b
+      internalID: 1847498105
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__talk__front__6
+      rect:
+        serializedVersion: 2
+        x: 787
+        y: 334
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d07268bd1ff79ca6f77a4f5b016acab1
+      internalID: 1542844491
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__talk__front__7
+      rect:
+        serializedVersion: 2
+        x: 918
+        y: 334
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4dad260cfddbb061a86a9bccd69f2502
+      internalID: -1530616644
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__talk__front__8
+      rect:
+        serializedVersion: 2
+        x: 1049
+        y: 334
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9eb59796b93bbb243c9518c92432d3bf
+      internalID: 735408371
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__talk__front__9
+      rect:
+        serializedVersion: 2
+        x: 1180
+        y: 334
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 23f2179fd8b33e80e6268839c9f9a0cd
+      internalID: -1514452947
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__talk__front__10
+      rect:
+        serializedVersion: 2
+        x: 1311
+        y: 334
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5389445df4138847ecc6683e0432a82d
+      internalID: 822639048
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__talk__front__11
+      rect:
+        serializedVersion: 2
+        x: 1442
+        y: 334
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: edfc1e3df93dcad3ba5feea70c0f7d64
+      internalID: -266813290
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__talk__side__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 223
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 260e3032b17f4fe832469c929a172a18
+      internalID: -2110495009
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__talk__side__1
+      rect:
+        serializedVersion: 2
+        x: 132
+        y: 223
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fe9ce7307490a36d14bc58d6c32ac9cb
+      internalID: 1407267949
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__talk__side__2
+      rect:
+        serializedVersion: 2
+        x: 263
+        y: 223
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ff2b4d30a030419ccffca459da2d602b
+      internalID: 413661864
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__talk__side__3
+      rect:
+        serializedVersion: 2
+        x: 394
+        y: 223
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6a7100f5c54dab3a58b6e0ea8caf19b7
+      internalID: -1256573045
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__talk__side__4
+      rect:
+        serializedVersion: 2
+        x: 525
+        y: 223
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e4d82f6242ac2092725480f4d21dd2a9
+      internalID: -2047129980
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__talk__side__5
+      rect:
+        serializedVersion: 2
+        x: 656
+        y: 223
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3ba76b608926d9175703ccf729256b49
+      internalID: -328750804
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__talk__side__6
+      rect:
+        serializedVersion: 2
+        x: 787
+        y: 223
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bb7bdef1e7c0e77a4382cfdcf27baece
+      internalID: -953028790
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__talk__side__7
+      rect:
+        serializedVersion: 2
+        x: 918
+        y: 223
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2f225bc2338a16c40c953bafa72f20aa
+      internalID: -875605029
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__talk__side__8
+      rect:
+        serializedVersion: 2
+        x: 1049
+        y: 223
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f675077b683addcdc33e69a8edf71f84
+      internalID: 1186261351
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__talk__side__9
+      rect:
+        serializedVersion: 2
+        x: 1180
+        y: 223
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 17261b5e2a229d9155e2a4e46905db19
+      internalID: -36883816
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__talk__side__10
+      rect:
+        serializedVersion: 2
+        x: 1311
+        y: 223
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f635249a4fb91e52772e257e9f557e45
+      internalID: 366957461
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__talk__side__11
+      rect:
+        serializedVersion: 2
+        x: 1442
+        y: 223
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b2c750899b049499273c271e3dee8afb
+      internalID: 1706436783
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__guard__side__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 112
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1aa0eb2f926e7ea3f6c28127e1d9c559
+      internalID: -901401215
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__guard__side__1
+      rect:
+        serializedVersion: 2
+        x: 132
+        y: 112
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 81d9185181b34db327a1f711e12bb965
+      internalID: 1268195252
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__guard__side__2
+      rect:
+        serializedVersion: 2
+        x: 263
+        y: 112
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2a4d10410cb5c26cc0355fbbfa85c6d7
+      internalID: 1017561609
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__guard__side__3
+      rect:
+        serializedVersion: 2
+        x: 394
+        y: 112
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a7f8a0333fa40191630a1f7fc2c9a20f
+      internalID: -2110309485
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__guard__side__4
+      rect:
+        serializedVersion: 2
+        x: 525
+        y: 112
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e6f7ed87f632017f45500cc1ea0d47a3
+      internalID: 1872078995
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__guard__side__5
+      rect:
+        serializedVersion: 2
+        x: 656
+        y: 112
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 97b57eda7648530c5fe1648453193721
+      internalID: 113563094
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__guard__side__6
+      rect:
+        serializedVersion: 2
+        x: 787
+        y: 112
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b8dacc5ff24d890a4f4476accf062b46
+      internalID: 718004280
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__guard__side__7
+      rect:
+        serializedVersion: 2
+        x: 918
+        y: 112
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: da19b7234f728afdd4bbf94adb49ecf1
+      internalID: -2018265351
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__kneel__side__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 1
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5b17989b05028aca829c48b092727858
+      internalID: 404832936
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__kneel__side__1
+      rect:
+        serializedVersion: 2
+        x: 132
+        y: 1
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8aa65392e6f0fb3e22db383eac509107
+      internalID: 1483114710
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__kneel__side__2
+      rect:
+        serializedVersion: 2
+        x: 263
+        y: 1
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b7a5730b7c1e0d37a6dfd07cde83b471
+      internalID: 772647
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__kneel__side__3
+      rect:
+        serializedVersion: 2
+        x: 394
+        y: 1
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2fea12cc2efa3a1e6bd0ed6e77dfdc20
+      internalID: -333231535
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__kneel__side__4
+      rect:
+        serializedVersion: 2
+        x: 525
+        y: 1
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 63f467304801992fb860a2bcab9e7597
+      internalID: 1414447391
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__kneel__side__5
+      rect:
+        serializedVersion: 2
+        x: 656
+        y: 1
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 61ff81143fe221d13ebe206dbfa720ad
+      internalID: -903176295
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__kneel__side__6
+      rect:
+        serializedVersion: 2
+        x: 787
+        y: 1
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a53a586812bb87d1623e8afafdaf41d3
+      internalID: -336495198
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__kneel__side__7
+      rect:
+        serializedVersion: 2
+        x: 918
+        y: 1
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d2d93cf59bca94bf1f6c92a2b1d2cb74
+      internalID: -1353962282
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__kneel__side__8
+      rect:
+        serializedVersion: 2
+        x: 1049
+        y: 1
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e0dffb254f797c5255fe59af52ddb401
+      internalID: -1628309914
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__kneel__side__9
+      rect:
+        serializedVersion: 2
+        x: 1180
+        y: 1
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0911a9cb212d2e8ab3d5859405f394c7
+      internalID: -2123957187
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__kneel__side__10
+      rect:
+        serializedVersion: 2
+        x: 1311
+        y: 1
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 09c172249eaa995397fe235ecaf5b927
+      internalID: 1983633984
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: knight__kneel__side__11
+      rect:
+        serializedVersion: 2
+        x: 1442
+        y: 1
+        width: 130
+        height: 110
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.018181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 778ab5dc8b169df9f9f5613446dc28f9
+      internalID: -108276596
       vertices: []
       indices: 
       edges: []
@@ -2393,76 +6397,250 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
+      knight__attack2__back__0: -1788235486
+      knight__attack2__back__1: 1160478549
+      knight__attack2__back__10: 554642534
+      knight__attack2__back__11: 1558947495
+      knight__attack2__back__12: -323368099
+      knight__attack2__back__13: 168771732
+      knight__attack2__back__14: 1285385005
+      knight__attack2__back__2: 1567693009
+      knight__attack2__back__3: -2133702101
+      knight__attack2__back__4: 884333419
+      knight__attack2__back__5: 1294236823
+      knight__attack2__back__6: 324777603
+      knight__attack2__back__7: -504536493
+      knight__attack2__back__8: -41299494
+      knight__attack2__back__9: -1341082499
+      knight__attack2__front__0: -48844832
+      knight__attack2__front__1: -913015041
+      knight__attack2__front__10: 1732521836
+      knight__attack2__front__11: 986686086
+      knight__attack2__front__12: -1743187451
+      knight__attack2__front__13: 1042031289
+      knight__attack2__front__14: 331788095
+      knight__attack2__front__2: 1774344205
+      knight__attack2__front__3: 1673243042
+      knight__attack2__front__4: -1421854246
+      knight__attack2__front__5: -905742931
+      knight__attack2__front__6: 1371932081
+      knight__attack2__front__7: -1438597473
+      knight__attack2__front__8: 1430841972
+      knight__attack2__front__9: -1326083078
+      knight__attack2__side__0: -664384940
+      knight__attack2__side__1: 858052210
+      knight__attack2__side__10: 1474886514
+      knight__attack2__side__11: 1659367071
+      knight__attack2__side__12: 1801601786
+      knight__attack2__side__13: 565579017
+      knight__attack2__side__14: 757491805
+      knight__attack2__side__2: -281269255
+      knight__attack2__side__3: 856721803
+      knight__attack2__side__4: -1456010251
+      knight__attack2__side__5: -679906793
+      knight__attack2__side__6: 570840081
+      knight__attack2__side__7: 144517645
+      knight__attack2__side__8: -174185434
+      knight__attack2__side__9: 614098683
       knight__attack__back__0: 2121884008
       knight__attack__back__1: 70378290
+      knight__attack__back__10: 1938393868
+      knight__attack__back__11: -1601395685
+      knight__attack__back__12: 1713702413
+      knight__attack__back__13: -1261141229
+      knight__attack__back__14: -1655220448
+      knight__attack__back__15: -1621461704
       knight__attack__back__2: -2014218210
       knight__attack__back__3: -1154005434
       knight__attack__back__4: 1110989997
       knight__attack__back__5: 1365399308
       knight__attack__back__6: 2139644907
+      knight__attack__back__7: -1176138645
+      knight__attack__back__8: 947014456
+      knight__attack__back__9: -5770311
       knight__attack__front__0: -1468093552
       knight__attack__front__1: 814069841
+      knight__attack__front__10: -991812925
+      knight__attack__front__11: 821942574
+      knight__attack__front__12: -2004333752
+      knight__attack__front__13: 272783878
+      knight__attack__front__14: 93066338
+      knight__attack__front__15: -1185636743
       knight__attack__front__2: 420594688
       knight__attack__front__3: -395140018
       knight__attack__front__4: -1571501527
       knight__attack__front__5: -1592977264
       knight__attack__front__6: 1379943086
+      knight__attack__front__7: 1151565285
+      knight__attack__front__8: -31695986
+      knight__attack__front__9: -1732479447
       knight__attack__side__0: -620288395
       knight__attack__side__1: 830345806
+      knight__attack__side__10: 964060750
+      knight__attack__side__11: -252099941
+      knight__attack__side__12: 1971821712
+      knight__attack__side__13: -1466819741
+      knight__attack__side__14: 1062777395
+      knight__attack__side__15: 292795926
       knight__attack__side__2: -1298469906
       knight__attack__side__3: -8579188
       knight__attack__side__4: -11563420
       knight__attack__side__5: 68185956
       knight__attack__side__6: -786759478
+      knight__attack__side__7: -1521674175
+      knight__attack__side__8: 427376111
+      knight__attack__side__9: -1223685839
+      knight__guard__side__0: -901401215
+      knight__guard__side__1: 1268195252
+      knight__guard__side__2: 1017561609
+      knight__guard__side__3: -2110309485
+      knight__guard__side__4: 1872078995
+      knight__guard__side__5: 113563094
+      knight__guard__side__6: 718004280
+      knight__guard__side__7: -2018265351
       knight__hurt__back__0: -48259143
       knight__hurt__back__1: -1607261112
       knight__hurt__back__2: 1329870327
+      knight__hurt__back__3: 1725186023
+      knight__hurt__back__4: 202359783
+      knight__hurt__back__5: 959642211
+      knight__hurt__back__6: -2123426270
+      knight__hurt__back__7: 1252583936
+      knight__hurt__back__8: 1149065455
       knight__hurt__front__0: 1764153471
       knight__hurt__front__1: 1796392635
       knight__hurt__front__2: 8045394
+      knight__hurt__front__3: 1036179585
+      knight__hurt__front__4: -1623069787
+      knight__hurt__front__5: 743158712
+      knight__hurt__front__6: -451928009
+      knight__hurt__front__7: -1745444
+      knight__hurt__front__8: 324629889
       knight__hurt__side__0: 1133691319
       knight__hurt__side__1: -1374932166
       knight__hurt__side__2: 600527297
+      knight__hurt__side__3: 1709216034
+      knight__hurt__side__4: -605458448
+      knight__hurt__side__5: -1288622072
+      knight__hurt__side__6: -636805449
+      knight__hurt__side__7: 1479400818
+      knight__hurt__side__8: 1712834414
       knight__idle__back__0: -783821741
       knight__idle__back__1: 810687083
+      knight__idle__back__10: 1545306475
+      knight__idle__back__11: 667137349
       knight__idle__back__2: 190554544
       knight__idle__back__3: 1008338719
+      knight__idle__back__4: 1431454467
+      knight__idle__back__5: 326348672
+      knight__idle__back__6: -496442918
+      knight__idle__back__7: 1443010725
+      knight__idle__back__8: -864870961
+      knight__idle__back__9: 490775909
       knight__idle__front__0: 2136492922
       knight__idle__front__1: 1188218722
+      knight__idle__front__10: 943414136
+      knight__idle__front__11: -1562876907
       knight__idle__front__2: -2128482597
       knight__idle__front__3: -1662994339
+      knight__idle__front__4: 1297102782
+      knight__idle__front__5: -1329480231
+      knight__idle__front__6: -1815743455
+      knight__idle__front__7: -2083846779
+      knight__idle__front__8: 1905009439
+      knight__idle__front__9: 1164071258
       knight__idle__side__0: -1550237844
       knight__idle__side__1: -2291734
+      knight__idle__side__10: -1031891673
+      knight__idle__side__11: -714255038
       knight__idle__side__2: -419405684
       knight__idle__side__3: -1150671349
+      knight__idle__side__4: 594584999
+      knight__idle__side__5: -1992457909
+      knight__idle__side__6: 1231898611
+      knight__idle__side__7: 321381245
+      knight__idle__side__8: 1752715039
+      knight__idle__side__9: 1142184510
+      knight__kneel__side__0: 404832936
+      knight__kneel__side__1: 1483114710
+      knight__kneel__side__10: 1983633984
+      knight__kneel__side__11: -108276596
+      knight__kneel__side__2: 772647
+      knight__kneel__side__3: -333231535
+      knight__kneel__side__4: 1414447391
+      knight__kneel__side__5: -903176295
+      knight__kneel__side__6: -336495198
+      knight__kneel__side__7: -1353962282
+      knight__kneel__side__8: -1628309914
+      knight__kneel__side__9: -2123957187
       knight__run__back__0: 1766257165
       knight__run__back__1: 1651398070
+      knight__run__back__10: 2119914693
+      knight__run__back__11: -1455570440
       knight__run__back__2: -941740273
       knight__run__back__3: 738277595
       knight__run__back__4: -767659548
       knight__run__back__5: -872342817
       knight__run__back__6: 1606233266
       knight__run__back__7: -485694248
+      knight__run__back__8: -443850757
+      knight__run__back__9: -45019579
       knight__run__front__0: -877259899
       knight__run__front__1: -720949573
+      knight__run__front__10: 1162864578
+      knight__run__front__11: -632774933
       knight__run__front__2: -77542332
       knight__run__front__3: 1588757394
       knight__run__front__4: -784570418
       knight__run__front__5: -1626134929
       knight__run__front__6: 611307749
       knight__run__front__7: 397457341
+      knight__run__front__8: 2036505283
+      knight__run__front__9: 1863219834
       knight__run__side__0: -728805222
       knight__run__side__1: -60978982
+      knight__run__side__10: -1325922172
+      knight__run__side__11: -58094483
       knight__run__side__2: 944442746
       knight__run__side__3: 1493087577
       knight__run__side__4: -372084015
       knight__run__side__5: 1888463180
       knight__run__side__6: 2059175044
       knight__run__side__7: 778609824
+      knight__run__side__8: -1692129298
+      knight__run__side__9: 1356059943
+      knight__talk__front__0: -151022921
+      knight__talk__front__1: 2040849866
+      knight__talk__front__10: 822639048
+      knight__talk__front__11: -266813290
+      knight__talk__front__2: -101057744
+      knight__talk__front__3: -2071283881
+      knight__talk__front__4: -1316874598
+      knight__talk__front__5: 1847498105
+      knight__talk__front__6: 1542844491
+      knight__talk__front__7: -1530616644
+      knight__talk__front__8: 735408371
+      knight__talk__front__9: -1514452947
+      knight__talk__side__0: -2110495009
+      knight__talk__side__1: 1407267949
+      knight__talk__side__10: 366957461
+      knight__talk__side__11: 1706436783
+      knight__talk__side__2: 413661864
+      knight__talk__side__3: -1256573045
+      knight__talk__side__4: -2047129980
+      knight__talk__side__5: -328750804
+      knight__talk__side__6: -953028790
+      knight__talk__side__7: -875605029
+      knight__talk__side__8: 1186261351
+      knight__talk__side__9: -36883816
       knight__walk__back__0: 647840349
       knight__walk__back__1: -401397846
       knight__walk__back__10: -1461477671
       knight__walk__back__11: 980434204
+      knight__walk__back__12: -843328921
+      knight__walk__back__13: -527111713
+      knight__walk__back__14: 479878729
+      knight__walk__back__15: 639129529
       knight__walk__back__2: -1247281033
       knight__walk__back__3: -1814873282
       knight__walk__back__4: 1006926194
@@ -2475,6 +6653,10 @@ TextureImporter:
       knight__walk__front__1: -1243870366
       knight__walk__front__10: -1973997261
       knight__walk__front__11: -255050357
+      knight__walk__front__12: 277776154
+      knight__walk__front__13: -845065737
+      knight__walk__front__14: 172504673
+      knight__walk__front__15: -213273077
       knight__walk__front__2: 1841888035
       knight__walk__front__3: 97173437
       knight__walk__front__4: -1705750012
@@ -2487,6 +6669,10 @@ TextureImporter:
       knight__walk__side__1: -503694700
       knight__walk__side__10: -412353530
       knight__walk__side__11: 621042542
+      knight__walk__side__12: -528864711
+      knight__walk__side__13: -1230086597
+      knight__walk__side__14: -787881124
+      knight__walk__side__15: 1041020613
       knight__walk__side__2: -1091236833
       knight__walk__side__3: 1045672783
       knight__walk__side__4: -2135817107
@@ -2497,6 +6683,6 @@ TextureImporter:
       knight__walk__side__9: -871925334
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
-  userData: pxa;v1;sha256:82687c73b81544a4acabb753f66aacfec327fb164c90fa21faebe3b758ef7a81
+  userData: pxa;v1;sha256:776a0d1174779e9e412eeadb4892e45c1afae42ea81fba3b486550466d0d353c
   assetBundleName: 
   assetBundleVariant: 

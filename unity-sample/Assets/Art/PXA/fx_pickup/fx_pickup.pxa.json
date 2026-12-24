@@ -1,0 +1,290 @@
+{
+  "animations": [
+    {
+      "clip": "glint",
+      "fps": 14,
+      "frames": [
+        { "dur": 1, "sprite": "fx_pickup__glint__0" },
+        { "dur": 1, "sprite": "fx_pickup__glint__1" },
+        { "dur": 1, "sprite": "fx_pickup__glint__2" },
+        { "dur": 1, "sprite": "fx_pickup__glint__3" },
+        { "dur": 1, "sprite": "fx_pickup__glint__4" },
+        { "dur": 1, "sprite": "fx_pickup__glint__5" },
+        { "dur": 1, "sprite": "fx_pickup__glint__6" },
+        { "dur": 1, "sprite": "fx_pickup__glint__7" }
+      ],
+      "loop": false,
+      "name": "glint"
+    },
+    {
+      "clip": "take",
+      "fps": 24,
+      "frames": [
+        { "dur": 1, "sprite": "fx_pickup__take__0" },
+        { "dur": 1, "sprite": "fx_pickup__take__1" },
+        { "dur": 1, "sprite": "fx_pickup__take__2" },
+        { "dur": 1, "sprite": "fx_pickup__take__3" },
+        { "dur": 1, "sprite": "fx_pickup__take__4" },
+        { "dur": 1, "sprite": "fx_pickup__take__5" },
+        { "dur": 1, "sprite": "fx_pickup__take__6" },
+        { "dur": 1, "sprite": "fx_pickup__take__7" },
+        { "dur": 1, "sprite": "fx_pickup__take__8" }
+      ],
+      "loop": false,
+      "name": "take"
+    },
+    {
+      "clip": "heal",
+      "fps": 20,
+      "frames": [
+        { "dur": 1, "sprite": "fx_pickup__heal__0" },
+        { "dur": 1, "sprite": "fx_pickup__heal__1" },
+        { "dur": 1, "sprite": "fx_pickup__heal__2" },
+        { "dur": 1, "sprite": "fx_pickup__heal__3" },
+        { "dur": 1, "sprite": "fx_pickup__heal__4" },
+        { "dur": 1, "sprite": "fx_pickup__heal__5" },
+        { "dur": 1, "sprite": "fx_pickup__heal__6" },
+        { "dur": 1, "sprite": "fx_pickup__heal__7" },
+        { "dur": 1, "sprite": "fx_pickup__heal__8" },
+        { "dur": 1, "sprite": "fx_pickup__heal__9" },
+        { "dur": 1, "sprite": "fx_pickup__heal__10" },
+        { "dur": 1, "sprite": "fx_pickup__heal__11" },
+        { "dur": 1, "sprite": "fx_pickup__heal__12" }
+      ],
+      "loop": false,
+      "name": "heal"
+    }
+  ],
+  "asset": {
+    "id": "fx_pickup",
+    "sourceHash": "sha256:44390d3b1f45d31150a7f0f6517e5a8b0be61c9f00400aa4113e60e06ccf5232",
+    "type": "vfx"
+  },
+  "cell": { "h": 100, "padding": 1, "w": 72 },
+  "effects": {
+    "glint": { "lit": false },
+    "heal": {
+      "light": {
+        "at": [0, 24],
+        "color": "#8ce8d0",
+        "intensity": 1.2,
+        "radius": 100
+      },
+      "lit": false
+    },
+    "take": {
+      "light": {
+        "at": [0, 14],
+        "color": "#ffe28a",
+        "intensity": 1,
+        "radius": 70
+      },
+      "lit": false
+    }
+  },
+  "facing": { "draw": "right", "flip": "runtime" },
+  "format": "pxa-sheet",
+  "generator": {
+    "engine": "pixelcore 0.3.0+pxa.9",
+    "engineHash": "sha256:96a353e7599fd333ea8d3a8c191d30990573bb33bd5ac4800b224c475c1d97cb",
+    "name": "pxa",
+    "renderer": "cpu",
+    "version": "0.1.0"
+  },
+  "integrity": "sha256:bdf85314f572f3516aae02c97644b5e858e4ae1f0210bd1422edd67231211a8e",
+  "lighting": "baked",
+  "palette": ["#2f7a88", "#6cc8bc", "#8a5a22", "#d89a34", "#dcfff0", "#ffdc78", "#fffbe2"],
+  "schema": 1,
+  "sprites": [
+    {
+      "id": "f5abceee427ee68c6a23b5bc45464cad",
+      "name": "fx_pickup__glint__0",
+      "pivot": [36, 88],
+      "rect": [1, 1, 72, 100]
+    },
+    {
+      "id": "b3f1f6001289c300db469626c68c367c",
+      "name": "fx_pickup__glint__1",
+      "pivot": [36, 88],
+      "rect": [74, 1, 72, 100]
+    },
+    {
+      "id": "989c675051168f04914ee6fdd95c0061",
+      "name": "fx_pickup__glint__2",
+      "pivot": [36, 88],
+      "rect": [147, 1, 72, 100]
+    },
+    {
+      "id": "73dac8459d7860fd9ea7e8bcae3dab91",
+      "name": "fx_pickup__glint__3",
+      "pivot": [36, 88],
+      "rect": [220, 1, 72, 100]
+    },
+    {
+      "id": "3a27008fe61e3d741abf1fad4360b01d",
+      "name": "fx_pickup__glint__4",
+      "pivot": [36, 88],
+      "rect": [293, 1, 72, 100]
+    },
+    {
+      "id": "c1073886b7ec5836ee7a71c591b69514",
+      "name": "fx_pickup__glint__5",
+      "pivot": [36, 88],
+      "rect": [366, 1, 72, 100]
+    },
+    {
+      "id": "2765513e02093a7571f99e527709793d",
+      "name": "fx_pickup__glint__6",
+      "pivot": [36, 88],
+      "rect": [439, 1, 72, 100]
+    },
+    {
+      "id": "3bc95884deb4eb37516b228dafbeb477",
+      "name": "fx_pickup__glint__7",
+      "pivot": [36, 88],
+      "rect": [512, 1, 72, 100]
+    },
+    {
+      "id": "4c8f61c44b8991273010210bd9ec5a83",
+      "name": "fx_pickup__take__0",
+      "pivot": [36, 88],
+      "rect": [1, 102, 72, 100]
+    },
+    {
+      "id": "254a758c4f4e78fcda4f7af86c01450d",
+      "name": "fx_pickup__take__1",
+      "pivot": [36, 88],
+      "rect": [74, 102, 72, 100]
+    },
+    {
+      "id": "f900e7cb752b5ce897929d44b260ee8d",
+      "name": "fx_pickup__take__2",
+      "pivot": [36, 88],
+      "rect": [147, 102, 72, 100]
+    },
+    {
+      "id": "df7251d2dbcf161a6061a8f4c0d82699",
+      "name": "fx_pickup__take__3",
+      "pivot": [36, 88],
+      "rect": [220, 102, 72, 100]
+    },
+    {
+      "id": "fd983382bf1ad87235a0c65a095905b6",
+      "name": "fx_pickup__take__4",
+      "pivot": [36, 88],
+      "rect": [293, 102, 72, 100]
+    },
+    {
+      "id": "8b502fd4713da4f9decbbc124d7fdbeb",
+      "name": "fx_pickup__take__5",
+      "pivot": [36, 88],
+      "rect": [366, 102, 72, 100]
+    },
+    {
+      "id": "d03fde6431b2451476972745e4f9a249",
+      "name": "fx_pickup__take__6",
+      "pivot": [36, 88],
+      "rect": [439, 102, 72, 100]
+    },
+    {
+      "id": "dec9b32690952c72917c5827e06dda6b",
+      "name": "fx_pickup__take__7",
+      "pivot": [36, 88],
+      "rect": [512, 102, 72, 100]
+    },
+    {
+      "id": "38c7938a629e47d99c20997a55ea166d",
+      "name": "fx_pickup__take__8",
+      "pivot": [36, 88],
+      "rect": [585, 102, 72, 100]
+    },
+    {
+      "id": "eb3deba72033302c4a600cbcbe8c4a48",
+      "name": "fx_pickup__heal__0",
+      "pivot": [36, 88],
+      "rect": [1, 203, 72, 100]
+    },
+    {
+      "id": "bd417d5bf05e0c1c2b3f84abc9d4da1c",
+      "name": "fx_pickup__heal__1",
+      "pivot": [36, 88],
+      "rect": [74, 203, 72, 100]
+    },
+    {
+      "id": "79f6844ecb1e6d91672d9f18384ada5b",
+      "name": "fx_pickup__heal__2",
+      "pivot": [36, 88],
+      "rect": [147, 203, 72, 100]
+    },
+    {
+      "id": "c9cb94b8e11f6479ae6ebd0004e57220",
+      "name": "fx_pickup__heal__3",
+      "pivot": [36, 88],
+      "rect": [220, 203, 72, 100]
+    },
+    {
+      "id": "ea38b23cb03d8080afc3f0bc68e0b36e",
+      "name": "fx_pickup__heal__4",
+      "pivot": [36, 88],
+      "rect": [293, 203, 72, 100]
+    },
+    {
+      "id": "4c23ec531fe336dee7e043eea50c1a91",
+      "name": "fx_pickup__heal__5",
+      "pivot": [36, 88],
+      "rect": [366, 203, 72, 100]
+    },
+    {
+      "id": "357b78be58ff1f5e5375f5cd777060d1",
+      "name": "fx_pickup__heal__6",
+      "pivot": [36, 88],
+      "rect": [439, 203, 72, 100]
+    },
+    {
+      "id": "7bb32d506fbaafab65606caf56ebe948",
+      "name": "fx_pickup__heal__7",
+      "pivot": [36, 88],
+      "rect": [512, 203, 72, 100]
+    },
+    {
+      "id": "524f17903a979757843cba381a0567fb",
+      "name": "fx_pickup__heal__8",
+      "pivot": [36, 88],
+      "rect": [585, 203, 72, 100]
+    },
+    {
+      "id": "a51baf1982f0306e62d2faa4e3e4f3bb",
+      "name": "fx_pickup__heal__9",
+      "pivot": [36, 88],
+      "rect": [658, 203, 72, 100]
+    },
+    {
+      "id": "3f23f678ce144c079f8f3c3ec1eb1829",
+      "name": "fx_pickup__heal__10",
+      "pivot": [36, 88],
+      "rect": [731, 203, 72, 100]
+    },
+    {
+      "id": "c356d290760882419e8f7645488cbd1b",
+      "name": "fx_pickup__heal__11",
+      "pivot": [36, 88],
+      "rect": [804, 203, 72, 100]
+    },
+    {
+      "id": "1dc5f63de2be222b209059a5bc2e346a",
+      "name": "fx_pickup__heal__12",
+      "pivot": [36, 88],
+      "rect": [877, 203, 72, 100]
+    }
+  ],
+  "texture": {
+    "alpha": "binary",
+    "file": "fx_pickup.png",
+    "filter": "point",
+    "height": 304,
+    "pixels": "sha256:dfe72c3ba20f3c4cddfbc41e97001813b3b448c55c9907d200c8636c619fee07",
+    "ppu": 32,
+    "sha256": "05011836a01d39eb615743111cd3e7a02576ca91821ea7b7dd271ee8cc4bfb6c",
+    "width": 950
+  }
+}

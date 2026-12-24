@@ -17,7 +17,6 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
             c.controller = hero;
             c.character = hero.character;
             c.follow = follow;
-            c.dust = hero.GetComponent<PxaFootDust>();
             c.shadow = hero.visual != null ? hero.visual.Find("Shadow") : null;
             c.container = container;
             c.effectMaterial = effects;
@@ -26,11 +25,11 @@ namespace PixelcoreUnity.Pxa.Samples.Editor
             // the seconds are the strike keys of the example hero's clips (30 fps)
             c.combo = new[]
             {
-                new PxaActionController.Blow { clips = Views("attack"), hitAt = 7 / 30f, lunge = 4.5f, reach = 2.1f, hitStop = 0.055f, shake = 2 },
-                new PxaActionController.Blow { clips = Views("attack2"), hitAt = 6 / 30f, lunge = 4.5f, reach = 2.1f, hitStop = 0.055f, shake = 2 },
-                new PxaActionController.Blow { clips = Views("attack3"), hitAt = 8 / 30f, lunge = 11f, reach = 2.7f, hitStop = 0.11f, shake = 4 },
+                new PxaActionController.Blow { clips = Views("attack"), hitAt = 7 / 30f, lunge = 4.5f, reach = 2.1f, hitStop = 0.055f, shake = 2, arc = "fx_slash/cut", spark = "fx_hit/light", damage = 1 },
+                new PxaActionController.Blow { clips = Views("attack2"), hitAt = 6 / 30f, lunge = 4.5f, reach = 2.1f, hitStop = 0.055f, shake = 2, arc = "fx_slash/rise", spark = "fx_hit/light", damage = 1 },
+                new PxaActionController.Blow { clips = Views("attack3"), hitAt = 8 / 30f, lunge = 11f, reach = 2.7f, hitStop = 0.11f, shake = 4, arc = "fx_slash/thrust", spark = "fx_hit/heavy", damage = 2 },
             };
-            c.airBlow = new PxaActionController.Blow { clips = Views("attack_air"), hitAt = 4 / 30f, reach = 2.1f, hitStop = 0.06f, shake = 2 };
+            c.airBlow = new PxaActionController.Blow { clips = Views("attack_air"), hitAt = 4 / 30f, reach = 2.1f, hitStop = 0.06f, shake = 2, arc = "fx_slash/air", spark = "fx_hit/light", damage = 1 };
             return true;
         }
     }

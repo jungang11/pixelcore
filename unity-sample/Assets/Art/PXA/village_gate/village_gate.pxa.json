@@ -1,7 +1,7 @@
 {
   "asset": {
     "id": "village_gate",
-    "sourceHash": "sha256:1b3364595ad953568c60bfa54c3196548a71539444ffbd3b1c5d7112716d2586",
+    "sourceHash": "sha256:6bf47d7633db96b8a810554287e9fd445014ade923734694eb3848f23786de28",
     "type": "scene"
   },
   "format": "pxa-scene",
@@ -34,32 +34,10 @@
       "size": [5, 12],
       "sprite": "village_gate__surface__glow__torch_tower",
       "texture": "village_gate__surface__glow__torch_tower.png"
-    },
-    {
-      "at": [865, 203],
-      "id": "surface__glow__torch_gate_l",
-      "light": "torch_gate_l",
-      "of": "surface",
-      "order": 4,
-      "px": 39,
-      "size": [5, 12],
-      "sprite": "village_gate__surface__glow__torch_gate_l",
-      "texture": "village_gate__surface__glow__torch_gate_l.png"
-    },
-    {
-      "at": [1012, 203],
-      "id": "surface__glow__torch_gate_r",
-      "light": "torch_gate_r",
-      "of": "surface",
-      "order": 4,
-      "px": 39,
-      "size": [5, 12],
-      "sprite": "village_gate__surface__glow__torch_gate_r",
-      "texture": "village_gate__surface__glow__torch_gate_r.png"
     }
   ],
   "halo": "runtime",
-  "integrity": "sha256:ba604b0dcb9cd56a07b3bdfdb9f07aeb81d302091fae5e634d9b478c9f39403e",
+  "integrity": "sha256:dd56547c37bbbaf609b5492941d6f43c7722125c2d77eade729cc630c230b69a",
   "layers": [
     {
       "at": [0, 0],
@@ -151,38 +129,6 @@
       "layer": "surface",
       "parallax": [1, 1],
       "radius": 56
-    },
-    {
-      "at": [867, 210],
-      "color": {
-        "linear": [1, 0.3231, 0.0578],
-        "space": "linear",
-        "srgb": "#ff9a44"
-      },
-      "glow": ["surface__glow__torch_gate_l"],
-      "id": "torch_gate_l",
-      "important": true,
-      "intensity": 0.9,
-      "kind": "point",
-      "layer": "surface",
-      "parallax": [1, 1],
-      "radius": 56
-    },
-    {
-      "at": [1014, 210],
-      "color": {
-        "linear": [1, 0.3231, 0.0578],
-        "space": "linear",
-        "srgb": "#ff9a44"
-      },
-      "glow": ["surface__glow__torch_gate_r"],
-      "id": "torch_gate_r",
-      "important": true,
-      "intensity": 0.9,
-      "kind": "point",
-      "layer": "surface",
-      "parallax": [1, 1],
-      "radius": 56
     }
   ],
   "loop": { "fps": 1, "frames": 1, "seconds": 0 },
@@ -251,7 +197,6 @@
     "#404e48",
     "#412d22",
     "#41413e",
-    "#414747",
     "#433c35",
     "#434744",
     "#445035",
@@ -313,13 +258,11 @@
     "#657075",
     "#665c50",
     "#666b63",
-    "#66746f",
     "#68613d",
     "#68685c",
     "#68734c",
     "#687470",
     "#6a767c",
-    "#6a7a52",
     "#6a7c80",
     "#6b6154",
     "#6c766f",
@@ -329,7 +272,6 @@
     "#6f7c77",
     "#715a44",
     "#724e39",
-    "#72776e",
     "#727d80",
     "#727e42",
     "#737f7c",
@@ -365,14 +307,12 @@
     "#928858",
     "#94a09f",
     "#95a0a1",
-    "#966241",
     "#9ba5a5",
     "#9e9e90",
     "#9fa8a6",
     "#a0aaa9",
     "#a6aeac",
     "#adb4b4",
-    "#c4561c",
     "#e8802c",
     "#f8a84a",
     "#ffcc78"
@@ -455,8 +395,8 @@
       "file": "village_gate__surface.png",
       "filter": "point",
       "height": 356,
-      "pixels": "sha256:000ac38296fac99ec28c71d3cee3725e6925e87f86d6041cf448f5fdf3f987a2",
-      "sha256": "6956ed9d6ef02b77a14d1934496e89f5d04dd0650efbd784a75d73f697df29aa",
+      "pixels": "sha256:4a177520639a4add4952e8cb92f0f870a1cdc217db06deb4f685cd60ee2bfe93",
+      "sha256": "2bfc0d601babc411f014278f492f3bd769f1c9580de61c37609dae93049b7e42",
       "sprites": [
         {
           "id": "9d58619101c89abad0f9cd04e63d134d",
@@ -512,40 +452,6 @@
         {
           "id": "d7d2d099661a473e19a686518e73212b",
           "name": "village_gate__surface__glow__torch_tower",
-          "pivot": [0, 0],
-          "rect": [0, 0, 5, 12]
-        }
-      ],
-      "width": 5
-    },
-    {
-      "alpha": "binary",
-      "file": "village_gate__surface__glow__torch_gate_l.png",
-      "filter": "point",
-      "height": 12,
-      "pixels": "sha256:62052aa3ba5bebbb07f7e8cf878773f13e730c8f610599f7e17e9442eaafdbcd",
-      "sha256": "4a54d3385512ee25fb65b23db5a9e6fdcdd5e77aee67222100c89cf976cefa45",
-      "sprites": [
-        {
-          "id": "0c90d418c24042b9e672588e3ddbd132",
-          "name": "village_gate__surface__glow__torch_gate_l",
-          "pivot": [0, 0],
-          "rect": [0, 0, 5, 12]
-        }
-      ],
-      "width": 5
-    },
-    {
-      "alpha": "binary",
-      "file": "village_gate__surface__glow__torch_gate_r.png",
-      "filter": "point",
-      "height": 12,
-      "pixels": "sha256:32b450a48bd0472f53f3138156c26033efdc1685d3a02a1cc776810c0375532d",
-      "sha256": "db2bfe867ab7a8d2699bf949d89fe75627505d9542761767b01e3d41bd4aa4e6",
-      "sprites": [
-        {
-          "id": "12af8c9e190fea6f67c34677bef70048",
-          "name": "village_gate__surface__glow__torch_gate_r",
           "pivot": [0, 0],
           "rect": [0, 0, 5, 12]
         }

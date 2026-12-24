@@ -23,8 +23,13 @@ export const TAKE = [
   'ArtSource/pxa/assets', 'ArtSource/pxa/styles', 'ArtSource/pxa/pxa.project.json',
   'ProjectSettings',
 ];
+/** never copied although a folder above them is taken: art of a game that is made in the working project and is not part of the sample */
+export const LEAVE = [/^(Assets\/Art\/PXA|ArtSource\/pxa\/assets)\/(dungeon|enemy|elite|boss|obj)_/];
+const LIBRARY = 'Assets/Art/PXA/PxaVfxLibrary.asset';
+/** the effect library lists every sheet of the working project: without the entries of the game */
+export const withoutGame = (yaml) => yaml.replace(/^ {2}- key: (?:dungeon|enemy|elite|boss|obj)_[^\n]*\n(?: {4}[^\n]*\n)*/gm, '');
 /** files of the sample written by hand, never touched here */
-export const OWN = ['README.md', '.gitignore', 'ArtSource/pxa/.gitignore'];
+export const OWN = ['README.md', 'LICENSE', '.gitignore', 'ArtSource/pxa/.gitignore'];
 
 const posix = (p) => p.split(path.sep).join('/');
 const isText = (b) => !b.includes(0);
@@ -35,7 +40,7 @@ function filesBelow(root, rel) {
   if (!fs.existsSync(abs)) throw new Error(`${rel}: not in the working project`);
   if (fs.statSync(abs).isFile()) return [rel];
   return fs.readdirSync(abs, { withFileTypes: true }).filter((e) => !e.name.startsWith('.') && !e.name.endsWith('~'))
-    .flatMap((e) => filesBelow(root, `${rel}/${e.name}`));
+    .flatMap((e) => filesBelow(root, `${rel}/${e.name}`)).filter((f) => !LEAVE.some((re) => re.test(f)));
 }
 
 /** @param {string} from the working project @returns {Map<string, Buffer>} the sample's files (LF text) */
@@ -43,6 +48,7 @@ export function collect(from) {
   const out = new Map();
   for (const take of TAKE) {
     for (const rel of filesBelow(from, take)) out.set(rel, lf(fs.readFileSync(path.join(from, rel))));
+    if (out.has(LIBRARY)) out.set(LIBRARY, Buffer.from(withoutGame(out.get(LIBRARY).toString('utf8'))));
     // the .meta of the entry and of every folder above it (their GUIDs are references)
     if (take.startsWith('Assets/')) for (let p = take; p !== 'Assets'; p = path.posix.dirname(p)) {
       const meta = p + '.meta';

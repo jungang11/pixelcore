@@ -69,7 +69,7 @@ TextureImporter:
   platformSettings:
   - serializedVersion: 4
     buildTarget: DefaultTexturePlatform
-    maxTextureSize: 2048
+    maxTextureSize: 4096
     resizeAlgorithm: 0
     textureFormat: -1
     textureCompression: 0
@@ -140,11 +140,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 546
-        width: 108
-        height: 108
+        y: 1001
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -161,12 +161,12 @@ TextureImporter:
       name: blacksmith__idle__front__1
       rect:
         serializedVersion: 2
-        x: 110
-        y: 546
-        width: 108
-        height: 108
+        x: 150
+        y: 1001
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -183,12 +183,12 @@ TextureImporter:
       name: blacksmith__idle__front__2
       rect:
         serializedVersion: 2
-        x: 219
-        y: 546
-        width: 108
-        height: 108
+        x: 299
+        y: 1001
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -205,12 +205,12 @@ TextureImporter:
       name: blacksmith__idle__front__3
       rect:
         serializedVersion: 2
-        x: 328
-        y: 546
-        width: 108
-        height: 108
+        x: 448
+        y: 1001
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -228,11 +228,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 437
-        width: 108
-        height: 108
+        y: 876
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -249,12 +249,12 @@ TextureImporter:
       name: blacksmith__idle__side__1
       rect:
         serializedVersion: 2
-        x: 110
-        y: 437
-        width: 108
-        height: 108
+        x: 150
+        y: 876
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -271,12 +271,12 @@ TextureImporter:
       name: blacksmith__idle__side__2
       rect:
         serializedVersion: 2
-        x: 219
-        y: 437
-        width: 108
-        height: 108
+        x: 299
+        y: 876
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -293,12 +293,12 @@ TextureImporter:
       name: blacksmith__idle__side__3
       rect:
         serializedVersion: 2
-        x: 328
-        y: 437
-        width: 108
-        height: 108
+        x: 448
+        y: 876
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -316,11 +316,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 328
-        width: 108
-        height: 108
+        y: 751
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -337,12 +337,12 @@ TextureImporter:
       name: blacksmith__idle__back__1
       rect:
         serializedVersion: 2
-        x: 110
-        y: 328
-        width: 108
-        height: 108
+        x: 150
+        y: 751
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -359,12 +359,12 @@ TextureImporter:
       name: blacksmith__idle__back__2
       rect:
         serializedVersion: 2
-        x: 219
-        y: 328
-        width: 108
-        height: 108
+        x: 299
+        y: 751
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -381,12 +381,12 @@ TextureImporter:
       name: blacksmith__idle__back__3
       rect:
         serializedVersion: 2
-        x: 328
-        y: 328
-        width: 108
-        height: 108
+        x: 448
+        y: 751
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -404,11 +404,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 219
-        width: 108
-        height: 108
+        y: 626
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -425,12 +425,12 @@ TextureImporter:
       name: blacksmith__walk__front__1
       rect:
         serializedVersion: 2
-        x: 110
-        y: 219
-        width: 108
-        height: 108
+        x: 150
+        y: 626
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -447,12 +447,12 @@ TextureImporter:
       name: blacksmith__walk__front__2
       rect:
         serializedVersion: 2
-        x: 219
-        y: 219
-        width: 108
-        height: 108
+        x: 299
+        y: 626
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -469,12 +469,12 @@ TextureImporter:
       name: blacksmith__walk__front__3
       rect:
         serializedVersion: 2
-        x: 328
-        y: 219
-        width: 108
-        height: 108
+        x: 448
+        y: 626
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -491,12 +491,12 @@ TextureImporter:
       name: blacksmith__walk__front__4
       rect:
         serializedVersion: 2
-        x: 437
-        y: 219
-        width: 108
-        height: 108
+        x: 597
+        y: 626
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -513,12 +513,12 @@ TextureImporter:
       name: blacksmith__walk__front__5
       rect:
         serializedVersion: 2
-        x: 546
-        y: 219
-        width: 108
-        height: 108
+        x: 746
+        y: 626
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -535,12 +535,12 @@ TextureImporter:
       name: blacksmith__walk__front__6
       rect:
         serializedVersion: 2
-        x: 655
-        y: 219
-        width: 108
-        height: 108
+        x: 895
+        y: 626
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -557,12 +557,12 @@ TextureImporter:
       name: blacksmith__walk__front__7
       rect:
         serializedVersion: 2
-        x: 764
-        y: 219
-        width: 108
-        height: 108
+        x: 1044
+        y: 626
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -579,12 +579,12 @@ TextureImporter:
       name: blacksmith__walk__front__8
       rect:
         serializedVersion: 2
-        x: 873
-        y: 219
-        width: 108
-        height: 108
+        x: 1193
+        y: 626
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -601,12 +601,12 @@ TextureImporter:
       name: blacksmith__walk__front__9
       rect:
         serializedVersion: 2
-        x: 982
-        y: 219
-        width: 108
-        height: 108
+        x: 1342
+        y: 626
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -623,12 +623,12 @@ TextureImporter:
       name: blacksmith__walk__front__10
       rect:
         serializedVersion: 2
-        x: 1091
-        y: 219
-        width: 108
-        height: 108
+        x: 1491
+        y: 626
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -645,12 +645,12 @@ TextureImporter:
       name: blacksmith__walk__front__11
       rect:
         serializedVersion: 2
-        x: 1200
-        y: 219
-        width: 108
-        height: 108
+        x: 1640
+        y: 626
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -668,11 +668,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 110
-        width: 108
-        height: 108
+        y: 501
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -689,12 +689,12 @@ TextureImporter:
       name: blacksmith__walk__side__1
       rect:
         serializedVersion: 2
-        x: 110
-        y: 110
-        width: 108
-        height: 108
+        x: 150
+        y: 501
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -711,12 +711,12 @@ TextureImporter:
       name: blacksmith__walk__side__2
       rect:
         serializedVersion: 2
-        x: 219
-        y: 110
-        width: 108
-        height: 108
+        x: 299
+        y: 501
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -733,12 +733,12 @@ TextureImporter:
       name: blacksmith__walk__side__3
       rect:
         serializedVersion: 2
-        x: 328
-        y: 110
-        width: 108
-        height: 108
+        x: 448
+        y: 501
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -755,12 +755,12 @@ TextureImporter:
       name: blacksmith__walk__side__4
       rect:
         serializedVersion: 2
-        x: 437
-        y: 110
-        width: 108
-        height: 108
+        x: 597
+        y: 501
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -777,12 +777,12 @@ TextureImporter:
       name: blacksmith__walk__side__5
       rect:
         serializedVersion: 2
-        x: 546
-        y: 110
-        width: 108
-        height: 108
+        x: 746
+        y: 501
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -799,12 +799,12 @@ TextureImporter:
       name: blacksmith__walk__side__6
       rect:
         serializedVersion: 2
-        x: 655
-        y: 110
-        width: 108
-        height: 108
+        x: 895
+        y: 501
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -821,12 +821,12 @@ TextureImporter:
       name: blacksmith__walk__side__7
       rect:
         serializedVersion: 2
-        x: 764
-        y: 110
-        width: 108
-        height: 108
+        x: 1044
+        y: 501
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -843,12 +843,12 @@ TextureImporter:
       name: blacksmith__walk__side__8
       rect:
         serializedVersion: 2
-        x: 873
-        y: 110
-        width: 108
-        height: 108
+        x: 1193
+        y: 501
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -865,12 +865,12 @@ TextureImporter:
       name: blacksmith__walk__side__9
       rect:
         serializedVersion: 2
-        x: 982
-        y: 110
-        width: 108
-        height: 108
+        x: 1342
+        y: 501
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -887,12 +887,12 @@ TextureImporter:
       name: blacksmith__walk__side__10
       rect:
         serializedVersion: 2
-        x: 1091
-        y: 110
-        width: 108
-        height: 108
+        x: 1491
+        y: 501
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -909,12 +909,12 @@ TextureImporter:
       name: blacksmith__walk__side__11
       rect:
         serializedVersion: 2
-        x: 1200
-        y: 110
-        width: 108
-        height: 108
+        x: 1640
+        y: 501
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -932,11 +932,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1
-        y: 1
-        width: 108
-        height: 108
+        y: 376
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -953,12 +953,12 @@ TextureImporter:
       name: blacksmith__walk__back__1
       rect:
         serializedVersion: 2
-        x: 110
-        y: 1
-        width: 108
-        height: 108
+        x: 150
+        y: 376
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -975,12 +975,12 @@ TextureImporter:
       name: blacksmith__walk__back__2
       rect:
         serializedVersion: 2
-        x: 219
-        y: 1
-        width: 108
-        height: 108
+        x: 299
+        y: 376
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -997,12 +997,12 @@ TextureImporter:
       name: blacksmith__walk__back__3
       rect:
         serializedVersion: 2
-        x: 328
-        y: 1
-        width: 108
-        height: 108
+        x: 448
+        y: 376
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1019,12 +1019,12 @@ TextureImporter:
       name: blacksmith__walk__back__4
       rect:
         serializedVersion: 2
-        x: 437
-        y: 1
-        width: 108
-        height: 108
+        x: 597
+        y: 376
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1041,12 +1041,12 @@ TextureImporter:
       name: blacksmith__walk__back__5
       rect:
         serializedVersion: 2
-        x: 546
-        y: 1
-        width: 108
-        height: 108
+        x: 746
+        y: 376
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1063,12 +1063,12 @@ TextureImporter:
       name: blacksmith__walk__back__6
       rect:
         serializedVersion: 2
-        x: 655
-        y: 1
-        width: 108
-        height: 108
+        x: 895
+        y: 376
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1085,12 +1085,12 @@ TextureImporter:
       name: blacksmith__walk__back__7
       rect:
         serializedVersion: 2
-        x: 764
-        y: 1
-        width: 108
-        height: 108
+        x: 1044
+        y: 376
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1107,12 +1107,12 @@ TextureImporter:
       name: blacksmith__walk__back__8
       rect:
         serializedVersion: 2
-        x: 873
-        y: 1
-        width: 108
-        height: 108
+        x: 1193
+        y: 376
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1129,12 +1129,12 @@ TextureImporter:
       name: blacksmith__walk__back__9
       rect:
         serializedVersion: 2
-        x: 982
-        y: 1
-        width: 108
-        height: 108
+        x: 1342
+        y: 376
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1151,12 +1151,12 @@ TextureImporter:
       name: blacksmith__walk__back__10
       rect:
         serializedVersion: 2
-        x: 1091
-        y: 1
-        width: 108
-        height: 108
+        x: 1491
+        y: 376
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1173,12 +1173,12 @@ TextureImporter:
       name: blacksmith__walk__back__11
       rect:
         serializedVersion: 2
-        x: 1200
-        y: 1
-        width: 108
-        height: 108
+        x: 1640
+        y: 376
+        width: 148
+        height: 124
       alignment: 9
-      pivot: {x: 0.44444445, y: 0.027777778}
+      pivot: {x: 0.44594595, y: 0.024193548}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1187,6 +1187,1678 @@ TextureImporter:
       bones: []
       spriteID: b379b457e2fcf54276d2b80f59713c98
       internalID: -1908473561
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__idle__front__4
+      rect:
+        serializedVersion: 2
+        x: 597
+        y: 1001
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 037de3ae56fa8405255f352591241751
+      internalID: -297284738
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__idle__front__5
+      rect:
+        serializedVersion: 2
+        x: 746
+        y: 1001
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ca8acdb5ce1c477e2724801809e3a446
+      internalID: 2130438762
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__idle__front__6
+      rect:
+        serializedVersion: 2
+        x: 895
+        y: 1001
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5acea5705f657032b8e77c076a44ccfa
+      internalID: -66142363
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__idle__front__7
+      rect:
+        serializedVersion: 2
+        x: 1044
+        y: 1001
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4c92d05c67cc27d985b3ac9026b71b69
+      internalID: 1682953656
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__idle__front__8
+      rect:
+        serializedVersion: 2
+        x: 1193
+        y: 1001
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6d602c327271b495c061c8d31b60f8f3
+      internalID: -1075506396
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__idle__front__9
+      rect:
+        serializedVersion: 2
+        x: 1342
+        y: 1001
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cc32fc621763176dd35be91655cfa029
+      internalID: 1401199921
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__idle__front__10
+      rect:
+        serializedVersion: 2
+        x: 1491
+        y: 1001
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 803da3dbcb2d43fd71b490c936365996
+      internalID: -1840202156
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__idle__front__11
+      rect:
+        serializedVersion: 2
+        x: 1640
+        y: 1001
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7e66d551b24516a990ddb712fc53b7c8
+      internalID: 1459692618
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__idle__side__4
+      rect:
+        serializedVersion: 2
+        x: 597
+        y: 876
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fdc0ba254f1732c117af2456f1300e15
+      internalID: -2144431459
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__idle__side__5
+      rect:
+        serializedVersion: 2
+        x: 746
+        y: 876
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: be94c3d4cbb3cccaa783a13e0eb34155
+      internalID: 965189513
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__idle__side__6
+      rect:
+        serializedVersion: 2
+        x: 895
+        y: 876
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 72e36a4d909f6169ad53284d548054c0
+      internalID: 1544290965
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__idle__side__7
+      rect:
+        serializedVersion: 2
+        x: 1044
+        y: 876
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0bd419fa2f6b214843a22d48f93fc086
+      internalID: 1668706505
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__idle__side__8
+      rect:
+        serializedVersion: 2
+        x: 1193
+        y: 876
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6769b1825c48bc7854a993ce4ccb079a
+      internalID: 2085562934
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__idle__side__9
+      rect:
+        serializedVersion: 2
+        x: 1342
+        y: 876
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a7e2120db4f47f1fc16fff0b622ae777
+      internalID: -1748936253
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__idle__side__10
+      rect:
+        serializedVersion: 2
+        x: 1491
+        y: 876
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8fac6e1323b7f509d4ccb39f577d31b1
+      internalID: -867973674
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__idle__side__11
+      rect:
+        serializedVersion: 2
+        x: 1640
+        y: 876
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e425591f785342b75fc4f6ce298c18b5
+      internalID: 701963450
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__idle__back__4
+      rect:
+        serializedVersion: 2
+        x: 597
+        y: 751
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7fbdcf8906e11efa5b4613456afdfaf2
+      internalID: 21432116
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__idle__back__5
+      rect:
+        serializedVersion: 2
+        x: 746
+        y: 751
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0ef9247c0f0f0d8ba2ef1fd8a9404cc9
+      internalID: -1793189720
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__idle__back__6
+      rect:
+        serializedVersion: 2
+        x: 895
+        y: 751
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6f05899bc87b26d0b2675ddc983a005c
+      internalID: -1893266716
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__idle__back__7
+      rect:
+        serializedVersion: 2
+        x: 1044
+        y: 751
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 96c8428fcd509465835048ec5d5ec0b9
+      internalID: -1466575044
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__idle__back__8
+      rect:
+        serializedVersion: 2
+        x: 1193
+        y: 751
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6b65f8276473c0617c20da1720e9de77
+      internalID: 1399689937
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__idle__back__9
+      rect:
+        serializedVersion: 2
+        x: 1342
+        y: 751
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 587d1fe7c20d035afadae4dd99c3f249
+      internalID: -2101312265
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__idle__back__10
+      rect:
+        serializedVersion: 2
+        x: 1491
+        y: 751
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bd60552e47684b6b485efc135ac9311c
+      internalID: -1871439158
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__idle__back__11
+      rect:
+        serializedVersion: 2
+        x: 1640
+        y: 751
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9f59318aa50baea55ec41c4151c8296f
+      internalID: -2037272309
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__walk__front__12
+      rect:
+        serializedVersion: 2
+        x: 1789
+        y: 626
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2d2bf17fe2c1dda12c22de22697f6304
+      internalID: -541354904
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__walk__front__13
+      rect:
+        serializedVersion: 2
+        x: 1938
+        y: 626
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2347a23166ef59ecbd5b4ae097b3fc63
+      internalID: -2045409790
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__walk__front__14
+      rect:
+        serializedVersion: 2
+        x: 2087
+        y: 626
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e6ee57dc1e44c92c815210c15998583b
+      internalID: -1988521630
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__walk__front__15
+      rect:
+        serializedVersion: 2
+        x: 2236
+        y: 626
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7e3b58730d954860ab6f305fda8f9542
+      internalID: 1004531964
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__walk__side__12
+      rect:
+        serializedVersion: 2
+        x: 1789
+        y: 501
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8751e22e9db9e70b8baf9e5c509af880
+      internalID: -1324555788
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__walk__side__13
+      rect:
+        serializedVersion: 2
+        x: 1938
+        y: 501
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 991c4a21536e90232218bd6c57668045
+      internalID: 1894661151
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__walk__side__14
+      rect:
+        serializedVersion: 2
+        x: 2087
+        y: 501
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 59fe7ffadef9328486f02fa1674727e2
+      internalID: -917945822
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__walk__side__15
+      rect:
+        serializedVersion: 2
+        x: 2236
+        y: 501
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 00b1862c4a0fca1ddb4655c65611d204
+      internalID: -661144784
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__walk__back__12
+      rect:
+        serializedVersion: 2
+        x: 1789
+        y: 376
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4bda7b729c3650a0dc01d58058f556b3
+      internalID: -1025054479
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__walk__back__13
+      rect:
+        serializedVersion: 2
+        x: 1938
+        y: 376
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fc196a8c0896587384cb1cae855e3268
+      internalID: -1810273413
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__walk__back__14
+      rect:
+        serializedVersion: 2
+        x: 2087
+        y: 376
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 86cb527d2e653c786880e7ec9f49b7d4
+      internalID: -399689427
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__walk__back__15
+      rect:
+        serializedVersion: 2
+        x: 2236
+        y: 376
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1077f2c931af8ba287928ff9de729aea
+      internalID: 1175057035
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__talk__front__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 251
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: aaa313774d79758c1c6ccf258f5240f3
+      internalID: 1808090699
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__talk__front__1
+      rect:
+        serializedVersion: 2
+        x: 150
+        y: 251
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2c3a3f8316e9f70715e2d4e9e24f2a43
+      internalID: 1495905784
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__talk__front__2
+      rect:
+        serializedVersion: 2
+        x: 299
+        y: 251
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9ffb34d57a2bcf4119b3ac5307d5c0cc
+      internalID: 1339292031
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__talk__front__3
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 251
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e8c004cc3ff727e6888c1497eca835f3
+      internalID: 1864076091
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__talk__front__4
+      rect:
+        serializedVersion: 2
+        x: 597
+        y: 251
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 153beca7ca8fbb2792b51c6034ee70f1
+      internalID: -717006201
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__talk__front__5
+      rect:
+        serializedVersion: 2
+        x: 746
+        y: 251
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d48583908b42b65c7a0f0ef91250f4f0
+      internalID: 1306468947
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__talk__front__6
+      rect:
+        serializedVersion: 2
+        x: 895
+        y: 251
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c8c9d5ff5de101900cba05697605eb9b
+      internalID: -78127594
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__talk__front__7
+      rect:
+        serializedVersion: 2
+        x: 1044
+        y: 251
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bdc99da4d6027de8d152b071bd292c81
+      internalID: -1839170768
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__talk__front__8
+      rect:
+        serializedVersion: 2
+        x: 1193
+        y: 251
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ae12499d5c25e851b0e6c24b902278ed
+      internalID: -668350791
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__talk__front__9
+      rect:
+        serializedVersion: 2
+        x: 1342
+        y: 251
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dc1221ace3745ecb876d1dba63a47b0c
+      internalID: 212047681
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__talk__front__10
+      rect:
+        serializedVersion: 2
+        x: 1491
+        y: 251
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 421af895e224cef7e8b9906f48aaf592
+      internalID: -1797515896
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__talk__front__11
+      rect:
+        serializedVersion: 2
+        x: 1640
+        y: 251
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 808abdc6ca4d454d92ee9c54e6c9d86f
+      internalID: 1991966679
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__talk__side__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 126
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 40bc8d3868c2cb57ed64e38e7fab166a
+      internalID: 1128300851
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__talk__side__1
+      rect:
+        serializedVersion: 2
+        x: 150
+        y: 126
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 717c2762cf87825b8202cffc907ef133
+      internalID: -1547782802
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__talk__side__2
+      rect:
+        serializedVersion: 2
+        x: 299
+        y: 126
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 741c235a29797b0b06ff847c0b35c3e8
+      internalID: 1277268001
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__talk__side__3
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 126
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c8e04ab50abddf93e8d36ba9d09993af
+      internalID: 66718743
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__talk__side__4
+      rect:
+        serializedVersion: 2
+        x: 597
+        y: 126
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: add9cadf5199e95c501fabe58127ea57
+      internalID: 989571934
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__talk__side__5
+      rect:
+        serializedVersion: 2
+        x: 746
+        y: 126
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ad6c7446b68cb6469c39da6b8b2124d6
+      internalID: 1533355460
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__talk__side__6
+      rect:
+        serializedVersion: 2
+        x: 895
+        y: 126
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 38f32711c2f80702a84b829b89471c19
+      internalID: -260934439
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__talk__side__7
+      rect:
+        serializedVersion: 2
+        x: 1044
+        y: 126
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 45db9dae10cb5231ddd3e4ad5d5f896b
+      internalID: -1203174919
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__talk__side__8
+      rect:
+        serializedVersion: 2
+        x: 1193
+        y: 126
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 833b96ce5b0749b2b6a4fe30fb8364b8
+      internalID: 51701573
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__talk__side__9
+      rect:
+        serializedVersion: 2
+        x: 1342
+        y: 126
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cbdb05e347c7e91105aadf7123edb3df
+      internalID: 490292762
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__talk__side__10
+      rect:
+        serializedVersion: 2
+        x: 1491
+        y: 126
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 012ae79db87c5a3dba01bb4da99c1d80
+      internalID: 2070709438
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__talk__side__11
+      rect:
+        serializedVersion: 2
+        x: 1640
+        y: 126
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d4e2185892f8ec6c7926f5bf08b5bb85
+      internalID: -827491349
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__hammer__side__0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 1
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 696df0fe6844484b266cc6730b768e1e
+      internalID: 2131253026
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__hammer__side__1
+      rect:
+        serializedVersion: 2
+        x: 150
+        y: 1
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 378d1330f69cf855be33c9bb299c3aaa
+      internalID: 83799173
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__hammer__side__2
+      rect:
+        serializedVersion: 2
+        x: 299
+        y: 1
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 38f0b228120457af7072fcfe538919de
+      internalID: -332795648
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__hammer__side__3
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 1
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 71b0995d2c0f4af893ae836fb723786c
+      internalID: -454411897
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__hammer__side__4
+      rect:
+        serializedVersion: 2
+        x: 597
+        y: 1
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8577ad3bac05d5f96d494da156c721e2
+      internalID: -1320876983
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__hammer__side__5
+      rect:
+        serializedVersion: 2
+        x: 746
+        y: 1
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0719c6e953d58c6511451a1550e238a6
+      internalID: -854807787
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__hammer__side__6
+      rect:
+        serializedVersion: 2
+        x: 895
+        y: 1
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8050192125a3238124fc0061dafd8854
+      internalID: 1003216989
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__hammer__side__7
+      rect:
+        serializedVersion: 2
+        x: 1044
+        y: 1
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c2b233186ca774fd829e0d93cd48f9cb
+      internalID: 1177931534
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__hammer__side__8
+      rect:
+        serializedVersion: 2
+        x: 1193
+        y: 1
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dda26b2a815e9b89179452478cc5cce3
+      internalID: 862226660
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__hammer__side__9
+      rect:
+        serializedVersion: 2
+        x: 1342
+        y: 1
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 94c58ebb8371b4da4797bc5f429b7afc
+      internalID: 96766493
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__hammer__side__10
+      rect:
+        serializedVersion: 2
+        x: 1491
+        y: 1
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8bc31b870b81d54b60156eb6744f548b
+      internalID: 434734129
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__hammer__side__11
+      rect:
+        serializedVersion: 2
+        x: 1640
+        y: 1
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 06198560fd4f1bda2cadeab1d25a0fe1
+      internalID: 2053267984
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__hammer__side__12
+      rect:
+        serializedVersion: 2
+        x: 1789
+        y: 1
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2be6acdf686913ddf3a971d55c3ecfb6
+      internalID: 1563937410
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__hammer__side__13
+      rect:
+        serializedVersion: 2
+        x: 1938
+        y: 1
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 26e25a1efd0f0c5e83898cdf6e4bb206
+      internalID: -1987405597
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__hammer__side__14
+      rect:
+        serializedVersion: 2
+        x: 2087
+        y: 1
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7d0b9fff1ab2cb2e350ad5e178140075
+      internalID: -1574804262
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: blacksmith__hammer__side__15
+      rect:
+        serializedVersion: 2
+        x: 2236
+        y: 1
+        width: 148
+        height: 124
+      alignment: 9
+      pivot: {x: 0.44594595, y: 0.024193548}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 30c6fde011f4b4301b615656bbdd1065
+      internalID: 1856123256
       vertices: []
       indices: 
       edges: []
@@ -1205,22 +2877,90 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
+      blacksmith__hammer__side__0: 2131253026
+      blacksmith__hammer__side__1: 83799173
+      blacksmith__hammer__side__10: 434734129
+      blacksmith__hammer__side__11: 2053267984
+      blacksmith__hammer__side__12: 1563937410
+      blacksmith__hammer__side__13: -1987405597
+      blacksmith__hammer__side__14: -1574804262
+      blacksmith__hammer__side__15: 1856123256
+      blacksmith__hammer__side__2: -332795648
+      blacksmith__hammer__side__3: -454411897
+      blacksmith__hammer__side__4: -1320876983
+      blacksmith__hammer__side__5: -854807787
+      blacksmith__hammer__side__6: 1003216989
+      blacksmith__hammer__side__7: 1177931534
+      blacksmith__hammer__side__8: 862226660
+      blacksmith__hammer__side__9: 96766493
       blacksmith__idle__back__0: -2146685965
       blacksmith__idle__back__1: 1103354564
+      blacksmith__idle__back__10: -1871439158
+      blacksmith__idle__back__11: -2037272309
       blacksmith__idle__back__2: -4188899
       blacksmith__idle__back__3: -773302215
+      blacksmith__idle__back__4: 21432116
+      blacksmith__idle__back__5: -1793189720
+      blacksmith__idle__back__6: -1893266716
+      blacksmith__idle__back__7: -1466575044
+      blacksmith__idle__back__8: 1399689937
+      blacksmith__idle__back__9: -2101312265
       blacksmith__idle__front__0: -2083232743
       blacksmith__idle__front__1: 66015106
+      blacksmith__idle__front__10: -1840202156
+      blacksmith__idle__front__11: 1459692618
       blacksmith__idle__front__2: -54083906
       blacksmith__idle__front__3: -1878790133
+      blacksmith__idle__front__4: -297284738
+      blacksmith__idle__front__5: 2130438762
+      blacksmith__idle__front__6: -66142363
+      blacksmith__idle__front__7: 1682953656
+      blacksmith__idle__front__8: -1075506396
+      blacksmith__idle__front__9: 1401199921
       blacksmith__idle__side__0: 764271762
       blacksmith__idle__side__1: 49138828
+      blacksmith__idle__side__10: -867973674
+      blacksmith__idle__side__11: 701963450
       blacksmith__idle__side__2: 863926100
       blacksmith__idle__side__3: 8374669
+      blacksmith__idle__side__4: -2144431459
+      blacksmith__idle__side__5: 965189513
+      blacksmith__idle__side__6: 1544290965
+      blacksmith__idle__side__7: 1668706505
+      blacksmith__idle__side__8: 2085562934
+      blacksmith__idle__side__9: -1748936253
+      blacksmith__talk__front__0: 1808090699
+      blacksmith__talk__front__1: 1495905784
+      blacksmith__talk__front__10: -1797515896
+      blacksmith__talk__front__11: 1991966679
+      blacksmith__talk__front__2: 1339292031
+      blacksmith__talk__front__3: 1864076091
+      blacksmith__talk__front__4: -717006201
+      blacksmith__talk__front__5: 1306468947
+      blacksmith__talk__front__6: -78127594
+      blacksmith__talk__front__7: -1839170768
+      blacksmith__talk__front__8: -668350791
+      blacksmith__talk__front__9: 212047681
+      blacksmith__talk__side__0: 1128300851
+      blacksmith__talk__side__1: -1547782802
+      blacksmith__talk__side__10: 2070709438
+      blacksmith__talk__side__11: -827491349
+      blacksmith__talk__side__2: 1277268001
+      blacksmith__talk__side__3: 66718743
+      blacksmith__talk__side__4: 989571934
+      blacksmith__talk__side__5: 1533355460
+      blacksmith__talk__side__6: -260934439
+      blacksmith__talk__side__7: -1203174919
+      blacksmith__talk__side__8: 51701573
+      blacksmith__talk__side__9: 490292762
       blacksmith__walk__back__0: 1044593708
       blacksmith__walk__back__1: -1681667868
       blacksmith__walk__back__10: 1357815982
       blacksmith__walk__back__11: -1908473561
+      blacksmith__walk__back__12: -1025054479
+      blacksmith__walk__back__13: -1810273413
+      blacksmith__walk__back__14: -399689427
+      blacksmith__walk__back__15: 1175057035
       blacksmith__walk__back__2: -1597577466
       blacksmith__walk__back__3: -456785396
       blacksmith__walk__back__4: 536727015
@@ -1233,6 +2973,10 @@ TextureImporter:
       blacksmith__walk__front__1: -97878214
       blacksmith__walk__front__10: -715288504
       blacksmith__walk__front__11: -592036897
+      blacksmith__walk__front__12: -541354904
+      blacksmith__walk__front__13: -2045409790
+      blacksmith__walk__front__14: -1988521630
+      blacksmith__walk__front__15: 1004531964
       blacksmith__walk__front__2: 1601187918
       blacksmith__walk__front__3: 2138596486
       blacksmith__walk__front__4: -123020077
@@ -1245,6 +2989,10 @@ TextureImporter:
       blacksmith__walk__side__1: 1054283829
       blacksmith__walk__side__10: -211735269
       blacksmith__walk__side__11: -1558027457
+      blacksmith__walk__side__12: -1324555788
+      blacksmith__walk__side__13: 1894661151
+      blacksmith__walk__side__14: -917945822
+      blacksmith__walk__side__15: -661144784
       blacksmith__walk__side__2: 1624473503
       blacksmith__walk__side__3: -1493837852
       blacksmith__walk__side__4: -1890694493
@@ -1255,6 +3003,6 @@ TextureImporter:
       blacksmith__walk__side__9: -1907676397
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
-  userData: pxa;v1;sha256:d5c855ba5a51a482e9717a77606a2922c1b8d149e5b8aa98da07415e21118c84
+  userData: pxa;v1;sha256:03a0a7d9d435052ff1de88cddb4bcb7d6c03d6bd4f017eb16de7c019cd67b07e
   assetBundleName: 
   assetBundleVariant: 

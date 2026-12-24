@@ -98,8 +98,32 @@
     },
     "cream": {
       "base": "#d6cc84"
+    },
+    "iron": {
+      "base": "#565c70"
+    },
+    "moss": {
+      "base": "#66703e"
+    },
+    "navy": {
+      "base": "#3a4a78"
+    },
+    "rust": {
+      "base": "#a2562e"
+    },
+    "plum": {
+      "base": "#74406a"
+    },
+    "bone": {
+      "base": "#d8cda8"
+    },
+    "denim": {
+      "base": "#5b7390"
+    },
+    "coal": {
+      "base": "#3c3a44"
     }
   },
-  "notes": "Style of tier hd (D-29): the seaside ramps at about 64 px (the harbour scene figure scale), 4-step hue-shifted ramps (gold 3), selective coloured outline, proportion stylized. Same base colours as seaside, so a character moved to it keeps its colours.",
+  "notes": "Style of tier hd at adult proportions (about 70 px): 4-step hue-shifted ramps (gold 3), material outline. Characters with hand-placed drawings (body.patches) use it.",
   "outlineMode": "material"
 }

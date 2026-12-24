@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "id": "effects",
+  "ppu": 32,
+  "tier": "hi",
+  "proportion": "normal",
+  "outline": "#1c1222",
+  "light": [-0.55, -0.83],
+  "paletteBudget": 64,
+  "bloom": "off",
+  "ramps": {
+    "blade": { "keys": ["#4a6390", "#86a9d6", "#c9e2f4", "#ffffff"], "steps": 4 },
+    "impact": { "keys": ["#a8322c", "#ee7434", "#ffc95c", "#fff7dc"], "steps": 4 },
+    "fire": { "keys": ["#5c1a22", "#a82c22", "#e8642a", "#ffb23e", "#fff0b8"], "steps": 5 },
+    "arcane": { "keys": ["#2c1c5c", "#5a34a8", "#9c62ea", "#d8aaff", "#fbf0ff"], "steps": 5 },
+    "holy": { "keys": ["#8a5a22", "#d89a34", "#ffdc78", "#fffbe2"], "steps": 4 },
+    "dust": { "keys": ["#6a564e", "#94806f", "#bca890", "#dccdb4"], "steps": 4 },
+    "smoke": { "keys": ["#1a1426", "#2e2440", "#4a3c5e", "#6e5c80"], "steps": 4 },
+    "soul": { "keys": ["#1c3a4e", "#2f7a88", "#6cc8bc", "#dcfff0"], "steps": 4 },
+    "stone": { "keys": ["#3a3444", "#5e5868", "#8a8490", "#b8b2b4"], "steps": 4 },
+    "wood": { "keys": ["#4a2e22", "#7a4e32", "#a8764a", "#d2a470"], "steps": 4 },
+    "bone": { "keys": ["#5e5448", "#a0927a", "#d8cda8", "#f6f0da"], "steps": 4 },
+    "gold": { "keys": ["#8a5a1c", "#d8a434", "#ffe07a", "#fffbe0"], "steps": 4 },
+    "steel": { "keys": ["#3c4658", "#7a8698", "#b8c4d0", "#ffffff"], "steps": 4 }
+  }
+}
