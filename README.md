@@ -1,5 +1,11 @@
 # pixelcore
 
+> **This is a fork: Pixelcore for Unity (working name PXA).** It adds a pipeline that turns written specs into sprite sheets,
+> effects and layered backgrounds for Unity 6, made to be driven by an AI agent. Start here:
+> [`skills/pxa/SKILL.md`](skills/pxa/SKILL.md) (the tool), [`unity-sample/`](unity-sample/README.md) (a playable
+> Unity project), [`examples/`](examples/README.md). Not an official pixelcore product. Everything
+> below is the README of the original project, [xikhar/pixelcore](https://github.com/xikhar/pixelcore).
+
 An Agent Skill for making lit, layered, living pixel art: games, films and seamless loops, stills, posters, UI
 screens and animated characters, for any subject, from whatever you bring (words alone, a photo, a painting, pixel
 art, a rough sketch, a screenshot of your own game, a clip), at any frame size and aspect. Nothing is drawn from
