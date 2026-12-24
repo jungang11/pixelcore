@@ -1,89 +1,1187 @@
 {
-  "schema": 1,
-  "id": "innkeeper",
-  "type": "character",
-  "style": "seaside_hd",
-  "cell": [
-    108,
-    108
-  ],
-  "pivot": [
-    48,
-    105
-  ],
-  "views": [
+ "schema": 1,
+ "id": "innkeeper",
+ "type": "character",
+ "style": "adventure_hd",
+ "cell": [
+  120,
+  104
+ ],
+ "pivot": [
+  58,
+  101
+ ],
+ "views": [
+  "front",
+  "side",
+  "back"
+ ],
+ "facing": {
+  "draw": "right",
+  "flip": "runtime"
+ },
+ "body": {
+  "plan": "biped",
+  "options": {
+   "H": 66,
+   "legLen": 0.69,
+   "build": 1.08,
+   "sleeve": "short",
+   "hem": 0.5,
+   "walkBob": 2,
+   "arms": 1.05,
+   "taper": 0.25,
+   "limbs": 1.2,
+   "handSize": 1.05,
+   "shoeSize": 1.05
+  },
+  "ramps": {
+   "skin": "skin",
+   "hair": "hair_brown",
+   "top": "navy",
+   "legs": "leather",
+   "shoes": "leather"
+  },
+  "weapon": {
+   "ramp": "wood",
+   "hilt": "linen",
+   "len": 0.1,
+   "hold": "mug"
+  },
+  "patches": [
+   {
+    "id": "clear_far",
+    "anchor": "chest",
+    "replaces": [
+     "body",
+     "armFar",
+     "handFar"
+    ],
+    "keys": {
+     "A": "navy:0"
+    },
+    "views": {
+     "front": {
+      "at": [
+       0,
+       0
+      ],
+      "rows": [
+       "."
+      ]
+     },
+     "side": {
+      "at": [
+       0,
+       0
+      ],
+      "rows": [
+       "."
+      ]
+     },
+     "back": {
+      "at": [
+       0,
+       0
+      ],
+      "rows": [
+       "."
+      ]
+     }
+    }
+   },
+   {
+    "id": "bodice",
+    "anchor": "chest",
+    "part": "body",
+    "over": [
+     "body",
+     "legNear",
+     "legFar"
+    ],
+    "keys": {
+     "o": "linen:3",
+     "r": "skin:2",
+     "n": "linen:2",
+     "C": "navy:2",
+     "B": "navy:1",
+     "q": "skin:1",
+     "A": "navy:0",
+     "D": "navy:3"
+    },
+    "views": {
+     "front": {
+      "at": [
+       -11,
+       -6
+      ],
+      "rows": [
+       "......oorrrrrrron......",
+       "...CCBooqqqqqqqonAAA...",
+       "..CCBBBoorrrrronBBBAAA.",
+       "CCBBBBBooqrrrqonBBBBAAA",
+       "CCBBBBBBooqrqonBBBBBAAA",
+       "CCBBBBCBBooqronBCBBBAAA",
+       ".CCBCCBCCooqonCCBCBAAA.",
+       ".CCBBBBBBBoqnBBBBBBAAA.",
+       ".CCBBBBBBBBnBBBBBBBAAA.",
+       ".CCBBBBBBBBABBBBBBBAAA.",
+       "..CCABBBBBnAnBBBBBAAA..",
+       "..CCBAAAAABnBAAAAAAAA..",
+       "..CCBBBBBBBABBBBBBAAA..",
+       "...CCBBBBBnAnBBBBAAA...",
+       "...CCBBBBBBnBBBBBAAA...",
+       "...CCBBBBBBABBBBBAAA...",
+       "...CCBBBBBBABBBBBAAA...",
+       "...CCBBBBBBBBBBBBAAA...",
+       "...CCBBBBBBBBBBBBAAA...",
+       "...CCBBBBBBBBBBBBAAA...",
+       "...CCBBBBBBBBBBBBAAA..."
+      ]
+     },
+     "side": {
+      "at": [
+       -7,
+       -6
+      ],
+      "rows": [
+       "....CCBBBBno.......",
+       "...CCBBBBBBnr......",
+       ".CCBBBBBBBBnor.....",
+       ".CCBBBBBBBBBnoA....",
+       "CCBBBBBBBBBBBnooA..",
+       "CCBABBBBBBBCCDnDoA.",
+       "CCBBABBBBBBBCCCnCA.",
+       "CCBBABBBBBBBBBBBBAA",
+       "CCBBBABBBBBBBBBBBAA",
+       ".CCBBABBBBBBBBBBBAA",
+       ".CCBBABBBBAABBBBAA.",
+       "..CCBABBBBBBAAAAA..",
+       "..CCBABBBBBBBBAA...",
+       "..CCABBBBBBBBBAA...",
+       "..CCABBBBBBBBBAA...",
+       "..CCABBBBBBBBBAA...",
+       "..CCABBBBBBBBBAA...",
+       "..CCBBBBBBBBBBAA...",
+       "..CCBBBBBBBBBBAA...",
+       "..CCBBBBBBBBBBAA...",
+       "..CCBBBBBBBBBBAA..."
+      ]
+     },
+     "back": {
+      "at": [
+       -11,
+       -6
+      ],
+      "rows": [
+       "......CooBBBBBooA......",
+       "...CCBBBBoooooBBBAAA...",
+       "..CCBBBBBBBBBBBBBBBAAA.",
+       "CCBBBBBBBBBABBBBBBBBAAA",
+       "CCBCBBBBBBBABBBBBBBBAAA",
+       "CCBBCBBBBBBABBBBBBABAAA",
+       ".CCBBCBBBBBABBBBBABAAA.",
+       ".CCBBBCBBBBABBBBBABAAA.",
+       ".CCBBBCBBBBABBBBABBAAA.",
+       ".CCBBBCBBBBABBBBABBAAA.",
+       "..CCBBCBBBBABBBBABBAAA.",
+       "..CCBBCBBBBABBBBABAAA..",
+       "..CCBBBBBBBABBBBABAAA..",
+       "..CCBBBBBBBABBBBBBAAA..",
+       "..CCBBBBBBBABBBBBBAAA..",
+       "..CCBBBBBBBABBBBBBAAA..",
+       "...CCBBBBBBABBBBBBAAA..",
+       "...CCBBBBBBBBBBBBAAA...",
+       "...CCBBBBBBBBBBBBAAA...",
+       "...CCBBBBBBBBBBBBAAA...",
+       "...CCBBBBBBBBBBBBAAA..."
+      ]
+     }
+    }
+   },
+   {
+    "id": "skirt",
+    "anchor": "hip",
+    "part": "body",
+    "over": [
+     "body",
+     "legNear",
+     "legFar",
+     "shoeNear",
+     "shoeFar"
+    ],
+    "keys": {
+     "o": "linen:3",
+     "n": "linen:2",
+     "m": "linen:1",
+     "C": "navy:2",
+     "l": "linen:0",
+     "A": "navy:0",
+     "B": "navy:1"
+    },
+    "views": {
+     "front": {
+      "at": [
+       -17,
+       0
+      ],
+      "rows": [
+       ".......ooooooonnnnnnnnnnnn........",
+       "......mmmmmmmmmmmmmmmmmmmmm.......",
+       "......CClllllllllllllllllAAA......",
+       ".....CCBonnnnnnnnnnnnnmmlBAAA.....",
+       "....CCBBonnnnnnnnnnnnnmmlABAAA....",
+       "....CCBBonnnnnnnnnnnnnnmmABBAAA...",
+       "...CCBBonnnnnnnnnnnmnnnmmABAAAA...",
+       "...CCABonnnnnmnnnnnmnnnmmABABAAA..",
+       "..CCBABonnnnnmnnnnnmnnnmmABABAAA..",
+       "..CCBABonnnnnmnnnnnmnnnmmABABAAA..",
+       "..CCBABonnnnnmonnnllllllmABABAAA..",
+       "..CCBAAonnnnmnonnnmoooommABBACAA..",
+       "..CCBAAonnnnmnonnnmnmnnmmABBACAA..",
+       "..CCBAAonnnnmnonnnmnmnnmmlABACAA..",
+       "..CCBAAonnnnmnonnnmnmnnmmlABAACA..",
+       "..CCBABonnnnmnonnnnmmmmmmlABAACA..",
+       "..CCBAoonnnnmnonnnnnmnnmmlABAACA..",
+       "..CCBAoonnnnmnonnnnnmnnmmlABAACA..",
+       "..CCBAoonnnnmnonnnnnnmnmmlABBACAA.",
+       ".CCBBAoonnnnmnonnnnnnmnmmlABBACAA.",
+       ".CCBBAonnnnnmnonnnnnnmnmmlABBAACA.",
+       ".CCBBAonnnnnmnonnnnnnmnmmlABBAACA.",
+       ".CCBBAmmmmnnmnonmmmmmmmmmmABBAACA.",
+       ".CCBABCAAAAlllllllAAAAAAAABBBAAAA.",
+       ".CCBABCBBBBBBBBBBBBBBBBBBABBBBAAA.",
+       "CCBBABCBBBBBBBBBBBBBBBBBBABBBBAAAA",
+       "CCCCCCCCCCCBBBBBBBBBBBBBBABBBBAAAA",
+       "AAA.AAAAAAAA.AAAAAAAAAAA.AAAAAAAAA"
+      ],
+      "over": [
+       "body",
+       "legNear",
+       "legFar",
+       "shoeNear",
+       "shoeFar"
+      ],
+      "stream": 1,
+      "wave": 0.9
+     },
+     "side": {
+      "at": [
+       -13,
+       -1
+      ],
+      "rows": [
+       ".....on.....................",
+       "....nmnnnnnnnnoooooooo......",
+       ".....lommmmmmmmmmmmmmmm.....",
+       ".....nmCBBBBBBBBllmmnno.....",
+       ".....nmBBBBBBBBllmmnnno.....",
+       "....nmBBBBBBBBBAlmmnnnno....",
+       "...CnmBBBBBBBBBAlmmnnnnno...",
+       "...nmBBBBBBBBBBAlmmmnnnno...",
+       "..CnmBBBBBBBBBBAlmmmnnnnno..",
+       ".CCnmBBBBBBBBBBAlmmmnnnnno..",
+       ".CnmCBABBBBBBBAllmmmnnnnno..",
+       ".CnmCBABBBBBBBAllmmmnnmnnno.",
+       ".CnmCBABBBBABBAllmmmnnmnnno.",
+       ".CCBCBABBBBABBAlmmnmnnmnnno.",
+       ".CCCBBABBBBABBAlmmnmnnmnnnno",
+       ".CCCBABBBBBABBAlmmnmnnmnnnno",
+       ".CCCBABBBCBABBAlmmnmnnmnnnno",
+       ".CCCBABBBCABBBAlmmnmnnnmnnno",
+       ".CCBBABBBCABBBAlmmnmnnnmnnno",
+       ".CCBBABBBCABBAllmmmnnnnmnnno",
+       ".CCBBABBBCABBAllmmmnnnnmnnno",
+       ".CCBABBBBCABBAllmmmnnnnmnnno",
+       ".CCBABBBBCABBAllmmmnnnnmnnno",
+       ".CCBABBBCBABBAmmmmmnnnnmmmmo",
+       ".CCBABBBCBABBBAAAAAAAAAAAAA.",
+       ".CCBABBBCBABBBBBBBBBBBBBBAAA",
+       "CCBABBBBCBABBBBBBBBBBBBBBAAA",
+       "CCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+       "AAAAAA.AAAAAAAAA.AAAAAAAAAAA"
+      ],
+      "over": [
+       "body",
+       "legNear",
+       "legFar",
+       "shoeNear",
+       "shoeFar"
+      ],
+      "stream": 3,
+      "wave": 1.3
+     },
+     "back": {
+      "at": [
+       -17,
+       -1
+      ],
+      "rows": [
+       "...........mno.nom.nm.............",
+       ".......oooononnlnlnonmnnnn........",
+       "......mmmmmmmmmmmmmmmmmmmmm.......",
+       ".....nnlBBBBBBnmABomABBBBAlmm.....",
+       ".....nnlBBBBBBnmABomABBBBBlmm.....",
+       "....CnnlBBBBBnmABBBomBBBBBlmmA....",
+       "....nnlBBBBBBnmABBBomABBBBBlmmA...",
+       "...CnnlBBBBBnmBABBBomABBBBBlmmA...",
+       "...CnnlBBBBBnmAABBBomABBBBBlmmAA..",
+       "..CCnnlABBBBnmAABBBomABBBBBlmmAA..",
+       "..CCnnlABBBBnmAABBBomABBBBBlmmAA..",
+       "..CnnlBACBBBnmAABBBomABBBBBAlmmA..",
+       "..CnnlABCBBnmAABBBBBABBBBBBBlmmA..",
+       "..CnnlABCBBnmAABBBBBABBBBBBBlmmA..",
+       "..CnnlACBBBnmAABBBBCABBBBABBlmmA..",
+       "..CnnlACBBBBBCABBBBCABBBBABBlmmA..",
+       "..nnlABCBBBBBCABBBBCABBBBABBAlmm..",
+       "..nnlABCBBBBBCABBBBCABBBBABBAlmm..",
+       "..nnlACBBBBBBCABBBBCABBBBABBAlmm..",
+       "..nnlACBBBBBBCABBBBCABBBBABBBlmmA.",
+       ".CnnlACBBBBBCBABBBBCBABBBABBBlmmA.",
+       ".nnnlACBBBBBCBABBBBCBABBBABBBlmmm.",
+       ".nnnlACBBBBBCBABBBBCBABBBABBBlmmm.",
+       ".nnnlACBBBBBCBABBBBCBABBBABBBlmmm.",
+       ".CCBABCBBBBBCBABBBBCBABBBABBBAAAA.",
+       ".CCBABCBBBBBCBABBBBCBABBBABBBBAAA.",
+       "CCBBABCBBBBBCBABBBBCBABBBABBBBAAAA",
+       "CCCCCCCCCCCBBBBBBBBBBBBBBABBBBAAAA",
+       "AAA.AAAAAAAA.AAAAAAAAAAA.AAAAAAAAA"
+      ],
+      "over": [
+       "body",
+       "legNear",
+       "legFar",
+       "shoeNear",
+       "shoeFar"
+      ],
+      "stream": 1,
+      "wave": 0.9
+     }
+    }
+   },
+   {
+    "id": "akimbo",
+    "anchor": "chest",
+    "part": "armFar",
+    "over": [
+     "body",
+     "legNear",
+     "legFar"
+    ],
+    "keys": {
+     "B": "navy:1",
+     "C": "navy:2",
+     "A": "navy:0",
+     "D": "navy:3",
+     "r": "skin:2",
+     "q": "skin:1",
+     "p": "skin:0"
+    },
+    "views": {
+     "front": {
+      "at": [
+       7,
+       -5
+      ],
+      "rows": [
+       "..BCC.........",
+       ".BBBCC........",
+       "ABBBBCC.......",
+       "AABBBCCC......",
+       "AAABBBCC......",
+       ".AAABBBCC.....",
+       "..AABBBBCC....",
+       "...AABBBDDC...",
+       "...AAACCCDD...",
+       "....AAACCDDD..",
+       ".....AACCCDDD.",
+       "......AACCCDDD",
+       "......AAACCCDD",
+       ".......AAACCDD",
+       "......rrAACCC.",
+       ".....rrqqAAC..",
+       ".....rqqqpp...",
+       "....rrrrpp....",
+       "...rprrrp.....",
+       "...pqqqpp.....",
+       "...qpqqp......",
+       "....qqp......."
+      ]
+     },
+     "back": {
+      "at": [
+       -20,
+       -5
+      ],
+      "rows": [
+       ".........CCB..",
+       "........CCBBB.",
+       ".......CCBBBBA",
+       "......CCCBBBAA",
+       "......CCBBBAAA",
+       ".....CCBBBAAA.",
+       "....CCBBBBAA..",
+       "...CDDBBBAA...",
+       "...DDCCCAAA...",
+       "..DDDCCAAA....",
+       ".DDDCCCAA.....",
+       "DDDCCCAA......",
+       "DDCCCAAA......",
+       "DDCCAAA.......",
+       ".CCCAArr......",
+       "..CAAqqrr.....",
+       "...ppqqqr.....",
+       "....ppqrrrr...",
+       ".....prrrpr...",
+       ".....pqqqqp...",
+       "......qqqpp...",
+       ".......qqp...."
+      ]
+     },
+     "side": {
+      "at": [
+       -16,
+       -4
+      ],
+      "rows": [
+       ".............CCC..",
+       "............CCCBB.",
+       "...........CCBBBBA",
+       "..........CCBBBBAA",
+       ".........CCBBBBAAA",
+       "........CCBBBBAAA.",
+       "......CCCBBBBAAA..",
+       ".....CCCBBBBAAA...",
+       "....DDDBBBBAAA....",
+       "...DDDCCCBAAA.....",
+       "..DDDCCCCAAA......",
+       ".DDDCCCCAA........",
+       "DDDCCCCAA.........",
+       "DDCCCAAA..........",
+       "DCCCAAArrr........",
+       ".CCAAAqqqrr.......",
+       "..AAAppqqqrrr.....",
+       ".....pppqqqrrrr...",
+       "......pppprprrr...",
+       "........pppqqqp...",
+       ".........pqpqqp...",
+       "...........qqp...."
+      ],
+      "over": []
+     }
+    }
+   },
+   {
+    "id": "head",
+    "anchor": "head",
+    "replaces": [
+     "head",
+     "face",
+     "hair"
+    ],
+    "unless": [
+     "open"
+    ],
+    "keys": {
+     "a": "hair_brown:0",
+     "b": "hair_brown:1",
+     "c": "hair_brown:2",
+     "d": "hair_brown:3",
+     "M": "mustard:0",
+     "N": "mustard:1",
+     "O": "mustard:2",
+     "P": "mustard:3",
+     "r": "skin:2",
+     "q": "skin:1",
+     "w": "linen:3",
+     "g": "mustard:2",
+     "p": "skin:0",
+     "T": "tunic:1"
+    },
+    "views": {
+     "front": {
+      "at": [
+       -9,
+       -16
+      ],
+      "rows": [
+       "......aaaaa......",
+       "....aabcdccaa....",
+       "...abccbbbbcba...",
+       "...aabbbaabbaa...",
+       "....aaaaaaaaa....",
+       "....MNNOOOONM....",
+       "..MNNOOPPPOONNM..",
+       ".MNNOOOOPPOOONNM.",
+       ".MNNNNNOOOONNNNM.",
+       ".MMMMMNNNNNMMMMM.",
+       ".abbccbbabbbbbba.",
+       "aabbbbarrabbbbbaa",
+       "aabbarrrrrrrrabaa",
+       "abrbbbrrrrrbbbraa",
+       "abrr##rrrrr##rraa",
+       ".aqrw#rrrrrw#rqa.",
+       ".aqr##rqqrr##rrq.",
+       ".gqrrrrrrrrrrrqg.",
+       "..qrrrrrqprrrrq..",
+       "..qrrrrrrrrTrrq..",
+       "..qqrrTTTTTrrqq..",
+       "...qrrrppprrrq...",
+       "....qqqqqqqqq....",
+       "......pqqqp......",
+       "......ppqqp......"
+      ],
+      "blink": {
+       "14": "abrrrrrrrrrrrrraa",
+       "15": ".aqr##rrrrr##rqa.",
+       "16": ".aqrrrrqqrrrrrrq."
+      },
+      "sway": [
+       0,
+       4
+      ]
+     },
+     "side": {
+      "at": [
+       -12,
+       -16
+      ],
+      "rows": [
+       ".....aaaaa............",
+       "...aabccbaaa..........",
+       "..abcdccbbbba.........",
+       "..abbbbaabcba.........",
+       "..aabaabccbaaaaa......",
+       "...aaaaaaabccccbaa....",
+       ".....MNNNNOOOOOOMa....",
+       "....MNNOOOPPPPOONN....",
+       "...MNNNNNNOOOOOONNM...",
+       ".NMMMMMMMNNNNNNNNMMa..",
+       ".NNMaaabbbbbbbbcccbb..",
+       "NNMaabbbbbbbbbabbcbr..",
+       "NM.aabbbbbbbaaqrrrrr..",
+       "M..aabbbbbbaqrrbbbbrr.",
+       "...aaabbbbaqrrrr###rr.",
+       "....aaabbaqqprrrrw#rr.",
+       "....aaaaaaqrprrrr##rrr",
+       ".....aaaaaqqprrrrrrrrq",
+       "......aapaqqrrrrTrrqq.",
+       "........ppqqrrrrrTTq..",
+       ".........pqqrrrrrrrr..",
+       ".........pqqqqrrrrrq..",
+       "..........ppqqqqqqq...",
+       "..........ppqqp.......",
+       "..........pppqp......."
+      ],
+      "blink": {
+       "14": "...aaabbbbaqrrrrrrrrr.",
+       "15": "....aaabbaqqprrrr##rr.",
+       "16": "....aaaaaaqrprrrrrrrrr"
+      },
+      "sway": [
+       0,
+       5
+      ]
+     },
+     "back": {
+      "at": [
+       -9,
+       -16
+      ],
+      "rows": [
+       "......aaaaa......",
+       "....aabcdccaa....",
+       "...abcdcbbbcba...",
+       "...aabbbaabbaa...",
+       "....aaaaaaaaa....",
+       "....MNNOOOONM....",
+       "..MNNOOPPPOONNM..",
+       ".MNNOOOOPPOOONNM.",
+       ".MNNNNNNOONNNNNM.",
+       ".MMMMMMNPNMMMMMM.",
+       ".abbbbMNNOMbbbba.",
+       "aabbbNNMMMONbbbaa",
+       "aabbbNNbabbNObbaa",
+       "abbbbNMbabbbNMbaa",
+       "abbbbbbbabbbbbbaa",
+       ".abbbbbbabbbbbba.",
+       ".abbbbabbbbabbaa.",
+       ".aabbbabbbbabbaa.",
+       "..aabbbabbabbaa..",
+       "..aaabbabbaaaaa..",
+       "...aaaaaaaaaaa...",
+       "....qaaaaaaaq....",
+       "......pqqqp......",
+       "......pqqqp......",
+       "......ppqqp......"
+      ],
+      "sway": [
+       0,
+       4
+      ]
+     }
+    }
+   },
+   {
+    "id": "head_open",
+    "anchor": "head",
+    "when": "open",
+    "part": "head",
+    "replaces": [
+     "head",
+     "face",
+     "hair"
+    ],
+    "keys": {
+     "a": "hair_brown:0",
+     "b": "hair_brown:1",
+     "c": "hair_brown:2",
+     "d": "hair_brown:3",
+     "M": "mustard:0",
+     "N": "mustard:1",
+     "O": "mustard:2",
+     "P": "mustard:3",
+     "r": "skin:2",
+     "q": "skin:1",
+     "w": "linen:3",
+     "g": "mustard:2",
+     "p": "skin:0",
+     "T": "tunic:1"
+    },
+    "views": {
+     "front": {
+      "at": [
+       -9,
+       -16
+      ],
+      "rows": [
+       "......aaaaa......",
+       "....aabcdccaa....",
+       "...abccbbbbcba...",
+       "...aabbbaabbaa...",
+       "....aaaaaaaaa....",
+       "....MNNOOOONM....",
+       "..MNNOOPPPOONNM..",
+       ".MNNOOOOPPOOONNM.",
+       ".MNNNNNOOOONNNNM.",
+       ".MMMMMNNNNNMMMMM.",
+       ".abbccbbabbbbbba.",
+       "aabbbbarrabbbbbaa",
+       "aabbarrrrrrrrabaa",
+       "abrbbbrrrrrbbbraa",
+       "abrr##rrrrr##rraa",
+       ".aqrw#rrrrrw#rqa.",
+       ".aqr##rqqrr##rrq.",
+       ".gqrrrrrrrrrrrqg.",
+       "..qrrrrrqprrrrq..",
+       "..qrrrrrrrrTrrq..",
+       "..qqrrTTTTTrrqq..",
+       "...qrrr###prrq...",
+       "....qqqqqqqqq....",
+       "......pqqqp......",
+       "......ppqqp......"
+      ],
+      "blink": {
+       "14": "abrrrrrrrrrrrrraa",
+       "15": ".aqr##rrrrr##rqa.",
+       "16": ".aqrrrrqqrrrrrrq."
+      },
+      "sway": [
+       0,
+       4
+      ]
+     },
+     "side": {
+      "at": [
+       -12,
+       -16
+      ],
+      "rows": [
+       ".....aaaaa............",
+       "...aabccbaaa..........",
+       "..abcdccbbbba.........",
+       "..abbbbaabcba.........",
+       "..aabaabccbaaaaa......",
+       "...aaaaaaabccccbaa....",
+       ".....MNNNNOOOOOOMa....",
+       "....MNNOOOPPPPOONN....",
+       "...MNNNNNNOOOOOONNM...",
+       ".NMMMMMMMNNNNNNNNMMa..",
+       ".NNMaaabbbbbbbbcccbb..",
+       "NNMaabbbbbbbbbabbcbr..",
+       "NM.aabbbbbbbaaqrrrrr..",
+       "M..aabbbbbbaqrrbbbbrr.",
+       "...aaabbbbaqrrrr###rr.",
+       "....aaabbaqqprrrrw#rr.",
+       "....aaaaaaqrprrrr##rrr",
+       ".....aaaaaqqprrrrrrrrq",
+       "......aapaqqrrrrTrrqq.",
+       "........ppqqrrrrrTTq..",
+       ".........pqqrrrrr##r..",
+       ".........pqqqqrrrrrq..",
+       "..........ppqqqqqqq...",
+       "..........ppqqp.......",
+       "..........pppqp......."
+      ],
+      "blink": {
+       "14": "...aaabbbbaqrrrrrrrrr.",
+       "15": "....aaabbaqqprrrr##rr.",
+       "16": "....aaaaaaqrprrrrrrrrr"
+      },
+      "sway": [
+       0,
+       5
+      ]
+     },
+     "back": {
+      "at": [
+       -9,
+       -16
+      ],
+      "rows": [
+       "......aaaaa......",
+       "....aabcdccaa....",
+       "...abcdcbbbcba...",
+       "...aabbbaabbaa...",
+       "....aaaaaaaaa....",
+       "....MNNOOOONM....",
+       "..MNNOOPPPOONNM..",
+       ".MNNOOOOPPOOONNM.",
+       ".MNNNNNNOONNNNNM.",
+       ".MMMMMMNPNMMMMMM.",
+       ".abbbbMNNOMbbbba.",
+       "aabbbNNMMMONbbbaa",
+       "aabbbNNbabbNObbaa",
+       "abbbbNMbabbbNMbaa",
+       "abbbbbbbabbbbbbaa",
+       ".abbbbbbabbbbbba.",
+       ".abbbbabbbbabbaa.",
+       ".aabbbabbbbabbaa.",
+       "..aabbbabbabbaa..",
+       "..aaabbabbaaaaa..",
+       "...aaaaaaaaaaa...",
+       "....qaaaaaaaq....",
+       "......pqqqp......",
+       "......pqqqp......",
+       "......ppqqp......"
+      ],
+      "sway": [
+       0,
+       4
+      ]
+     }
+    }
+   },
+   {
+    "id": "towel",
+    "anchor": "chest",
+    "part": "body",
+    "over": [
+     "body",
+     "armNear",
+     "armMid",
+     "head",
+     "hair",
+     "face"
+    ],
+    "keys": {
+     "o": "linen:3",
+     "n": "linen:2",
+     "m": "linen:1",
+     "A": "navy:0",
+     "t": "tunic:1"
+    },
+    "views": {
+     "front": {
+      "at": [
+       -11,
+       -5
+      ],
+      "rows": [
+       "...onm",
+       ".onnnA",
+       ".onnnA",
+       "onnnmA",
+       "onmnmA",
+       "onmnmA",
+       "onmnmA",
+       "onmnmA",
+       "onmnmA",
+       "onmnmA",
+       "onmnmA",
+       "onmnmA",
+       "onmnmA",
+       "tttttA",
+       "omnnmA",
+       "tttttA",
+       "omnnm.",
+       "m.m.m."
+      ]
+     },
+     "side": {
+      "at": [
+       -2,
+       -6
+      ],
+      "rows": [
+       "..onm.",
+       "onnnnm",
+       "onnmnm",
+       "onnmnm",
+       "onnmnm",
+       "onnnmm",
+       "onnnmm",
+       "onnnmm",
+       "onnnmm",
+       "onnnmm",
+       ".onnmm",
+       ".onnmm",
+       ".onmnm",
+       ".ttttt",
+       ".onmnm",
+       ".ttttt",
+       ".onmnm",
+       ".m.m.m"
+      ]
+     },
+     "back": {
+      "at": [
+       5,
+       -5
+      ],
+      "rows": [
+       ".onm...",
+       "onnnnm.",
+       ".onnnnm",
+       "..onmnm",
+       "..onmnm",
+       "..onmnm",
+       "..onmnm",
+       "..onmnm",
+       "..onmnm",
+       "..ttttt",
+       "..onmnm",
+       "..ttttt",
+       "..onnnm",
+       "..m.m.m"
+      ],
+      "over": [
+       "body",
+       "armNear",
+       "armMid",
+       "armFar"
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "animations": [
+  {
+   "name": "idle",
+   "frames": 12,
+   "fps": 8,
+   "motion": {
+    "kind": "stand",
+    "breath": [
+     -1,
+     -1,
+     0,
+     0,
+     1,
+     1,
+     2,
+     2,
+     1,
+     1,
+     0,
+     0
+    ],
+    "blink": [
+     9
+    ],
+    "pose": {
+     "hands": [
+      0.17,
+      0.49,
+      0.02,
+      0.46
+     ],
+     "handsZ": [
+      0.22,
+      0.1
+     ],
+     "feet": [
+      0.11,
+      -0.08
+     ],
+     "bow": -0.02,
+     "nod": -0.02
+    },
+    "parts": {
+     "weapon": true
+    }
+   }
+  },
+  {
+   "name": "walk",
+   "frames": 16,
+   "fps": 16,
+   "motion": {
+    "kind": "walk",
+    "strides": 1,
+    "stride": 0.19,
+    "parts": {
+     "weapon": true
+    }
+   }
+  },
+  {
+   "name": "talk",
+   "fps": 10,
+   "loop": true,
+   "views": [
     "front",
-    "side",
-    "back"
-  ],
-  "facing": {
-    "draw": "right",
-    "flip": "runtime"
-  },
-  "body": {
-    "plan": "biped",
-    "options": {
-      "H": 55,
-      "build": 1.2,
-      "sleeve": "short",
-      "hem": 0.12,
-      "skirt": 0.3,
-      "fringe": 0.2,
-      "tufts": false,
-      "arms": 1.2,
-      "taper": 0.4,
-      "skirtSwing": 0.6,
-      "bun": 0.085,
-      "softJaw": true,
-      "belly": 0.35
+    "side"
+   ],
+   "motion": {
+    "kind": "keys",
+    "grounded": true,
+    "parts": {
+     "weapon": true
     },
-    "ramps": {
-      "skin": "skin",
-      "hair": "hair_brown",
-      "top": "trousers",
-      "legs": "skin",
-      "shoes": "leather",
-      "apron": "linen"
-    },
-    "weapon": {
-      "ramp": "wood",
-      "hilt": "linen",
-      "len": 0.1,
-      "hold": "mug"
-    }
-  },
-  "animations": [
-    {
-      "name": "idle",
-      "frames": 4,
-      "fps": 10,
-      "motion": {
-        "kind": "stand",
-        "breath": true,
-        "blink": true,
-        "durs": [
-          3,
-          2,
-          3,
-          2
-        ],
-        "parts": {
-          "weapon": true
-        }
-      }
-    },
-    {
-      "name": "walk",
-      "frames": 12,
-      "fps": 12,
-      "motion": {
-        "kind": "walk",
-        "strides": 1,
-        "parts": {
-          "weapon": true
-        }
-      }
-    }
-  ],
-  "notes": "Innkeeper woman (tier hd, H 55): short and full-figured (build 1.2), a blue dress with rolled-up short sleeves, a fitted bodice (taper 0.4) and a skirt that starts at the waist under the linen apron tie and flares to below the knees (hem 0.12, skirt 0.3); walking, its hem opens and closes with the legs (skirtSwing 0.6) instead of hanging like a cloak. A linen apron in front, a modest belly above the apron tie (belly 0.35; the waist still reads under it), brown hair up in a round bun (bun 0.085), the arms hanging clear of the waist (arms 1.2) and a wooden mug with a linen rim of froth and a loop handle in the near hand (body.weapon hold mug, len 0.1, shown by motion.parts.weapon). A soft jaw (softJaw: no dark nose tip on her short face, no dark jaw corners). Reads apart from the slim, red-haired villager (green dress, long tail) by the broad figure and belly, the bun rising over the head, the bare forearms and the mug."
+    "keys": [
+     {
+      "hands": [
+       0.17,
+       0.49,
+       0.02,
+       0.46
+      ],
+      "handsZ": [
+       0.22,
+       0.1
+      ],
+      "feet": [
+       0.11,
+       -0.08
+      ],
+      "bow": -0.02,
+      "nod": 0.02,
+      "show": "open"
+     },
+     {
+      "hands": [
+       0.19,
+       0.52,
+       0.02,
+       0.46
+      ],
+      "handsZ": [
+       0.22,
+       0.1
+      ],
+      "feet": [
+       0.11,
+       -0.08
+      ],
+      "bow": -0.02,
+      "nod": 0.05
+     },
+     {
+      "hands": [
+       0.22,
+       0.57,
+       0.02,
+       0.46
+      ],
+      "handsZ": [
+       0.22,
+       0.1
+      ],
+      "feet": [
+       0.11,
+       -0.08
+      ],
+      "bow": 0.03,
+      "nod": 0.03,
+      "show": "open"
+     },
+     {
+      "hands": [
+       0.24,
+       0.61,
+       0.02,
+       0.46
+      ],
+      "handsZ": [
+       0.22,
+       0.1
+      ],
+      "feet": [
+       0.11,
+       -0.08
+      ],
+      "bow": 0.04,
+      "nod": -0.04,
+      "show": "open"
+     },
+     {
+      "hands": [
+       0.24,
+       0.61,
+       0.02,
+       0.46
+      ],
+      "handsZ": [
+       0.22,
+       0.1
+      ],
+      "feet": [
+       0.11,
+       -0.08
+      ],
+      "bow": 0.04,
+      "nod": -0.06,
+      "dur": 2
+     },
+     {
+      "hands": [
+       0.23,
+       0.59,
+       0.02,
+       0.46
+      ],
+      "handsZ": [
+       0.22,
+       0.1
+      ],
+      "feet": [
+       0.11,
+       -0.08
+      ],
+      "bow": 0.02,
+      "nod": -0.03,
+      "show": "open"
+     },
+     {
+      "hands": [
+       0.2,
+       0.55,
+       0.02,
+       0.46
+      ],
+      "handsZ": [
+       0.22,
+       0.1
+      ],
+      "feet": [
+       0.11,
+       -0.08
+      ],
+      "bow": -0.02,
+      "nod": 0.04,
+      "crouch": 1
+     },
+     {
+      "hands": [
+       0.18,
+       0.51,
+       0.02,
+       0.46
+      ],
+      "handsZ": [
+       0.22,
+       0.1
+      ],
+      "feet": [
+       0.11,
+       -0.08
+      ],
+      "bow": -0.02,
+      "nod": 0.07,
+      "show": "open",
+      "crouch": 1
+     },
+     {
+      "hands": [
+       0.17,
+       0.49,
+       0.02,
+       0.46
+      ],
+      "handsZ": [
+       0.22,
+       0.1
+      ],
+      "feet": [
+       0.11,
+       -0.08
+      ],
+      "bow": -0.02,
+      "nod": 0.01
+     },
+     {
+      "hands": [
+       0.17,
+       0.49,
+       0.02,
+       0.46
+      ],
+      "handsZ": [
+       0.22,
+       0.1
+      ],
+      "feet": [
+       0.11,
+       -0.08
+      ],
+      "bow": -0.05,
+      "nod": -0.08,
+      "blink": true,
+      "dur": 2
+     },
+     {
+      "hands": [
+       0.17,
+       0.49,
+       0.02,
+       0.46
+      ],
+      "handsZ": [
+       0.22,
+       0.1
+      ],
+      "feet": [
+       0.11,
+       -0.08
+      ],
+      "bow": -0.05,
+      "nod": -0.07,
+      "show": "open"
+     },
+     {
+      "hands": [
+       0.17,
+       0.49,
+       0.02,
+       0.46
+      ],
+      "handsZ": [
+       0.22,
+       0.1
+      ],
+      "feet": [
+       0.11,
+       -0.08
+      ],
+      "bow": -0.02,
+      "nod": -0.02,
+      "dur": 2
+     }
+    ]
+   }
+  }
+ ],
+ "notes": "Innkeeper (about 45): high bun over a mustard kerchief, square jaw and one-sided smile, navy dress with rolled sleeves, long cream apron, red-striped towel on the near shoulder, mug in the near hand, the other fist on her broad hip (body.patches: head, bodice, skirt, akimbo arm, towel; generator art_innkeeper.cjs)."
 }

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { loadWorkspace, loadAsset, defaultBreath } from '../scripts/lib/spec.mjs';
 import { EXIT, PxaError } from '../scripts/lib/util.mjs';
 import { nameClash } from '../scripts/lib/gates.mjs';
-import { REPO, tmpDir, readJSON, writeJSON } from './helpers.mjs';
+import { REPO, hdWorkspace, tmpDir, readJSON, writeJSON } from './helpers.mjs';
 
 /** a copy of the example workspace (no engine needed: loadAsset only reads specs) */
 function ws(edit) {
@@ -99,7 +99,7 @@ test('presets: tier x proportion (hi/stylized hero, lo/chibi farmer, legacy sd m
   assert.equal(lo.body.options.H, 28);
   assert.ok(1 / lo.body.options.head >= 2 && 1 / lo.body.options.head <= 2.5, '2–2.5 heads');
   assert.ok(lo.body.options.limbs > 1 && lo.body.options.arms > 0);
-  assert.equal(loadAsset(ws(), 'merchant').body.options.belly, 1, 'the belly is a character choice');
+  assert.equal(loadAsset(loadWorkspace(hdWorkspace()), 'merchant').body.options.belly, 1, 'the belly is a character choice');
   const own = loadAsset(ws((a) => { a.body.options = { head: 0.3, belly: 0 }; }), 'hero').body.options;
   assert.deepEqual([own.head, own.belly, own.H], [0.3, 0, 48]);
 });

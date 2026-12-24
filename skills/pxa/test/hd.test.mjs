@@ -11,7 +11,7 @@ import { measureMotion } from '../scripts/lib/motion.mjs';
 import { renderAsset } from '../scripts/lib/build.mjs';
 import { standingRig, rampsOf } from '../scripts/lib/render.mjs';
 import fs from 'node:fs';
-import { REPO, exampleWorkspace, readJSON, writeJSON } from './helpers.mjs';
+import { REPO, hdWorkspace, readJSON, writeJSON } from './helpers.mjs';
 
 let E;
 const RAMP = (k) => E.rampFrom(k, 4);
@@ -103,7 +103,7 @@ test('quality bar: tier hd scales its px sizes with H from the reference height;
 });
 
 test('hero64 (tier hd): every gate and Q1–Q13 pass, the hurt flash is counted apart, the clips are the hero\'s', async () => {
-  const S = loadWorkspace(exampleWorkspace());
+  const S = loadWorkspace(hdWorkspace());
   const r = await renderAsset(S, 'hero64');
   for (const g of r.gates) assert.ok(g.ok, `${g.id}: ${g.first ?? ''}`);
   const pal = r.gates.find((g) => g.id === 'palette');
@@ -142,7 +142,7 @@ test('hero64 (tier hd): every gate and Q1–Q13 pass, the hurt flash is counted 
 
 test('hd polish (2026-12-08): open eyes under a lid line, brows clear of the lid, a banded side torso, shaded hands, big hair shapes', async () => {
   E ??= await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/assets/engine/pixelcore.js')).href);
-  const model = loadAsset(loadWorkspace(exampleWorkspace()), 'hero64');
+  const model = loadAsset(loadWorkspace(hdWorkspace()), 'hero64');
   const outline = parseInt(model.style.outline.slice(1), 16);
   const hairCols = new Set();
   const rig = (view) => { const R = standingRig(E, model, view), G = R.fig.G; return { R, G, col: (x, y) => (G.part[y * G.w + x] ? R.fig.colors[G.tone[y * G.w + x]] : -1) }; };
@@ -210,7 +210,7 @@ test('hd polish (2026-12-08): open eyes under a lid line, brows clear of the lid
 });
 
 test('hd style.detail: the detail colours are named in the style; without them a warning, a wrong name an error', () => {
-  const W = exampleWorkspace();
+  const W = hdWorkspace();
   assert.deepEqual(loadStyle(loadWorkspace(W), 'seaside_hd').warnings, [], 'the example names them');
   const f = path.join(W, 'styles/seaside_hd.json'), s = readJSON(f);
   writeJSON(f, { ...s, detail: undefined });
@@ -235,7 +235,7 @@ test('hd style.detail: the detail colours are named in the style; without them a
 
 test('hd roster (14 §15.2): knight plates without the dark smear, a helmet over the hair, a mage hat band, skirt hems, a round belly', async () => {
   E ??= await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/assets/engine/pixelcore.js')).href);
-  const S = loadWorkspace(exampleWorkspace());
+  const S = loadWorkspace(hdWorkspace());
   const rig = (id, view) => {
     const model = loadAsset(S, id), R = standingRig(E, model, view), G = R.fig.G, info = R.fig.info;
     const step = (i) => { const p = G.part[i]; if (!p || G.tone[i] === 1) return -1; const k = G.tone[i] - info.key0[p]; return k >= 0 && k < info.steps[p] ? k : -1; };
@@ -331,7 +331,7 @@ test('hd roster (14 §15.2): knight plates without the dark smear, a helmet over
 
 test('hd armour and apron (14 §15.3): an armour ramp with clear steps, plate breaks, gauntlets, greaves, a rimmed helmet with a steady specular, the villager apron', async () => {
   E ??= await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/assets/engine/pixelcore.js')).href);
-  const W = exampleWorkspace(), S = loadWorkspace(W);
+  const W = hdWorkspace(), S = loadWorkspace(W);
   const knight = loadAsset(S, 'knight'), RA = rampsOf(E, knight.style), ar = RA[knight.body.ramps.top].map((c) => c & 0xffffff);
   // the ramp: 4 steps, each clearly lighter than the one under it; cool (blue over red) in the shadow, warm at the top
   const ch = (c) => [(c >> 16) & 255, (c >> 8) & 255, c & 255], luma = (c) => { const [r, g, b] = ch(c); return (0.3 * r + 0.59 * g + 0.11 * b) / 255; };
@@ -394,7 +394,7 @@ test('hd armour and apron (14 §15.3): an armour ramp with clear steps, plate br
 
 test('hd armour and apron in motion (14 §15.3): gauntlets keep their steps, guards lit on the light side, greaves and apron in every walk and run frame', async () => {
   E ??= await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/assets/engine/pixelcore.js')).href);
-  const S = loadWorkspace(exampleWorkspace());
+  const S = loadWorkspace(hdWorkspace());
   const knight = loadAsset(S, 'knight'), RA = rampsOf(E, knight.style), ar = RA[knight.body.ramps.top].map((c) => c & 0xffffff);
   const AR = new Set(ar), TR = new Set(RA[knight.body.ramps.legs].map((c) => c & 0xffffff));
   for (const view of ['front', 'side']) {
@@ -441,7 +441,7 @@ test('hd armour and apron in motion (14 §15.3): gauntlets keep their steps, gua
 
 test('hd village NPCs: a beard (role beard, beardLen), the front panel as hanging cloth (role over), the elder\'s cane, the child\'s height', async () => {
   E ??= await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/assets/engine/pixelcore.js')).href);
-  const S = loadWorkspace(exampleWorkspace());
+  const S = loadWorkspace(hdWorkspace());
   const set = (model, role) => new Set(rampsOf(E, model.style)[model.body.ramps[role]].map((c) => c & 0xffffff));
   const scan = (R) => { const G = R.fig.G, col = (i) => R.fig.colors[G.tone[i]] & 0xffffff; return { G, col, P: R.part }; };
   // the beard: the blacksmith is bald, so every hair_brown px is beard; from the front a mass over the lower face that
@@ -496,7 +496,7 @@ test('hd village NPCs: a beard (role beard, beardLen), the front panel as hangin
   let top = -1, bot = -1; for (let y = 0; y < chh; y++) for (let x = 0; x < cw; x++) if (d[(y * cw + x) * 4 + 3]) { if (top < 0) top = y; bot = y; }
   assert.ok(bot - top + 1 >= 44 && bot - top + 1 <= 48, `child: ${bot - top + 1} px tall`);
   // spec: the beard is a tier hd role; beardLen without it draws nothing
-  const W2 = exampleWorkspace('sd-hero', (dir) => {
+  const W2 = hdWorkspace((dir) => {
     const f = path.join(dir, 'assets/hero/asset.json'), a = readJSON(f);
     a.body.ramps.beard = 'hair_brown'; writeJSON(f, a);
     const g = path.join(dir, 'assets/hero64/asset.json'), b = readJSON(g);
@@ -510,7 +510,7 @@ test('hd village NPCs: a beard (role beard, beardLen), the front panel as hangin
 test('stoop, a walking staff (weapon hold "staff") and skirtSwing: the elder bends over a planted staff, the innkeeper\'s skirt opens with the stride', async () => {
   E ??= await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/assets/engine/pixelcore.js')).href);
   // the same assets without the new options, side by side in one workspace
-  const S = loadWorkspace(exampleWorkspace('sd-hero', (dir) => {
+  const S = loadWorkspace(hdWorkspace((dir) => {
     const copy = (from, to, edit) => {
       fs.mkdirSync(path.join(dir, 'assets', to));
       const a = readJSON(path.join(dir, 'assets', from, 'asset.json'));
@@ -560,7 +560,7 @@ test('stoop, a walking staff (weapon hold "staff") and skirtSwing: the elder ben
   const rs = range(ik), r0 = range(st);
   assert.ok(rs >= 4 && rs > r0, `skirtSwing walk: hem width range ${rs} px vs ${r0} px without`);
   // spec: the new fields are validated
-  const bad = (edit) => exampleWorkspace('sd-hero', (dir) => { const f = path.join(dir, 'assets/elder/asset.json'), x = readJSON(f); edit(x); writeJSON(f, x); });
+  const bad = (edit) => hdWorkspace((dir) => { const f = path.join(dir, 'assets/elder/asset.json'), x = readJSON(f); edit(x); writeJSON(f, x); });
   const names = (re) => (e) => (e.details ?? []).some((d) => re.test(d));
   assert.throws(() => loadAsset(loadWorkspace(bad((x) => { x.body.options.stoop = 1; })), 'elder'), names(/body\.options\.stoop/));
   assert.throws(() => loadAsset(loadWorkspace(bad((x) => { x.body.weapon.hold = 'spear'; })), 'elder'), names(/weapon\.hold/));
@@ -568,7 +568,7 @@ test('stoop, a walking staff (weapon hold "staff") and skirtSwing: the elder ben
 
 test('hunch, hemFall, a steady staff grip, bun and a mug (weapon hold "mug"): the elder curves in the upper back, the innkeeper reads apart', async () => {
   E ??= await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/assets/engine/pixelcore.js')).href);
-  const S = loadWorkspace(exampleWorkspace('sd-hero', (dir) => {
+  const S = loadWorkspace(hdWorkspace((dir) => {
     const copy = (from, to, edit) => {
       fs.mkdirSync(path.join(dir, 'assets', to));
       const a = readJSON(path.join(dir, 'assets', from, 'asset.json'));
@@ -619,7 +619,7 @@ test('hunch, hemFall, a steady staff grip, bun and a mug (weapon hold "mug"): th
   const t1 = box(frame(ik, 'idle', 'front')).y0, t0 = box(frame(pl, 'idle', 'front')).y0;
   assert.ok(t1 <= t0 - 2, `bun: head top ${t1} vs ${t0} without`);
   // spec: the new fields are validated
-  const bad = (edit) => exampleWorkspace('sd-hero', (dir) => { const f = path.join(dir, 'assets/elder/asset.json'), x = readJSON(f); edit(x); writeJSON(f, x); });
+  const bad = (edit) => hdWorkspace((dir) => { const f = path.join(dir, 'assets/elder/asset.json'), x = readJSON(f); edit(x); writeJSON(f, x); });
   const names = (re) => (e) => (e.details ?? []).some((d) => re.test(d));
   assert.throws(() => loadAsset(loadWorkspace(bad((x) => { x.body.options.hunch = 2; })), 'elder'), names(/body\.options\.hunch/));
   assert.throws(() => loadAsset(loadWorkspace(bad((x) => { x.body.options.bun = 0.5; })), 'elder'), names(/body\.options\.bun/));
@@ -628,7 +628,7 @@ test('hunch, hemFall, a steady staff grip, bun and a mug (weapon hold "mug"): th
 
 test('village NPC finish (2026-12-09): the elder\'s hump shaded as his coat, round front shoulders; the innkeeper\'s soft jaw (softJaw) and a mug with a handle', async () => {
   E ??= await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/assets/engine/pixelcore.js')).href);
-  const S = loadWorkspace(exampleWorkspace('sd-hero', (dir) => {
+  const S = loadWorkspace(hdWorkspace((dir) => {
     const f = path.join(dir, 'assets/innkeeper/asset.json'), a = readJSON(f);
     fs.mkdirSync(path.join(dir, 'assets/innkeeperhard'));
     a.id = 'innkeeperhard'; delete a.body.options.softJaw; writeJSON(path.join(dir, 'assets/innkeeperhard/asset.json'), a);
@@ -683,6 +683,6 @@ test('village NPC finish (2026-12-09): the elder\'s hump shaded as his coat, rou
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) if (!wood(x, y) && wood(x - 1, y) && wood(x + 1, y) && wood(x, y - 1) && wood(x, y + 1)) hole++;
     assert.ok(hole >= 1, `innkeeper ${row.anim.name} ${row.view} ${i}: mug handle (a loop with a hole)`);
   }
-  const bad = (edit) => exampleWorkspace('sd-hero', (dir) => { const f = path.join(dir, 'assets/innkeeper/asset.json'), x = readJSON(f); edit(x); writeJSON(f, x); });
+  const bad = (edit) => hdWorkspace((dir) => { const f = path.join(dir, 'assets/innkeeper/asset.json'), x = readJSON(f); edit(x); writeJSON(f, x); });
   assert.throws(() => loadAsset(loadWorkspace(bad((x) => { x.body.options.softJaw = 1; })), 'innkeeper'), (e) => (e.details ?? []).some((m) => /body\.options\.softJaw/.test(m)));
 });

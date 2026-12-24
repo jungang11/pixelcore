@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import { build } from '../scripts/lib/build.mjs';
 import { decodePNG, encodePNG } from '../../pixelcore/scripts/lib/png.mjs';
 import { EXIT } from '../scripts/lib/util.mjs';
-import { HERE, exampleWorkspace, readJSON, writeJSON } from './helpers.mjs';
+import { HERE, exampleWorkspace, hdWorkspace, readJSON, writeJSON } from './helpers.mjs';
 
 const GOLDEN = path.join(HERE, 'fixtures/golden.json');
 const IDS = ['adventurer', 'blacksmith', 'child', 'elder', 'farmer', 'hero', 'hero64', 'innkeeper', 'knight', 'legacy', 'mage', 'merchant', 'toad', 'villager', 'wolf'];   // the example's assets (build --all order)
@@ -46,6 +46,16 @@ test('golden: RGBA hashes of the example roster (hi, lo, legacy default-option b
   const want = readJSON(GOLDEN);
   assert.equal(engineHash, want.engineHash, 'the pinned engine changed (upstream sync?): review the pixel diff, then update the golden');
   assert.deepEqual(got, want.assets);
+});
+
+test('golden: the first hd roster (the detail pass without hand-placed drawings)', async () => {
+  const W = hdWorkspace(), ids = fs.readdirSync(path.join(HERE, 'fixtures/hd-roster')).map((f) => f.replace('.json', ''));
+  const r = await build(W, ids, {});
+  assert.equal(r.exit, EXIT.OK);
+  const got = Object.fromEntries(ids.map((id) => [id, readJSON(out(W, id, 'pxa.json')).texture.pixels]));
+  const file = path.join(HERE, 'fixtures/golden-hd-roster.json');
+  if (process.env.PXA_UPDATE_GOLDEN === '1') writeJSON(file, got);
+  assert.deepEqual(got, readJSON(file));
 });
 
 test('determinism: a second render changes nothing (unchanged, identical bytes)', async () => {

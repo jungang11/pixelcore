@@ -9,16 +9,16 @@ kept for the regression asset).
 | Asset | Style | Content |
 |---|---|---|
 | `hero` | seaside | adventurer with a sword: fringe and tufts, belted tunic; idle 6, walk 8, run 8, attack 6 (blade beside the face from the front), hurt 4; front / side / back |
-| `adventurer` | adventure_hd | the village hero (about 70 px, adult proportions): cape, scabbard, gloves and boots; 16 motions (idle, walk, run, stop, turn, jump, fall, land, flip, dash, roll, three blows, air slash, hurt); head, capes and tucked figure placed as text (`body.patches`) |
+| `adventurer` | adventure_hd | the hero (about 70 px, adult proportions): cape, tunic with a chest strap and belt, scabbard, gloves and boots; 20 motions (idle, walk, run, stop, turn, jump, fall, land, flip, dash, roll, three blows, air slash, hurt, down, kindle, take, talk); head, cloth and tucked figure placed as text (`body.patches`). The sword's arcs are effects (`vfx/fx_slash`) |
 | `hero64` | seaside_hd | the hero at about 64 px: same body, ramps, weapon and clips as `hero` |
-| `knight` | seaside_hd | armoured knight (about 72 px): broad build, plate armour in the `armor` ramp (breastplate with a ridge, pauldrons, belt and faulds, gauntlets, greaves), helmet with a ridge, a grooved rim, cheek and nose guards, sword |
-| `mage` | seaside_hd | robed mage: slim, long robe (`skirt`) with a hem trim, pointed hat with a band, long white hair, staff cast |
-| `villager` | seaside_hd | villager woman (about 60 px): slim, dress with a hem trim under a `linen` apron tied at the waist, ponytail, punch |
-| `merchant` | seaside_hd | sturdy merchant (about 59 px): broad build with a round belly, cap with a visor, punch |
-| `elder` | seaside_hd | village elder NPC (about 53 px): open brown coat over a wine robe hanging down from a hunched back (`hemFall`), white hair and a full white beard (`beard`), the upper back curved, the head sunk into raised shoulders and jutting forward (`hunch`, a slight `stoop`), short shuffling steps, a walking staff held steadily at about 0.55 of its length and planted in step with the walk (`weapon.hold: "staff"`); idle 4, walk 12, three views |
-| `child` | seaside_hd | village child NPC (H 44, about 47 px): short green tunic over bare legs, chestnut hair, red shoes; idle, walk |
-| `blacksmith` | seaside_hd | blacksmith NPC (about 65 px): heavy build, bald, brown beard, short sleeves, leather bib apron (`over`); idle, walk |
-| `innkeeper` | seaside_hd | innkeeper NPC (about 58 px): short and full-figured with a modest belly above the apron tie, blue dress with rolled short sleeves and a skirt from the waist that opens with the stride (`skirtSwing`), linen apron, brown hair in a bun (`bun`), a wooden mug in hand (`weapon.hold: "mug"`); idle, walk |
+| `knight` | adventure_hd | a veteran in worn harness: open sallet over a scarred face, one big pauldron, navy tabard, torn half cape; idle, walk, run, two heavy blows, hurt, talk, guard, kneel |
+| `mage` | adventure_hd | an old scholar: wide hat with a bent tip, braid, glasses, three layers of robe, satchel, crooked staff with a crystal; idle, walk, run, attack, hurt, talk, cast |
+| `villager` | adventure_hd | a young woman: thick red braid, laced bodice, apron, basket; idle, walk, run, attack, hurt, talk |
+| `merchant` | adventure_hd | a travelling merchant: beret, moustache, fur collar, a pack with bedroll, lantern and pot; idle, walk, run, attack, hurt, talk |
+| `elder` | adventure_hd | the village elder, about 80, stooped: bald crown, long beard, fur collar, heavy coat, cane; idle, walk, talk |
+| `child` | adventure_hd | a child of about 9: cowlick, hand-me-down tunic, toy sword; idle, walk, talk, cheer |
+| `blacksmith` | adventure_hd | the smith: bald, rust beard, leather apron, bare forearms; idle, walk, talk, hammer |
+| `innkeeper` | adventure_hd | the innkeeper: high bun with a kerchief, navy dress, long apron, towel, mug; idle, walk, talk |
 | `farmer` | farm | tier lo villager: 28 px, idle 4, walk 6, run 6, attack 4, hurt 2, three views |
 | `wolf` | seaside | quadruped enemy (side view): idle, walk, lunge attack, hurt |
 | `toad` | seaside | createPlan monster: idle, hop walk, leap attack, hurt; three views |
@@ -30,9 +30,14 @@ node skills/pxa/scripts/pxa.mjs init <work folder>/sd-hero
 node skills/pxa/scripts/pxa.mjs build --all -C <work folder>/sd-hero
 node skills/pxa/scripts/pxa.mjs preview hero -C <work folder>/sd-hero
 ```
-The golden RGBA hashes of all fourteen assets are fixed in `skills/pxa/test/fixtures/golden.json`. Previews of the
-roster: `Docs/Project/spikes/s3/previews/roster-*.png`; the village NPCs next to the hd roster:
-`Docs/Project/spikes/m6/previews/npc_village_lineup.png`.
+The golden RGBA hashes of all fifteen assets are fixed in `skills/pxa/test/fixtures/golden.json`. Previews: the village cast
+`Docs/Project/spikes/s6/previews/cast_villagers.png`. The first, option-drawn hd roster (no hand-placed drawings) lives on as
+test data in `skills/pxa/test/fixtures/hd-roster/`.
+
+## `vfx/` — effects as sheets
+
+`fx_slash` `fx_hit` `fx_dust` `fx_fire` `fx_magic` `fx_fade` `fx_ground` `fx_pickup` `fx_tell` in one style (`effects`). Each is a few
+lines of numbers (`skills/pxa/references/vfx.md`); all nine build in under a second. Unity: `PxaVfx`.
 
 ## `scenes/` — a decomposed living background (M3)
 

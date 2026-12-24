@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { rowMotion, measureMotion, MOTION_BAR } from '../scripts/lib/motion.mjs';
 import { loadWorkspace, loadAsset } from '../scripts/lib/spec.mjs';
 import { renderAsset } from '../scripts/lib/build.mjs';
-import { REPO, tmpDir, exampleWorkspace, readJSON, writeJSON } from './helpers.mjs';
+import { REPO, tmpDir, hdWorkspace, readJSON, writeJSON } from './helpers.mjs';
 
 const W = 40, H = 40;
 /** a cell with a filled box (x0..x1, y0..y1) of colour c, plus extra boxes */
@@ -72,7 +72,7 @@ test('measureMotion: Q11 walk, Q12 smear and Q13 head bars pass and miss', () =>
 });
 
 test('example roster: the hi-family characters (hi, hd) meet Q11–Q13, the hero attack has a smear frame', async () => {
-  const S = loadWorkspace(exampleWorkspace());
+  const S = loadWorkspace(hdWorkspace());
   for (const id of ['hero', 'villager']) {
     const { quality } = await renderAsset(S, id);
     for (const k of ['Q11', 'Q13']) assert.equal(quality.q[k].ok, true, `${id} ${k}: ${quality.q[k].value}`);
@@ -209,6 +209,6 @@ test('upright profile walk: the shoulders sit nearer the spine than without (no 
 });
 
 test('merchant: the leather trousers keep 4 tones inside with straight legs (Q6, the knee light of poseFolds)', async () => {
-  const { quality } = await renderAsset(loadWorkspace(exampleWorkspace()), 'merchant');
+  const { quality } = await renderAsset(loadWorkspace(hdWorkspace()), 'merchant');
   assert.equal(quality.q.Q6.ok, true, quality.q.Q6.value);
 });

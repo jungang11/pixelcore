@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "id": "blacksmith",
+  "type": "character",
+  "style": "seaside_hd",
+  "cell": [
+    108,
+    108
+  ],
+  "pivot": [
+    48,
+    105
+  ],
+  "views": [
+    "front",
+    "side",
+    "back"
+  ],
+  "facing": {
+    "draw": "right",
+    "flip": "runtime"
+  },
+  "body": {
+    "plan": "biped",
+    "options": {
+      "H": 64,
+      "build": 1.4,
+      "limbs": 1.5,
+      "chestW": 0.85,
+      "sleeve": "short",
+      "hem": 0.33,
+      "tufts": false,
+      "fringe": 0,
+      "beardLen": 0.08,
+      "arms": 1.1,
+      "taper": 0.2
+    },
+    "ramps": {
+      "skin": "skin_tan",
+      "top": "mail",
+      "legs": "trousers",
+      "shoes": "leather",
+      "over": "leather",
+      "beard": "hair_brown"
+    }
+  },
+  "animations": [
+    {
+      "name": "idle",
+      "frames": 4,
+      "fps": 10,
+      "motion": {
+        "kind": "stand",
+        "breath": true,
+        "blink": true,
+        "durs": [
+          3,
+          2,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "name": "walk",
+      "frames": 12,
+      "fps": 12,
+      "motion": {
+        "kind": "walk",
+        "strides": 1
+      }
+    }
+  ],
+  "notes": "Blacksmith (tier hd, H 64): heavy build with thick limbs (narrow chest, arms on the torso sides, so no shoulder flare), bald, a short brown beard (body.ramps.beard), a dark grey work shirt with short sleeves (bare forearms) under a leather bib apron (body.ramps.over: a front panel from the chest to below the hips), blue trousers."
+}
