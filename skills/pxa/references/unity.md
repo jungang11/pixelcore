@@ -171,4 +171,28 @@ shoulder. The barrels near the start have `PxaHitTarget`.
 Clip names it looks for (side view): `stop` `turn` `jump` `fall` `land` `flip` `dash` `roll` `attack` `attack2` `attack3`
 `attack_air`. A missing clip switches that action off. `PxaActionSetup.Attach` wires another hero; `Blow.hitAt` is the second
 the strike key starts at in your clip. `turn` is drawn braking first, then pushing off: the sample mirrors the sprite at
-`turnMirrorAt`.
+`turnMirrorAt`. The arcs, sparks and dust are effects (`fx_slash`, `fx_hit`, `fx_dust` of `examples/vfx`; `Blow.arc`, `Blow.spark`),
+not part of the hero's sheet.
+
+## PXA Studio (the window for the whole loop)
+
+**PXA > Studio**: on first use it makes the workspace (`ArtSource/pxa`), pins the engine and writes the guide for AI agents
+(`AGENTS.md`, its marked part only). Then it lists every asset with its state, builds, builds characters, effects and
+objects at every save (scenes and props on request: they take the GPU), and copies a complete request for whatever AI
+agent you use. Everything it does is a `pxa` command, so an agent in a terminal and a person in the window work the same way.
+The CLI is found inside the package (`Tools~`, a released package), in the repository around it, or by the path set in
+PXA > Scene Layout Editor > Settings.
+
+## Effects (`vfx`) and objects (`object`)
+
+Sheets of these types are collected in one `PxaVfxLibrary` (**PXA > Effects > Update Effect Library**; afterwards it follows
+every import by itself). Put one `PxaVfx` in the scene, then:
+
+```csharp
+PxaVfx.Play("fx_hit/heavy", point, left: facesLeft);                       // "<asset>/<animation>", pivot at the point
+var fire = PxaVfx.Play("fx_fire/campfire", place); fire.Light(1.5f, 4); fire.Stop();   // a loop: scale its light, end it
+```
+
+No Animator and no particle system: frames are swapped on whole pixels from a pool. The spec's `light` becomes a point
+`Light2D` that flares and dies with the effect; `lit` effects take the lit sprite material. `PxaVfxLoop` is a fire that belongs
+to a place in the scene. Same colour, same meaning through the whole game: see `vfx.md`.
