@@ -1,0 +1,165 @@
+{
+  "schema": 1,
+  "id": "fx_hit",
+  "type": "vfx",
+  "style": "effects",
+  "cell": [104, 104],
+  "pivot": [52, 52],
+  "animations": [
+    {
+      "name": "light",
+      "fps": 30,
+      "frames": 7,
+      "light": { "color": "#ffcf80", "radius": 60, "intensity": 1.1 },
+      "durs": [1, 2, 1, 1, 1, 1, 1],
+      "layers": [
+        { "kind": "ring", "ramp": "impact", "r": [6, 19], "w": [6, 1], "erode": [0, 0.6], "from": 0.1, "to": 0.75 },
+        {
+          "kind": "sparks",
+          "ramp": "impact",
+          "tones": [1, 3],
+          "n": 9,
+          "spread": [0, 360],
+          "start": 7,
+          "speed": [24, 40],
+          "gravity": 12,
+          "len": 0.12,
+          "drag": 1
+        },
+        {
+          "kind": "star",
+          "ramp": "impact",
+          "n": 6,
+          "r": [[0, 14], [0.2, 25], [1, 27]],
+          "r0": [[0, 0], [0.25, 3], [1, 24]],
+          "w": [9, 2],
+          "turn": 18,
+          "long": 0.55,
+          "hot": 0.15
+        }
+      ]
+    },
+    {
+      "name": "heavy",
+      "fps": 30,
+      "frames": 10,
+      "light": { "color": "#ffb060", "radius": 96, "intensity": 1.6 },
+      "durs": [1, 2, 2, 1, 1, 1, 1, 1, 1, 1],
+      "layers": [
+        { "kind": "ring", "ramp": "impact", "r": [10, 38], "w": [10, 1], "erode": [0, 0.75], "from": 0.08, "to": 0.8 },
+        {
+          "kind": "puff",
+          "ramp": "dust",
+          "tones": [1, 3],
+          "n": 7,
+          "spread": [0, 360],
+          "dist": [8, 26],
+          "size": [6, 2],
+          "from": 0.25,
+          "erode": [0, 0.8]
+        },
+        {
+          "kind": "sparks",
+          "ramp": "impact",
+          "tones": [1, 3],
+          "n": 14,
+          "spread": [0, 360],
+          "start": 10,
+          "speed": [30, 54],
+          "gravity": 14,
+          "len": 0.13,
+          "drag": 1,
+          "w": 2
+        },
+        {
+          "kind": "star",
+          "ramp": "impact",
+          "n": 8,
+          "r": [[0, 22], [0.15, 38], [1, 42]],
+          "r0": [[0, 0], [0.2, 4], [1, 40]],
+          "w": [14, 2],
+          "turn": 10,
+          "long": 0.5,
+          "hot": 0.12
+        }
+      ]
+    },
+    {
+      "name": "guard",
+      "fps": 30,
+      "frames": 7,
+      "light": { "color": "#cfe0ff", "radius": 56, "intensity": 1 },
+      "durs": [1, 2, 1, 1, 1, 1, 1],
+      "layers": [
+        { "kind": "sparks", "ramp": "gold", "n": 12, "spread": [95, 265], "start": 5, "speed": [26, 44], "gravity": 34, "len": 0.12, "drag": 0.8 },
+        {
+          "kind": "star",
+          "ramp": "steel",
+          "n": 4,
+          "r": [[0, 16], [0.2, 30], [1, 30]],
+          "r0": [[0, 0], [0.3, 3], [1, 28]],
+          "w": [6, 1],
+          "turn": 45,
+          "long": 1,
+          "hot": 0.2
+        }
+      ]
+    },
+    {
+      "name": "hurt",
+      "fps": 30,
+      "frames": 7,
+      "light": { "color": "#ff7a50", "radius": 56, "intensity": 0.9 },
+      "notes": "the hero is struck",
+      "layers": [
+        {
+          "kind": "sparks",
+          "ramp": "impact",
+          "tones": [0, 2],
+          "n": 8,
+          "spread": [110, 250],
+          "start": 6,
+          "speed": [22, 40],
+          "gravity": 24,
+          "len": 0.12,
+          "w": 2
+        },
+        {
+          "kind": "star",
+          "ramp": "impact",
+          "tones": [0, 2],
+          "n": 5,
+          "r": [[0, 12], [0.2, 24], [1, 26]],
+          "r0": [[0, 0], [0.25, 3], [1, 23]],
+          "w": [10, 2],
+          "turn": 40,
+          "long": 0.7,
+          "hot": 0.12
+        }
+      ]
+    },
+    {
+      "name": "flint",
+      "fps": 30,
+      "frames": 5,
+      "light": { "color": "#ffc070", "radius": 34, "intensity": 0.8 },
+      "notes": "a flint is struck",
+      "layers": [
+        {
+          "kind": "sparks",
+          "ramp": "fire",
+          "tones": [2, 4],
+          "n": 7,
+          "spread": [10, 100],
+          "start": 2,
+          "speed": [10, 22],
+          "gravity": 26,
+          "len": 0.16,
+          "drag": 0.6
+        },
+        { "kind": "star", "ramp": "fire", "tones": [3, 4], "n": 4, "r": [[0, 3], [0.3, 7], [1, 1]], "w": [3, 1], "long": 0.6, "to": 0.6 }
+      ]
+    }
+  ],
+  "notes": "Where a blow lands. The second frame is held: with the game's hit stop it is the moment the eye keeps."
+}

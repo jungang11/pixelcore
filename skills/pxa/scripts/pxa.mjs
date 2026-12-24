@@ -3,10 +3,14 @@
 //
 //   pxa doctor [--cpu] [--json]                    environment (Node, pixelcore, Chrome/Edge, GPU backend, ffmpeg)
 //   pxa init [dir] [--unity <folder in Assets>] [--update-engine]   create a workspace, pin (or re-pin) the engine
+//   pxa status · examples · watch [--no-gpu] · agents                what there is, what can be copied, build at every save, the guide for AI agents
 //   pxa new character <id> [--style <id>]          spec template assets/<id>/asset.json
+//   pxa new --from <example> <id>                  a copy of an example (character, vfx, prop, scene)
 //   pxa build [<id>…] [--all] [--rebuild] [--force] [--adopt] [--no-write] [--json]   (unchanged inputs: "up to date")
 //   pxa check [<id>…] [--all] [--json]             gates only, writes nothing
 //   pxa preview <id> [--scale <n>] [--no-gif] [--json]
+//   pxa look <id>… [--frames idle.side.0,attack.side.*] [--scale <n>] [--out <png>]   chosen frames, big, on one line
+//   pxa rig <id> [--view side|front|back] [--anchor neck|head|chest|hip|hand]         the bare figure as text with a ruler
 //   pxa engine status | update [<id>…] [--accept] [--json]   pinned engine vs the pixelcore skill, golden compare
 // Global: -C <workspace dir> (default: the folder with pxa.project.json at or above the current one).
 // Exit codes: 0 ok · 1 gate or render failure · 2 usage or schema error · 3 environment · 4 output conflict.
@@ -25,13 +29,23 @@ const HELP = `pxa ${PXA_VERSION} — procedural 2D game assets on the pixelcore 
   pxa init [dir] [--unity <folder in Assets>] [--update-engine]
                                                   create a workspace and pin the engine (.pxa/engine);
                                                   --update-engine re-pins it from the current pixelcore skill
+  pxa status [--json]                             every asset: type, up to date / changed / not built / failed
+  pxa examples [--json]                           what comes with pxa and can be copied
+  pxa new --from <example> <id> [--style <id>]    a new asset as a copy of an example
   pxa new character <id> [--style <id>]           write assets/<id>/asset.json from the template
+  pxa watch [--no-gpu]                            build each asset when its spec, module or style is saved
+  pxa agents                                      write the guide for AI agents into the Unity project's AGENTS.md
   pxa build [<id>…] | --all [--rebuild] [--force] [--adopt] [--no-write] [--json]
                                                   assets whose inputs and outputs did not change since
                                                   their last build are skipped ("up to date");
                                                   --rebuild renders them again
   pxa check [<id>…] | --all [--json]              render and run the gates, write nothing
   pxa preview <id> [--scale <n>] [--no-gif]       build/<id>.preview.png (1x + 4x), .preview.gif with ffmpeg
+  pxa look <id>… [--frames <list>] [--scale <n>] [--out <png>]
+                                                  chosen frames side by side, feet on one line (idle.side.0,
+                                                  attack.side.2-6, walk); default: a short overview
+  pxa rig <id> [--view <v>] [--anchor <joint>]    the bare figure as text with a ruler from a joint: where a
+                                                  hand-placed drawing (body.patches) goes
   pxa engine status [--json]                      pinned engine vs the current pixelcore skill, stale outputs
   pxa engine update [<id>…] [--accept] [--json]   build with the current skill in a temp copy and compare the
                                                   pixels with the outputs; --accept re-pins the engine
@@ -41,8 +55,8 @@ const HELP = `pxa ${PXA_VERSION} — procedural 2D game assets on the pixelcore 
 
 /** minimal flag parser: --flag, --key value, -C value; everything else positional */
 export function parseArgs(argv) {
-  const VALUE = new Set(['--unity', '--style', '--scale', '-C']);
-  const BOOL = new Set(['--json', '--all', '--force', '--adopt', '--no-write', '--cpu', '--no-gif', '--update-engine', '--rebuild', '--accept', '--help', '-h', '--version']);
+  const VALUE = new Set(['--unity', '--style', '--from', '--scale', '--frames', '--out', '--cols', '--view', '--anchor', '-C']);
+  const BOOL = new Set(['--json', '--all', '--force', '--adopt', '--no-write', '--cpu', '--no-gif', '--no-gpu', '--update-engine', '--rebuild', '--accept', '--help', '-h', '--version']);
   const pos = [], flags = {};
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -95,8 +109,44 @@ async function main(argv) {
     return EXIT.OK;
   }
 
+  if (cmd === 'status') {
+    const { status } = await import('./lib/studio.mjs');
+    const r = status(await wsDir()), n = (s) => r.assets.filter((a) => a.state === s).length;
+    out({ ok: true, ...r }, [...r.assets.map((a) => `${a.state.padEnd(11)} ${a.type.padEnd(10)} ${a.id}${a.error ? `  ${a.error}` : ''}`),
+      `${r.assets.length} asset(s): ${['up to date', 'changed', 'not built', 'failed', 'broken'].filter(n).map((s) => `${n(s)} ${s}`).join(', ') || 'none yet (pxa examples, pxa new --from)'}`]);
+    return EXIT.OK;
+  }
+
+  if (cmd === 'examples') {
+    const { examples } = await import('./lib/studio.mjs');
+    const list = examples().map(({ id, type, style }) => ({ id, type, style }));
+    out({ ok: true, examples: list }, list.map((e) => `${e.type.padEnd(10)} ${e.id.padEnd(18)} style ${e.style}`));
+    return EXIT.OK;
+  }
+
+  if (cmd === 'watch') {
+    const { watch } = await import('./lib/studio.mjs');
+    await watch(await wsDir(), { log: (l) => console.log(l), gpu: !flags['no-gpu'] });
+    return EXIT.OK;
+  }
+
+  if (cmd === 'agents') {
+    const { writeAgents } = await import('./lib/studio.mjs');
+    const r = writeAgents(await wsDir());
+    out({ ok: true, done: r.done }, r.done);
+    return EXIT.OK;
+  }
+
+  if (cmd === 'new' && flags.from) {
+    if (!pos.length || pos.length > 2) throw new PxaError('usage: pxa new --from <example> <id> [--style <id>]', EXIT.USAGE);
+    const { newFrom } = await import('./lib/studio.mjs');
+    const id = pos.at(-1), r = newFrom(await wsDir(), pos.length === 2 ? pos[0] : null, id, flags.from, { style: flags.style });
+    out({ ok: true, ...r }, [...r.files.map((f) => `created ${f}`), `next: edit it, then pxa build ${id}`]);
+    return EXIT.OK;
+  }
+
   if (cmd === 'new') {
-    if (pos.length !== 2) throw new PxaError('usage: pxa new character <id> [--style <id>]', EXIT.USAGE);
+    if (pos.length !== 2) throw new PxaError('usage: pxa new character <id> [--style <id>], or pxa new --from <example> <id>', EXIT.USAGE);
     const { newAsset } = await import('./lib/workspace.mjs');
     const r = newAsset(await wsDir(), pos[0], pos[1], { style: flags.style });
     out({ ok: true, file: r.file }, [`created ${r.file}`, `next: edit it, then pxa build ${pos[1]}`]);
@@ -146,6 +196,27 @@ async function main(argv) {
       ...(r.gif || r.still || flags['no-gif'] ? [] : [`gif skipped (${r.ffmpeg ? 'ffmpeg failed' : 'ffmpeg not found'})`]),
       ...(r.failed.length ? [`gates failing: ${r.failed.join(', ')} (preview written anyway)`] : []),
     ]);
+    return EXIT.OK;
+  }
+
+  if (cmd === 'look') {
+    if (!pos.length) throw new PxaError('usage: pxa look <id>… [--frames <list>] [--scale <n>] [--out <png>]', EXIT.USAGE);
+    const num = (n, d, hi) => { const v = flags[n] === undefined ? d : Number(flags[n]); if (v !== undefined && (!Number.isInteger(v) || v < 1 || v > hi)) throw new PxaError(`--${n} wants an integer 1..${hi}`, EXIT.USAGE); return v; };
+    const { look } = await import('./lib/look.mjs');
+    const r = await look(await wsDir(), pos, { frames: flags.frames, scale: num('scale', 3, 16), cols: num('cols', undefined, 64), out: flags.out });
+    const rows = Array.from({ length: Math.ceil(r.frames.length / r.cols) }, (_, i) => `row ${i}: ${r.frames.slice(i * r.cols, (i + 1) * r.cols).join('  ')}`);
+    out({ ok: true, ...r }, [`wrote ${r.file} (${r.width}x${r.height})`, ...rows]);
+    return EXIT.OK;
+  }
+
+  if (cmd === 'rig') {
+    if (pos.length !== 1) throw new PxaError('usage: pxa rig <id> [--view <v>] [--anchor <joint>]', EXIT.USAGE);
+    const { rig } = await import('./lib/look.mjs');
+    const r = await rig(await wsDir(), pos[0], { view: flags.view, anchor: flags.anchor });
+    out({ ok: true, ...r }, [
+      `${r.id} ${r.view}, ${r.height} px tall; columns and rows count from the ${r.anchor} joint, facing right`,
+      `joints: ${Object.entries(r.joints).map(([n, [x, y]]) => `${n} ${x},${y}`).join('  ')}`,
+      `parts: ${Object.entries(r.legend).map(([a, b]) => `${a} ${b}`).join('  ')}  # outline`, ...r.lines]);
     return EXIT.OK;
   }
 

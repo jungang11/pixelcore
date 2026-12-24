@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "id": "fx_tell",
+  "type": "vfx",
+  "style": "effects",
+  "cell": [48, 48],
+  "pivot": [24, 24],
+  "animations": [
+    {
+      "name": "glint",
+      "fps": 24,
+      "frames": 8,
+      "notes": "on a foe's weapon at the start of a wind-up: a blow is coming, it can be guarded or rolled through",
+      "layers": [
+        {
+          "kind": "star",
+          "ramp": "steel",
+          "tones": [2, 3],
+          "n": 4,
+          "r": [[0, 3], [0.3, 17], [1, 2]],
+          "w": [[0, 2], [0.3, 6], [1, 2]],
+          "turn": [0, 40],
+          "long": 1,
+          "hot": 0.4
+        }
+      ]
+    },
+    {
+      "name": "danger",
+      "fps": 24,
+      "frames": 10,
+      "light": { "color": "#ff5a40", "radius": 48, "intensity": 0.9 },
+      "notes": "red: cannot be guarded, get out of the way",
+      "layers": [
+        {
+          "kind": "star",
+          "ramp": "impact",
+          "tones": [0, 2],
+          "n": 4,
+          "r": [[0, 4], [0.3, 21], [1, 3]],
+          "w": [[0, 3], [0.3, 8], [1, 2]],
+          "turn": [45, 90],
+          "long": 1,
+          "hot": 0.2
+        },
+        { "kind": "ring", "ramp": "impact", "tones": [0, 1], "r": [20, 6], "w": [1.6, 3], "to": 0.55 }
+      ]
+    }
+  ],
+  "notes": "Telegraphs: a player reads the colour before the shape."
+}

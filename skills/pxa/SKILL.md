@@ -1,6 +1,6 @@
 ---
 name: pxa
-description: Make game-ready 2D pixel-art assets for Unity from declarative specs with the pixelcore engine — animated characters (idle / walk / run / attack / hurt, side / front / back views) on the CPU, and on the GPU props (lit objects, optional loops and contact shadows) and scenes (living or static parallax backgrounds decomposed into layers). Outputs are sprite sheets or scene textures plus JSON manifests that the Unity package imports with stable references. Use when someone asks for game sprites, characters, props or backgrounds for a Unity 2D project. Independent project based on pixelcore (MIT); not affiliated with the pixelcore authors.
+description: Make game-ready 2D pixel-art assets for Unity from declarative specs with the pixelcore engine — animated characters (idle / walk / run / attack / hurt, side / front / back views) on the CPU, effects (slashes, hits, dust, fire, magic) and hand-drawn objects as sheets, and on the GPU props (lit objects, optional loops and contact shadows) and scenes (living or static parallax backgrounds decomposed into layers). Outputs are sprite sheets or scene textures plus JSON manifests that the Unity package imports with stable references. Use when someone asks for game sprites, characters, props or backgrounds for a Unity 2D project. Independent project based on pixelcore (MIT); not affiliated with the pixelcore authors.
 metadata:
   version: "0.1.0"
   codename: "Pixelcore for Unity (working title), CLI pxa"
@@ -23,9 +23,15 @@ folder); see `references/troubleshooting.md`.
 P="node <skills>/pxa/scripts/pxa.mjs"
 $P doctor [--cpu]                         # environment; --cpu skips the browser / GPU probe
 $P init ArtSource/pxa --unity Art/PXA     # in the Unity project root: workspace + pinned engine (.pxa/engine)
-$P new character <id> [--style <style>]   # spec template assets/<id>/asset.json (props / scenes: copy an example)
+$P status                                 # every asset: up to date / changed / not built / failed
+$P examples                               # what can be copied: characters, effects, props, scenes
+$P new --from <example> <id>              # a new asset as a copy of an example (its style comes along)
+$P new character <id> [--style <style>]   # or from the plain template
 $P build <id>… | --all                    # render → gates → PNG + manifest; unchanged assets: "up to date"
 $P check <id>…                            # gates only, writes nothing but build/<id>.report.json
+$P watch [--no-gpu]                       # build each asset when its files are saved
+$P look <id>… [--frames idle.side.0,walk.side.*] [--scale 6]   # chosen frames, big, feet on one line: build/<id>.look.png
+$P rig <id> --view side --anchor head     # the bare figure as text with a ruler: where a drawing goes
 $P preview <id> [--scale 4] [--no-gif]    # build/<id>.preview.png (+ .gif with ffmpeg)
 $P engine status                          # pinned engine vs the pixelcore skill, outputs built with another engine
 $P engine update [<id>…] [--accept]       # pixel compare with the skill's engine in a temp copy; --accept re-pins
@@ -38,7 +44,7 @@ object on stdout). Exit codes: 0 ok · 1 gate / render failure · 2 usage / sche
 ## Workflow
 
 1. **Read the request and the references.** Decide per asset: `character` (CPU: bipeds, quadrupeds, `plan` creatures,
-   `tiny`), `prop` (GPU object with a drawing module) or `scene` (GPU page, decomposed). References are for *you* to
+   `tiny`), `vfx` (an effect: shapes in numbers), `object` (a thing placed px by px), `prop` (GPU object with a drawing module) or `scene` (GPU page, decomposed). References are for *you* to
    read: never feed a downloaded or painted image into a spec (input bitmaps stay banned; see Rules).
 2. **Style first.** One style per look: `tier` (`hi` 48–56 px, `hd` about 64 px with the detail pass, `lo` 28–32 px), `proportion` (`chibi` / `stylized` /
    `normal`), hue-shifted `base` ramps per material, `outline`, `light`. Copy one from `examples/sd-hero/styles/`
@@ -78,6 +84,8 @@ object on stdout). Exit codes: 0 ok · 1 gate / render failure · 2 usage / sche
 
 ## References
 
+- `references/drawing.md` — how to draw a character of game quality, step by step; read it before your first character
+- `references/vfx.md` — effects and hand-drawn objects
 - `references/spec.md` — workspace, styles, character spec, motions, quality report, output names, incremental builds
 - `references/scenes-props.md` — scene and prop specs, page / module contract, scene light for props, shadows
 - `references/gates.md` — every gate, what it means, what to change; build statuses

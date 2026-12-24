@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pxa/vfx.schema.json",
+  "title": "PXA effect spec (assets/<id>/asset.json, type vfx)",
+  "type": "object",
+  "required": ["schema", "id", "type", "cell", "animations"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": 1 },
+    "id": { "$ref": "#/$defs/id" },
+    "type": { "enum": ["vfx", "object"], "description": "object: a thing drawn by hand (layers of kind draw), lit by its place" },
+    "style": { "$ref": "#/$defs/id" },
+    "cell": { "type": "array", "items": { "type": "integer", "minimum": 8, "maximum": 512 }, "minItems": 2, "maxItems": 2 },
+    "pivot": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 512 }, "minItems": 2, "maxItems": 2, "description": "where the effect is put in the game, EDGE coordinates; default the middle" },
+    "ppu": { "type": "integer", "minimum": 1, "maximum": 4096 },
+    "padding": { "type": "integer", "minimum": 0, "maximum": 16 },
+    "seed": { "type": "integer", "minimum": 0, "maximum": 2147483647, "default": 1 },
+    "animations": { "type": "array", "items": { "$ref": "#/$defs/animation" }, "minItems": 1, "maxItems": 32 },
+    "notes": { "type": "string" }
+  },
+  "$defs": {
+    "id": { "type": "string", "maxLength": 48, "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$", "patternText": "an id: lower case letters, digits, single underscores (no '__')" },
+    "value": {
+      "description": "a number, [start, end] over the layer's life (see ease), or points [[u, value], …]",
+      "anyOf": [
+        { "type": "number", "minimum": -720, "maximum": 720 },
+        { "type": "array", "items": { "anyOf": [{ "type": "number", "minimum": -720, "maximum": 720 }, { "type": "array", "items": { "type": "number", "minimum": -720, "maximum": 720 }, "minItems": 2, "maxItems": 2 }] }, "minItems": 2, "maxItems": 12 }
+      ]
+    },
+    "animation": {
+      "type": "object", "required": ["name", "fps", "frames", "layers"], "additionalProperties": false,
+      "properties": {
+        "name": { "$ref": "#/$defs/id" },
+        "fps": { "type": "number", "exclusiveMinimum": 0, "maximum": 60 },
+        "frames": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "durs": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 64 }, "minItems": 1, "maxItems": 64, "description": "ticks per frame: hold the loudest frame" },
+        "loop": { "type": "boolean", "default": false },
+        "seed": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
+        "lit": { "type": "boolean", "default": false, "description": "true: the place's light falls on it (dust, stone, wood); false: it shines by itself" },
+        "light": {
+          "type": "object", "required": ["color", "radius"], "additionalProperties": false, "description": "the light the effect throws on its surroundings in the game",
+          "properties": {
+            "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "patternText": "a colour \"#rrggbb\"" },
+            "radius": { "type": "number", "minimum": 1, "maximum": 1024, "description": "px" },
+            "intensity": { "type": "number", "minimum": 0, "maximum": 8, "default": 1 },
+            "at": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "px from the pivot, y up" }
+          }
+        },
+        "layers": { "type": "array", "items": { "$ref": "#/$defs/layer" }, "minItems": 1, "maxItems": 16, "description": "back to front" },
+        "notes": { "type": "string" }
+      }
+    },
+    "layer": {
+      "type": "object", "required": ["kind"],
+      "properties": {
+        "kind": { "enum": ["arc", "star", "ring", "puff", "sparks", "shards", "bolt", "flame", "orb", "rune", "motes", "beam", "draw"] },
+        "ramp": { "$ref": "#/$defs/id" },
+        "tones": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 15 }, "minItems": 2, "maxItems": 2 },
+        "from": { "type": "number", "minimum": 0, "maximum": 1 },
+        "ease": { "enum": ["linear", "in", "out", "inout"] },
+        "erode": { "$ref": "#/$defs/value" },
+        "heat": { "$ref": "#/$defs/value" },
+        "hot": { "type": "number", "minimum": 0, "maximum": 1 },
+        "grain": { "type": "number", "minimum": 1, "maximum": 32 },
+        "n": { "type": "integer", "minimum": 1, "maximum": 80 },
+        "seed": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
+        "notes": { "type": "string" }
+      }
+    }
+  }
+}

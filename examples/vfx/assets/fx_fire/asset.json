@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "id": "fx_fire",
+  "type": "vfx",
+  "style": "effects",
+  "cell": [64, 84],
+  "pivot": [32, 74],
+  "animations": [
+    {
+      "name": "torch",
+      "fps": 12,
+      "frames": 8,
+      "light": { "color": "#ff8230", "radius": 110, "intensity": 1.1, "at": [0, 14] },
+      "loop": true,
+      "layers": [
+        { "kind": "flame", "ramp": "fire", "tones": [0, 3], "w": 8, "h": 30, "lick": 0.75 },
+        { "kind": "flame", "ramp": "fire", "tones": [2, 4], "w": 5, "h": 18, "lick": 0.6 },
+        { "kind": "motes", "ramp": "fire", "tones": [2, 3], "n": 4, "w": 10, "h": 46, "size": [0.6, 1.2], "sway": 3 }
+      ]
+    },
+    {
+      "name": "campfire",
+      "fps": 12,
+      "frames": 8,
+      "light": { "color": "#ff7e2c", "radius": 150, "intensity": 1.25, "at": [0, 14] },
+      "loop": true,
+      "layers": [
+        { "kind": "flame", "ramp": "fire", "tones": [0, 3], "w": 13, "h": 34, "lick": 0.85 },
+        { "kind": "flame", "ramp": "fire", "tones": [1, 3], "w": 6, "h": 22, "at": [-6, 0], "lick": 0.8 },
+        { "kind": "flame", "ramp": "fire", "tones": [2, 4], "w": 8, "h": 19, "lick": 0.6 },
+        { "kind": "motes", "ramp": "fire", "tones": [2, 3], "n": 6, "w": 18, "h": 52, "size": [0.6, 1.3], "sway": 4 }
+      ]
+    },
+    {
+      "name": "light_up",
+      "fps": 20,
+      "frames": 10,
+      "light": { "color": "#ffa850", "radius": 150, "intensity": 1.8, "at": [0, 16] },
+      "notes": "a brazier or campfire catches",
+      "layers": [
+        { "kind": "ring", "ramp": "fire", "tones": [2, 4], "at": [0, 10], "r": [3, 21], "w": [6, 1], "erode": [0, 0.7], "to": 0.6 },
+        {
+          "kind": "flame",
+          "ramp": "fire",
+          "tones": [1, 4],
+          "w": [[0, 4], [0.35, 15], [1, 9]],
+          "h": [[0, 8], [0.35, 50], [1, 30]],
+          "lick": 0.8,
+          "erode": [[0, 0], [0.7, 0], [1, 0.75]]
+        },
+        {
+          "kind": "sparks",
+          "ramp": "fire",
+          "tones": [2, 4],
+          "at": [0, 8],
+          "n": 9,
+          "spread": [40, 140],
+          "start": 6,
+          "speed": [24, 44],
+          "gravity": 30,
+          "len": 0.12
+        }
+      ]
+    }
+  ],
+  "notes": "Fire. The loops are seamless; the pivot is the base of the flame."
+}

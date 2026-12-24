@@ -12,6 +12,7 @@ import { contactSheet, writeGif, hasFfmpeg } from './preview.mjs';
 import { isSceneAsset, buildScene, loadScene } from './scene.mjs';
 import { isPropAsset } from './prop-type.mjs';
 import { loadProp } from './prop.mjs';
+import { effectsOf, isVfxAsset, loadVfx, renderVfx, trimSpent, vfxQuality } from './vfx.mjs';
 import { buildKey, upToDate, upToDateResult, saveRecord, WRITTEN, UP_TO_DATE } from './incremental.mjs';
 import { writeAtomic, readIf } from './io.mjs';
 import { PxaError, EXIT, sha256, shuffled, md5, posix, canonicalJSON, now, scrub, scrubDeep, isId } from './util.mjs';
@@ -69,21 +70,22 @@ export async function renderAsset(ws, id) {
   const { E, png } = await loadEngine(ws.dir);
   const engine = engineInfo(ws);
   t.engine = now();
-  const model = loadAsset(ws, id);
+  const vfx = isVfxAsset(ws.dir, id), model = vfx ? loadVfx(ws, id) : loadAsset(ws, id), draw = vfx ? renderVfx : renderRows;
   t.spec = now();
-  const rows = await renderRows(E, model);
+  const rows = await draw(E, model);
+  if (vfx) trimSpent(model, rows);
   t.render = now();
   const order = shuffled(model.rows.map((_, i) => i), parseInt(md5(id).slice(0, 8), 16));
-  const rows2 = await renderRows(E, model, order);
+  const rows2 = await draw(E, model, order);
   t.verify = now();
   const sheet = packSheet(model, rows);
   const { gates, palette } = runGates(model, rows, rows2, stylePalette(E, model.style), { sheet });
   t.gates = now();
   const pngBytes = png.encodePNG({ width: sheet.width, height: sheet.height, data: sheet.data }, { alpha: true });
-  const { manifest, text } = makeManifest(model, sheet, { pngSha: sha256(pngBytes), palette, engine });
+  const { manifest, text } = makeManifest(model, sheet, { pngSha: sha256(pngBytes), palette, engine, ...(vfx ? { extra: effectsOf(model) } : {}) });
   gates.push(manifestClean(text));
   t.encode = now();
-  const quality = measureQuality(E, model, rows, gates);
+  const quality = vfx ? vfxQuality(model, rows, palette.length) : measureQuality(E, model, rows, gates);
   const warnings = [...model.warnings];
   if (engine.hash !== engine.recorded) warnings.push('.pxa/engine differs from engine.hash in pxa.project.json (pinned engine edited?)');
   for (const g of gates) if (g.level === 'warn') warnings.push(`${g.id}: ${g.first ?? ''}`);
@@ -197,8 +199,8 @@ function lastReportFailed(ws, id) {
 export function inputKey(ws, id, all, engineH) {
   if (!all.includes(id)) return null;
   try {
-    const type = isSceneAsset(ws.dir, id) ? 'scene' : isPropAsset(ws.dir, id) ? 'prop' : 'character';
-    const model = type === 'scene' ? loadScene(ws, id) : type === 'prop' ? loadProp(ws, id) : loadAsset(ws, id);
+    const type = isSceneAsset(ws.dir, id) ? 'scene' : isPropAsset(ws.dir, id) ? 'prop' : isVfxAsset(ws.dir, id) ? 'vfx' : 'character';
+    const model = type === 'scene' ? loadScene(ws, id) : type === 'prop' ? loadProp(ws, id) : type === 'vfx' ? loadVfx(ws, id) : loadAsset(ws, id);
     return buildKey(ws, { id, type, sourceHash: model.sourceHash, engineHash: engineH });
   } catch { return null; }
 }
@@ -226,7 +228,7 @@ async function buildOne(ws, id, all, o, masks) {
     res.gates = [{ id: 'render-ok', tier: 'T0', ok: true }, ...gates];
     res.warnings = r.warnings;
     res.quality = { tier: r.quality.tier, proportion: r.quality.proportion, q: r.quality.q };
-    if (masks && model.style.tier) masks.set(id, { tier: model.style.tier, masks: r.quality.masks });
+    if (masks && model.type === 'character' && model.style.tier) masks.set(id, { tier: model.style.tier, masks: r.quality.masks });
     res.size = [r.sheet.width, r.sheet.height];
     res.rows = model.rows.length;
     res.frames = model.rows.reduce((s, x) => s + x.anim.frames, 0);

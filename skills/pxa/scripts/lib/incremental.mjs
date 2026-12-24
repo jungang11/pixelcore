@@ -14,12 +14,15 @@ import { canonicalJSON, jsonHash, lf, posix, sha256 } from './util.mjs';
 export const WRITTEN = new Set(['new', 'updated', 'unchanged', 'forced', 'adopted']);
 export const UP_TO_DATE = 'up to date';
 
+/** scripts that never touch an output: a change there rebuilds nothing */
+const NOT_RENDERING = new Set(['pxa.mjs', 'lib/look.mjs', 'lib/studio.mjs', 'lib/preview.mjs', 'lib/scene-preview.mjs', 'lib/env.mjs', 'lib/engine-cmd.mjs', 'lib/workspace.mjs']);
+
 let codeHash = null;
-/** hash of every file below skills/pxa/scripts (LF-normalised): a pxa update rebuilds everything once */
+/** hash of every rendering file below skills/pxa/scripts (LF-normalised): a pxa update rebuilds everything once */
 export function pxaCodeHash() {
   if (!codeHash) {
     const dir = path.join(PXA_ROOT, 'scripts'), parts = {};
-    for (const rel of listFiles(dir)) parts[rel] = sha256(lf(fs.readFileSync(path.join(dir, rel), 'utf8')));
+    for (const rel of listFiles(dir)) if (!NOT_RENDERING.has(posix(rel))) parts[rel] = sha256(lf(fs.readFileSync(path.join(dir, rel), 'utf8')));
     codeHash = jsonHash(parts);
   }
   return codeHash;

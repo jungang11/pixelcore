@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "id": "fx_pickup",
+  "type": "vfx",
+  "style": "effects",
+  "cell": [72, 100],
+  "pivot": [36, 88],
+  "animations": [
+    {
+      "name": "glint",
+      "fps": 14,
+      "frames": 8,
+      "notes": "something here can be taken",
+      "layers": [
+        {
+          "kind": "star",
+          "ramp": "holy",
+          "n": 4,
+          "r": [[0, 1], [0.4, 11], [1, 1]],
+          "w": [[0, 2], [0.4, 5], [1, 2]],
+          "turn": 0,
+          "long": 1,
+          "at": [0, 10],
+          "from": 0.02,
+          "to": 0.98,
+          "ease": "linear"
+        }
+      ]
+    },
+    {
+      "name": "take",
+      "fps": 24,
+      "frames": 10,
+      "light": { "color": "#ffe28a", "radius": 70, "intensity": 1, "at": [0, 14] },
+      "layers": [
+        { "kind": "ring", "ramp": "holy", "at": [0, 14], "r": [4, 24], "w": [6, 1], "erode": [0, 0.7], "to": 0.7 },
+        {
+          "kind": "star",
+          "ramp": "holy",
+          "at": [0, 14],
+          "n": 8,
+          "r": [[0, 10], [0.2, 20], [1, 22]],
+          "r0": [[0, 0], [0.25, 3], [1, 21]],
+          "w": [7, 1],
+          "turn": 0,
+          "long": 0.55,
+          "hot": 0.12,
+          "to": 0.7
+        },
+        { "kind": "motes", "ramp": "holy", "tones": [1, 3], "n": 9, "w": 26, "h": 54, "size": [1, 2.2], "sway": 3 }
+      ]
+    },
+    {
+      "name": "heal",
+      "fps": 20,
+      "frames": 14,
+      "light": { "color": "#8ce8d0", "radius": 100, "intensity": 1.2, "at": [0, 24] },
+      "layers": [
+        { "kind": "ring", "ramp": "soul", "at": [0, 1], "r": [6, 26], "w": [6, 1], "squash": 0.34, "erode": [0, 0.7], "to": 0.6 },
+        {
+          "kind": "beam",
+          "ramp": "soul",
+          "tones": [1, 3],
+          "w": [[0, 3], [0.25, 15], [1, 9]],
+          "h": [[0, 20], [0.3, 66], [1, 70]],
+          "soft": 0.75,
+          "erode": [[0, 0.2], [0.4, 0.35], [1, 0.95]]
+        },
+        { "kind": "motes", "ramp": "soul", "tones": [2, 3], "n": 12, "w": 30, "h": 70, "size": [1, 2.8], "sway": 3 }
+      ]
+    }
+  ],
+  "notes": "Good things: found, taken, healed."
+}
