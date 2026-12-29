@@ -29,6 +29,8 @@ ffmpeg -framerate 100/3 -i "$out/frames/%d.png" -frames:v 200 -filter_complex "s
 
 ## 소재만 다시 만들기
 
+위 명령은 화면 전체에서 색을 고르므로 작은 인물의 색이 탁해질 수 있다. 저장소의 GIF는 인물과 이펙트의 색을 먼저 48색 확보하고 나머지 56색을 배경에 배정한 팔레트(`paletteuse`의 두 번째 입력)로 인코딩했다.
+
 `harbor.mjs`에 `--still`을 덧붙이면 첫 장만 만든다. `effects.mjs`는 에셋 입력을 다시 만드는 도구다. `node examples/showcase/scene/effects.mjs "$out/source"`로 빈 경로에 `assets/fx_*/asset.json`을 생성한다. 이미 있는 파일에 덮어쓰지 않는다. 빌드에는 예제의 `styles/parts.json`이 필요하다. 연기와 먼지는 타원체를 겹친 높이에서 명암을 얻고, 글자 프레임으로 저장해 PXA의 기존 `draw` 레이어로 만든다.
 
 ## 합성 순서
