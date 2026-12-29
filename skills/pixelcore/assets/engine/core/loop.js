@@ -16,6 +16,8 @@
 //   drives the loop from a custom clock (Node tests, video capture).
 // Nothing here touches the DOM at import time; the scheduler and clock are injectable.
 
+import { takes } from './options.js';
+
 /** Fixed simulation step in seconds. */
 export const STEP = 1 / 60;
 /** Maximum simulation steps per display frame before the backlog is dropped. */
@@ -55,11 +57,14 @@ export const MAX_CATCHUP_STEPS = 5;
  * @property {{ stepsLastFrame: number, droppedMs: number, frames: number }} stats
  */
 
+const OPTIONS = takes('createLoop', 'update render frozenUpdate step maxSteps raf caf now');
+
 /**
  * @param {LoopOptions} opts
  * @returns {Loop}
  */
 export function createLoop(opts) {
+  OPTIONS(opts);
   const step = opts.step ?? STEP;
   const stepMs = step * 1000;
   const maxSteps = opts.maxSteps ?? MAX_CATCHUP_STEPS;

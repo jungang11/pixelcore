@@ -52,32 +52,28 @@ lift its own rect. Split at the narrowest place (a joint, a neck, a hinge, a kno
 things.
 
 **A turned piece** (`turnArt`, what `createPart` pre-turns per step) is the art re-drawn on the px grid with no new
-colours: a px is filled where the art covers half of it or more; the outermost `rim` rings of the result (default
-2, 0 to 4) take the art's own rings ring for ring, so a 1 px outline stays 1 px along every stair and a bevel keeps
-its rows; a px left without a like neighbour takes its neighbours'; a dot (a rivet, an eye) is kept; quarter turns
-are exact (`clean: false`: the plain nearest px; `rim: 0` leaves only the rings out). What stays: an edge at an
-angle is a stair of whole px (15°: runs of 3 and 4 px); at 45° a 2 px bevel is 2 rows of the stair, 1.4 px across;
-a piece no thicker than 2 × `rim` px (4 by default) is all rim and keeps the nearest px, so an arm of 3 or 4 px
-takes 2 px outlines or `turn: { rim: 1 }`; a 1 px line INSIDE a piece stays whole and may be 2 px thick for a px
-here and there. `formRidged` in ONE direction is one tone where its ridges run along the key's direction on screen
-(two windows of about 15° in a full turn); a `'ridge'` bevel keeps a lit and a shade face of 15 % or more at every
-step.
+colours, its outline, bevel and dots kept; quarter turns are exact. How it does so: `ref.mjs api turnArt`. What stays: an edge at an
+angle is a stair of whole px (15°: runs of 3 and 4 px); a piece no thicker than 2 × `rim` px (4 by default) is all rim and
+keeps the nearest px, so an arm of 3 or 4 px takes 2 px outlines or `turn: { rim: 1 }`. `formRidged` in ONE direction is one
+tone where its ridges run along the key's direction on screen (two windows of about 15° in a full turn); a `'ridge'` bevel
+keeps a lit and a shade face of 15 % or more at every step.
 
 ## 3. The operators
 
 | operator | signature | moves | notes |
 |---|---|---|---|
-| rigid move | `createPainted({ layer, name, art, x, y, mode, plane })` → kit with `.moveTo(x, y)`, `.tiltTo(shear)`, `.flip(on)` | painted art in whole px inside its layer | the art keeps its normals, depth, occluder, emission and material, so it is lit like the layer, but for baked shade (§9) |
-| part | `createPart({ layer, name, art, x, y, pivot, parent, at, angles, turn, inherit, tip, mode, z, tilt, react, plane })` → kit with `moveTo`, `.turnTo(deg)`, `tiltTo`, `flip`, `.follow(src, o)`, `.point(dx, dy, out)`, `.tip(out)`, `.settle()` | rigid art about a pivot, optionally hung from a parent | `angles`: steps in a full turn (16 … 32 for a part that swings; 0 = never turns, upright under a turning parent), each pre-turned once and kept (`turnArt(art, deg, pivot, { rim, clean })`, the part's `turn`: re-drawn on the px grid, rings kept (§2), normals turned: a flat face stays ONE tone at every step, so a piece that turns gets relief of its own, a `'ridge'` bevel or `formRidged`); a step changes only when the angle is well into the next. A part that turns STEADILY limps unless fps × seconds per turn / angles is whole: `angles: loopAngles(T, { fps })` (6 s a turn at 30 fps: 20, 30, 36, 45 or 60, not 16, 24, 32, 48) |
-| warp | `createWarp({ layer, name, x, y, w, h, art, z, field, axis, pin, amp, gain, bend, hz, stretch, volume, bulge, react, heal, plane })` → kit with `.stretchTo(s)`, `.remove()` | a rect of painted px, row by row or column by column, in whole px | `amp`: the most px a line may leave its place; neighbours differ by 1 px at most, so nothing tears. Lines keep their length and the wind pushes them all alike: a warp leans and sways, it never billows. `pin`: the edge the lines are stacked from (`top` \| `bottom` with `'rows'`, `left` \| `right` with `'cols'`; across the axis it throws). `stretch`: the extra LINES (rows: height; columns: width) `.stretchTo(s)` may add from the pin, s up to 1 + stretch / lines; `volume` 0..1 keeps the volume. A moved line's hole is healed from the backdrop's own bytes |
+| rigid move | `createPainted({ layer, name, art, x, y })` → kit with `.moveTo(x, y)`, `.tiltTo(shear)`, `.flip(on)` | painted art in whole px inside its layer | the art keeps its normals, depth, occluder, emission and material, so it is lit like the layer, but for baked shade (§9) |
+| part | `createPart({ layer, name, art, x, y, pivot, parent, at, angles, turn, inherit, angle, tip, mode, z, tilt, react, plane })` → kit with `moveTo`, `.turnTo(deg)`, `tiltTo`, `flip`, `.follow(src, o)`, `.point(dx, dy, out)`, `.tip(out)`, `.settle()` | rigid art about a pivot, optionally hung from a parent | `angles`: steps in a full turn (16 … 32 for a part that swings; 0 = never turns, upright under a turning parent), each pre-turned once and kept (`turnArt(art, deg, pivot, { rim, clean })`, the part's `turn`: re-drawn on the px grid, rings kept (§2), normals turned: a flat face stays ONE tone at every step, so a piece that turns gets relief of its own, a `'ridge'` bevel or `formRidged`); a step changes only when the angle is well into the next. A part that turns STEADILY limps unless fps × seconds per turn / angles is whole: `angles: loopAngles(T, { fps })` (6 s a turn at 30 fps: 20, 30, 36, 45 or 60, not 16, 24, 32, 48). In depth: `createStackProp` |
+| warp | `createWarp({ layer, name, x, y, w, h, field, axis, pin, amp })` → kit with `.stretchTo(s)`, `.remove()` | a rect of painted px, row by row or column by column, in whole px | `amp`: the most px a line may leave its place; neighbours differ by 1 px at most, so nothing tears. Lines keep their length and the wind pushes them all alike: a warp leans and sways, it never billows (next row). Many at once (reeds): `pieces: [{ art, x, y }]` in ONE kit. A moved line's hole is healed from the backdrop's own bytes |
+| a mass that billows | `createWarp({ art, axis: 'both', field, amp })` | every px both ways: a bank of cloud, a crust of lava | paint the mass once and carry it: anew, its facets jump. The field: two slow waves across each other, each longer than 4 × `amp`, or it folds. `drift` slides art that tiles |
 | wave cloth | `createWaveCloth({ cols, rows, w, h, pin })`, `waveClothAt(C, cyc, o)`, `waveClothDraw(r.batch, C, x, y, ramp)` | quads drawn each frame: folds travel, free edges ripple | THIN CLOTH PINNED ON ONE EDGE (a flag, a curtain, a sheet on a line) is this, never a warp. Folds are bands of tone as deep as `amp` × `waves` / w: `amp` 0.1–0.15 × w (under 0.05: a flat panel). Closed form; settings: `references/characters.md` §20 |
-| field | `createField(kind, o)`, `fieldSum(...fields)`, `fieldOf(fn, { hz })` | nothing by itself: it is what warps, parts and reflections read | §4 |
-| driver | `createDriver({ motion, to, hz })` | calls `to(values, t)` each tick on the scene clock | add it BEFORE the kits it drives; `hz: 12` holds values "on twos" |
-| motion | `motionOf(desc)` → `{ at(t, out), .value(t, i), .snap(T), period, channels }` · `motionFromSamples(samples, { fps })` | nothing by itself: a function of time | §6; in a loop every period divides T (`.snap(T)`) |
+| field | `createField(kind, o)`, `fieldSum(...fields)`, `fieldOf(fn, { hz })` | nothing: warps, parts and reflections read it | §4 |
+| driver | `createDriver({ motion, to, hz })` | calls `to(values, t)` each tick on the scene clock | add it BEFORE the kits it drives; `hz: 15` holds values "on twos"; from music: `scoreMotion` (`sound.md` §9) |
+| motion | `motionOf(desc)` → `{ at(t, out), .value(t, i), .snap(T), period, channels }` · `motionFromSamples(samples, { fps })` | nothing: a function of time | §6; in a loop: `.snap(T)` |
 | cycle | `createCycle(n, o)`, `cycleStep(C, movedPx, dt)`, `cycleLimb(C, i, out)`, `cycleWave(C, i)`, `cycleDown(C)` | a phase per limb | §7 |
 | states | `createStateBlend(names, { blend })`, `createBodyStates(o)` | weights between named poses | §7 |
 | carrying | `life.attach(child, parent, dx, dy)`, `life.carrierOf(kit)` | any kit rides any kit that has a place, its lights and particles with it (a spill stays where it was set) | add the parent first; build the child where it should stand now |
-| camera cut | `camera.place(x, y)`, `camera.placeCentre(cx, cy)` | the camera, with no easing | zones and framing are not applied: the place is yours |
+| camera cut | `camera.place(x, y)`, `camera.placeCentre(cx, cy)` | the camera, no easing | zones and framing are not applied |
 
 Every kit joins the life manager (`life.add(kit)`), which steps and composes it. Painted pieces (`createPainted`,
 `createPart`, `createWarp`, `createRowDrift`) hold px of their layer: before a scene REBUILDS its world call
@@ -115,24 +111,32 @@ A field answers "how far is a point pushed, now". It is not a thing; it is what 
 a row of stalks and a reflection that read the SAME field lean together, and a new thing is animated by handing it
 that field.
 
-| kind | options | for |
-|---|---|---|
-| `'wind'` | `{ wind, amp, lift }` | the scene's wind as px of push; the default driver of everything that gives to air |
-| `'wave'` | `{ amp, length, speed, dir, axis, ragged }` | a travelling sine: a swell, a banner's ripple, a current. `dir` in degrees (0 = +x, 90 = down) |
-| `'ripple'` | `{ x, w, y, cell, tension, damping, spread, amp, swell }` + `.splash(x, v)`, `.press(x0, x1, v, dt)`, `.heightAt(x)` | a row of coupled springs: a liquid line, a taut membrane, a slack deck |
-| `'noise'` | `{ amp, cell, speed, seed, dir }` | drifting value noise: heat, a slow current, a shuffle. Neighbours agree, far points do not |
-| `'pulse'` | `{ x, y, speed, width, decay, amp, every }` + `.fire(x, y)` | a ring that travels out and pushes what it passes: a shock, a gust front, a beat |
-| `'disturb'` | `{ reach, gain }` | the bodies and impacts the life manager was told about this tick; pair it with a spring |
+| kind | for (options, defaults, extra methods: `ref.mjs api live/field`) |
+|---|---|
+| `'wind'` | the scene's wind as px of push; the default driver of everything that gives to air |
+| `'wave'` · `'noise'` | a travelling sine: a swell, a current · drifting noise: heat, a shuffle |
+| `'ripple'` | a row of coupled springs: a liquid line, a taut membrane, a slack deck |
+| `'pulse'` · `'front'` | a ring that pushes what it passes: a shock · a gust in a line across the scene |
+| `'vortex'` · `'orbit'` | a whirl, fastest in the middle · everything round one point together |
+| `'home'` · `'curl'` | marks drawn into a point again and again · eddies: motes, plankton, ash |
+| `'disturb'` | the bodies and impacts of this tick; pair it with a spring |
 
-Every kind takes `hz` (8) and `unit`. A field has four readers' methods: `at(x, y, out)` (smooth dx, dy: feed a
+Every kind takes `hz` (7.5) and `unit`. A field has five readers' methods: `at(x, y, out)` (smooth dx, dy: feed a
 spring or a part), `rows(y0, n, x, out)` (the whole-px sideways shift of n rows, held), `cols(x0, n, step, y, out)`
-(the lift of n columns, held) and `update(dt, ctx)` (`life.add(field)` does it). `fieldSum(a, b, …)` adds fields;
+(the lift of n columns, held), `.vel(x, y, out)` (px/s, for what is simulated) and `update(dt, ctx)`
+(`life.add(field)` does it). `fieldSum(a, b, …)` adds fields;
 `fieldOf((x, y, t, out) => …)` wraps a function of your own for a force no kind names (keep it closed-form and it
 loops when t does).
 
 Who reads a field: `createWarp` (rows or columns), `createPart.follow` (the push at its pivot), a reflection
 (`createReflection({ field })`, `bakeReflection({ field, t })`: `references/light.md`, Reflection), a liquid surface
-(`createWaterSurface(...).field` is its own spring row as a field), and any kit of your own through `at`.
+(the `field` of a `createMedium` seen `cut` is its own spring row as a field), and any kit of your own through `at`.
+
+**Marks and bodies.** A mark stands at its place + `at(its place)`: closed form, so 2,000 of them loop. What is
+simulated takes the field's speed: `fieldWind(f)` for ropes and chains, `push: f` in a type of the particle pool, `sumWind(a, b)`
+for several. What the whole scene should feel goes INTO the wind: every kit and rope then leans with it, and each particle type with a `wind` over 0.
+`createWind({ x: 20, gust: 12, loop: T, fields: [createField('front', { every: T, t0: 3 })] })`: a gust that crosses at
+second 3. `shelter: { collider }`: the lee of rocks and walls is calm; far planes keep the open wind (`wind.open`).
 
 **One wind.** Build one `createWind` for the scene, hand it to `createLife`, and make one `'wind'` field from it.
 Everything that gives to air reads that field or the wind itself. The reason is perceptual: gusts that arrive at
@@ -150,7 +154,8 @@ part.follow(src, { f, z, gain, drag, channel })
 `src` is a field (the sideways push at the pivot × `gain` degrees per px), a motion (`channel` picks the value), a
 function `t => deg`, or `null` (off). `f` is the spring's frequency in Hz (1.2), `z` its damping ratio (0.25: a few
 swings; 1 = no overshoot), `drag` how hard it is thrown back when its pivot accelerates (0.2), so a hung
-thing lags the thing it hangs from. In a seamless loop it goes straight to the target (no simulated state).
+thing lags the thing it hangs from. The free end goes with a push: what stands on its pivot leans, what hangs swings
+its foot. In a seamless loop it goes straight to the target (no simulated state).
 
 Tune by the thing's weight and length, not by taste: heavier or longer → lower `f` (a pendulum's period grows with
 the root of its length; `periodOf(lengthPx, seed, k)` gives a period from a length); stiffer or more damped (thick
@@ -170,7 +175,7 @@ picture), and read off four things:
 |---|---|---|
 | the PERIOD | count frames between two like poses, divide by the frame rate | `period` (seconds) |
 | the EXTREMES | the two poses furthest apart: their difference is 2 × amp, their middle the bias | `amp`, `bias` |
-| the TIMING between them | as long out as back = `'sine'`; lingers at the ends = `'hold'`; quick out, slow back = `skew` 0.2 … 0.35; never slows = `'linear'`; touches down and leaves at speed = `'bounce'` | `ease`, `skew` |
+| the TIMING between them | as long out as back = `'sine'`; lingers at the ends = `'hold'`; quick out, slow back = `skew` 0.2 … 0.35; never slows = `'linear'`; touches down and leaves at speed = `'bounce'`; anything else: `(c) => -1 … 1` | `ease`, `skew` |
 | the ORDER of parts | the part nearest the driver leads; each one out trails | `lag`, `parts` |
 
 Then one of three ways in, one way out (`M.at(t, out)`, `M.value(t, i)`):
@@ -182,7 +187,7 @@ const PECK = motionOf({ keys: [[0, 0, 0], [0.5, -4, 0], [0.62, 22, 3], [0.7, 22,
 const DROP = motionOf({ keys: [[0, 0], [0.12, 6], [0.4, 0]], once: true, ease: 'out' });  // a one-off action
 const ys = Array.from({ length: 36 }, (_, i) => 5 * Math.sin((i / 12) * 2 * Math.PI) + 2);  // tracked in a 12 fps clip
 const fit = motionFromSamples(ys, { fps: 12 });  // → { period, amp, bias, phase, lag, skew, fit }
-life.add(createDriver({ motion: SWAY, hz: 12, to: (v) => arm.turnTo(v[0]) }));  // on the scene clock, on twos
+life.add(createDriver({ motion: SWAY, hz: 15, to: (v) => arm.turnTo(v[0]) }));  // on the scene clock, on twos
 ```
 
 - `motionFromSamples` needs about two cycles. `fit` under 0.5 means the samples were not periodic: key the motion by
@@ -190,6 +195,8 @@ life.add(createDriver({ motion: SWAY, hz: 12, to: (v) => arm.turnTo(v[0]) }));  
   position off each frame.
 - `steps` (in the description) or the driver's `hz` holds the result to a few poses per cycle: 6 … 12 poses read as
   drawn animation, more read as a tween.
+- **A hit, a full turn.** `{ contact: true }` at the end of a key's row: the value arrives at full speed and stops dead (`[0.5, 0, { contact:
+  true, rebound: 0.3 }]` hops off); `wrap: 360` on `motionOf` or `createKeyLoop` lets an angle go all the way round and closes the loop.
 - `M.snap(T)` makes the period divide a loop of T seconds. Values are plain numbers: the motion does not know whether
   they are px or degrees, so px amplitudes are yours to scale (`S.px`, `S.len`).
 - With no clip at all, time it from physics and say so: a pendulum by `periodOf(L)` (§5); a
@@ -228,11 +235,11 @@ second. `cycleWave(C, i)` gives −1..1 for a flap or a pulse; `cycleDown(C)` sa
 standing state, `.play(name, dur)` a one-shot that returns, `.mix(out, poses)` blends pose vectors. `createBodyStates({
 poses, size, stride, … })` is the machine for any body plan (`BODY_STATES`: idle, travel, air, land, slide, wall,
 climb, sit, swim, with fallbacks; `.act(name, dur)` for a one-off); the pose vector means whatever your plan says it
-means. `createHero({ rig, plan })` takes a rig and a BODY PLAN (plain data:
+means. `createHero({ body, plan })` takes a body and a BODY PLAN (plain data:
 the poses of that kind of body, its `stride: [slow, fast]`, and an `apply` function that writes a blended pose
-vector to the rig) and reads a controller's anim record each tick. Two plans ship: `quadrupedPlan(Q, { poses })` for `createQuadruped` (a walk that lengthens into a bounding run, jump, land,
+vector to the body) and reads a controller's anim record each tick. Two plans ship: `quadrupedPlan(Q, { poses })` for a body on four legs (a walk that lengthens into a bounding run, jump, land,
 slide, wall cling, climb, swim, sit; `QUAD_POSE` names its vector's slots) and `bipedPlan`, which
-`createHero({ machine: 'body' })` uses to put the biped on the same machine (it gains slide, wall and swim). A plan
+`createHero({ body, machine: 'body' })` uses to put one on two legs on the same machine (it gains slide, wall and swim). A plan
 of your own fills its vector from the machine's typed slots (`BS.PHASE`, `BS.AIRK`, `BS.STRIDE`, `BS.TURN`, …);
 states with no pose fall back, so start with idle and travel (the recipe: the header of `anim/bodyplan.js`).
 Bodies, rigs and views: `references/characters.md`.
@@ -246,9 +253,9 @@ action an anticipation, a held key and a settle, even at two frames each.
 | law | why | how the operators keep it |
 |---|---|---|
 | **Whole px.** Nothing is placed or resampled at a fraction | a shape moved by half a px is redrawn with different px every frame: it shimmers | parts and painted art move in whole px; warps shift whole-px runs; `rows()` returns integers; the body plans round the body's ride, so their `J` anchors and the small rigid marks hung on them keep one silhouette (`smooth: true` is for a body of 80 px or more) |
-| **Held steps.** Soft motion changes a few times a second, not every frame | px that change every frame with no tone travelling read as boil | fields hold `rows` / `cols` for `1 / hz` s (8 by default; 6 … 12 reads best); drivers take `hz` |
-| **No pop.** A state never changes in one frame unless it is a cut | a jump of more than a couple of px with no in-between reads as a glitch | parts change step with hysteresis; states cross-fade over `blend`; things enter and leave behind an occluder, off frame or by a fade in steps |
-| **Loops close exactly.** t = T is t = 0 to the byte | a seam is seen every time round | with a loop length set (`createLife({ loop })`, `env.loop`) every field is closed-form and periods snap to the loop; `M.snap(T)`; no simulated state in a loop |
+| **Held steps.** Soft motion changes a few times a second, not every frame | px that change every frame with no tone travelling read as boil | fields hold `rows` / `cols` for `1 / hz` s (7.5 by default; 6 … 12 reads best); drivers take `hz` |
+| **No pop.** A state never changes in one frame unless it is a cut | a jump of more than a couple of px with no in-between reads as a glitch | parts change step with hysteresis (in a loop: the nearest step, a function of time); states cross-fade over `blend`; things enter and leave behind an occluder, off frame or by a fade in steps |
+| **Loops close exactly.** t = T is t = 0 to the byte | a seam is seen every time round | with a loop length set (`createLife({ loop })`; the light follows the loop the scene states) every field is closed-form and periods snap to the loop; `M.snap(T)`; what is simulated goes through `createStitch` (`references/life.md` §4) |
 | **Rigid planes.** Behind the play plane a thing moves in time, never with the camera | a far thing that slides against its own plane breaks the depth | give the kit `plane: stack.planes[i]`: it lives in that layer's px and reads fields with that layer's coordinates |
 | **One source per cause** | §4 | one wind, one `'wind'` field; `fieldSum` for a second cause |
 | **Deterministic** | the same seed and time must give the same frame: stills, seams and checks depend on it | seeded tables, no `Math.random`, no wall clock |
@@ -297,25 +304,21 @@ A thing that moves and carries light must take the light with it, or the light r
 
 | the clip shows | why | do instead |
 |---|---|---|
-| a soft thing that shimmers at rest | a field read every frame, or sub-px shifts | `rows` / `cols` at `hz` 8; whole-px warps |
+| a soft thing that shimmers at rest | a field read every frame, or sub-px shifts | `rows` / `cols` at `hz` 7.5; whole-px warps |
 | a rigid thing that crawls, loses its outline or is one flat tone while turning | free rotation per frame, a piece of 4 px or thinner (all rim: plain nearest px), a flat face | `angles`; 2 px outlines or `turn: { rim: 1 }` on a thin piece (§2); relief of its own (§3) |
 | a wheel, a rotor or a hand that turns with a limp | holds of unequal frames (4, 4, 3, 4): the step count does not divide the frames of a turn (the kit says so once on the console) | `angles: loopAngles(secondsPerTurn, { fps })` at the rate you deliver |
 | a hung thing that moves exactly with its support | no follow-through | `.follow(src, { f, z, drag })` |
 | everything swaying in unison like a metronome, or each to a rhythm of its own | one phase for all, or a private sine per thing | ONE wind field, read at each thing's own position; per-thing `gain` and `f` |
 | hanging cloth that leans as a stiff sheet, or reads as a row of flags | a warp (one push for every row), or separate strips | ONE wave cloth (§3), pin `'top'`, `amp` from its width; a warp only for what is heavy or stiff |
-| a swing that looks mechanical | a symmetric sine | read the reference: `ease: 'hold'`, a `skew`, a lag down the chain |
 | feet that slide | the cycle advanced by time while the body moves by distance | `cycleStep(C, movedPx, dt)`; `stride` from the no-slide length |
 | a black sliver beside a lifted piece | the hole it left was not healed | `createWarp` heals by default; `liftArt` then paint what is behind |
-| a loop that jumps at the seam | simulated state, or a period that does not divide the loop | closed-form fields under a loop; `M.snap(T)` |
+| a loop that jumps at the seam | simulated state, or a period that does not divide the loop | closed-form fields under a loop; `M.snap(T)`; `createStitch` for what is simulated |
 | a thing that pops into the frame | spawned in view | enter behind an occluder, from off frame, or fade in ramp steps |
-| a large area that never changes | a plane with nothing alive | one slow operator in its own layer px (a drift, a field under a warp, a flow) |
 
 ## 12. Where the kits fit
 
-The kits in `references/life.md` and the rigs in `references/characters.md` are these operators already assembled
-for common cases. Use a kit when one fits as it is. When none does, do not bend a kit named after something
-else: split the thing (§2) and drive it with the operators above. A kit of your own keeps the contract in
-`references/primitives.md` (A primitive of your own) and the laws in §8.
+The kits are these operators assembled: SKILL.md, Pick a kit; `ref.mjs --find <words>`. When none does the job, split the thing
+(§2). A kit of your own keeps the contract of `references/primitives.md` §11 and the laws in §8.
 
 ## 13. A scene that changes over a long loop
 

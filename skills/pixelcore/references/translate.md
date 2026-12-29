@@ -10,7 +10,7 @@ you cannot tell when to stop comparing.
 [5 Perspective becomes planes](#5-perspective-becomes-planes) · [6 Intent or accident](#6-intent-or-accident) ·
 [7 The plan](#7-the-plan) · [8 The blockout](#8-the-blockout) (8.1 For a game) · [9 Compare by region and by material](#9-compare-by-region-and-by-material) ·
 [10 Decision points](#10-decision-points) · [11 When to stop](#11-when-to-stop) ·
-[12 Three decompositions](#12-three-decompositions)
+[12 A picture in rows](#12-a-picture-in-rows)
 
 Commands assume `S=<skill folder>`. Tools: `scripts/refkit.mjs` (`plan`, `plan-check`, `regions`, `objects`,
 `figure`, and the measuring commands), `assets/engine/world/blockout.js`. The six families a plan is written in are in
@@ -53,32 +53,27 @@ one, do not look for a substitute: the plan is the target.
 
 ## 3. The decomposition pass
 
-One pass, the same for every input. Write ONE ROW PER VISIBLE THING:
+The guide (`references/apart.md` §1) takes ONE THING apart; this pass does it for a whole picture. Write ONE ROW PER VISIBLE THING:
 
 `PLANE | SHAPE | FORM | MATERIAL | LIGHT it takes or gives | MOTION`
 
 1. **Squint for value.** Three to five value bands become the planes. Note each band's darkest and lightest tone
    (0–100) and which band holds the frame's darkest dark and lightest light. Measured: `refkit stats <img>`.
-2. **Trace each big silhouette as a box or a short outline, in fractions of the frame.** Six to twenty masses. Note
-   what overlaps what: that is the depth order, and it is the only depth a flat picture gives you for free.
-3. **Name each mass's form from where its light and shade sit.** One tone across it: face-on. A tone that changes
-   steadily across it, or edges that converge, or marks that get closer together: a tilted plane (which way does it
-   face? where would its lines meet?). A lit side, a body and a shade side with a soft turn: round. Irregular
-   patches of light and shade: relief. Repeating lit and shaded stripes: ridged.
-4. **Name each material by its repeating unit and its response.** What unit repeats, how large is it against the
-   frame, which way does it run? Does the surface show highlights in the light's colour (gloss), show what is across
-   from it (reflection), glow from behind (translucent), glow by itself (emissive), or none (matte)?
-5. **Find the light.** The key's direction from the shadows and the lit sides (is it in front of the scene or behind
-   it?); its colour from a lit neutral; the shade's depth near and far; every local source and what it lands on; what
-   the air does (haze by depth, beams); what reflects, about which line.
-6. **Say what would move, and by which operator** (`references/motion.md`): what gives to air, what flows, what
-   turns, what cycles, what flickers. A still input says nothing about motion: decide it from what each thing is
-   made of and how it is held.
-7. **Choose the frame** (§4).
-8. **Write the plan** (§7) and the frame spec (SKILL.md, The frame spec).
+2. **Trace each big silhouette as a box or a short outline, in fractions of the frame**, six to twenty masses. What
+   overlaps what is the depth order, the only depth a flat picture gives you for free.
+3. **Name each mass's form from its light and shade.** One tone: face-on. A steady change, edges that converge, marks
+   that crowd: a tilted plane (which way does it face?). A lit side, a body and a shade side with a soft turn: round.
+   Irregular patches: relief. Repeating stripes: ridged.
+4. **Name each material by its repeating unit** (what, how large, which way) **and its response**: highlights in the light's
+   colour (gloss), what is across from it (reflection), a glow from behind (translucent) or of its own (emissive), none (matte).
+5. **Find the light.** The key's direction from the shadows and the lit sides, in front of the scene or behind it; its
+   colour from a lit neutral; the shade's depth near and far; every local source and what it lands on; what the air does
+   (haze by depth, beams); what reflects, about which line.
+6. **Say what moves**, by the guide's five questions. A still input says nothing about it.
+7. **Choose the frame** (§4), **write the plan** (§7) and the frame spec (SKILL.md, The frame spec).
 
-From words only, steps 1–5 are decisions, not readings: make them the same way, in the same order, and write each
-down with its reason. `refkit plan --template` prints the eleven questions to answer.
+From words only, steps 1–5 are decisions, not readings: make them in the same order, and write each down with its
+reason. `refkit plan --template` prints the questions to answer.
 
 **Rule: the row is about properties, not names.** "Far ridge, relief, clumps at a fiftieth of the short side, matte,
 takes haze, still" can be built at any size. "Mountains" cannot be built at all until someone turns it into that row.
@@ -119,6 +114,7 @@ depth:
 | a ground, a floor, a ceiling or a liquid running to a horizon | one surface whose rows converge | `formPlane({ horizon })`; things on it by `fieldOn` or `scatterSurface` (they shrink by `k`) |
 | a wall running into the depth | one surface whose columns converge | `formPlane({ vanish: [x, y] })` |
 | the top and side of a box seen from above | two more surfaces with oblique axes | `formPlane({ axes, normal })` |
+| a whole building, room or vehicle seen at a slant | rows of plan data, one projection for all of them | `createSlantView().build(rows)` (`references/primitives.md` §5) |
 | a room seen down its length | five surfaces meeting at one point | `createRoom`, `room.form(surf)` |
 | a camera that moves into the scene | not available: parallax trucks and cranes only | `createPathCamera`; a cut for a change of distance |
 
@@ -238,14 +234,10 @@ flat fill in its body tone with one normal per form kind, which is the better fi
 (`refkit plan … --blockout out.png` renders that in Node with no browser, and so does the `--sheet`; `--forms` paints
 through the primitives instead, patterns included). What the first frame gets without being asked:
 
-- **The palette of the first frame, `B.colors`**: the plan's colours, the sky's tones and, per lit material, what
-  the light makes of it: its tones under the fill, under the key at every level and, inside a lamp's radius, under
-  the lamp at every level with the key at every level. Tones are added until none lies farther than `PLAN_SNAP`
-  (0.025 Oklab) from an entry, so a pool steps through its surface's own tones and does not snap to another hue. It
-  holds 256 − `spare` colours at most (`spare`: 40, the room your own ramps get) and usually fills that; when it
-  is full and a lit tone is still past `PLAN_SNAP_FAR` (0.04), `B.warnings` names the shape and the distance
-  (`blockout: the palette is full (216 of 216 colours): a lit tone of shape "<id>" …`): merge ramps in the plan or
-  lower `spare`.
+- **The palette of the first frame, `B.colors`**: the plan's colours, the sky's tones and, per lit material, what the key and the lamps
+  make of it, so a pool steps through its surface's own tones and does not snap to another hue. It holds 256 − `spare` colours at most
+  (`spare`: 40, the room your own ramps get). Full, with a lit tone still far off, `B.warnings` names the shape
+  (`blockout: the palette is full (216 of 216 colours): a lit tone of shape "<id>" …`): merge ramps in the plan or lower `spare`.
 - **The sky in bands**: a plain box on the `sky` plane is painted in 7 tones of its ramp, darkest at its top, seams
   undulating (`tones: 'seen'` keeps a picture's flat fill).
 - **Figures as stand-ins**: `B.figures`, the `figure: true` boxes baked flat (`{ figures: false }` leaves them out
@@ -273,19 +265,19 @@ region first, and keep the plan file true to what you build: it is what the regi
 
 ### 8.1 For a game
 
-A game starts from `assets/pages/game.js` (`new-project.mjs <dir> --kind game`), not from the still page: ONE plan
+From the side: `assets/pages/game.js` (`new-project.mjs <dir> --kind game`), as below. From above (`--view above`):
+`assets/pages/above.js`; its brief, `planGrid(…, { gaps: true })`, walls, gaps, pickups and check are in `formats.md` §3. ONE plan
 gives the picture and the collision.
 
-- `planGrid(plan, [W, H], { slopes: true })` is the level: the scene in 8 px tiles, solid where the play plane's
-  `cast: 'slab'` shapes are. `slopes` turns a step one tile high into a slope a walker climbs; a taller step is a
-  wall to jump, so make it one on purpose. The page's `ground` stage paints those tiles as strata; the other shapes
-  come from `blockoutScene` of the plan without its slabs.
+- `planGrid(plan, [W, H], { slopes: true })` is the level: 8 px tiles, solid where the play plane's `cast: 'slab'` shapes
+  are. `slopes` turns a step one tile high into a slope a walker climbs; a taller step is a wall to jump, so make it
+  one on purpose. The `ground` stage paints those tiles as strata; `blockoutScene` the other shapes.
 - `createTilemap(GRID, { inset: END })`, `END = Math.ceil(HERO_H / 2)`, stands the side walls inside the grid, so
-  the figure stays whole in the frame at the world's ends (`planGrid`'s `ends: n` closes them with solid columns).
-- The hero starts at the plan's `start` and the first view is the frame round it; each plan lamp is a `createLamp`
-  under one `createLife`; `?demo=1` runs the autopilot from the start to the far end.
+  the figure stays whole at the world's ends (`planGrid`'s `ends: n` closes them with solid columns).
+- The hero and the first view start at the plan's `start`; each plan lamp is a `createLamp` under one `createLife`;
+  `?demo=1` runs the autopilot to the far end.
 - Check: `node $S/scripts/node-run.mjs main.js --hold right --ticks 1800 --trace 60 --fields x,vx,state`, and
-  account for every stop (`references/formats.md` §3).
+  account for every stop.
 
 ## 9. Compare by region and by material
 
@@ -340,7 +332,6 @@ picture.
 |---|---|---|---|
 | surface or mark | per thing | will it be 3 px or more at this frame and plane? yes: a surface with a form; no: a mark in its parent's pattern, or nothing | sub-floor things turn to noise and cost bake time |
 | where the key is, and whether it is behind | step 5 | shadows and lit sides; with words, from the time and place the brief gives | every form is modelled by it; changing it late re-opens every region |
-| what must move (not a still) | step 6 | every plane gets at least one thing that moves in its own px; the focal thing moves most | a still plane reads as a backdrop |
 | the target of the look rounds | after the blockout | the user's picture when there is one (it sets subject, layout and key); else the plan and the spec | rounds against a picture of another subject pull the work toward that subject |
 
 ## 11. When to stop
@@ -358,11 +349,11 @@ picture.
 - **Stop matching a reference** where it conflicts with the brief's words or with the laws (a painted shadow, a
   camera the engine does not have): write the difference in the spec and build the lawful version.
 
-## 12. Three decompositions
+## 12. A picture in rows
 
-Three unlike inputs, frame sizes and cameras: examples of the METHOD, never a subject, palette or layout to start from.
-
-**A. Words only, portrait 270 × 480: "an instrument maker's window on a wet night".** No picture: every row is a decision.
+An example of the METHOD, never a subject, palette or layout to start from. Words only, portrait 270 × 480: "an instrument
+maker's window on a wet night". Every row is a decision; from a photo it is a reading, and a line under the table says what was
+dropped as accident (haze blur, a blown sky); from the user's own game their grid, ramps and outlines win on every row.
 
 | plane | shape | form | material | light | motion |
 |---|---|---|---|---|---|
@@ -372,32 +363,3 @@ Three unlike inputs, frame sizes and cameras: examples of the METHOD, never a su
 | play | three brass dials, different sizes | round (`sphere`, 3 bands) | glossy; needles as `keep` marks | gloss from the lamp | needles: parts on pivots, driven by a described motion |
 | play | the paving, the lower quarter | plane to a horizon just above it | `tiles`; reflect, low receive, gloss | mirrors the window and the wall; streak under the lamp | a `noise` field shifts its rows |
 | bg1 | the street beyond, a gap at one side | flat value planes | two tones, no joints (far) | haze; one far emitter with a spill | rain as particles in the gap |
-
-**B. A photo, landscape 480 × 270: a quarry at midday.** The photo gives layout, key and colour; the pixel handling
-is yours. Its perspective becomes one ground surface to a horizon and three planes of rock.
-
-| plane | shape | form | material | light | motion |
-|---|---|---|---|---|---|
-| sky | upper third | flat | its own layer, 6–8 tones in bands with undulating seams, no gradient | unlit | a slow drift |
-| bg2 | a far rim, an outline with a `step` edge | relief | two flat values, no cracks (far) | haze; baked shade side | cloud shadow, in the layer's px |
-| bg1 | a mid bench, an outline | relief + facets | `cells`, sparse | key from the upper right; contact shade at its foot | still |
-| play | the near face, two thirds of the height | plane, yawed 30° | `cells` + `streaks` down it; `chip` edge | depth shadow under each ledge | dust: particles at one ledge |
-| play | the floor, running back | plane to a horizon at 0.42 | `grain`; rubble by `fieldOn` in 4 bands | cast shadow of the face | still |
-| play | a pool at the floor's low point | flat | reflect, low receive | mirrors the face | a `ripple` field |
-
-Dropped as accident: haze blur, the photo's blown sky, a fence at the edge. Kept: the yaw of the face (the photo's
-strata run at about 30°, and `regions` will hold the render to that).
-
-**C. The user's own game, 256 × 224, three-quarter top-down: add a boiler room to it.** The screenshot is the
-authority for everything: its grid (8 px tiles), its 4-step ramps, its outlines, its lack of haze.
-
-| plane | shape | form | material | light | motion |
-|---|---|---|---|---|---|
-| play | the floor, face-on (it IS the picture plane here) | flat | their tile, `panels` at one tile | their flat fill; one pool from the door | still |
-| play | walls, the upper band | plane with `axes` measured off their wall tiles (height foreshortened as theirs is) | their brick, `courses` | key from above; no cast shadow (their style has none) | still |
-| play | crates, a recipe in 4 variations | flat face + oblique top (`axes`) | their wood ramp; outline kept | contact shade only | a tarpaulin over them: a warp, 2 px, one wind |
-| play | a skylight over the floor | flat | `transl`; their highlight colour as `gloss` | light through from above | a `pulse` when the door opens |
-| fore | the door frame | flat | their two darkest tones, unlit | none | still |
-
-Here the skill's own defaults lose to the user's style on every row; what the skill adds is form under their key,
-a material response for the skylight, and motion.

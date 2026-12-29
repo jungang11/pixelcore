@@ -11,6 +11,8 @@
 // version step on load; `sanitize` runs on every load and import (hand-edited files); defaults fill missing keys
 // (shallow per top-level key, deep for plain objects). Throttle frequent saves with saveSoon() + tick().
 
+import { takes } from '../core/options.js';
+
 /**
  * @typedef {Object} StorageLike
  * @property {(k: string) => string | null} getItem
@@ -67,6 +69,8 @@ function defaultStorage() {
   } catch { return null; }
 }
 
+const OPTIONS = takes('createStore', 'key version defaults migrate sanitize storage');
+
 /**
  * @template T
  * @param {{ key: string, version?: number, defaults: T, migrate?: (data: any, fromVersion: number) => any,
@@ -74,6 +78,7 @@ function defaultStorage() {
  * @returns {Store<T>}
  */
 export function createStore(o) {
+  OPTIONS(o);
   const version = o.version ?? 1;
   const storage = o.storage === undefined ? defaultStorage() : o.storage;
   /** @type {Map<string, string>} */

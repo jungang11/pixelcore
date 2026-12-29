@@ -13,9 +13,12 @@
 // farther paint over a nearer one is dropped without a word (a lamp painted at the post's z + 0.01 vanishes behind the
 // post; a window's glass at the wall's z + 0.004 vanishes under a frame painted nearer). To show on top, paint at an
 // equal or NEARER z, or turn the test off for that paint with brush({ ztest: false }). Ties go to the LAST paint.
+// The RELIEF of a surface (paint/form-surface.js: a round form's middle, a bevel, a rough ground stand up to 6 bytes nearer than
+// the z they were painted at) does not count: paint at the surface's own z lies ON it, bumps and all, at the depth it finds there.
 // `rejected` counts the dropped writes (bakeScene reports them per stage as stats.hidden). All shapes are
 // rasterised on integer pixel centres with no anti-aliasing. Colours are 0xRRGGBB numbers.
 
+import { often, takes } from '../core/options.js';
 import { zToByte, Z, SKY_SNAP_Z } from './depth.js';
 import { materialId } from './material.js';
 
@@ -36,6 +39,9 @@ export const OCC_CAST = 176;
  * form-caster band (bytes over OCC_CAST + 8).
  */
 export const OCC_COVER = 192;
+
+const BRUSH_OPTIONS = often(takes('brush', 'z occ emis nx ny ztest mat ao'));
+const BLIT_OPTIONS = often(takes('blit', 'flipX zShift'));
 
 /**
  * @typedef {Object} BakedLayer
@@ -65,6 +71,10 @@ export class PixelBuf {
     this.nx = 128;
     this.ny = 128;
     this.ztest = true;
+    /** bytes the px being painted stand nearer than the surface they belong to (set by paintSurface; every other paint: 0) */
+    this.lift = 0;
+    /** per px in relief: its z byte << 8 | its lift + 128 (0 = flat); null until a surface with relief is painted @type {Uint16Array | null} */
+    this.relief = null;
     /** material bytes, 2 per px [id, ao]; null until a brush, setMat or setAo names one @type {Uint8Array | null} */
     this.mat = null;
     /** brush: material id (0 = plain shading) and ao byte */
@@ -75,17 +85,22 @@ export class PixelBuf {
     /** the view [w, h] this buffer is baked for (bakeScene sets it; null = the ambient frame): scaleOf(buf) reads it
      * @type {ArrayLike<number> | null} */
     this.view = null;
+    /** where the painters keep quiet on this buffer (paint/quiet.js quietField; bakeScene({ quiet }) sets it); null = nowhere
+     * @type {import('../paint/quiet.js').QuietField | null} */
+    this.quiet = null;
   }
 
   /**
    * Set brush state. Any omitted field keeps its value.
    * @param {{ z?: number, occ?: number, emis?: number, nx?: number, ny?: number, ztest?: boolean,
    *           mat?: number | import('./material.js').LightProps | null, ao?: number }} b
-   *   z in 0..1 (z ≥ SKY_SNAP_Z 0.97 paints SKY: byte 255, unlit and unfogged); occ/emis 0..255; nx/ny in -1..1;
+   *   z in 0..1 (z ≥ SKY_SNAP_Z 0.97 paints SKY: byte 255, unlit and unfogged, so depth tells no bands of cloud apart
+   *   there: a layer each); occ/emis 0..255; nx/ny in -1..1;
    *   mat = a material id or its light props { receive, gloss, transl, reflect, unlit } (gfx/material.js; null / {} =
    *   plain shading); ao 0..255 = baked occlusion written with the px
    */
   brush(b) {
+    BRUSH_OPTIONS(b);
     if (b.z !== undefined) this.zb = b.z >= SKY_SNAP_Z ? 255 : zToByte(b.z);
     if (b.occ !== undefined) this.occ = b.occ & 255;
     if (b.emis !== undefined) this.emis = b.emis & 255;
@@ -131,11 +146,19 @@ export class PixelBuf {
     x |= 0; y |= 0;
     if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
     const i = (y * this.w + x) * 4;
-    const dz = this.aux[i];
-    if (this.ztest && dz !== 0 && dz < this.zb) { this.rejected++; return; }
+    const dz = this.aux[i], R = this.relief;
+    let z = this.zb, up = this.lift;
+    if (this.ztest && dz !== 0 && dz < z) {
+      // nearer by the relief of its surface alone? (an entry whose z byte is not the px's is stale: something else wrote the px since)
+      const r = R === null ? 0 : R[i >> 2];
+      if (r >> 8 !== dz || z + up > dz + (r & 255) - 128) { this.rejected++; return; }
+      up += z - dz; z = dz;
+    }
     const a = this.albedo, u = this.aux;
     a[i] = (color >> 16) & 255; a[i + 1] = (color >> 8) & 255; a[i + 2] = color & 255; a[i + 3] = this.occ;
-    u[i] = this.zb; u[i + 1] = this.emis; u[i + 2] = this.nx; u[i + 3] = this.ny;
+    u[i] = z; u[i + 1] = this.emis; u[i + 2] = this.nx; u[i + 3] = this.ny;
+    if (up !== 0) (R ?? (this.relief = new Uint16Array(this.w * this.h)))[i >> 2] = (z << 8) | (up + 128);
+    else if (R !== null) R[i >> 2] = 0;
     const m = this.mat;
     if (m !== null) { m[i >> 1] = this.matId; m[(i >> 1) + 1] = this.ao; }
   }
@@ -409,6 +432,7 @@ export class PixelBuf {
    * @param {{ flipX?: boolean, zShift?: number }} [o]
    */
   blit(src, dx, dy, o = {}) {
+    BLIT_OPTIONS(o);
     const flip = !!o.flipX, zs = o.zShift | 0;
     const sm = src.mat, dm = sm ? this.needMat() : this.mat;
     for (let y = 0; y < src.h; y++) {
@@ -442,7 +466,9 @@ export class PixelBuf {
   toLayer(name, z, parallax = [1, 1], x = 0, y = 0) {
     /** @type {BakedLayer} */
     const L = { name, z, parallax: /** @type {[number, number]} */ (parallax), x, y, width: this.w, height: this.h, albedo: this.albedo, aux: this.aux };
+    // a kit may give this buffer its first material after the upload (needMat): the layer then has it too
     if (this.mat) L.mat = this.mat;
+    else { /** @type {Uint8Array | null} */ let own = null; Object.defineProperty(L, 'mat', { get: () => own ?? this.mat ?? undefined, set: (v) => { own = v; }, enumerable: false, configurable: true }); }
     return L;
   }
 }

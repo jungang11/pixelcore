@@ -8,27 +8,28 @@
 // See --help.
 
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { parseArgs, num, parseSize, runMain, UsageError, fmtBytes, isMain } from './lib/cli.mjs';
+import { parseArgs, num, parseSize, runMain, UsageError, fmtBytes, isMain, checkOutputs, pageFiles, tempBase } from './lib/cli.mjs';
 import { openPx, withParams, parseExtra, pageParams, H, contractInfo, sibling, ensureDirFor, pageProblems, loadTimeline, projectKind, printGate } from './lib/px.mjs';
 import { DEFAULT_HOOK, BASE_NOTE } from './harness.mjs';
 import { decodePNG } from './lib/png.mjs';
 import { makeSheet } from './refkit.mjs';
 import { upscaleWithin, cellFor } from './lib/frame.mjs';
 import { saveImage, createImage, crop as cropImage } from './lib/image.mjs';
-import { findTool, missingNote, autoUpscale, chromaNote, mp4Args, gifDelays, PIX_FMTS } from './lib/ffmpeg.mjs';
+import { findTool, missingNote, autoUpscale, chromaNote, mp4Args, upscaleArgs, gifDelays, PIX_FMTS } from './lib/ffmpeg.mjs';
 import { encodePNG } from './lib/png.mjs';
 import { MOTION, registeredDiff, estimateShift, tileCoverage, deadText, seamDelta, pairLimit, tileChanges, cadenceTile, cadence, faintMovers, travelTracker, markTracker } from './lib/coverage.mjs';
 import { lookLine } from './lib/routes.mjs';
 import { shapeBox } from './lib/region.mjs';
 import { camExpr, camOf, actorsExpr } from './lib/cam.mjs';
-import { massMotion, figureClip, clipLine } from './lib/measure.mjs';
+import { BLINK, blinkTracker, massMotion, figureClip, clipLine, NO_FIGURE } from './lib/measure.mjs';
 import { depthZ, bandsFromLayers, bandsFromDepth, bandMap } from './look.mjs';
-import { changeReport, changeLines, stripFrames } from './lib/change.mjs';
+import { changeReport, changeLines, jumpWatch, jumpLines, stripFrames, whereDiffer, whereLine } from './lib/change.mjs';
+import { seamJump, strangers } from './lib/seam.mjs';
+import { EVENT, eventWatch, eventLines, eventMeasure } from './lib/event.mjs';
 import { fileURLToPath } from 'node:url';
 
 const HELP = `record — deterministic frame-stepped capture -> MP4 (H.264) / GIF / PNG sequence + contact sheet
@@ -45,8 +46,9 @@ const HELP = `record — deterministic frame-stepped capture -> MP4 (H.264) / GI
                      interactive UI). --input implies it; --audio implies it unless the scene has a score
   --input <file>     scripted input: a JSON array of timeline steps applied from frame 0, e.g.
                      [{"at":0,"hold":"right"},{"t":1.2,"tap":"jump","ticks":10},{"t":2,"click":[120,80]}]
-                     (keys: at|t, hold, release, tap, ticks, click, pointer, down, stick; core/input.js). The same
-                     file gives the same video. A page can also script itself: app.param('demo') + input.script.timeline
+                     (keys: at|t, hold, release, tap, ticks, click, pointer, down, stick, glide, ease; core/input.js).
+                     "glide": 40 on a pointer or a click sweeps there in 40 ticks instead of jumping. The same file gives
+                     the same video. A page can also script itself: app.param('demo') + input.script.timeline
   --audio            give the video its sound, rendered offline and muxed into the MP4 (AAC); also writes <out>.wav.
                      A scene with a \`score\` (createScore: cues on the scene clock, a film or loop): time mode, the score
                      is rendered for [from, from + seconds); a whole number of loops comes out seamless. Otherwise
@@ -88,8 +90,11 @@ const HELP = `record — deterministic frame-stepped capture -> MP4 (H.264) / GI
                      changes in held stops; "LARGE STEP" for a single frame like that). The whole series is in the
                      facts file (motion.change.counts: entry i is the change from frame i to i + 1).
                      The SEAM (last -> first frame): in time mode the frame at t = from + seconds is rendered once
-                     more and compared with the first: SEAM OK when it is byte-identical, FAIL when it differs and
-                     the page states a loop (state().loop) of which the clip holds a whole number. Where no such
+                     more and compared with the first: FAIL when it differs and the page states a loop (state().loop)
+                     of which the clip holds a whole number. A page that reads its clock modulo T passes that whatever
+                     it draws, so the step INTO that frame is judged too, the camera's travel taken out: a JUMP (FAIL)
+                     when clearly more px than in any step inside the clip hold a colour that stood nowhere near them
+                     the frame before. OK is both. Not seen: a jump of 4 px or less, and one star among many. Where no such
                      frame can be compared (step mode) or the clip is not a stated loop, the line says so and gives
                      the seam's px beside the steps inside the clip: that is no verdict. Flicker shows as isolated hot px. A MOVING CAMERA is taken out first: the page's
                      camera is read per frame (state().cam) and every 20 px tile is compared at the shift of its own
@@ -103,6 +108,13 @@ const HELP = `record — deterministic frame-stepped capture -> MP4 (H.264) / GI
                      The camera is read as { x, y }, a plain number (x) or [x, y]; one that cannot be read is a WARNING
                      THE MOTION MEASURES (a still camera; written to the facts file as look: [{ id, ok, measure }],
                      which round.mjs reads):
+                       event        does anything HAPPEN? The mean difference of a 160x90 grey copy every 0.1 s, as a
+                                    row of blocks: EVENT OK when its peak is ${EVENT.peak} x its median or more and
+                                    ${EVENT.least} grey levels or more, with the second,
+                                    what answered within ${EVENT.within} s (the light, rows of boxes(), kits that hear a
+                                    life.cue, else places) and when the picture is at rest again; a WARNING when the
+                                    curve is flat. A moving camera: the peak only. Not judged: a crop, a still, a --game
+                                    clip, a part of a loop, a clip of fewer than ${EVENT.steps} steps
                        cadence      a part that moves in held steps at a steady rate (3 tiles or more that change
                                     only on its steps, something in it jumping 2 px or more a step): CADENCE OK when
                                     every hold is the same number of frames; a CADENCE WARNING with the holds
@@ -123,6 +135,11 @@ const HELP = `record — deterministic frame-stepped capture -> MP4 (H.264) / GI
                                     The look row is written for a FAINT MOVER, and for a pass only when a row of
                                     boxes() travels and nothing is unverified (movers of the plan alone leave
                                     the item open). With a moving camera the line is "movers - not measured"
+                       blinks       px that go to another colour for ONE frame and back, and how many of them do it
+                                    3 times or more (a boil: a px between two palette entries, an edge that
+                                    jitters), with the worst px; then the crop that holds most of them, the frames
+                                    with most blinks there and the command that shows one between its neighbours.
+                                    A count, no verdict: rain blinks each px it crosses
                        whole-px     on a --crop / --box clip of a character: a small one-colour mark that shows 3 or
                                     more silhouettes while it stays in place
                      On a --crop / --box clip and for a character deliverable the STILL MASS line is not printed:
@@ -135,20 +152,24 @@ const HELP = `record — deterministic frame-stepped capture -> MP4 (H.264) / GI
                      the frame given, or round the largest step of the clip; each label ends with the px that changed
                      against the frame before. For what cannot be judged from a paused video: a pulse, a pop, a cut
   --crf <n>          x264 quality (default 16; lower = better)
-  --frames <dir>     keep the PNG frames here (default: a temp folder, deleted after encoding)
+  --frames <dir>     keep the PNG frames here (default: a temp folder, deleted after encoding). The folder holds the frames of
+                     the last run: f_NNNNN.png of a longer one before it go, every other file stays
   --sheet [file]     contact sheet (default <out>.sheet.png, e.g. clip.mp4.sheet.png; on by default, --no-sheet to skip)
   --every <n>        contact sheet: every n-th frame (default: ~24 frames spread over the clip)
   --twice            capture the clip twice (fresh page each) and compare every frame byte-for-byte (and the WAV)
-  --check            a fast loop check, no video: frames at 1x into a temp folder, the motion map and seam, and one
-                     extra frame at t = from + seconds compared with t = from (a loop's t 0 must equal t T, so
+  --check            a fast loop check. It writes NO VIDEO (no mp4, gif or sheet), and the first line says so: frames
+                     at 1x into a temp folder, the motion map and seam, and one extra frame at t = from + seconds compared with t = from (a loop's t 0 must equal t T, so
                      --seconds is the loop length T or a whole number of loops; a page that states another
-                     loop length gets a "--check LOOP LENGTH" line). No mp4 / gif / sheet. Prints a SEAM verdict (OK / FAIL, with the likely causes); exit 1 on
-                     FAIL; and the motion measures of --motion (cadence, faint movers, marks; a mover that no row of
+                     loop length gets a "--check LOOP LENGTH" line). Prints a SEAM verdict (OK / FAIL, with the
+                     likely causes); exit 1 on FAIL, with the places where the two frames differ or the step jumps (x,y wxh:
+                     what stands there is to blame); and the motion measures of --motion (cadence, faint movers, marks; a mover that no row of
                      boxes() names is a "movers UNVERIFIED" line, never a pass). Flicker and boil are
-                     not judged here: read them on the motion map and in the round's motion rows.
+                     not judged here, only counted (the "blinks" line); the round's motion rows read them.
                      Use it while working; record the deliverable once at the end
   --view <v>         renderer view (default final)
   --hold             freeze requestAnimationFrame before page scripts run (the app never renders on its own)
+  --seed <n>         the page's URL param seed (default: the page's own)
+  --quiet            no frame count while it runs and no note on earlier runs or on where ffmpeg was found
   --viewport <WxH>   browser viewport (default 960x540)
   --params <q>       the app's URL params ("demo=1&level=2"; --extra is the same option)   --env <json>  LightEnv patch
   --hook <name>      page contract global (default ${DEFAULT_HOOK})      --gpu <mode>  harness GPU mode
@@ -156,16 +177,41 @@ const HELP = `record — deterministic frame-stepped capture -> MP4 (H.264) / GI
 ffmpeg is looked for on PATH, then in /opt/homebrew/bin, /usr/local/bin, /opt/local/bin, /usr/bin, /snap/bin
 (PX_FFMPEG=/full/path/to/ffmpeg overrides). Without it (or with PX_NO_FFMPEG=1) the PNG sequence is written to
 <out>.frames/ and record says where it looked.
+The browser's profile and the frames in work go to the system's temp folder; TMPDIR=<dir> moves them.
 Relative URLs resolve against ${BASE_NOTE}.
-With a budget clock (round.mjs --start) the first line says whether this capture is a SAFETY COPY or the FINAL
+THE FIRST LINE IS THE VERDICT: "record: VERDICT seam OK · cadence even · movers 3/3 · figures 1/1 · blinks 0 px ·
+nothing open · mp4 written": every check this clip gets with its result, what is open by name, what was written. The
+lines under it say each in full, so a run prints when it is done (a terminal shows the frame count meanwhile; a run
+that is stopped says how far it got). Without --motion or --check nothing of the motion is judged, and it says so.
+With a budget clock (round.mjs --start) the last line says whether this capture is a SAFETY COPY or the FINAL
 CAPTURE (not with --check or --dry-estimate). DECISIONS.md in the current folder names the deliverable.
 URL params added: paused=1 nohud=1 (not with --hud) mute=1 t=<from> seed=<n> audiotrace=1 (with --audio).
 Sidecars carry the FULL output name, so clip.mp4 and clip.gif never overwrite each other's:
 <out>.json (facts + sha1 of every frame), <out>.sheet.png; a directory output gets record.json + sheet.png inside.
 The contact sheet is a thumbnail grid (cells reduced in sRGB like a browser would); judge colour on full frames.
-Exit codes: 0 ok · 1 failure (incl. --twice mismatch, --check seam frame differs) · 2 bad arguments · 3 the page threw
+Exit codes: 0 ok · 1 failure (incl. --twice mismatch, --check SEAM FAIL) · 2 bad arguments · 3 the page threw
 uncaught exceptions.
 `;
+
+/**
+ * Where the px that blink are, and the command that shows them: the crop with most of them and the frames with most
+ * blinks in it (measure.mjs blinkTracker `place`). A clip of a page that has its own time is looked at in the preview, one
+ * frame before, at and after; else in the frames kept with --frames.
+ * @param {{ box: number[], boil: number, frames: { frame: number, n: number }[] }} place
+ * @param {{ fps: number, from: number, mode: string, count: number, loop?: boolean, cut?: number[] | null, params?: string, frames?: string, main?: string }} o
+ *   count: the clip's frames · loop: its last frame is followed by its first · cut: the rect of the page the frames were cropped to · frames: the folder they are kept in
+ * @returns {string[]}
+ */
+export function blinkWhere(place, o) {
+  const [x, y, w, h] = place.box, f = place.frames[0], [cx, cy] = o.cut || [0, 0];
+  const at = `${x},${y},${w},${h}`, names = place.frames.map((q) => `${q.frame} (${q.n} px)`).join(', ');
+  const head = `record: most of them: the crop ${at}, ${place.boil} px, most at frame${place.frames.length > 1 ? 's' : ''} ${names}`;
+  if (!f) return [head];
+  const three = [f.frame - 1, f.frame, f.frame + 1].map((i) => (o.loop ? (i + o.count) % o.count : i)), kept = o.frames || '<dir>';
+  const look = o.mode === 'time' && o.main ? `node $S/scripts/preview.mjs ${o.main}${o.params ? ` --params '${o.params}'` : ''} --at ${three.map((i) => frameTime(o.from, i, o.fps)).join(',')} --crop ${x + cx},${y + cy},${w},${h} --scale 8 --out shots/blink.png`
+    : `node $S/scripts/refkit.mjs blink ${kept} --rect ${at} --frame ${f.frame}${o.loop ? ' --loop' : ''} --out shots/blink.png${o.frames ? '' : ' (record again with --frames <dir>)'}`;
+  return [head, `record: see frame ${f.frame} between its neighbours: ${look}`];
+}
 
 /** Is ffmpeg available (on PATH or in a usual install folder, lib/ffmpeg.mjs)? @returns {boolean} */
 export function hasFfmpeg() { return !!findTool('ffmpeg').path; }
@@ -205,6 +251,9 @@ export function videoGeometry(w, h, o) {
  */
 export function frameTime(from, i, fps) { return from + i / fps; }
 
+/** The frames a longer run left in a folder: record's own names past the last of `count`. @param {string} dir @param {number} count */
+const oldFrames = (dir, count) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /^f_\d{5,}\.png$/.test(f) && Number(f.slice(2, -4)) >= count) : []);
+
 /**
  * Capture `count` frames into dir as f_00000.png ...; returns sha1 per frame and the internal size.
  * @param {string} url @param {any} o o.open: the page opener (default lib/px.mjs openPx; a test gives its own page)
@@ -214,6 +263,8 @@ export async function captureClip(url, o) {
   try {
     const info = await contractInfo(page, o.hook);
     if (!info.capture) throw new Error(`${o.hook}.capture() is missing`);
+    // a film shows what the screen shows: the shake of a blow too, which a still leaves out (an engine copy without the switch ignores it)
+    await page.eval(`{ const r = window[${JSON.stringify(o.hook)}].renderer; if (r) r.captureShake = true; }`);
     let mode = o.mode;
     // --audio without --mode / --input: a scene with a score is a film (time mode, the score is rendered)
     const score = o.audio && !o.timeline ? await page.eval(`${H(o.hook)}.audio && ${H(o.hook)}.audio.score ? ${H(o.hook)}.audio.score() : null`) : null;
@@ -244,7 +295,7 @@ export async function captureClip(url, o) {
     /** @type {{ i: number, boxes: any[], states: Record<string, string>, figs: any[] | null }[]} */ const actors = [];
     const actorEvery = Math.max(1, Math.round(o.fps / 5));
     /** @type {any} */ let depth = null, layers = null;
-    let mark = t0, markI = 0;
+    /** env.screen.scan: a folder of this run's own with each frame as its scan lines show it @type {string | null} */ let scan = null;
     for (let i = 0; i < o.count; i++) {
       const t = frameTime(o.from, i, o.fps);                 // exact, never rounded
       const expr = mode === 'time'
@@ -254,7 +305,14 @@ export async function captureClip(url, o) {
       if (typeof url !== 'string' || !url.startsWith('data:')) throw new Error(`frame ${i}: capture did not return a data: URL`);
       const buf = Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
       if (!size) { const img = decodePNG(buf); size = [img.width, img.height]; }
-      fs.writeFileSync(path.join(o.dir, `f_${String(i).padStart(5, '0')}.png`), buf);
+      const name = `f_${String(i).padStart(5, '0')}.png`;
+      fs.writeFileSync(path.join(o.dir, name), buf);
+      // the same frame as its scan lines show it, for the upscale to take their rows from
+      if (o.view === 'final') {
+        const lines = await page.eval(`${h}.renderer && ${h}.renderer.scanDim > 0 ? ${h}.renderer.captureDataURL('scan', 1) : null`, { timeout: 60000 }).catch(() => null);
+        if (lines && !scan) { scan = tempFolder('pixelcore-scan-'); for (let j = 0; j < i; j++) { const f = `f_${String(j).padStart(5, '0')}.png`; fs.copyFileSync(path.join(o.dir, f), path.join(scan, f)); } }
+        if (scan) fs.writeFileSync(path.join(scan, name), lines ? Buffer.from(lines.slice(lines.indexOf(',') + 1), 'base64') : buf);
+      }
       hashes.push(crypto.createHash('sha1').update(buf).digest('hex'));
       if (o.trackCam) {
         // state().cam as { x, y }, a plain number (x) or [x, y]; a cam that cannot be read is said, not taken as "no camera"
@@ -275,36 +333,33 @@ export async function captureClip(url, o) {
         if (b) { box.seen++; box.x0 = Math.min(box.x0, b.vx); box.y0 = Math.min(box.y0, b.vy); box.x1 = Math.max(box.x1, b.vx + b.w); box.y1 = Math.max(box.y1, b.vy + b.h); }
         else if (!box.names.length) box.names = (bs || []).map((/** @type {any} */ x) => x.name);
       }
-      if (o.progress && (i % 30 === 29 || i === o.count - 1)) process.stdout.write(`\rrecord: ${i + 1}/${o.count} frames (${((Date.now() - t0) / (i + 1)).toFixed(0)} ms/frame)   `);
-      else if (o.estimate && o.count > 60) {
-        // the first frames are the cheapest (a game scene fills up): re-project from the RECENT rate at 25 / 50 / 75 %
-        const q = [14, Math.floor(o.count / 4), Math.floor(o.count / 2), Math.floor(o.count * 3 / 4)];
-        if (q.includes(i)) {
-          const now = Date.now(), recent = (now - mark) / Math.max(1, i + 1 - markI);
-          const left = Math.ceil(recent * (o.count - i - 1) / 1000);
-          console.log(i === 14
-            ? `record: first frames ~${recent.toFixed(0)} ms/frame -> at least ${Math.ceil(recent * o.count / 1000)} s for ${o.count} frames${o.twice ? ' (twice: double it)' : ''}; later frames are often 1.5-2.5x slower (--dry-estimate times the middle and end)`
-            : `record: ${Math.round(100 * (i + 1) / o.count)} % in ${((now - t0) / 1000).toFixed(0)} s, now ${recent.toFixed(0)} ms/frame -> about ${left} s left`);
-          mark = now; markI = i + 1;
-        }
-      }
+      if (o.live) { o.live.done = i + 1; o.live.of = o.count; o.live.ms = Date.now() - t0; }
+      if (o.progress && (i % 30 === 29 || i === o.count - 1)) process.stderr.write(`\rrecord: ${i + 1}/${o.count} frames (${((Date.now() - t0) / (i + 1)).toFixed(0)} ms/frame)   `);
     }
     /** --check: one more frame at the end time, compared with frame 0 */
     let endHash = null, pageLoop = null;
+    /** where the end frame is not the first one @type {ReturnType<typeof whereDiffer> | null} */ let endDiff = null;
     if (o.checkEnd && mode === 'time') {
       // the loop length the page states (state().loop, from the scene's inspect()): named when the check fails on another length
       pageLoop = await page.eval(`(() => { try { const s = ${h}.state ? ${h}.state() : null; return s && typeof s.loop === 'number' ? s.loop : null } catch (e) { return null } })()`).catch(() => null);
       const tEnd = frameTime(o.from, o.count, o.fps);
       const url = await page.eval(`(${h}.time(${tEnd}), ${h}.capture(${view}, 1))`, { timeout: 60000 });
-      endHash = crypto.createHash('sha1').update(Buffer.from(String(url).slice(String(url).indexOf(',') + 1), 'base64')).digest('hex');
+      const end = Buffer.from(String(url).slice(String(url).indexOf(',') + 1), 'base64');
+      endHash = crypto.createHash('sha1').update(end).digest('hex');
+      if (endHash !== hashes[0]) endDiff = whereDiffer(decodePNG(fs.readFileSync(path.join(o.dir, 'f_00000.png'))), decodePNG(end));
     }
-    if (o.progress) process.stdout.write('\n');
+    // a longer run before this one left its last frames here: the video, the sheet and refkit would read them as this clip's
+    let dropped = 0;
+    for (const f of oldFrames(o.dir, o.count)) { fs.rmSync(path.join(o.dir, f)); dropped++; }
+    if (o.progress) process.stderr.write('\n');
     /** @type {any} */
     let audio = null;
     if (o.audio) audio = mode === 'time' ? await renderTrace(page, h, o.from, o.count / o.fps, o.wavOut, true)
       : await renderTrace(page, h, tick0 / 60, o.count / o.fps, o.wavOut, false);
+    // what the page says happens, and who hears it (life.cue: state().life.cues)
+    const cues = await page.eval(`(() => { try { const s = ${h}.state ? ${h}.state() : null, l = s && (s.life && s.life.cues ? s.life : typeof ${h}.life === 'function' ? ${h}.life() : ${h}.life); return l && Array.isArray(l.cues) ? JSON.parse(JSON.stringify(l.cues)) : [] } catch (e) { return [] } })()`).catch(() => []);
     const errors = pageProblems(page, 'record');
-    return { hashes, size: /** @type {[number, number]} */ (size), mode, errors, ms: Date.now() - t0, gpu: page.gpu, audio, endHash, pageLoop, box, cams, camWhy, actors, depth, layers };
+    return { hashes, size: /** @type {[number, number]} */ (size), mode, errors, ms: Date.now() - t0, gpu: page.gpu, audio, endHash, endDiff, pageLoop, box, cams, camWhy, actors, depth, layers, scan, cues, dropped };
   } finally {
     await page.close();
   }
@@ -374,6 +429,19 @@ export function cropFrames(dir, count, r) {
 }
 
 /**
+ * The scan lines of a file of the frames enlarged n times: writes the mask of their rows beside the frames that show them and
+ * returns its path. null without scan lines (no folder) and at n = 1, where there is no row to spare.
+ * @param {string | null} scan the folder captureClip kept them in @param {number} n @param {number} w @param {number} h the frames' size
+ */
+export function scanMask(scan, n, w, h) {
+  if (n < 2 || !scan) return null;
+  const m = createImage(w * n, h * n, [0, 0, 0, 255]), file = path.join(scan, `mask${n}.png`);
+  for (let y = n - 1; y < m.height; y += n) m.data.fill(255, y * m.width * 4, (y + 1) * m.width * 4);
+  fs.writeFileSync(file, encodePNG(m));
+  return file;
+}
+
+/**
  * Why a --check can fail on a page that is an exact loop: the clip is not a whole number of the page's own loops.
  * @param {number} seconds the clip's length @param {any} loop the loop length the page states (state().loop, seconds)
  * @returns {string} what to print, '' when the page states no loop or the clip holds whole loops
@@ -417,14 +485,21 @@ export function seamVerdict(seam, counts, endSame = null) {
  * In every other case the verdict is NONE and the line says plainly that nothing was compared: the seam's rank among
  * the steps inside the clip is no verdict (a part that turns in held steps makes the seam one of the large steps of
  * an exact loop), so it is printed as a number only.
- * @param {{ seam: number, counts: ArrayLike<number>, endSame: boolean | null, check: boolean, mode: string, seconds: number, pageLoop?: any }} o
+ * A page that reads its clock modulo T gives the same frame at t = T whatever it draws, so an exact end is OK only when the
+ * step INTO it is a step like the others too: motionMap's `jump` (lib/seam.mjs), the camera's travel taken out.
+ * @param {{ seam: number, counts: ArrayLike<number>, endSame: boolean | null, check: boolean, mode: string, seconds: number, pageLoop?: any, jump?: ReturnType<typeof motionMap>['jump'] | null }} o
  *   endSame: the end frame against the first (null: not rendered: step mode); pageLoop: state().loop, seconds
  * @returns {{ verdict: 'OK' | 'FAIL' | 'NONE', compared: boolean, mean: number, p95: number, max: number, ratio: number, why: string }}
  */
 export function seamReport(o) {
   const r = seamVerdict(o.seam, o.counts, o.endSame === null ? null : o.endSame), base = { mean: r.mean, p95: r.p95, max: r.max, ratio: r.ratio };
   const nums = `The step from the last frame to the first changes ${o.seam} px; the steps inside the clip change ${Math.round(r.mean)} px in the mean, ${Math.round(r.p95)} at p95, ${r.max} at most`;
-  if (o.endSame === true) return { verdict: 'OK', compared: true, ...base, why: r.why };
+  if (o.endSame === true && o.jump && o.jump.jump) {
+    const j = o.jump, at = j.at ? j.at.boxes.map((q) => `${q.x},${q.y} ${q.w}x${q.h}`).join(' · ') : '';
+    return { verdict: 'FAIL', compared: true, ...base, why: `t = T is byte-identical to t = 0, but the step into it is a JUMP: ${j.seam} px hold a colour that stood nowhere near them a frame before (inside the clip ${Math.round(j.mean)} in the mean, ${j.max} at most; the camera's travel is taken out)${at ? `, most in (x,y wxh) ${at}` : ''}. ` +
+      'Likely: a layer that does not repeat with the pan (tileLayer runs last, after bakeOcclusion), a kit that jumps back with the camera (createLife({ pan })), a mover that does not go a whole number of times round, or something that starts at t = 0 (start it a few frames later)' };
+  }
+  if (o.endSame === true) return { verdict: 'OK', compared: true, ...base, why: `${r.why}${o.jump ? `: ${o.jump.seam} px of new colours in it, ${Math.round(o.jump.mean)} in the mean step` : ''}` };
   const T = Number(o.pageLoop), stated = o.pageLoop !== null && o.pageLoop !== undefined && T > 0, whole = stated && loopLengthHint(o.seconds, T) === '';
   if (o.endSame === false) {
     if (o.check || whole) return { verdict: 'FAIL', compared: true, ...base, why: `${whole && !o.check ? `the page states a loop of ${+T.toFixed(3)} s and ` : ''}${r.why}` };
@@ -538,31 +613,31 @@ export function compareWav(a, b) {
  * @param {string} mp4 @param {string} wav
  */
 export function muxAudio(mp4, wav) {
-  const tmp = `${mp4}.mux.mp4`;
+  const own = tempFolder('pixelcore-mux-'), tmp = path.join(own, 'mux.mp4');
   const r = spawnSync(FF(), ['-y', '-hide_banner', '-loglevel', 'error', '-i', mp4, '-i', wav, '-map', '0:v', '-map', '1:a',
     '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', tmp], { encoding: 'utf8' });
-  if (r.status !== 0) { fs.rmSync(tmp, { force: true }); throw new Error(`ffmpeg (mux audio) failed: ${(r.stderr || '').trim().split('\n').slice(-3).join(' | ')}`); }
-  fs.renameSync(tmp, mp4);
+  if (r.status !== 0) throw new Error(`ffmpeg (mux audio) failed: ${(r.stderr || '').trim().split('\n').slice(-3).join(' | ')}`);
+  fs.copyFileSync(tmp, mp4);
+  fs.rmSync(own, { recursive: true, force: true });
 }
 
 /**
  * Encode an MP4 from a PNG sequence.
  * @param {string} dir @param {number} fps @param {string} out @param {{ n: number, outW: number, outH: number }} g @param {number} crf
- * @param {string} [pixFmt] yuv420p (default) or yuv444p
+ * @param {string} [pixFmt] yuv420p (default) or yuv444p @param {string | null} [scan] scanMask() of g.n
  */
-export function encodeMp4(dir, fps, out, g, crf, pixFmt = 'yuv420p') {
-  const r = spawnSync(FF(), mp4Args(dir, fps, out, g, crf, pixFmt), { encoding: 'utf8' });
+export function encodeMp4(dir, fps, out, g, crf, pixFmt = 'yuv420p', scan = null) {
+  const r = spawnSync(FF(), mp4Args(dir, fps, out, g, crf, pixFmt, scan), { encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`ffmpeg (mp4) failed: ${(r.stderr || '').trim().split('\n').slice(-3).join(' | ')}`);
 }
 
 /**
  * Encode a GIF from a PNG sequence (palette from the clip, no dithering, nearest upscale).
- * @param {string} dir @param {number} fps @param {string} out @param {number} n upscale
+ * @param {string} dir @param {number} fps @param {string} out @param {number} n upscale @param {string | null} [scan] scanMask() of n
  */
-export function encodeGif(dir, fps, out, n) {
-  const vf = `scale=iw*${n}:ih*${n}:flags=neighbor,split[a][b];[a]palettegen=max_colors=256:stats_mode=full[p];[b][p]paletteuse=dither=none`;
-  const r = spawnSync(FF(), ['-y', '-hide_banner', '-loglevel', 'error', '-framerate', String(fps), '-i', path.join(dir, 'f_%05d.png'),
-    '-vf', vf, '-loop', '0', out], { encoding: 'utf8' });
+export function encodeGif(dir, fps, out, n, scan = null) {
+  const then = 'split[a][b];[a]palettegen=max_colors=256:stats_mode=full[p];[b][p]paletteuse=dither=none';
+  const r = spawnSync(FF(), ['-y', '-hide_banner', '-loglevel', 'error', ...upscaleArgs(dir, fps, n, then, scan), '-loop', '0', out], { encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`ffmpeg (gif) failed: ${(r.stderr || '').trim().split('\n').slice(-3).join(' | ')}`);
 }
 
@@ -575,13 +650,14 @@ export function encodeGif(dir, fps, out, n) {
  * @param {{ cams?: ({ x: number, y: number } | null)[] | null, estimate?: boolean, each?: ((img: any, i: number) => void) | null, steps?: boolean }} [o]
  *   each: called once with every decoded frame, in order (the measures that follow shapes over the clip); steps: also
  *   return, per frame step, which tiles changed (lib/coverage.mjs tileChanges; the cadence measure, a still camera)
- * @returns {{ img: any, mean: number, max: number, seam: number, counts: Uint32Array, camera: 'still' | 'page' | 'estimated',
+ * @returns {{ img: any, mean: number, max: number, seam: number, counts: Uint32Array, jump: ReturnType<typeof seamJump> & { at: ReturnType<typeof whereDiffer> | null }, camera: 'still' | 'page' | 'estimated',
  *   movedFrames: number, cover: ReturnType<typeof tileCoverage>, seamCam: 'same' | 'wrapped', cuts: number, heat: Uint32Array,
  *   steps: Uint8Array[], tile: number, cols: number, rows: number }} camera:
  *   where the camera offsets came from; movedFrames: frame steps in which the camera moved; cover: the screen tiles
  *   with any change; seamCam 'wrapped': the camera jumped back at the seam (a panning loop) and the seam was
  *   registered as one more step of the pan; cuts: frame steps whose camera jump was too large to take out; heat: the
- *   change count per px (lib/measure.mjs massMotion reads it)
+ *   change count per px (lib/measure.mjs massMotion reads it); jump: the step over the seam against every step inside
+ *   (lib/seam.mjs), `at` the places of its px when it is one
  */
 export function motionMap(dir, count, o = {}) {
   const load = (/** @type {number} */ i) => decodePNG(fs.readFileSync(path.join(dir, `f_${String(i).padStart(5, '0')}.png`)));
@@ -608,10 +684,11 @@ export function motionMap(dir, count, o = {}) {
     // as it is (every px that differs counts) and said
     if (!pairLimit(dx, dy, W, Hh)) { cuts++; dx = dy = 0; } else lastStep = [dx, dy];
     if ((dx || dy) && acc) { movedFrames++; camera = cams ? 'page' : 'estimated'; }
+    far[j - 1] = strangers(a, b, dx, dy);
     return registeredDiff(a, b, dx, dy, { heat: acc });
   };
   let prev = first, sum = 0, max = 0;
-  const counts = new Uint32Array(Math.max(0, count - 1));
+  const counts = new Uint32Array(Math.max(0, count - 1)), far = new Uint32Array(Math.max(0, count - 1));
   for (let i = 1; i < count; i++) {
     const cur = load(i), n = diff(i - 1, i, prev, cur, heat);
     if (o.each) o.each(cur, i);
@@ -621,12 +698,19 @@ export function motionMap(dir, count, o = {}) {
   }
   // the seam: a panning loop's camera WRAPS here (a delta of about minus the span, which is no plane's
   // shift). It is registered as one more step of the pan
-  let seam = 0, seamCam = /** @type {'same' | 'wrapped'} */ ('same');
+  let seam = 0, seamCam = /** @type {'same' | 'wrapped'} */ ('same'), jump = { ...seamJump(0, far, N), at: /** @type {ReturnType<typeof whereDiffer> | null} */ (null) };
   if (count > 1) {
     const [rx, ry] = delta(count - 1, 0, prev, first);
     const sd = seamDelta(rx, ry, lastStep, W, Hh);
     if (sd.wrapped) seamCam = 'wrapped';
     seam = registeredDiff(prev, first, sd.dx, sd.dy);
+    const mark = new Uint8Array(N), found = strangers(prev, first, sd.dx, sd.dy, { mark });
+    jump = { ...seamJump(found, far, N), at: null };
+    if (jump.jump) {
+      const none = { width: W, height: Hh, data: new Uint8Array(N * 4) }, marked = { width: W, height: Hh, data: new Uint8Array(N * 4) };
+      for (let i = 0; i < N; i++) marked.data[i * 4] = mark[i];
+      jump.at = whereDiffer(none, marked, { top: 3 });
+    }
   }
   let hmax = 1;
   for (let i = 0; i < N; i++) if (heat[i] > hmax) hmax = heat[i];
@@ -639,7 +723,7 @@ export function motionMap(dir, count, o = {}) {
     img.data[p + 1] = Math.round(255 * Math.max(0, Math.min(1, t * 2 - 0.6)));
     img.data[p + 2] = Math.round(255 * (t < 0.25 ? 1 - t * 2 : Math.max(0, t * 2 - 1.4)));
   }
-  return { img, mean: count > 1 ? sum / (count - 1) : 0, max, seam, counts, camera, movedFrames, cover: tileCoverage(heat, W, Hh), seamCam, cuts, heat, steps, tile, cols, rows };
+  return { img, mean: count > 1 ? sum / (count - 1) : 0, max, seam, counts, jump, camera, movedFrames, cover: tileCoverage(heat, W, Hh), seamCam, cuts, heat, steps, tile, cols, rows };
 }
 
 /**
@@ -803,9 +887,71 @@ export function tempFolder(prefix) {
     process.on('exit', removeTempFolders);
     for (const [sig, code] of /** @type {[NodeJS.Signals, number][]} */ ([['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]])) process.on(sig, () => process.exit(code));
   }
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  const d = fs.mkdtempSync(path.join(tempBase(), prefix));
   tempMade.push(d);
   return d;
+}
+
+/**
+ * What a run prints. Its verdict is known at the end and belongs on the first line, so the report is held back until
+ * then: say() keeps a line, done() prints the verdict, the report and nothing after. A run that ends before that (an
+ * error, the PX_TIMEOUT watchdog, a signal) prints how far it got and the lines it has, from the process's 'exit'.
+ * @returns {{ say: (line: string) => void, done: (verdict: string) => void, live: { done: number, of: number, ms: number } }}
+ *   live: captureClip counts its frames there
+ */
+export function heldReport() {
+  /** @type {string[]} */ const lines = [], live = { done: 0, of: 0, ms: 0 };
+  let open = true;
+  const print = (/** @type {string} */ head) => { if (!open) return; open = false; console.log([head, ...lines].join('\n')); };
+  process.once('exit', () => print(`record: STOPPED ${live.done < live.of ? `after ${live.done} of ${live.of} frames in ${(live.ms / 1000).toFixed(0)} s (${(live.ms / Math.max(1, live.done)).toFixed(0)} ms a frame: about ${Math.ceil((live.ms / Math.max(1, live.done)) * (live.of - live.done) / 1000)} s more)` : 'before its verdict'}`));
+  return { say: (line) => { lines.push(line); }, done: print, live };
+}
+
+/**
+ * The verdict line of a clip: every check it gets and how that came out, in a few words each, then what is open by
+ * name, then what was written. A check that was not made says why: that is no pass. The report says each in full, and
+ * the facts file keeps it (`verdict`), which a round repeats on its own first line.
+ * @param {{ motion: boolean, mode: string, errors: number, files: string, noSeam?: string, seam?: { verdict: string, compared: boolean } | null,
+ *   moves?: boolean, cadence?: 'even' | 'slight' | 'uneven' | 'none' | '', gifUneven?: boolean, movers?: { verdict: string, name: string }[] | null,
+ *   unverified?: number, marks?: boolean | null, figures?: { name: string, bad: boolean }[], blinks?: number | null, twice?: boolean | null,
+ *   event?: { ok: boolean, ratio: number, at: number } | null }} v
+ *   motion: the motion checks ran; moves: the camera moves (held steps, travel and blinks are read at a still one);
+ *   cadence, movers, marks, blinks: '' or null when this clip does not get that check; movers: faintMovers' rows;
+ *   unverified: how many reasons moverLines gave; blinks: px that blink BLINK.many times or more; twice: --twice, identical;
+ *   event: whether something happens (lib/event.mjs), how much stronger than the median change, and when
+ * @returns {{ line: string, parts: string[], open: string[] }} line: as printed; parts: the checks; open: names
+ */
+export function clipVerdict(v) {
+  /** @type {string[]} */ const parts = [], open = v.errors ? ['page errors'] : [];
+  if (!v.motion) parts.push('seam, cadence, movers and figures not checked (--check, or --motion)');
+  else {
+    if (v.noSeam) parts.push(`seam not asked (${v.noSeam})`);
+    else if (v.seam) {
+      parts.push(v.seam.verdict === 'NONE' ? `seam not ${v.seam.compared ? 'judged (this clip is no stated loop)' : `compared (${v.mode} mode)`}` : `seam ${v.seam.verdict}`);
+      if (v.seam.verdict === 'FAIL') open.push('seam');
+    }
+    if (v.moves) parts.push('cadence and movers not read (the camera moves)');
+    if (v.cadence) parts.push({ even: 'cadence even', slight: 'cadence even but for one frame', uneven: 'cadence UNEVEN', none: 'cadence: no held steps' }[v.cadence]);
+    if (v.cadence === 'uneven') open.push('cadence');
+    if (v.gifUneven) { parts.push('UNEVEN in the GIF'); open.push('cadence in the GIF'); }
+    if (v.event) { parts.push(v.event.ok ? `event at ${v.event.at.toFixed(1)} s` : `NO EVENT (${v.event.ratio.toFixed(1)} x)`); if (!v.event.ok) open.push('event'); }
+    if (v.movers) {
+      const go = v.movers.filter((r) => r.verdict === 'travels').length, faint = v.movers.filter((r) => r.verdict === 'faint');
+      if (go + faint.length) parts.push(`movers ${go}/${go + faint.length}${v.unverified ? ', others UNVERIFIED' : ''}`); else if (v.unverified) parts.push('movers UNVERIFIED');
+      for (const r of faint) open.push(`mover ${r.name}`);
+      if (v.unverified) open.push('movers unverified');
+    }
+    if (typeof v.marks === 'boolean') { parts.push(v.marks ? 'marks keep their shape' : 'marks CHANGE SHAPE'); if (!v.marks) open.push('marks'); }
+    if (v.figures && v.figures.length) {
+      const bad = v.figures.filter((f) => f.bad);
+      parts.push(`figures ${v.figures.length - bad.length}/${v.figures.length}`);
+      for (const f of bad) open.push(`figure ${f.name}`);
+    }
+    if (typeof v.blinks === 'number') parts.push(`blinks ${v.blinks} px`);
+  }
+  if (typeof v.twice === 'boolean') { parts.push(v.twice ? 'two runs identical' : 'two runs DIFFER'); if (!v.twice) open.push('--twice'); }
+  const what = open.length ? [`open ${open.length}: ${open.slice(0, 5).join(', ')}${open.length > 5 ? ` and ${open.length - 5} more` : ''}`] : v.motion ? ['nothing open'] : [];
+  return { line: `record: VERDICT ${[...parts, ...what, v.files].join(' · ')}`, parts, open };
 }
 
 /** runMain ends the process with process.exit whatever record() returns or throws: the temp folders go there. */
@@ -854,15 +1000,27 @@ async function record(tmp) {
   // map and cover and no seam verdict) and the end frame (motionOptions)
   const mo = motionOptions(opt, count), noSeam = mo.noSeam;
   opt.motion = mo.motion;
+  // every file this run may write, checked before the first: beside the output, or inside it when it is a folder
+  const beside = (/** @type {string} */ inside, /** @type {string} */ after) => (kind === 'dir' ? path.join(out, inside) : `${out}.${after}`);
+  const wavOut = !opt.audio ? null : beside('audio.wav', 'wav'), motionOut = opt.motion ? beside('motion.png', 'motion.png') : null, stripOut = mo.strip !== null ? beside('strip.png', 'strip.png') : null, factsOut = beside('record.json', 'json');
+  const estimateOut = opt['dry-estimate'] ? `${out.replace(/[\\/]+$/, '')}.estimate.json` : null;
+  const sheetOut = opt.sheet === false ? null : typeof opt.sheet === 'string' ? path.resolve(opt.sheet) : beside('sheet.png', 'sheet.png');
+  const gifOut = !ff ? null : kind === 'gif' ? out : opt.gif ? (opt.gif === true ? sibling(out, '', 'gif') : path.resolve(opt.gif)) : null;
+  const framesIn = kind === 'dir' && !opt.check ? out : opt.frames ? path.resolve(opt.frames) : !ff && !opt.check ? `${out}.frames` : null;
+  if (kind === 'dir' && fs.existsSync(out) && !fs.statSync(out).isDirectory()) throw new UsageError(`--out ${out} is a file; name a folder, or a .mp4 or .gif`);
+  const inputs = [...pageFiles(url), opt.input];
+  if (estimateOut) checkOutputs([['the estimate', estimateOut]], inputs);
+  else {
+    checkOutputs([['--out', kind === 'mp4' && ff ? out : null], [kind === 'gif' ? '--out' : '--gif', gifOut, '.gif'], ['--sheet', sheetOut, '.png'], ['the motion map', motionOut], ['the strip', stripOut], ['the sound', wavOut], ['the facts', factsOut],
+      ...(framesIn ? Array.from({ length: count }, (_, i) => /** @type {[string, string]} */ ([`frame ${i}`, path.join(framesIn, `f_${String(i).padStart(5, '0')}.png`)])) : []),
+      ...(framesIn ? oldFrames(framesIn, count).map((f) => /** @type {[string, string]} */ (['an old frame', path.join(framesIn, f)])) : [])], inputs);
+  }
   // the last usage check is above: a run that stops there makes no temp folder
-  const dir = kind === 'dir' && !opt.check ? out : opt.frames ? path.resolve(opt.frames) : !ff && !opt.check ? `${out}.frames` : opt['dry-estimate'] ? '' : tmp('pixelcore-record-');
+  const dir = framesIn || (estimateOut ? '' : tmp('pixelcore-record-'));
   const full = withParams(url, { paused: 1, nohud: !opt.hud, mute: 1, t: mode !== 'step' && from ? from : undefined, seed: opt.seed, audiotrace: opt.audio ? 1 : undefined, ...pageParams(opt) });
-  const wavOut = !opt.audio ? null : kind === 'dir' ? path.join(out, 'audio.wav') : `${out}.wav`;
-  const base = { hook, viewport, gpu: opt.gpu, hold: !!opt.hold, mode, fps, from, count, view: opt.view || 'final', progress: !opt.quiet && process.stdout.isTTY,
-    estimate: !opt.quiet, twice: !!opt.twice, timeline, audio: !!opt.audio, wavOut, checkEnd: mo.checkEnd,
+  const base = { hook, viewport, gpu: opt.gpu, hold: !!opt.hold, mode, fps, from, count, view: opt.view || 'final', progress: !opt.quiet && process.stderr.isTTY,
+    timeline, audio: !!opt.audio, wavOut, checkEnd: mo.checkEnd,
     box: opt.box ? String(opt.box) : null, dry: !!opt['dry-estimate'], trackCam: !!opt.motion };
-  // a capture says first what it is on the budget clock (a working check or an estimate is no capture)
-  if (!opt.check && !base.dry) printGate('record');
   /** the deliverable DECISIONS.md names (null: no DECISIONS.md here): which checks apply to this clip */
   const projKind = projectKind();
 
@@ -875,7 +1033,7 @@ async function record(tmp) {
     console.log(`record: projected capture ~${Math.ceil(total)} s${opt.twice ? ' (x2 for --twice)' : ''}${opt.audio ? ' + the offline audio render (a few s to ~1x the clip)' : ''} + encoding (a few s). ` +
       `Keep that much (plus a margin) before the end of the budget, or capture a safety copy now and keep working.`);
     // round.mjs reads this (captureFacts) to move CAPTURE NOW before any real capture exists
-    const est = `${out.replace(/[\\/]+$/, '')}.estimate.json`;
+    const est = /** @type {string} */ (estimateOut);
     try {
       fs.mkdirSync(path.dirname(est), { recursive: true });
       fs.writeFileSync(est, JSON.stringify({ estimateMs: Math.round(x.captureS * 1000 + x.stepMs), frames: count, twice: !!opt.twice, mode: x.mode, perFrameMs: x.perFrameMs }, null, 1) + '\n');
@@ -883,18 +1041,19 @@ async function record(tmp) {
     } catch { /* read-only folder: the printed estimate is enough */ }
     return 0;
   }
+  const report = heldReport(), say = report.say;
   if (!opt.quiet) {
-    const prev = kind === 'dir' ? path.join(out, 'record.json') : `${out}.json`;
     try {
-      const pf = JSON.parse(fs.readFileSync(prev, 'utf8'));
-      if (pf.captureMs && pf.frames) console.log(`record: the last capture of this file took ${(pf.captureMs / 1000).toFixed(0)} s for ${pf.frames} frames (${(pf.captureMs / pf.frames).toFixed(0)} ms/frame) -> about ${Math.ceil(pf.captureMs / pf.frames * count / 1000)} s now${opt.twice ? ' (x2 for --twice)' : ''}`);
+      const pf = JSON.parse(fs.readFileSync(factsOut, 'utf8'));
+      if (pf.captureMs && pf.frames) say(`record: the last capture of this file took ${(pf.captureMs / 1000).toFixed(0)} s for ${pf.frames} frames (${(pf.captureMs / pf.frames).toFixed(0)} ms/frame) -> about ${Math.ceil(pf.captureMs / pf.frames * count / 1000)} s now${opt.twice ? ' (x2 for --twice)' : ''}`);
     } catch { /* no earlier run */ }
   }
 
-  if (kind !== 'dir' && !ff && !opt.check) console.log(`record: ${missingNote('ffmpeg')} - writing a PNG sequence instead of video`);
-  else if (ff && findTool('ffmpeg').path !== 'ffmpeg' && !opt.quiet) console.log(`record: using ${findTool('ffmpeg').path} (not on PATH)`);
+  if (kind !== 'dir' && !ff && !opt.check) say(`record: ${missingNote('ffmpeg')} - writing a PNG sequence instead of video`);
+  else if (ff && findTool('ffmpeg').path !== 'ffmpeg' && !opt.quiet) say(`record: using ${findTool('ffmpeg').path} (not on PATH)`);
   const t0 = Date.now();
-  const clip = await captureClip(full, { ...base, dir });
+  const clip = await captureClip(full, { ...base, dir, live: report.live });
+  if (clip.dropped) say(`record: removed ${clip.dropped} frame${clip.dropped > 1 ? 's' : ''} of an earlier run from ${dir}`);
   let [w, h] = clip.size;
   // figures over the WHOLE clip, per state and part, on the uncropped frames (five samples a second)
   /** @type {ReturnType<typeof figureClip> | null} */ let figs = null;
@@ -902,43 +1061,44 @@ async function record(tmp) {
     try {
       const rd = await import(pathToFileURL(path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), 'assets', 'engine', 'anim', 'readable.js')).href);
       figs = figureClip(clip.actors.map((/** @type {any} */ a) => ({ frame: decodePNG(fs.readFileSync(path.join(dir, `f_${String(a.i).padStart(5, '0')}.png`))), boxes: a.boxes, states: a.states, page: a.figs, t: a.i / fps })), rd);
-    } catch (e) { console.log(`record: figures over the clip not checked (${/** @type {any} */ (e).message})`); }
+    } catch (e) { say(`record: figures over the clip not checked (${/** @type {any} */ (e).message})`); }
   }
   /** @type {[number, number, number, number] | null} */
   let cut = cropRect;
   if (base.box) {
     const u = clip.box;
     cut = u && u.seen ? boxCrop(u, num(opt['box-margin'], 'box-margin', 8), w, h) : null;
-    if (!cut) console.error(`record: --box ${base.box}: ${u && u.seen ? 'the box is outside the view' : `no such box in boxes() (scene boxes: ${u?.names.join(', ') || 'none - add a boxes() member to the scene'})`} - frames left uncropped`);
+    if (!cut) say(`record: --box ${base.box}: ${u && u.seen ? 'the box is outside the view' : `no such box in boxes() (scene boxes: ${u?.names.join(', ') || 'none - add a boxes() member to the scene'})`} - frames left uncropped`);
   }
   if (cut) {
     const [cx, cy] = cut;
     const cw = Math.min(cut[2], w - cx), chh = Math.min(cut[3], h - cy);
     if (cx < 0 || cy < 0 || cw <= 0 || chh <= 0) throw new UsageError(`--crop ${cut.join(',')} is outside the ${w}x${h} frame`);
     cut = [cx, cy, cw, chh];
-    cropFrames(dir, count, cut);
-    console.log(`record: cropped every frame to ${cw}x${chh} at ${cx},${cy}${base.box ? ` (box ${base.box} over the clip + margin)` : ''}`);
+    for (const d of [dir, clip.scan]) if (d) cropFrames(d, count, cut);
+    say(`record: cropped every frame to ${cw}x${chh} at ${cx},${cy}${base.box ? ` (box ${base.box} over the clip + margin)` : ''}`);
     w = cw; h = chh;
   }
   /** @type {any} */
   const facts = { url: full, mode: clip.mode, fps, frames: count, seconds: count / fps, from, internal: clip.size, crop: cut || undefined, view: base.view, captureMs: clip.ms, gpu: clip.gpu?.renderer, outputs: {}, input: opt.input ? path.resolve(String(opt.input)) : undefined, hud: !!opt.hud };
   let code = clip.errors ? 3 : 0;
   if (opt.audio) {
-    if (clip.audio?.missing) console.log(`record: WARNING no audio - ${clip.audio.missing}`);
+    if (clip.audio?.missing) say(`record: WARNING no audio - ${clip.audio.missing}`);
     else if (clip.audio) {
-      facts.outputs.wav = clip.audio;
+      const { wav: _bytes, ...told } = clip.audio;
+      facts.outputs.wav = told;
       const lv = Number.isFinite(clip.audio.peakDb) ? `peak ${clip.audio.peakDb.toFixed(1)} dBFS, rms ${clip.audio.rmsDb.toFixed(1)} dBFS` : 'SILENT (no sound was played during the capture)';
       const what = clip.audio.source === 'score' ? `the scene's score, ${clip.audio.events} cues${clip.audio.seamless ? `, seamless over the ${clip.audio.loop} s loop` : clip.audio.loop ? `; NOT seamless: ${count / fps} s is not a whole number of ${clip.audio.loop} s loops` : ''}` : `${clip.audio.events} traced calls`;
-      console.log(`record: audio -> ${clip.audio.file} (${what}, ${lv})`);
+      say(`record: audio -> ${clip.audio.file} (${what}, ${lv})`);
       if (loudness !== null && clip.audio.file) {
         const m = measureLoudness(clip.audio.file);
-        if (!m || !Number.isFinite(m.lufs)) console.log(`record: WARNING --loudness: ${m ? 'the audio is silent' : missingNote('ffmpeg')}; left as is`);
+        if (!m || !Number.isFinite(m.lufs)) say(`record: WARNING --loudness: ${m ? 'the audio is silent' : missingNote('ffmpeg')}; left as is`);
         else {
           const want = loudness - m.lufs, room = Number.isFinite(m.peakDb) ? -1 - m.peakDb : want;
           const gain = Math.min(want, room);
           fs.writeFileSync(clip.audio.file, applyGainWav(fs.readFileSync(clip.audio.file), gain));
           facts.outputs.wav.loudness = { before: m.lufs, peakBefore: m.peakDb, gainDb: gain, target: loudness };
-          console.log(`record: loudness ${m.lufs.toFixed(1)} LUFS -> ${(m.lufs + gain).toFixed(1)} LUFS: one constant gain of ${gain >= 0 ? '+' : ''}${gain.toFixed(1)} dB` +
+          say(`record: loudness ${m.lufs.toFixed(1)} LUFS -> ${(m.lufs + gain).toFixed(1)} LUFS: one constant gain of ${gain >= 0 ? '+' : ''}${gain.toFixed(1)} dB` +
             `${gain < want - 0.05 ? ` (capped: true peak ${m.peakDb.toFixed(1)} dBFS may not pass -1 dBFS)` : ''}; the loop seam is untouched`);
         }
       }
@@ -952,17 +1112,18 @@ async function record(tmp) {
       const bad = clip.hashes.map((hsh, i) => (hsh !== again.hashes[i] ? i : -1)).filter((i) => i >= 0);
       facts.twice = { identical: bad.length === 0, mismatched: bad.slice(0, 50) };
       if (clip.audio?.sha1 && again.audio?.sha1) {
+        // the sound is judged by itself: the browser's audio threads may round a sample or two differently, which nobody hears
         facts.twice.audioIdentical = clip.audio.sha1 === again.audio.sha1;
-        if (facts.twice.audioIdentical) console.log('record: --twice audio OK: WAV byte-identical');
+        if (facts.twice.audioIdentical) say('record: --twice audio OK: WAV byte-identical');
         else {
-          const c = compareWav(clip.audio.wav, again.audio.wav);
-          facts.twice.audio = c;
-          console.log(`record: --twice audio DIFFERS: ${c.differing} samples, at most ${c.maxLsb} LSB, first at ${c.firstSec.toFixed(3)} s${c.sameLength ? '' : ', different lengths'}` +
-            (c.maxLsb <= 2 && c.sameLength ? ' (rounding noise: the frames are what matter)' : ' (the two runs played different sounds: compare __px.audio.events() of two runs)'));
-          code = 1;
+          const c = compareWav(clip.audio.wav, again.audio.wav), noise = c.maxLsb <= 2 && c.sameLength;
+          facts.twice.audio = c; facts.twice.audioSame = noise;
+          say(noise ? `record: --twice audio OK: ${c.differing} samples differ by at most ${c.maxLsb} of 32768 (rounding), the rest is identical`
+            : `record: --twice audio DIFFERS: ${c.differing} samples, at most ${c.maxLsb} LSB, first at ${c.firstSec.toFixed(3)} s${c.sameLength ? '' : ', different lengths'} (the two runs played different sounds: compare __px.audio.events() of two runs)`);
+          if (!noise) code = 1;
         }
       }
-      console.log(bad.length ? `record: --twice FAILED: ${bad.length}/${count} frames differ (first: ${bad.slice(0, 8).join(', ')})` : `record: --twice OK: all ${count} frames byte-identical`);
+      say(bad.length ? `record: --twice FAILED: ${bad.length}/${count} frames differ (first: ${bad.slice(0, 8).join(', ')})` : `record: --twice OK: all ${count} frames byte-identical`);
       if (bad.length) code = 1;
     } finally { fs.rmSync(dir2, { recursive: true, force: true }); }
   }
@@ -974,31 +1135,31 @@ async function record(tmp) {
     if (kind === 'mp4') {
       ensureDirFor(out);
       const smear = chromaNote(g.n, pixFmt);
-      if (smear) console.log(`record: WARNING ${smear}`);
-      else if (pixFmt === 'yuv444p') console.log('record: note: yuv444p keeps the colour of every px (H.264 High 4:4:4); some players and platforms do not decode it');
-      encodeMp4(dir, fps, out, g, crf, pixFmt);
+      if (smear) say(`record: WARNING ${smear}`);
+      else if (pixFmt === 'yuv444p') say('record: note: yuv444p keeps the colour of every px (H.264 High 4:4:4); some players and platforms do not decode it');
+      const lines = scanMask(clip.scan, g.n, w, h);
+      if (clip.scan && !lines) say('record: note: scan lines need an upscale of 2 or more (--upscale): this file has none');
+      encodeMp4(dir, fps, out, g, crf, pixFmt, lines);
       if (clip.audio?.file) muxAudio(out, clip.audio.file);
       const p = probeVideo(out);
       facts.outputs.mp4 = { file: out, bytes: fs.statSync(out).size, width: g.outW, height: g.outH, upscale: g.n, pixFmt, chromaSmear: !!smear, probe: p };
-      console.log(`record: mp4 -> ${out} (${g.outW}x${g.outH}, x${g.n} nearest, ${fmtBytes(facts.outputs.mp4.bytes)}${p ? `, ${p.codec_name} ${p.pix_fmt}, ${p.nb_read_frames} frames` : ''}${clip.audio?.file ? ', with AAC sound' : ''})`);
+      say(`record: mp4 -> ${out} (${g.outW}x${g.outH}, x${g.n} nearest${lines ? ' with scan lines' : ''}, ${fmtBytes(facts.outputs.mp4.bytes)}${p ? `, ${p.codec_name} ${p.pix_fmt}, ${p.nb_read_frames} frames` : ''}${clip.audio?.file ? ', with AAC sound' : ''})`);
     }
-    const gifOut = kind === 'gif' ? out : opt.gif ? (opt.gif === true ? sibling(out, '', 'gif') : path.resolve(opt.gif)) : null;
     if (gifOut) {
       const n = opt['gif-upscale'] !== undefined ? Math.max(1, Math.round(num(opt['gif-upscale'], 'gif-upscale')))
         : upscaleWithin(w, h);
       ensureDirFor(gifOut);
-      encodeGif(dir, fps, gifOut, n);
+      encodeGif(dir, fps, gifOut, n, scanMask(clip.scan, n, w, h));
       const gd = gifDelays(fps);
       gifUneven = !gd.even;
       facts.outputs.gif = { file: gifOut, bytes: fs.statSync(gifOut).size, upscale: n, delaysCs: gd.delays };
-      console.log(`record: gif -> ${gifOut} (x${n}, ${fmtBytes(facts.outputs.gif.bytes)})`);
-      if (!gd.even) console.log(`record: note: ${gd.text}`);
+      say(`record: gif -> ${gifOut} (x${n}, ${fmtBytes(facts.outputs.gif.bytes)})`);
+      if (!gd.even) say(`record: note: ${gd.text}`);
     }
   }
-  if (keepFrames) { facts.outputs.frames = dir; console.log(`record: ${count} PNG frames -> ${dir}`); }
+  if (keepFrames) { facts.outputs.frames = dir; say(`record: ${count} PNG frames -> ${dir}`); }
 
-  if (opt.sheet !== false) {
-    const sheetOut = typeof opt.sheet === 'string' ? path.resolve(opt.sheet) : kind === 'dir' ? path.join(out, 'sheet.png') : `${out}.sheet.png`;
+  if (sheetOut) {
     const every = opt.every ? Math.max(1, Math.round(num(opt.every, 'every'))) : Math.max(1, Math.ceil(count / 24));
     const items = [];
     for (let i = 0; i < count; i += every) items.push({ path: path.join(dir, `f_${String(i).padStart(5, '0')}.png`), label: `${i} t=${(from + i / fps).toFixed(2)}s`, dims: false });
@@ -1006,8 +1167,10 @@ async function record(tmp) {
     ensureDirFor(sheetOut);
     saveImage(sheetOut, makeSheet(items, { cols: Math.min(6, items.length), cell: [cw, ch], labels: true, linear: false }));
     facts.outputs.sheet = sheetOut;
-    console.log(`record: contact sheet -> ${sheetOut} (${items.length} frames, every ${every})`);
+    say(`record: contact sheet -> ${sheetOut} (${items.length} frames, every ${every})`);
   }
+  /** what the first line says of each check (clipVerdict) @type {Parameters<typeof clipVerdict>[0]} */
+  const judged = { motion: !!opt.motion, mode: clip.mode, errors: clip.errors, files: '', noSeam: noSeam ? (opt.game ? '--game' : '--no-seam') : '', cadence: '', movers: null, marks: null, blinks: null, twice: facts.twice ? facts.twice.identical && ((facts.twice.audioIdentical ?? true) || facts.twice.audioSame === true) : null };
   if (opt.motion) {
     const reported = (clip.cams || []).some((/** @type {any} */ c) => c);
     // which checks this clip gets: a whole scene frame, or a figure crop / character sheet
@@ -1019,14 +1182,19 @@ async function record(tmp) {
     /** @type {(ReturnType<typeof clipMovers>[number] & { travel?: number | null, at?: number[], part?: number })[]} */
     const movers = checks.movers ? clipMovers(clip.actors || [], w, h, { cut, plan }) : [];
     const followed = movers.filter((r) => !r.declared && r.moved < MOTION.travel), travel = followed.length ? travelTracker(w, h, followed.map((r) => r.rect)) : null;
-    const each = marks || travel ? (/** @type {any} */ img) => { if (marks) marks.add(img); if (travel) travel.add(img); } : null;
+    const blink = blinkTracker(w, h), jump = jumpWatch(w, h);
+    // does anything happen? Asked of a whole scene in time mode, never of a crop, a sheet or a played clip
+    const happens = checks.masses && !opt.game && projKind !== 'still' && projKind !== 'ui' ? eventWatch(w, h, { fps, from }) : null;
+    const each = (/** @type {any} */ img, /** @type {number} */ i) => { blink.add(img); jump.frame(img); if (happens) happens.frame(img, i); if (marks) marks.add(img); if (travel) travel.add(img); };
     const m = motionMap(dir, count, { cams: reported ? clip.cams : null, estimate: !reported, steps: checks.cadence, each });
-    const mf = kind === 'dir' ? path.join(out, 'motion.png') : `${out}.motion.png`;
+    const mf = /** @type {string} */ (motionOut);
     ensureDirFor(mf);
     saveImage(mf, m.img);
     // the frame at the loop length against the first, whenever it was rendered (time mode), with or without --check
     const endSame = clip.endHash ? clip.endHash === clip.hashes[0] : null;
-    const sv = noSeam ? null : seamReport({ seam: m.seam, counts: m.counts, endSame, check: !!opt.check, mode: clip.mode, seconds: count / fps, pageLoop: clip.pageLoop });
+    judged.moves = m.camera !== 'still' && (checks.cadence || checks.movers);
+    const sv = noSeam ? null : seamReport({ seam: m.seam, counts: m.counts, endSame, check: !!opt.check, mode: clip.mode, seconds: count / fps, pageLoop: clip.pageLoop, jump: m.jump });
+    judged.seam = sv;
     // the change of every frame step: mean, median, p95, the largest steps with their times, a beat every N frames
     const change = changeReport(m.counts, { fps, px: w * h, from, seam: noSeam ? null : m.seam });
     const dead = deadText(m.cover.dead);
@@ -1034,20 +1202,36 @@ async function record(tmp) {
       camera: m.camera, cameraMovedFrames: m.movedFrames, cover: { tiles: m.cover.cols * m.cover.rows, share: +m.cover.share.toFixed(1), pxShare: +m.cover.pxShare.toFixed(2), dead: m.cover.dead } };
     const camNote = m.camera === 'page' ? `; the camera moved in ${m.movedFrames} of ${count - 1} frame steps and is taken out (the page's camera, per tile the shift of its plane)`
       : m.camera === 'estimated' ? `; the camera moved in ${m.movedFrames} of ${count - 1} frame steps and is taken out with a shift ESTIMATED from the frames (the page reports no camera: state().cam; planes far from that shift may still show as motion)` : '';
-    console.log(`record: motion -> ${mf}  mean ${m.mean.toFixed(0)} px changed per frame (${(100 * m.mean / (w * h)).toFixed(2)} %), max ${m.max}`
+    say(`record: motion -> ${mf}  mean ${m.mean.toFixed(0)} px changed per frame (${(100 * m.mean / (w * h)).toFixed(2)} %), max ${m.max}`
       + `${noSeam ? '' : `, seam (last -> first) ${m.seam} px${m.mean > 0 ? ` = ${(m.seam / m.mean).toFixed(2)} x the mean` : ''}`}${camNote}`);
-    facts.motion.change = { median: change.median, p95: change.p95, largest: change.largest, comb: change.comb, spikes: change.spikes, counts: change.counts };
-    for (const l of changeLines(change)) console.log(`record: ${l}`);
+    const jumps = jump.places({ fps, from, loop: !noSeam });
+    facts.motion.change = { median: change.median, p95: change.p95, largest: change.largest, comb: change.comb, spikes: change.spikes, jumps, counts: change.counts };
+    for (const l of [...changeLines(change), ...jumpLines(jumps, { steps: count - 1, height: h })]) say(`record: ${l}`);
+    /** the measured items of the look list this clip can show: written to the facts as `look` @type {{ id: string, ok: boolean, measure: string }[]} */ const look = [];
+    if (happens) {
+      const T = Number(clip.pageLoop), part = T > 0 && count / fps < T - 0.05;
+      const boxAt = (/** @type {number} */ t) => { const s = (clip.actors || []).reduce((/** @type {any} */ a, /** @type {any} */ b) => (!a || Math.abs(b.i / fps + from - t) < Math.abs(a.i / fps + from - t) ? b : a), null); return s ? s.boxes.filter((/** @type {any} */ b) => b && b.name).map((/** @type {any} */ b) => ({ name: String(b.name), box: [b.vx ?? b.x, b.vy ?? b.y, b.w, b.h] })) : []; };
+      const heard = (clip.cues || []).flatMap((/** @type {any} */ c) => (c.heard || []).map((/** @type {any} */ k) => ({ name: String(k.kind), box: k.box })));
+      const ev = happens.result({ loop: !!sv && sv.verdict === 'OK' && !part, seconds: count / fps, things: (/** @type {number} */ t) => [...boxAt(t), ...heard] });
+      const ok = ev.verdict === 'event', round1 = (/** @type {number} */ v) => +v.toFixed(2);
+      if (part) say(`record: EVENT not judged: the clip holds ${+(count / fps).toFixed(2)} s of the page's ${T} s loop`);
+      else {
+        for (const l of eventLines(ev, { cues: clip.cues || [], moves: m.camera !== 'still' })) say(/^EVENT - /.test(l) ? `record: WARNING: ${ruleLine('event', eventMeasure(ev))}` : `record: ${l}`);
+        if (ev.verdict !== 'short') { judged.event = { ok, ratio: ev.ratio, at: ev.at }; look.push({ id: 'event', ok, measure: eventMeasure(ev) }); }
+      }
+      facts.motion.event = { verdict: part ? 'part' : ev.verdict, at: round1(ev.at), from: round1(ev.from), rest: ev.rest === null ? null : round1(ev.rest), ratio: round1(ev.ratio), median: round1(ev.median), peak: round1(ev.peak), calm: round1(ev.calm), step: EVENT.step,
+        answers: ev.answers.slice(0, 24).map((a) => ({ ...a, t: round1(a.t) })), curve: ev.curve.map(round1), light: ev.light.map(round1), cues: clip.cues || [] };
+    }
     if (mo.strip !== null) {
       // consecutive frames side by side, round the largest step (or the frame asked for): what a video cannot be paused on
       const centre = mo.strip === true ? (change.largest[0]?.frame ?? 0) : mo.strip, idx = stripFrames(centre, count);
-      const sf = kind === 'dir' ? path.join(out, 'strip.png') : `${out}.strip.png`, [sw, sh] = [w, h];   // 1:1: a strip is read px by px
+      const sf = /** @type {string} */ (stripOut), [sw, sh] = [w, h];   // 1:1: a strip is read px by px
       ensureDirFor(sf);
       saveImage(sf, makeSheet(idx.map((i) => ({ path: path.join(dir, `f_${String(i).padStart(5, '0')}.png`), label: `${i} t=${(from + i / fps).toFixed(2)}s${i > 0 ? ` +${m.counts[i - 1]}px` : ''}`, dims: false })), { cols: Math.min(3, idx.length), cell: [sw, sh], labels: true, linear: false }));
       facts.outputs.strip = { file: sf, frames: idx };
-      console.log(`record: strip -> ${sf} (frames ${idx[0]} to ${idx[idx.length - 1]}, consecutive; each label ends with the px that changed against the frame before)`);
+      say(`record: strip -> ${sf} (frames ${idx[0]} to ${idx[idx.length - 1]}, consecutive; each label ends with the px that changed against the frame before)`);
     }
-    console.log(`record: motion cover ${m.cover.share.toFixed(0)} % of ${m.cover.cols}x${m.cover.rows} screen tiles changed during the clip (${m.cover.pxShare.toFixed(1)} % of px)${dead ? `; ${dead}` : '; no static region'}`);
+    say(`record: motion cover ${m.cover.share.toFixed(0)} % of ${m.cover.cols}x${m.cover.rows} screen tiles changed during the clip (${m.cover.pxShare.toFixed(1)} % of px)${dead ? `; ${dead}` : '; no static region'}`);
     // by AREA, and per large mass: with a still camera the masses are the depth planes of the first frame; else the thirds
     const planesOk = m.camera === 'still' && !cut && clip.depth && clip.depth.width === w && clip.depth.height === h;
     const dz = planesOk ? depthZ(clip.depth) : null, bands = dz ? (Array.isArray(clip.layers) && clip.layers.length ? bandsFromLayers(clip.layers) : bandsFromDepth(dz)) : null;
@@ -1058,24 +1242,25 @@ async function record(tmp) {
     facts.motion.masses = judgeMasses ? mass.masses : []; facts.motion.massBy = !judgeMasses ? 'none' : dz ? 'planes' : 'thirds';
     const byArea = `record: motion by area ${mass.pxShare.toFixed(1)} % of px ever change`;
     if (judgeMasses) {
-      console.log(`${byArea}; ${dz ? 'planes' : 'thirds of the frame'} over 8 % of it: ${mass.masses.map((x) => `${x.name} ${x.moved.toFixed(1)} %${x.verdict === 'moves' ? '' : x.verdict === 'static' ? ' STATIC' : ' barely moves'}`).join(', ') || 'none'}`);
-      if (mass.text) console.log(`record: STILL MASS - ${mass.text}`);
-    } else console.log(`${byArea} (${cut ? 'a crop' : 'a character sheet'}: its thirds are not scene masses and are not judged; the figure lines${checks.marks ? ', the marks' : ''} and the SEAM verdict are this clip's checks)`);
-    // the measured items of the look list this clip can show (a still camera): written to the facts as `look`
-    /** @type {{ id: string, ok: boolean, measure: string }[]} */ const look = [];
+      say(`${byArea}; ${dz ? 'planes' : 'thirds of the frame'} over 8 % of it: ${mass.masses.map((x) => `${x.name} ${x.moved.toFixed(1)} %${x.verdict === 'moves' ? '' : x.verdict === 'static' ? ' STATIC' : ' barely moves'}`).join(', ') || 'none'}`);
+      if (mass.text) say(`record: STILL MASS - ${mass.text}`);
+    } else say(`${byArea} (${cut ? 'a crop' : 'a character sheet'}: its thirds are not scene masses and are not judged; the figure lines${checks.marks ? ', the marks' : ''} and the SEAM verdict are this clip's checks)`);
+    // held steps are read at a still camera
     if (m.camera === 'still' && checks.cadence && m.steps.length) {
       const cd = cadence(m.steps, { cols: m.cols, rows: m.rows, tile: m.tile, frames: count });
       look.push({ id: 'cadence', ok: cd.ok, measure: cd.measure });
       facts.motion.cadence = { tile: m.tile, regions: cd.regions.slice(0, 8) };
-      if (!cd.ok) console.log(`record: CADENCE - WARNING: ${ruleLine('cadence', cd.measure)}`);
-      else if (cd.regions.length) console.log(`record: CADENCE ${cd.slight ? 'note' : 'OK'} - ${cd.measure}`);
-      else console.log('record: CADENCE nothing to judge - no part of the frame moves in held steps at a steady rate (motion that changes every frame, or none): checked, and there is no cadence here');
+      judged.cadence = !cd.ok ? 'uneven' : !cd.regions.length ? 'none' : cd.slight ? 'slight' : 'even';
+      if (!cd.ok) say(`record: CADENCE - WARNING: ${ruleLine('cadence', cd.measure)}`);
+      else if (cd.regions.length) say(`record: CADENCE ${cd.slight ? 'note' : 'OK'} - ${cd.measure}`);
+      else say('record: CADENCE nothing to judge - no part of the frame moves in held steps at a steady rate (motion that changes every frame, or none): checked, and there is no cadence here');
       // the same holds as a GIF at this rate plays them
       if (gifUneven) {
         const gc = gifCadence(fps, cd.regions.filter((r) => r.even).map((r) => r.intervals[0]));
-        if (gc.text) { facts.motion.cadence.gif = { ok: gc.ok, uneven: gc.uneven }; console.log(`record: CADENCE in the GIF ${gc.ok ? 'OK' : '- WARNING'}: ${gc.text}`); }
+        judged.gifUneven = !gc.ok;
+        if (gc.text) { facts.motion.cadence.gif = { ok: gc.ok, uneven: gc.uneven }; say(`record: CADENCE in the GIF ${gc.ok ? 'OK' : '- WARNING'}: ${gc.text}`); }
       }
-    } else if (checks.cadence && m.camera !== 'still') console.log('record: CADENCE not checked (the camera moves: held steps are read at a still camera)');
+    } else if (checks.cadence && m.camera !== 'still') say('record: CADENCE not checked (the camera moves: held steps are read at a still camera)');
     if (checks.movers) {
       const still = m.camera === 'still';
       if (still && travel) travel.result().forEach((t, i) => { followed[i].travel = t.travel; if (t.at) { followed[i].at = t.at; followed[i].part = t.part; } });
@@ -1086,30 +1271,40 @@ async function record(tmp) {
       const said = moverLines({ camera: m.camera, rows: movers, fm, plan, names: [...names], cut: !!cut, still: projKind === 'still' });
       // a pass is a look row only when a row of boxes() travels and nothing is unverified (moverLines)
       if (fm && said.row) look.push({ id: 'reads-at-1x', ok: fm.ok, measure: fm.measure });
-      for (const l of said.lines) console.log(l);
+      for (const l of said.lines) say(l);
+      if (fm) { judged.movers = fm.rows; judged.unverified = said.unverified.length; }
       if (said.unverified.length) facts.unverified = said.unverified.map((why) => ({ id: 'reads-at-1x', why, ...(said.figures.length ? { figures: said.figures } : {}) }));
     }
     if (marks) {
       const mk = marks.result();
       if (mk.marks.length) {
+        judged.marks = mk.ok;
         look.push({ id: 'whole-px', ok: mk.ok, measure: mk.measure });
         facts.motion.marks = mk.marks.slice(0, 8);
-        console.log(mk.ok ? `record: marks - ${mk.measure}` : `record: WARNING: ${ruleLine('whole-px', mk.measure)}`);
+        say(mk.ok ? `record: marks - ${mk.measure}` : `record: WARNING: ${ruleLine('whole-px', mk.measure)}`);
       }
     }
     if (look.length) facts.look = look;
     // the camera: said when the page reports one that cannot be read, or none while the frames scroll
-    for (const why of clip.camWhy || []) console.log(`record: WARNING the camera could not be read: state().cam is ${why}. Taken: { x, y }, a plain number (x) or [x, y]. ${m.camera === 'estimated' ? 'The camera move was estimated from the frames instead.' : 'The clip was compared as a still camera.'}`);
-    if (!reported && !(clip.camWhy || []).length && m.camera === 'estimated') console.log('record: WARNING the page reports no camera (state().cam) and the frames scroll: the move is estimated from the frames; return cam from the scene\'s inspect() for an exact map');
+    for (const why of clip.camWhy || []) say(`record: WARNING the camera could not be read: state().cam is ${why}. Taken: { x, y }, a plain number (x) or [x, y]. ${m.camera === 'estimated' ? 'The camera move was estimated from the frames instead.' : 'The clip was compared as a still camera.'}`);
+    if (!reported && !(clip.camWhy || []).length && m.camera === 'estimated') say('record: WARNING the page reports no camera (state().cam) and the frames scroll: the move is estimated from the frames; return cam from the scene\'s inspect() for an exact map');
+    if (m.camera === 'still') {
+      const closed = !!sv && sv.verdict === 'OK', b = blink.result(closed), [ox, oy] = cut || [0, 0];
+      judged.blinks = b.boil;
+      facts.motion.blinks = { blinks: b.blinks, px: b.px, boil: b.boil, worst: b.worst, place: b.place };
+      say(`record: blinks - ${b.px} px go to another colour for one frame and back, ${b.boil} of them ${BLINK.many} times or more${b.worst && b.worst.n >= BLINK.many ? ` (most: ${b.worst.n} times at ${b.worst.x},${b.worst.y}). What passes blinks each px once; the same px again and again sits between two palette entries (shot.mjs --probe ${b.worst.x + ox},${b.worst.y + oy} gives its snap margin) or on an edge that jitters` : ''}`);
+      if (b.place) for (const l of blinkWhere(b.place, { fps, from, mode: clip.mode, count, loop: closed, cut, params: String(opt.params || opt.extra || ''), frames: opt.frames ? String(opt.frames) : framesIn ? path.relative(process.cwd(), framesIn) || '.' : '', main: fs.existsSync('main.js') ? 'main.js' : '' })) say(l);
+    }
     if (figs && figs.figures.length) {
       facts.figures = { samples: figs.samples, figures: figs.figures, problems: figs.problems };
-      for (const g of figs.figures) console.log(`record: figure over the clip - ${clipLine(g)}   [per state: the lit check's problems by share of samples; each part's colour distance to what is behind it, 0.12+ reads]`);
-      for (const p of figs.problems.slice(0, 6)) console.log(`record: FIGURE OVER THE CLIP - ${p}`);
+      judged.figures = figs.figures.filter((g) => g.seen).map((g) => ({ name: g.name, bad: g.states.some((st) => st.problems.length > 0) }));
+      for (const g of figs.figures) say(`record: figure over the clip - ${clipLine(g)}   [per state: the lit check's problems by share of samples; each part's colour distance to what is behind it, 0.12+ reads]`);
+      for (const p of figs.problems.slice(0, 6)) say(`record: FIGURE OVER THE CLIP - ${p}${/^cloth /.test(p) ? '' : `; ${NO_FIGURE}`}`);
     }
-    if (m.seamCam === 'wrapped' && !noSeam) console.log('record: the camera wraps at the seam (a panning loop): the seam is compared as one more step of the pan, not with the wrap taken out');
-    if (m.cuts) console.log(`record: ${m.cuts} frame step(s) jump the camera by more than a quarter of the frame (a cut): compared as they are`);
-    if (sv) console.log(sv.verdict === 'NONE' ? `record: SEAM ${sv.why}${m.camera !== 'still' ? ' (a played clip or a pan is not a loop: --game leaves the seam out)' : ''}` : `record: SEAM ${sv.verdict} - ${sv.why}`);
-    else console.log(`record: no SEAM verdict (${opt.game ? '--game: a played clip, not a loop' : '--no-seam'})`);
+    if (m.seamCam === 'wrapped' && !noSeam) say('record: the camera wraps at the seam (a panning loop): the seam is compared as one more step of the pan, not with the wrap taken out');
+    if (m.cuts) say(`record: ${m.cuts} frame step(s) jump the camera by more than a quarter of the frame (a cut): compared as they are`);
+    if (sv) say(sv.verdict === 'NONE' ? `record: SEAM ${sv.why}${m.camera !== 'still' ? ' (a played clip or a pan is not a loop: --game leaves the seam out)' : ''}` : `record: SEAM ${sv.verdict} - ${sv.why}`);
+    else say(`record: no SEAM verdict (${opt.game ? '--game: a played clip, not a loop' : '--no-seam'})`);
     if (opt.check && sv && sv.verdict === 'FAIL' && code === 0) code = 1;
   }
   if (opt.check) {
@@ -1117,17 +1312,25 @@ async function record(tmp) {
       const same = clip.endHash === clip.hashes[0];
       facts.check = { endFrameEqualsFirst: same };
       const hint = same ? '' : loopLengthHint(count / fps, clip.pageLoop);
-      console.log(`record: --check t=${(from + count / fps).toFixed(3)} ${same ? 'is byte-identical to' : 'DIFFERS from'} t=${from.toFixed(3)}${same ? '' : ' (a loop: something is not a whole number of cycles per T)'}`);
-      if (hint) { facts.check.pageLoop = Number(clip.pageLoop); console.log(`record: --check LOOP LENGTH - ${hint}`); }
+      say(`record: --check t=${(from + count / fps).toFixed(3)} ${same ? 'is byte-identical to' : 'DIFFERS from'} t=${from.toFixed(3)}${same ? '' : ' (a loop: something is not a whole number of cycles per T)'}`);
+      if (clip.endDiff) { facts.check.differ = clip.endDiff; say(`record: --check ${whereLine(clip.endDiff)}: what stands there is not a function of t mod T, or keeps something from the frames before`); }
+      if (hint) { facts.check.pageLoop = Number(clip.pageLoop); say(`record: --check LOOP LENGTH - ${hint}`); }
       if (!same && code === 0) code = 1;
-    } else console.log('record: --check compares the end frame in time mode only');
+    } else say('record: --check compares the end frame in time mode only');
   }
+  const wrote = [facts.outputs.mp4 ? 'mp4' : '', facts.outputs.gif ? 'gif' : '', !ff && !opt.check && kind !== 'dir' ? 'PNG frames, no video (no ffmpeg)' : keepFrames ? 'PNG frames' : ''].filter(Boolean);
+  judged.files = opt.check ? 'no video written (--check)' : `${wrote.join(' and ') || 'nothing'} written`;
+  const verdict = clipVerdict(judged);
+  if (judged.motion) facts.verdict = { parts: verdict.parts, open: verdict.open };
   facts.sha1 = clip.hashes;
-  const jf = kind === 'dir' ? path.join(out, 'record.json') : `${out}.json`;
+  const jf = factsOut;
   ensureDirFor(jf);
   fs.writeFileSync(jf, JSON.stringify(facts, null, 2));
   const twice = facts.twice ? (facts.twice.identical ? '; --twice identical' : `; --twice MISMATCH (${facts.twice.mismatched.length} frames)`) : '';
-  console.log(`record: ${code === 0 ? 'OK' : code === 3 ? 'DONE WITH PAGE ERRORS' : 'FAIL'} ${count} frames @ ${fps} fps (${clip.mode} mode, ${w}x${h} internal) in ${((Date.now() - t0) / 1000).toFixed(1)}s${twice}; facts -> ${jf}`);
+  say(`record: ${code === 0 ? 'OK' : code === 3 ? 'DONE WITH PAGE ERRORS' : 'FAIL'} ${count} frames @ ${fps} fps (${clip.mode} mode, ${w}x${h} internal) in ${((Date.now() - t0) / 1000).toFixed(1)}s${twice}; facts -> ${jf}`);
+  report.done(verdict.line);
+  // the budget clock's word on this capture comes last (a working check or an estimate is no capture)
+  if (!opt.check && !base.dry) printGate('record');
   return code;
 }
 

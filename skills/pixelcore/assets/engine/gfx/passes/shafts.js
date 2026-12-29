@@ -103,7 +103,7 @@
 // ctx.shaftBeam = Float32Array [on, 1/scale, phase0, phase1, phase2, toL.x, toL.y, originX, originY, radial,
 //                               refRadius, breatheAmp, breathePhase] — the beam pattern of this frame, so the
 // composite can evaluate the binary beam mask per full-res pixel instead of thresholding the half-res one.
-// ctx fields read: gAux, gAlbedo (only when skyLum > 0), camera, time, quality.
+// ctx fields read: gAux, gAlbedo (skyLum > 0), camera, time, loop, quality.
 
 //
 // FROZEN LIGHT (rigid background). Everything above is computed from the SCREEN: the sources are the
@@ -128,7 +128,9 @@
 
 import { createProgram, createTarget, drawFullscreen, hdrFormat, FULLSCREEN_VS } from '../gl.js';
 import { envPeriod, envDrift } from '../lightenv.js';
+import { stepRate } from '../../core/period.js';
 import { unitOf } from '../../core/scale.js';
+import { MATERIAL_OFF_GLSL, materialsOff } from '../material.js';
 
 const SAMPLES = { high: 512, med: 216, low: 125 };
 const KMAX = 1.0;
@@ -164,13 +166,17 @@ uniform vec2  u_glowE;       // source 3: 1/radius x, 1/radius y
 uniform float u_glowPow;     // exponent on d²: 1 = gaussian, 2 = flat-topped with steeper sides
 uniform vec4  u_k;           // x kOcc, y kSky, z skyLum, w 1/KMAX
 uniform float u_midOcc;      // extinction scale of layers inside the volume
+uniform sampler2D u_gMat;    // r = material id
+uniform ivec2 u_open;        // the ids of materials with shafts: false, 32 to a word: such px are not there for the light (0, 0: none)
 out vec4 o_color;
+${MATERIAL_OFF_GLSL}
 void main() {
   ivec2 size = textureSize(u_gAux, 0);
   ivec2 base = ivec2(gl_FragCoord.xy) * 2 - u_anchor;
   float S = 0.0, K = 0.0;
   for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) {
     ivec2 p = clamp(base + ivec2(i, j), ivec2(0), size - 1);
+    if (u_open != ivec2(0) && materialOff(u_open, int(texelFetch(u_gMat, p, 0).r * 255.0 + 0.5))) continue;
     float z = texelFetch(u_gAux, p, 0).r;
     if (z < 0.002) z = 1.0;                                   // empty = sky
     vec2 d = (vec2(p) + 0.5 - u_glow.xy) * vec2(u_glow.z, u_glowB.x);
@@ -208,9 +214,11 @@ uniform vec4  u_streak;       // x 1/scale, y contrast, z dust amount, w motes a
 uniform vec4  u_phase;        // xyz = beam octave phases, w = dust phase
 uniform vec4  u_ref;          // x reference radius (px), yz = lateral origin of the beam pattern (px), w time (s)
 uniform vec2  u_breathe;      // x amplitude, y phase (2π t / period)
+uniform float u_turn;         // 2π / the loop, or 0: in a loop the motes twinkle and sway in whole turns of it and do not rise
 uniform vec2  u_camera;
 uniform float u_bars;         // 1 = env.shafts.bars: output the transmittance toward the light, no beam structure
-${HASH_GLSL}` : ''}
+${HASH_GLSL}
+float turns(float w) { return u_turn > 0.0 ? u_turn * max(1.0, floor(w / u_turn + 0.5)) : w; }` : ''}
 out vec4 o_color;
 void main() {
   vec2 bufPx = gl_FragCoord.xy * 2.0 + u_fragOff;
@@ -249,11 +257,11 @@ ${stage === 2 ? /* glsl */`
   // ---- motes: sparse soft specks that twinkle inside the light
   float m = 0.0;
   if (u_streak.w > 0.0) {
-    vec2 mp = (bufPx + u_camera * 0.6 + vec2(sin(u_ref.w * 0.23) * 3.0, -u_ref.w * 1.6)) / 11.0;
+    vec2 mp = (bufPx + u_camera * 0.6 + vec2(sin(u_ref.w * turns(0.23)) * 3.0, u_turn > 0.0 ? 0.0 : -u_ref.w * 1.6)) / 11.0;
     ivec2 ci = ivec2(floor(mp)); float hs = h21(ci);
     if (hs < 0.28) {
       vec2 c = 0.2 + 0.6 * vec2(h21(ci + ivec2(13, 57)), h21(ci + ivec2(91, 7)));
-      float tw = 0.5 + 0.5 * sin(u_ref.w * (0.7 + hs * 7.0) + hs * 140.0);
+      float tw = 0.5 + 0.5 * sin(u_ref.w * turns(0.7 + hs * 7.0) + hs * 140.0);
       m = smoothstep(1.7, 0.4, length(fract(mp) - c) * 11.0) * tw * tw * tw * u_streak.w * 3.0;
     }
   }
@@ -298,6 +306,7 @@ export function createShaftsPass(gl, caps, size) {
   const UM = {
     u_gAux: { tex: /** @type {WebGLTexture|null} */ (null), unit: 0 },
     u_gAlbedo: { tex: /** @type {WebGLTexture|null} */ (null), unit: 1 },
+    u_gMat: { tex: /** @type {WebGLTexture|null} */ (null), unit: 2 }, u_open: materialsOff('shafts'),
     u_anchor: new Int32Array(2), u_z: new Float32Array(4), u_glow: new Float32Array(4), u_k: new Float32Array(4), u_midOcc: 0.15,
     u_glowB: new Float32Array(4), u_glowC: new Float32Array(2), u_glowD: new Float32Array(4), u_glowE: new Float32Array(2), u_glowPow: 1,
   };
@@ -306,7 +315,7 @@ export function createShaftsPass(gl, caps, size) {
     u_srcTexel: new Float32Array([1 / aw, 1 / ah]), u_anchor: new Float32Array(2), u_fragOff: new Float32Array(2),
     u_light: new Float32Array(3), u_march: new Float32Array(4), u_soft: 0,
     u_color: new Float32Array(3), u_streak: new Float32Array(4), u_phase: new Float32Array(4),
-    u_ref: new Float32Array(4), u_camera: new Float32Array(2), u_breathe: new Float32Array(2), u_bars: 0,
+    u_ref: new Float32Array(4), u_camera: new Float32Array(2), u_breathe: new Float32Array(2), u_turn: 0, u_bars: 0,
   };
 
   const beam = new Float32Array(13);   // ctx.shaftBeam (see the header)
@@ -340,8 +349,9 @@ export function createShaftsPass(gl, caps, size) {
       // camera crosses a pixel: haze stability under pans)
       const screenAnchor = sh.anchor === 'screen';
       const ax = screenAnchor ? 0 : (cx + 1) & 1, ay = screenAnchor ? 0 : (cy + 1) & 1;
-      const time = +ctx.time || 0, fps = num(sh.fps, 12);
-      const ts = fps > 0 ? Math.floor(time * fps) / fps : time;
+      // (in a loop the clock is that of the loop: t = T and t = 0 are then the same numbers, not two sines of them)
+      const T = ctx.loop > 0 ? ctx.loop : 0, now = +ctx.time || 0, time = T > 0 ? now - Math.floor(now / T) * T : now, fps = stepRate(num(sh.fps, 12), T);
+      const ts = fps > 0 ? Math.floor(time * fps + 1e-6) / fps : time;
 
       // ---- 1. mask
       const zNear = num(sh.zNear, 0.50), zFar = Math.max(num(sh.zFar, 0.95), zNear + 0.01);
@@ -357,7 +367,7 @@ export function createShaftsPass(gl, caps, size) {
       // hung from the top of the screen is at a different place of the world at every camera)
       const camFy = ctx.cameraF ? +ctx.cameraF.y || 0 : cy;
       const wellY = well && typeof well.y === 'number' ? well.y - Math.floor(camFy * wellPar) + 1 : 0;
-      UM.u_gAux.tex = ctx.gAux; UM.u_gAlbedo.tex = ctx.gAlbedo || ctx.gAux;
+      UM.u_gAux.tex = ctx.gAux; UM.u_gAlbedo.tex = ctx.gAlbedo || ctx.gAux; UM.u_gMat.tex = ctx.gMat || ctx.gAux;
       UM.u_anchor[0] = ax; UM.u_anchor[1] = ay;
       UM.u_z[0] = zNear; UM.u_z[1] = zFar; UM.u_z[2] = num(sh.zFrame, 0.20); UM.u_z[3] = Math.max(0, num(sh.farGain, 0.9));
       const srcR = src ? num(src.radius, 0.6) : 0.6;
@@ -412,14 +422,15 @@ export function createShaftsPass(gl, caps, size) {
       UR.u_streak[0] = 1 / scale; UR.u_streak[1] = Math.min(1, Math.max(0, num(st.contrast, 0.26)));
       UR.u_streak[2] = Math.max(0, num(sh.noise, 0)); UR.u_streak[3] = Math.max(0, num(sh.motes, 0));
       // drift: the three octaves slide apart at `speed`; sway: the whole pattern rocks ±sway px and keeps its shape
-      const adv = (envDrift(env, num(st.speed, 0)) * ts) / scale + (well ? 0 : (cx * num(st.parallax, 0.1)) / scale);
-      const sway = num(st.sway, 0) > 0 ? (num(st.sway, 0) * Math.sin((6.2831853 * time) / Math.max(1, envPeriod(env, num(st.swayPeriod, 24))))) / scale : 0;
+      const adv = (envDrift(ctx, num(st.speed, 0)) * ts) / scale + (well ? 0 : (cx * num(st.parallax, 0.1)) / scale);
+      const sway = num(st.sway, 0) > 0 ? (num(st.sway, 0) * Math.sin((6.2831853 * time) / Math.max(1, envPeriod(ctx, num(st.swayPeriod, 24))))) / scale : 0;
       UR.u_phase[0] = adv + sway + 3.7; UR.u_phase[1] = -adv * 1.7 + sway * 2.37 + 31.7; UR.u_phase[2] = adv * 0.45 + sway * 0.41 + 7.3;
-      UR.u_phase[3] = envDrift(env, ts * 0.06);   // (noise / motes drift; held under env.loop)
+      UR.u_phase[3] = envDrift(ctx, ts * 0.06);   // (the dust's drift: none in a loop)
+      UR.u_turn = T > 0 ? 6.2831853 / T : 0;
       UR.u_ref[0] = radial ? Math.max(60, Math.hypot(UR.u_light[0] - W / 2, UR.u_light[1] - H / 2)) : 1;
       // with a well the beams are measured from the well itself, so they scroll with the sky layer
       UR.u_ref[1] = well ? UM.u_glow[0] : W / 2; UR.u_ref[2] = H / 2; UR.u_ref[3] = time;
-      UR.u_breathe[0] = Math.max(0, num(st.breathe, 0)); UR.u_breathe[1] = (6.2831853 * time) / Math.max(0.5, envPeriod(env, num(st.breathePeriod, 6.5)));
+      UR.u_breathe[0] = Math.max(0, num(st.breathe, 0)); UR.u_breathe[1] = (6.2831853 * time) / Math.max(0.5, envPeriod(ctx, num(st.breathePeriod, 6.5)));
       beam[0] = 1; beam[1] = UR.u_streak[0]; beam[2] = UR.u_phase[0]; beam[3] = UR.u_phase[1]; beam[4] = UR.u_phase[2];
       beam[5] = UR.u_light[0]; beam[6] = UR.u_light[1]; beam[7] = UR.u_ref[1]; beam[8] = UR.u_ref[2]; beam[9] = UR.u_light[2];
       beam[10] = UR.u_ref[0]; beam[11] = UR.u_breathe[0]; beam[12] = UR.u_breathe[1];
@@ -439,8 +450,7 @@ export function createShaftsPass(gl, caps, size) {
         if (s < 2 && soft > 0) { gl.bindTexture(gl.TEXTURE_2D, dst.tex[0]); gl.generateMipmap(gl.TEXTURE_2D); }
         step *= taps;
       }
-      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, null);
+      for (let i = 2; i >= 0; i--) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, null); }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       return out.tex[0];
     },

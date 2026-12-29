@@ -67,11 +67,15 @@
 //   solid ones; med 1-3 % for 1-3 px emitters, 6 % (5 px) and 17 % (small SOLID emitters).
 
 import { createProgram, createTarget, createTexture, drawFullscreen, FULLSCREEN_VS, hdrFormat } from '../gl.js';
+import { unitOf } from '../../core/scale.js';
+import { takes } from '../../core/options.js';
+import { hexToLinear } from '../palette.js';
 import * as G from './gi-glsl.js';
+import { SPOT_AHEAD, ownBounce, softRadius } from './extract.js';
 
 const UNITS = {
   u_scene: 0, u_albedo: 1, u_prev: 2, u_surf: 3, u_vol: 4, u_seeds: 5, u_field: 6,
-  u_upper: 7, u_link: 8, u_c0: 9, u_c0dir: 10, u_fieldL: 11, u_upperDir: 12, u_emit: 13, u_skyMap: 14,
+  u_upper: 7, u_link: 8, u_c0: 9, u_c0dir: 10, u_fieldL: 11, u_upperDir: 12, u_emit: 13, u_skyMap: 14, u_emitDir: 15,
 };
 
 /**
@@ -85,7 +89,7 @@ const UNITS = {
  * sp = probe spacing per cascade in px (default s0·2^c; an upper cascade may be sparser)
  * · per = trace period per cascade in frames (default: 1 below altFrom, 2 from it) · ph = phase
  * of each period (default c & 1) · guard = false: this tier reads the buffer-sized scene even
- * when a guard band exists · reach = 31: jump flood with one pass less (distances saturate at 31 px).
+ * when a guard band exists · reach = 31, 15: jump flood with one or two passes less (distances saturate there).
  * perMove / phMove = period and phase per cascade while the camera travels moveAt px (cells) per frame
  * or more (default: per / ph, i.e. no gating) · legacy = true: the schedule counts rendered frames, not time
  * (A/B only).
@@ -117,6 +121,12 @@ const JFA_STEPS_31 = [1, 16, 8, 4, 2, 1];
 const JFA_STEPS_LOW = [1, 8, 4, 2, 1];
 /** full frames rendered after ctx.sceneStatic turns true before the output is frozen (bounce converges) */
 export const STATIC_SETTLE = 12;
+/**
+ * … and after ctx.lightStill turns true: things move, but the light scene is the last frame's (gfx/lightcells.js). These frames are worked out on the ordinary
+ * schedule, as if nobody had noticed; by the end of them the bounce has run through it some thirty times and one more changes no byte, so the rest are not
+ * worked out at all. The schedule goes on counting, so that the first frame that wakes traces the cascades it would have traced anyway.
+ */
+export const QUIET_SETTLE = 120;
 /** a step of ctx.time larger than this (seconds; a fixed-step app loop advances a few ticks per frame at most), or a
  *  step backwards, is a leap: the cached cascades and the bounce history describe another moment and are dropped */
 const TIME_JUMP = 0.25;
@@ -134,6 +144,161 @@ const EMPTY = Object.freeze({});
 const ZERO4 = new Float32Array(4);
 const mod = (a, n) => ((a % n) + n) % n;
 
+// ---- LIGHT OF EFFECTS (ctx.emit: what renderer.emit / emitPoints collected this frame) -------------------------------
+// A spark is no part of the light scene. In it, every ray that passes a spark would spend steps on it (behind 300 of
+// them a fifth of the far light goes missing), the bounce of its wandering light would make the far walls boil, and the
+// cascades could never rest. Its light is a sum on top of the scene's instead:
+//   * a second instance of this pass (as 'med' has one) on 2 px cells, whose scene holds the walls and the marks and
+//     nothing else: no bounce, no sky, no history, every cascade every frame. So it is a function of the frame's marks
+//     and walls alone (a loop closes), it takes nothing from any other light, and the scene's own GI goes on resting;
+//   * it ends EMIT_REACH px from a mark (at 360 px of height; it scales with the frame, 160 at most), fading from 0.3 of
+//     that on (EMIT_TIER.fade): a px farther away keeps its bytes whatever the marks do. What fills a room is a lamp;
+//   * only the part of the frame the marks can reach is worked on. GPU time a frame at 640 × 360, M-series laptop, on
+//     top of the scene's (0.9 when it does not rest): a fire 0.5 ms, 40 fireflies all over the view 0.8, 512 marks there
+//     2.0; 'low' about 0.1 for any of them;
+//   * 'low' blurs the marks as it blurs emissive px: a glow of about 80 px that no wall stops.
+// Needs float render targets (without them the marks give no light). Its targets (14 MB) exist while marks are in use.
+/** marks one frame can hold; past it a mark hands its light to one in the same 16 px square of the world, or next to it, and is lost where there is none */
+export const EMIT_MAX = 512;
+/** the light a crowd of marks (what lies within some 40 px) may give together, in marks of power 1 and size 1: above it
+ *  they dim alike, so a dense fire burns no hole into the picture, and one fire does not dim another */
+export const EMIT_POWER = 48;
+/** a mark of power 1, size 1 lights as a point light of intensity 1 and this radius (px) does through the GI */
+export const EMIT_GAIN = 5;
+export const EMIT_REACH = 128;
+/** px round the buffer in which a mark still counts; over the outer 16 it fades in */
+const EMIT_MARGIN = 48;
+/** its cells sit on world px that are multiples of this: the largest block of the low tier's glow pool */
+const EMIT_BLOCK = 64;
+/** the least unit of a mark's spline in cells: from 1.5 on no ray spacing of the cascades makes a drifting mark blink */
+const EMIT_SPLINE = 1.5;
+/** 'low': gain that makes the glow pool of a mark as bright as its traced light */
+const EMIT_POOL = 6;
+const EMIT_TIER = { n: 4, per: [1, 1, 1, 1], ph: [0, 0, 0, 0], perMove: null, moveAt: 0, reach: 15, maxSteps: [6, 10, 24, 72], minStep: [1, 1, 1, 1], fade: 0.3 };
+/** floats of a mark in createEmitted().data: x, y (world px), size, linear r, g, b (× power × size) */
+const MARK_F = 6;
+const MARK_CELL = 16;
+/** a mark dimmer than this (power × size) is not worth a place */
+const MARK_MIN = 0.004;
+
+/**
+ * The marks of one frame: filled by the renderer (emit, emitPoints), read by this pass as ctx.emit. Allocates only here.
+ * begin(x, y, w, h) empties it (the view, world px; a mark more than 48 px outside is skipped) · add(x, y, color, power,
+ * size) one mark (color 0xRRGGBB, or linear rgb) · addPoints(buf, n, gain) records of the fx pass (FX_POINT_STRIDE: x, y,
+ * size, colour, power, unused) · finish() closes the frame: n = marks kept, power = their light in marks of power 1 and
+ * size 1, scale[i] ≤ 1 = what holds the crowd round mark i under EMIT_POWER, sig = a hash of all of it, lost = marks past
+ * EMIT_MAX with no neighbour to take their light · asked = add or addPoints was called at all, with or without a mark
+ * that shines: the pass then makes what the marks need (12 shader programs, about 0.1 s), so that the first ember does
+ * not hold a frame up.
+ */
+export function createEmitted() {
+  const data = new Float32Array(EMIT_MAX * MARK_F), bits = new Uint32Array(data.buffer);
+  const LIN = new Float32Array(256).map((_, i) => hexToLinear(i)[2]);
+  // (numbers kept in typed arrays: a float in a variable that a closure captures is a heap number per assignment)
+  const IN = new Float64Array(7), BOX = new Float64Array(4), SUM = new Float64Array(1);
+  const power = new Float32Array(EMIT_MAX), scale = new Float32Array(EMIT_MAX).fill(1), dim = new Uint32Array(scale.buffer);
+  /** power per 16 px square, before and after each half of the blur (limit) */
+  let dens = new Float32Array(0), dens2 = dens, dimmed = false;
+  /** first mark of every 16 px square, + 1; made when a frame goes past EMIT_MAX */
+  let first = new Int16Array(0), cols = 0, rows = 0, cx0 = 0, cy0 = 0, sorted = false;
+  const M = {
+    data, scale, n: 0, power: 0, sig: 0, lost: 0, asked: false,
+    /** @param {number} x @param {number} y @param {number} w @param {number} h the view, world px */
+    begin(x, y, w, h) {
+      M.n = 0; M.lost = 0; M.asked = false; SUM[0] = 0; sorted = false;
+      BOX[0] = x - EMIT_MARGIN; BOX[1] = y - EMIT_MARGIN; BOX[2] = x + w + EMIT_MARGIN; BOX[3] = y + h + EMIT_MARGIN;
+    },
+    /** @param {number} x @param {number} y @param {number|ArrayLike<number>} color @param {number} power @param {number} [size] */
+    add(x, y, color, power, size = 1) {
+      M.asked = true;
+      IN[0] = x; IN[1] = y; IN[2] = size; IN[6] = power;
+      if (typeof color === 'number') { IN[3] = LIN[(color >> 16) & 255]; IN[4] = LIN[(color >> 8) & 255]; IN[5] = LIN[color & 255]; }
+      else { IN[3] = color[0]; IN[4] = color[1]; IN[5] = color[2]; }
+      take();
+    },
+    /** @param {ArrayLike<number>} buf @param {number} n @param {number} [gain] */
+    addPoints(buf, n, gain = 1) {
+      M.asked = true;
+      for (let i = 0, o = 0; i < n; i++, o += 6) {
+        const c = buf[o + 3];
+        IN[0] = buf[o]; IN[1] = buf[o + 1]; IN[2] = buf[o + 2]; IN[6] = buf[o + 4] * gain;
+        IN[3] = LIN[(c >> 16) & 255]; IN[4] = LIN[(c >> 8) & 255]; IN[5] = LIN[c & 255];
+        take();
+      }
+    },
+    finish() {
+      const n = M.n * MARK_F;
+      M.power = SUM[0];
+      if (SUM[0] > EMIT_POWER) limit(); else if (dimmed) { scale.fill(1); dimmed = false; }
+      let h = Math.imul(0x811c9dc5 ^ n, 16777619);
+      for (let i = 0; i < n; i++) h = Math.imul(h ^ bits[i], 16777619);
+      if (dimmed) for (let i = 0; i < M.n; i++) h = Math.imul(h ^ dim[i], 16777619);     // (a mark's record is its light, not its power)
+      M.sig = h & 0x3fffffff;
+    },
+  };
+  /** scale[i] = EMIT_POWER / the power round mark i, 1 at most. Round it = all of it up to 24 px away in x and in y, 0.6
+   *  at 32, 0.15 at 48, from squares fixed to the world: no step when a mark moves, or the camera */
+  function limit() {
+    const x0 = Math.floor(BOX[0] / MARK_CELL) - 4, y0 = Math.floor(BOX[1] / MARK_CELL) - 4, w = Math.floor(BOX[2] / MARK_CELL) - x0 + 6, h = Math.floor(BOX[3] / MARK_CELL) - y0 + 6, N = w * h;
+    if (dens.length < N) { dens = new Float32Array(N + 2 * (w + h)); dens2 = new Float32Array(dens.length); } else dens.fill(0);
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 0; i < M.n; i++) {
+        const u = data[i * MARK_F] / MARK_CELL - 0.5 - x0, v = data[i * MARK_F + 1] / MARK_CELL - 0.5 - y0, c = Math.floor(u), r = Math.floor(v), fx = u - c, fy = v - r, k = r * w + c;
+        if (pass === 0) {
+          const p = power[i];
+          dens[k] += p * (1 - fx) * (1 - fy); dens[k + 1] += p * fx * (1 - fy); dens[k + w] += p * (1 - fx) * fy; dens[k + w + 1] += p * fx * fy;
+        } else {
+          const d = (dens[k] * (1 - fx) + dens[k + 1] * fx) * (1 - fy) + (dens[k + w] * (1 - fx) + dens[k + w + 1] * fx) * fy;
+          scale[i] = d > EMIT_POWER ? EMIT_POWER / d : 1;
+        }
+      }
+      if (pass > 0) break;
+      for (let a = 0; a < 2; a++) {
+        const s = a === 0 ? 1 : w, from = a === 0 ? dens : dens2, to = a === 0 ? dens2 : dens;
+        to.fill(0);
+        for (let k = 3 * s; k < N - 3 * s; k++) to[k] = from[k - s] + from[k] + from[k + s] + 0.6 * (from[k - 2 * s] + from[k + 2 * s]) + 0.15 * (from[k - 3 * s] + from[k + 3 * s]);
+      }
+    }
+    dimmed = true;
+  }
+  /** the mark in IN joins the list (a mark is drawn 1 px large at least, and shines like that). Place and size are held
+   *  to 1/16 px and the light to 1/1024: a loop whose particles come back with another last bit still closes */
+  function take() {
+    const x = Math.round(IN[0] * 16) / 16, y = Math.round(IN[1] * 16) / 16, s = Math.round(Math.min(32, Math.max(1, IN[2])) * 16) / 16, k = Math.round(IN[6] * s * 1024) / 1024;
+    if (!(k > MARK_MIN && x > BOX[0] && y > BOX[1] && x < BOX[2] && y < BOX[3])) return;       // (NaN is out too)
+    let i = M.n;
+    if (i >= EMIT_MAX) {
+      if (!sorted) sort();
+      i = neighbour(Math.floor(x / MARK_CELL) - cx0, Math.floor(y / MARK_CELL) - cy0) - 1;
+      if (i < 0) { M.lost++; return; }
+      const o = i * MARK_F;
+      power[i] += k;
+      data[o + 2] = Math.max(data[o + 2], s); data[o + 3] += IN[3] * k; data[o + 4] += IN[4] * k; data[o + 5] += IN[5] * k;
+    } else {
+      const o = i * MARK_F;
+      power[i] = k;
+      data[o] = x; data[o + 1] = y; data[o + 2] = s; data[o + 3] = IN[3] * k; data[o + 4] = IN[4] * k; data[o + 5] = IN[5] * k;
+      M.n++;
+    }
+    SUM[0] += k;
+  }
+  const square = (/** @type {number} */ x, /** @type {number} */ y) => (Math.floor(y / MARK_CELL) - cy0) * cols + Math.floor(x / MARK_CELL) - cx0;
+  /** a kept mark of square (c, r) or of one of the 8 round it, + 1; 0 = there is none */
+  function neighbour(/** @type {number} */ c, /** @type {number} */ r) {
+    let k = first[r * cols + c];
+    for (let j = Math.max(0, r - 1); k === 0 && j <= Math.min(rows - 1, r + 1); j++) for (let i = Math.max(0, c - 1); k === 0 && i <= Math.min(cols - 1, c + 1); i++) k = first[j * cols + i];
+    return k;
+  }
+  function sort() {
+    sorted = true;
+    cx0 = Math.floor(BOX[0] / MARK_CELL); cy0 = Math.floor(BOX[1] / MARK_CELL);
+    cols = Math.floor(BOX[2] / MARK_CELL) - cx0 + 1; rows = Math.floor(BOX[3] / MARK_CELL) - cy0 + 1;
+    if (first.length < cols * rows) first = new Int16Array((cols + 1) * (rows + 1)); else first.fill(0);
+    for (let i = EMIT_MAX - 1; i >= 0; i--) first[square(data[i * MARK_F], data[i * MARK_F + 1])] = i + 1;
+  }
+  return M;
+}
+
 /**
  * @typedef {Object} GIPass
  * @property {(ctx: any) => WebGLTexture} render   returns the fluence texture (see file header)
@@ -149,6 +314,8 @@ const mod = (a, n) => ((a % n) + n) % n;
  * @property {any} debug         internal targets for tools and A/B tests
  */
 
+const OPTIONS = takes('createGIPass', 'tiers quality:high|med|low cellPx marks');
+
 /**
  * @param {WebGL2RenderingContext} gl
  * @param {import('../gl.js').GLCaps} caps
@@ -157,6 +324,7 @@ const mod = (a, n) => ((a % n) + n) % n;
  * @returns {GIPass}
  */
 export function createGIPass(gl, caps, size, opts = {}) {
+  OPTIONS(opts);
   const W = Math.max(16, size.width | 0), H = Math.max(16, size.height | 0);
   const isFloat = !!caps.floatTargets;
   const HDR = { ...hdrFormat(gl, caps), filter: gl.LINEAR };
@@ -166,6 +334,8 @@ export function createGIPass(gl, caps, size, opts = {}) {
   const DIRDEF = isFloat ? '#define DIR\n' : '';
   /** px per scene cell: 2 for the half-resolution instance of the 'med' tier (per-px quantities are scaled) */
   const CELL_PX = /** @type {any} */ (opts).cellPx === 2 ? 2 : 1;
+  /** this is the instance that traces the marks (LIGHT OF EFFECTS): traceMarks() is its render() */
+  const MARKS = /** @type {any} */ (opts).marks === true;
   const COVDEF = CELL_PX === 2 ? '#define COV\n' : '';
 
   // scene space: the buffer plus a guard band of GB px on every side (ctx.guard)
@@ -176,11 +346,12 @@ export function createGIPass(gl, caps, size, opts = {}) {
   /**
    * @param {string} key @param {string} fs @param {string} [defs]
    * @param {'scene'|'buf'} [space]  what u_size / u_invSize mean for this shader
+   * @param {string} [vs] drawn with fill(), or with fillTiles() when it is TILES_VS
    */
-  function program(key, fs, defs = '', space = 'scene') {
+  function program(key, fs, defs = '', space = 'scene', vs = FULLSCREEN_VS) {
     let p = programs[key];
     if (p) return p;
-    p = createProgram(gl, FULLSCREEN_VS, head + defs + fs, 'gi.' + key);
+    p = createProgram(gl, vs, head + defs + fs, 'gi.' + key);
     p.use();
     for (const k in UNITS) if (p.loc[k] != null) gl.uniform1i(p.loc[k], UNITS[/** @type {keyof typeof UNITS} */ (k)]);
     // u_size is ivec2 in the prep-type shaders and vec2 in the probe shaders
@@ -201,6 +372,26 @@ export function createGIPass(gl, caps, size, opts = {}) {
   }
   /** @param {number} unit @param {WebGLTexture|null} tex */
   function bind(unit, tex) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); }
+  /** what the marks can light, in cells: x0, y0, x1, y1 (traceMarks). Only the marks' instance draws less than its
+   *  targets whole */
+  const RECT = new Int32Array(4), F4 = new Float32Array(4);
+  /** Draw the bound program over the bound target, whose texels are `s` cells wide. @param {number} s */
+  function fill(s) {
+    if (!MARKS) { drawFullscreen(gl); return; }
+    const x0 = Math.max(0, Math.floor(RECT[0] / s) - 1), y0 = Math.max(0, Math.floor(RECT[1] / s) - 1);
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(x0, y0, Math.ceil(RECT[2] / s) + 2 - x0, Math.ceil(RECT[3] / s) + 2 - y0);
+    drawFullscreen(gl);
+    gl.disable(gl.SCISSOR_TEST);
+  }
+  /** (the marks' instance) The same for a cascade: that part of each of its direction tiles. @param {any} p @param {any} k */
+  function fillTiles(p, k) {
+    F4[0] = Math.max(0, Math.floor(RECT[0] / k.s) - 1); F4[1] = Math.max(0, Math.floor(RECT[1] / k.s) - 1);
+    F4[2] = Math.min(k.nx, Math.ceil(RECT[2] / k.s) + 2); F4[3] = Math.min(k.ny, Math.ceil(RECT[3] / k.s) + 2);
+    gl.uniform4fv(p.loc.u_rect, F4);
+    gl.bindVertexArray(null);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, k.T * k.T);
+  }
 
   // ---- targets -------------------------------------------------------------------------------
   // (the direction is two channels: RG16F — half the bytes of an RGBA16F)
@@ -286,7 +477,7 @@ export function createGIPass(gl, caps, size, opts = {}) {
         maxReloc: s === 1 ? 0 : 0.75 * s,
         t0: c === 0 ? 0 : B(c - 1),
         tB: B(c),
-        t1: top ? 1e9 : B(c) + ovOf(c),
+        t1: top ? def.end || 1e9 : B(c) + ovOf(c),
         bfix,
         winA: c === 0 || lowerB ? [-1e6, 1] : [B(c - 1), 1 / ovOf(c - 1)],
         winB: top || bfix ? [1e9, 1] : [B(c), 1 / ovOf(c)],
@@ -294,7 +485,7 @@ export function createGIPass(gl, caps, size, opts = {}) {
         rays: Math.pow(4, c + 1),
         minStep: def.minStep[Math.min(c, def.minStep.length - 1)],
         maxSteps: def.maxSteps[Math.min(c, def.maxSteps.length - 1)],
-        prog: program(key + (c === 0 ? '0' : ''), G.CASCADE_FS, (top ? '#define TOP\n' : '') + (c === 0 ? '#define C0\n' : '') + (dir ? '#define DIR\n' : '') + (udir ? '#define UDIR\n' : '') + (bfix ? '#define BFIX\n' : '')),
+        prog: program(key + (c === 0 ? '0' : ''), G.CASCADE_FS, (top ? '#define TOP\n' : '') + (c === 0 ? '#define C0\n' : '') + (dir ? '#define DIR\n' : '') + (udir ? '#define UDIR\n' : '') + (bfix ? '#define BFIX\n' : '') + (MARKS ? '#define EMIT\n' : ''), 'scene', MARKS ? G.TILES_VS : FULLSCREEN_VS),
         pad: c === 0 ? PAD / s : 0,
         // (cascade 1's direction attachment is read as .rg only: RG16F, half the bytes — 0.9 MB at 'high'.
         //  Cascade 0's keeps four channels: its .b is the tap counter debug.taps() reads back.)
@@ -332,9 +523,9 @@ export function createGIPass(gl, caps, size, opts = {}) {
       altFrom: altFrom0,
       /** camera travel per frame (px of this instance: cells) from which the motion schedule applies; 0 = never */
       moveAt: def.perMove ? Math.max(0, +def.moveAt || 0) : 0,
-      // jump flood: the full reach (63 px) or, with def.reach 31, one pass less (distances saturate at 31.75 px)
-      jfa: def.reach === 31 ? JFA_STEPS_31 : JFA_STEPS,
-      reach: def.reach === 31 ? 31.75 : G.DMAX,
+      // jump flood: the full reach (63 px) or, with def.reach 31 or 15, less (distances saturate at 31.75 or 15 px)
+      jfa: def.reach === 31 ? JFA_STEPS_31 : def.reach === 15 ? JFA_STEPS_LOW : JFA_STEPS,
+      reach: def.reach === 31 ? 31.75 : def.reach === 15 ? 15 : G.DMAX,
       visTest: def.visTest != null ? !!def.visTest : true,
       pLink: program('link', G.LINK_FS),
       pWide: def.wide ? program('volwide', G.VOLWIDE_FS) : null,
@@ -367,7 +558,7 @@ export function createGIPass(gl, caps, size, opts = {}) {
     half = {
       down, pass: sub,
       ctx: { gl, caps, scene: null, gAlbedo: null, env: null, time: 0, camera: { x: 0, y: 0 }, quality: 'high', timer: null, lights: null,
-        fieldStatic: false, sceneStatic: false, sceneEmpty: false, giFull: false, skyScale: 1, guard: 0, sceneWide: null, gAlbedoWide: null },
+        fieldStatic: false, sceneStatic: false, lightStill: false, sceneEmpty: false, giFull: false, skyScale: 1, guard: 0, sceneWide: null, gAlbedoWide: null },
     };
     if (!stats.live.includes('half')) stats.live.push('half');
     return half;
@@ -382,25 +573,29 @@ export function createGIPass(gl, caps, size, opts = {}) {
   /**
    * @param {any} ctx @param {WebGLTexture} scene @param {any} env @param {number} ox @param {number} oy
    * @param {boolean} bake  the sky-only trace of bakeSky(): the instance's bakeSky() into bakeT instead of the output
+   * @param {boolean} quiet  the light scene, the place and the environment are those of the last frame: what is made of nothing else is kept
+   * @returns {string} 'none', or how the instance rested and with it this output
    */
-  function renderHalf(ctx, scene, env, ox, oy, bake) {
+  function renderHalf(ctx, scene, env, ox, oy, bake, quiet) {
     const h = ensureHalf();
     halfUsed = callNo;
     const px = mod(ox, 2), py = mod(oy, 2);
-    const pd = programs.halfDown;
-    h.down.bind();
-    use(pd);
-    bind(UNITS.u_scene, scene);
-    bind(UNITS.u_albedo, ctx.gAlbedo || grey);
-    gl.uniform2i(pd.loc.u_par, px, py);
-    gl.uniform1f(pd.loc.u_sceneScale, env.sceneScale != null ? +env.sceneScale : 1);
-    gl.uniform1f(pd.loc.u_emitMin, env.emitMin != null ? +env.emitMin : 0.02);
-    gl.uniform1f(pd.loc.u_opq, 1 / Math.max(1e-3, env.opaqueAt != null ? +env.opaqueAt : 0.5));
-    drawFullscreen(gl);
+    if (!quiet) {
+      const pd = programs.halfDown;
+      h.down.bind();
+      use(pd);
+      bind(UNITS.u_scene, scene);
+      bind(UNITS.u_albedo, ctx.gAlbedo || grey);
+      gl.uniform2i(pd.loc.u_par, px, py);
+      gl.uniform1f(pd.loc.u_sceneScale, env.sceneScale != null ? +env.sceneScale : 1);
+      gl.uniform1f(pd.loc.u_emitMin, env.emitMin != null ? +env.emitMin : 0.02);
+      gl.uniform1f(pd.loc.u_opq, 1 / Math.max(1e-3, env.opaqueAt != null ? +env.opaqueAt : 0.5));
+      drawFullscreen(gl);
+    }
     const c = h.ctx;
     c.scene = h.down.tex[0]; c.gAlbedo = h.down.tex[1]; c.env = ctx.env; c.time = ctx.time;
     c.camera.x = Math.floor(ox / 2) + 1; c.camera.y = Math.floor(oy / 2) + 1;       // its origin = this one in cells
-    c.fieldStatic = ctx.fieldStatic === true; c.sceneStatic = ctx.sceneStatic === true; c.giFull = ctx.giFull === true;
+    c.fieldStatic = ctx.fieldStatic === true; c.sceneStatic = ctx.sceneStatic === true; c.lightStill = quiet; c.giFull = ctx.giFull === true;
     c.skyScale = typeof ctx.skyScale === 'number' ? ctx.skyScale : 1;
     // the sky map is added HERE, at full resolution (HALF_UP); the instance then traces with a black sky
     const map = !bake && skyMapOf(ctx);
@@ -408,6 +603,8 @@ export function createGIPass(gl, caps, size, opts = {}) {
     /** @type {any} */ let tex, dir;
     if (bake) { const b = /** @type {any} */ (h.pass).bakeSky(c); tex = b ? b.tex : null; dir = b ? b.dir : null; }
     else { tex = h.pass.render(c); dir = h.pass.directionTex; }
+    const st = /** @type {any} */ (h.pass).debug.stats;
+    if (!bake && quiet && st.skipped === 'quiet') return 'quiet';
     const pu = programs.halfUp;
     gl.disable(gl.BLEND);
     (bake ? /** @type {any} */ (bakeT) : outT).bind();
@@ -418,10 +615,194 @@ export function createGIPass(gl, caps, size, opts = {}) {
     gl.uniform2f(pu.loc.u_c0Inv, 1 / LW, 1 / LH);
     setSky(pu, map, ctx, env, ox, oy);
     drawFullscreen(gl);
-    if (bake) return;
-    const st = /** @type {any} */ (h.pass).debug.stats;
+    if (bake) return 'none';
     stats.traced = st.traced; stats.fieldSkipped = st.fieldSkipped; stats.jumped = st.jumped;
     fieldTier = '';
+    return 'none';
+  }
+
+  // ---- LIGHT OF EFFECTS: the marks' own scene, its trace, and the sum (see the constants above) ------------------------
+  /** the program that draws marks: in a scene with walls (the traced tiers) or without ('low') @param {boolean} walls */
+  function markProgram(walls) {
+    const key = walls ? 'emitMark' : 'emitMarkPool', defs = walls ? '#define WALLS\n' : '';
+    let p = programs[key];
+    if (p) return p;
+    p = createProgram(gl, G.EMIT_MARK_VS.replace('\n', '\n' + defs), head + defs + G.EMIT_MARK_FS, 'gi.' + key);
+    p.use();
+    if (p.loc.u_scene != null) gl.uniform1i(p.loc.u_scene, UNITS.u_scene);
+    programs[key] = p;
+    return p;
+  }
+  /** Add `n` marks of the instance buffer `vao` to the bound target of w × h cells. @param {any} p markProgram() */
+  function drawMarks(p, vao, n, w, h) {
+    F2[0] = 1 / w; F2[1] = 1 / h;
+    gl.uniform2fv(p.loc.u_emitInv, F2);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.bindVertexArray(vao);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
+    gl.bindVertexArray(null);
+    gl.disable(gl.BLEND);
+  }
+  const MARK_CTX = { gAlbedo: null, gAlbedoWide: null, fieldStatic: false, skyOff: true, skyMap: null, skyScale: 1 };
+  /** the seeds where there are none, and the field there: both distances at their most, no offset */
+  const NO_SEED = new Uint32Array(4), FAR = new Float32Array([1, 1, 128 / 255, 128 / 255]);
+  /**
+   * (the instance made with `marks`) The light of `n` marks among the walls of `scene`, a light scene at full
+   * resolution whose texel (px, py) is the corner of cell (0, 0). Result: this instance's output target. Only the cells
+   * the marks can light are worked on (fill); every target is cleared as it is bound, so nothing of an earlier frame is
+   * left beside them.
+   * @param {WebGLTexture} scene @param {number} px @param {number} py @param {any} env env.gi
+   * @param {number} ox @param {number} oy world cell of cell (0, 0) @param {WebGLVertexArrayObject} vao @param {number} n
+   * @param {ArrayLike<number>} box what holds every mark, in cells: x0, y0, x1, y1
+   */
+  function traceMarks(scene, px, py, env, ox, oy, vao, n, box) {
+    const tier = ensureTier('high'), S = ensureShared(), pw = program('emitWalls', G.EMIT_WALLS_FS), pm = markProgram(true), far = tier.def.end + 1;
+    RECT[0] = Math.max(0, Math.floor(box[0] - far)); RECT[1] = Math.max(0, Math.floor(box[1] - far));
+    RECT[2] = Math.min(W, Math.ceil(box[2] + far)); RECT[3] = Math.min(H, Math.ceil(box[3] + far));
+    S.prep.bind(); gl.clearBufferfv(gl.COLOR, 0, ZERO4); gl.clearBufferfv(gl.COLOR, 1, ZERO4);
+    use(pw);
+    bind(UNITS.u_scene, scene);
+    gl.uniform2i(pw.loc.u_emitPx, px, py);
+    fill(1);
+    pm.use();
+    gl.uniform2i(pm.loc.u_emitPx, px, py);
+    drawMarks(pm, vao, n, W, H);
+    renderCascades(MARK_CTX, scene, env, tier, null, ox, oy, true, false, false);
+  }
+
+  /** what the marks need: exists while they are in use
+   *  @type {null | { w: number, h: number, vao: WebGLVertexArrayObject, vbo: WebGLBuffer, data: Float32Array, box: Float32Array, sum: import('../gl.js').Target, traced: any, pool: import('../gl.js').Target|null }} */
+  let marks = null;
+  // the frame the sum was made of: signature of the marks, corner of the cells, tier, revision of the scene's own light
+  let marksUsed = 0, marksOk = false, markSig = 0, markX = 0, markY = 0, markQ = '', markRev = -1, outRev = 0;
+  const MARK_ENV = 0, MS = new Float64Array(1);
+  function ensureMarks() {
+    if (marks) return marks;
+    const up = (/** @type {number} */ px) => Math.ceil((px + 2 * EMIT_MARGIN + EMIT_BLOCK - 1) / EMIT_BLOCK) * (EMIT_BLOCK / 2);
+    const vao = /** @type {WebGLVertexArrayObject} */ (gl.createVertexArray()), vbo = /** @type {WebGLBuffer} */ (gl.createBuffer());
+    const data = new Float32Array(EMIT_MAX * MARK_F);
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.STREAM_DRAW);
+    for (let i = 0; i < 2; i++) {
+      gl.enableVertexAttribArray(i);
+      gl.vertexAttribPointer(i, 3, gl.FLOAT, false, MARK_F * 4, i * 12);
+      gl.vertexAttribDivisor(i, 1);
+    }
+    gl.bindVertexArray(null);
+    gl.bindBuffer(gl.ARRAY_BUFFER, null);
+    marks = { w: up(W), h: up(H), vao, vbo, data, box: new Float32Array(4), sum: createTarget(gl, { width: W, height: H, attachments: [HDR, DIR2] }), traced: null, pool: null };
+    marksOk = false;
+    refreshLive();
+    return marks;
+  }
+  function freeMarks() {
+    if (!marks) return;
+    gl.deleteVertexArray(marks.vao); gl.deleteBuffer(marks.vbo);
+    marks.sum.dispose(); if (marks.traced) marks.traced.dispose(); if (marks.pool) marks.pool.dispose();
+    marks = null; marksOk = false;
+  }
+  function tracedMarks(/** @type {NonNullable<typeof marks>} */ K) {
+    if (K.traced) return K.traced;
+    const reach = Math.min(160, EMIT_REACH * unitOf(/** @type {any} */ (size).viewWidth || W - 2, /** @type {any} */ (size).viewHeight || H - 2));
+    K.traced = createGIPass(gl, caps, { width: K.w, height: K.h }, /** @type {any} */ ({ cellPx: 2, marks: true, tiers: { high: { ...EMIT_TIER, end: reach / 2 } } }));
+    return K.traced;
+  }
+  function poolOfMarks(/** @type {NonNullable<typeof marks>} */ K) {
+    if (K.pool) return K.pool;
+    K.pool = createTarget(gl, { width: K.w, height: K.h, attachments: [HDR] });
+    gl.bindTexture(gl.TEXTURE_2D, K.pool.tex[0]);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 5);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    return K.pool;
+  }
+  /**
+   * The scene's light (outT) plus that of the frame's marks, in marks.sum. Drawn again only when one of them changed.
+   * @param {any} ctx @param {any} e ctx.emit (createEmitted) @param {any} env env.gi @param {number} ox @param {number} oy
+   * @returns {boolean} false: no mark gives light here, outT is the answer
+   */
+  function addMarks(ctx, e, env, ox, oy) {
+    const pool = quality === 'low', poolK = env.lowPool != null ? Math.max(0, +env.lowPool || 0) : LOW_POOL;
+    if (pool && !(poolK > 0)) return false;
+    const wx = Math.floor((ox - EMIT_MARGIN) / EMIT_BLOCK) * EMIT_BLOCK, wy = Math.floor((oy - EMIT_MARGIN) / EMIT_BLOCK) * EMIT_BLOCK;
+    marksUsed = callNo;
+    const same = marksOk && ctx.fieldStatic === true && ctx.giFull !== true && markSig === e.sig && markX === wx && markY === wy
+      && prevMarkOx === ox && prevMarkOy === oy && markQ === quality && MS[MARK_ENV] === GS[ENV_SIG];
+    if (same && markRev === outRev) return true;
+    const K = ensureMarks();
+    gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.STENCIL_TEST); gl.disable(gl.SCISSOR_TEST);
+    gl.disable(gl.CULL_FACE); gl.disable(gl.DITHER); gl.colorMask(true, true, true, true);
+    if (!same) {
+      marksOk = false;
+      const n = placeMarks(K.data, K.box, e, env, ox, oy, wx, wy, pool ? EMIT_POOL * poolK : 1);
+      stats.marks = n;
+      if (n === 0) return false;
+      gl.bindBuffer(gl.ARRAY_BUFFER, K.vbo);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, K.data, 0, n * MARK_F);
+      gl.bindBuffer(gl.ARRAY_BUFFER, null);
+      if (pool) {
+        const T = poolOfMarks(K), pm = markProgram(false);
+        T.bind();
+        gl.clearBufferfv(gl.COLOR, 0, ZERO4);
+        pm.use();
+        drawMarks(pm, K.vao, n, K.w, K.h);
+        bind(UNITS.u_emit, T.tex[0]);
+        gl.generateMipmap(gl.TEXTURE_2D);
+      } else {
+        const wide = GB > 0;
+        tracedMarks(K).traceMarks(wide ? ctx.sceneWide : ctx.scene, wx - ox + (wide ? GB : 0), wy - oy + (wide ? GB : 0), env, wx / 2, wy / 2, K.vao, n, K.box);
+      }
+      marksOk = true; markSig = e.sig; markX = wx; markY = wy; prevMarkOx = ox; prevMarkOy = oy; markQ = quality; MS[MARK_ENV] = GS[ENV_SIG];
+    }
+    // the sum
+    const p = pool ? program('emitAddPool', G.EMIT_ADD_FS, '#define POOL\n', 'buf') : program('emitAdd', G.EMIT_ADD_FS, '', 'buf');
+    K.sum.bind();
+    use(p);
+    bind(UNITS.u_c0, outT.tex[0]);
+    bind(UNITS.u_c0dir, outT.tex[1]);
+    const from = pool ? /** @type {any} */ (K.pool) : K.traced.debug.out;
+    bind(UNITS.u_emit, from.tex[0]);
+    if (!pool) bind(UNITS.u_emitDir, from.tex[1]);
+    gl.uniform2f(p.loc.u_emitOff, ox - wx, oy - wy);
+    F2[0] = 1 / K.w; F2[1] = 1 / K.h;
+    gl.uniform2fv(p.loc.u_emitInv, F2);
+    drawFullscreen(gl);
+    gl.activeTexture(gl.TEXTURE0);
+    markRev = outRev;
+    return true;
+  }
+  let prevMarkOx = 0, prevMarkOy = 0;
+  const WARM = { n: 1, sig: -1, data: new Float32Array(MARK_F), scale: new Float32Array(1) };
+  /** Nothing glows yet, but the frame asked for marks: run their passes once with a black one, so that every program is
+   *  built and every target there. @param {any} ctx @param {any} env @param {number} ox @param {number} oy */
+  function warmMarks(ctx, env, ox, oy) {
+    marksUsed = callNo;
+    if (marks && (quality === 'low' ? marks.pool : marks.traced)) return;
+    WARM.data[0] = ox + W / 2; WARM.data[1] = oy + H / 2; WARM.data[2] = 1;
+    addMarks(ctx, WARM, env, ox, oy);
+  }
+  /**
+   * The marks as instances: place in cells from world px (wx, wy), spline unit, light; and the box that holds them, in
+   * cells. They fade in over the outer 16 px of the margin round the buffer. @returns {number} instances
+   */
+  function placeMarks(/** @type {Float32Array} */ A, /** @type {Float32Array} */ box, /** @type {any} */ e, /** @type {any} */ env, /** @type {number} */ ox, /** @type {number} */ oy, /** @type {number} */ wx, /** @type {number} */ wy, /** @type {number} */ k) {
+    const D = e.data, G = (env.lightGain != null ? +env.lightGain || 0 : 0.35) * EMIT_GAIN * k;
+    const x0 = ox - EMIT_MARGIN, y0 = oy - EMIT_MARGIN, x1 = ox + W + EMIT_MARGIN, y1 = oy + H + EMIT_MARGIN;
+    let n = 0;
+    box[0] = box[1] = 1e6; box[2] = box[3] = -1e6;
+    for (let i = 0, s = 0; i < e.n; i++, s += MARK_F) {
+      const x = D[s], y = D[s + 1], edge = Math.min(x - x0, x1 - x, y - y0, y1 - y) / 16;
+      if (!(edge > 0)) continue;
+      const o = n++ * MARK_F, f = Math.min(1, edge) * e.scale[i] * G;
+      A[o] = (x - wx) * 0.5; A[o + 1] = (y - wy) * 0.5; A[o + 2] = Math.max(EMIT_SPLINE, D[s + 2] * 0.25);
+      A[o + 3] = D[s + 3] * f; A[o + 4] = D[s + 4] * f; A[o + 5] = D[s + 5] * f;
+      const r = 2 * A[o + 2];
+      box[0] = Math.min(box[0], A[o] - r); box[1] = Math.min(box[1], A[o + 1] - r);
+      box[2] = Math.max(box[2], A[o] + r); box[3] = Math.max(box[3], A[o + 1] + r);
+    }
+    return n;
   }
 
   /** The scene's sky map when this frame may use it (float targets, a texture, a size), else null. @param {any} ctx */
@@ -487,22 +868,25 @@ export function createGIPass(gl, caps, size, opts = {}) {
   let fieldTier = '', fieldOx = 0, fieldOy = 0;   // tier + camera the field was built for
   let fieldEpoch = 0;                             // bumped whenever the field is rebuilt
   let staticCount = 0, staticQ = '';              // frames rendered since ctx.sceneStatic turned true
+  let quietCount = 0;                             // … and since ctx.lightStill did
   let lowUsed = 0, sharedUsed = 0;
   let outBlack = false;                           // outT was cleared by the "nothing emits" path
   /** scratch for float uniforms (never a JS number into uniform1f / 2f: it is boxed), and slots of a cascade's U */
-  const F2 = new Float32Array(2), FE = new Float32Array(4), FP = new Float32Array(8);
+  const F2 = new Float32Array(2), FE = new Float32Array(4), FP = new Float32Array(8), FF = new Float32Array(2);
   const U_RELOC = 12, U_S = 13;
   const lpos = new Float32Array(G.LOW_MAX_LIGHTS * 4);
   const lcol = new Float32Array(G.LOW_MAX_LIGHTS * 3);
+  const lext = new Float32Array(G.LOW_MAX_LIGHTS * 4);
   const sky = new Float32Array(3);
   const due = new Uint8Array(16);
   const stats = {
     fieldSkipped: false, lights: 0, /** the last frame followed a leap in time (everything retraced) */ jumped: false,
-    /** 'none' | 'static' (frozen output returned) | 'empty' (no emitter: cleared) */ skipped: 'none',
+    /** 'none' | 'static', 'quiet' (nothing moved, nothing that touches the light did: the finished output returned) | 'empty' (no emitter: cleared) */ skipped: 'none',
     /** bit c = cascade c was traced in the last rendered frame */ traced: 0,
     /** tiers / target groups currently holding GPU memory */ live: /** @type {string[]} */ ([]),
     /** the last frame used the motion schedule (camera travel) */ moving: false,
     /** the last frame took its sky light from the scene's sky map (ctx.skyMap) */ skyMap: false,
+    /** marks drawn the last time their light was made (LIGHT OF EFFECTS) */ marks: 0,
   };
   const skip = { prep: false, field: false, link: false, casc: false, final: false, mask: 0 };   // benchmarks only
 
@@ -525,6 +909,7 @@ export function createGIPass(gl, caps, size, opts = {}) {
     if (half) stats.live.push('half');
     if (low) stats.live.push('low');
     if (shared) stats.live.push('shared');
+    if (marks) stats.live.push('marks');
   }
 
   /** Release the targets of everything that has not rendered for FREE_AFTER frames. */
@@ -533,6 +918,7 @@ export function createGIPass(gl, caps, size, opts = {}) {
     if (low && quality !== 'low' && callNo - lowUsed > FREE_AFTER) freeLow();
     if (half && !isHalf(quality) && callNo - halfUsed > FREE_AFTER) freeHalf();
     if (shared && (quality === 'low' || isHalf(quality)) && callNo - sharedUsed > FREE_AFTER) freeShared();
+    if (marks && callNo - marksUsed > FREE_AFTER) freeMarks();
     refreshLive();
   }
 
@@ -545,8 +931,8 @@ export function createGIPass(gl, caps, size, opts = {}) {
   }
 
   function resetHistory() {
-    hasPrev = false; staticCount = 0; GS[STATIC_SIG] = NaN; fieldTier = '';
-    seqT = 0; seqSub = 0; GS[LAST_TIME] = NaN; moveHold = 0;
+    hasPrev = false; staticCount = 0; quietCount = 0; GS[STATIC_SIG] = NaN; fieldTier = '';
+    seqT = 0; seqSub = 0; GS[LAST_TIME] = NaN; moveHold = 0; marksOk = false;
     for (const name in tiers) for (const k of tiers[name].casc) k.valid = false;
     if (half) half.pass.resetHistory();
   }
@@ -558,9 +944,10 @@ export function createGIPass(gl, caps, size, opts = {}) {
     let src = 0;
     for (let i = 0; i < steps.length; i++) {
       pp[1 - src].bind();
+      if (MARKS && i === 0) gl.clearBufferuiv(gl.COLOR, 0, NO_SEED);
       bind(UNITS.u_seeds, pp[src].tex[0]);
       gl.uniform1i(pJfa.loc.u_step, steps[i]);
-      drawFullscreen(gl);
+      fill(1);
       src = 1 - src;
     }
     return pp[src].tex[0];
@@ -603,7 +990,7 @@ export function createGIPass(gl, caps, size, opts = {}) {
 
     // 1 prep ------------------------------------------------------------------------------
     if (tm) tm.begin('gi.prep');
-    if (!skip.prep) {
+    if (!skip.prep && !MARKS) {                       // (traceMarks has drawn the marks' own)
       S.prep.bind();
       use(pPrep);
       bind(UNITS.u_scene, scene);
@@ -645,15 +1032,17 @@ export function createGIPass(gl, caps, size, opts = {}) {
     if (!stat && !skip.field) {
       if (tm) tm.begin('gi.field');
       S.jfa[0].bind();
+      if (MARKS) gl.clearBufferuiv(gl.COLOR, 0, NO_SEED);
       pSeed.use();
-      drawFullscreen(gl);
+      fill(1);
       const seeds = flood(S.jfa, SW, SH, tier.jfa);
       S.field.bind();
+      if (MARKS) gl.clearBufferfv(gl.COLOR, 0, FAR);
       pDist.use();
       bind(UNITS.u_seeds, seeds);
       FP[5] = tier.reach;
       gl.uniform1fv(pDist.loc.u_reach, FP, 5, 1);
-      drawFullscreen(gl);
+      fill(1);
       if (tm) tm.end();
       fieldTier = tier.name; fieldOx = ox; fieldOy = oy; fieldEpoch++;
     }
@@ -692,7 +1081,7 @@ export function createGIPass(gl, caps, size, opts = {}) {
         setProbe(p, k, ox, oy);
         gl.uniform2i(p.loc.u_NUi, u.nx, u.ny);
         setUpper(p, u, ox, oy);
-        drawFullscreen(gl);
+        fill(k.s);
         k.linkEpoch = fieldEpoch;
       }
       if (tm) tm.end();
@@ -709,6 +1098,7 @@ export function createGIPass(gl, caps, size, opts = {}) {
     const absPlay = env.emitterOpacity != null ? Math.min(1, Math.max(0, +env.emitterOpacity || 0)) : 0.1;
     const absBg = env.bgOpacity != null ? Math.min(1, Math.max(0, +env.bgOpacity || 0)) : 0;
     FE[0] = skyBelow; FE[1] = sigma; FE[2] = absPlay; FE[3] = absBg;
+    if (MARKS) { FF[0] = tier.def.end * tier.def.fade; FF[1] = 1 / (tier.def.end * (1 - tier.def.fade)); }
     for (let c = n - 1; c >= 0; c--) {
       if (!(traced & (1 << c))) continue;
       const k = casc[c], p = k.prog;
@@ -723,6 +1113,7 @@ export function createGIPass(gl, caps, size, opts = {}) {
         gl.viewport(fx, fy, k.nx, k.ny);
         gl.uniform2i(p.loc.u_fcOff, fx, fy);
       } else {
+        if (MARKS) { gl.clearBufferfv(gl.COLOR, 0, ZERO4); if (c === 1) gl.clearBufferfv(gl.COLOR, 1, ZERO4); }
         gl.uniform2i(p.loc.u_fcOff, 0, 0);
       }
       gl.uniform1i(p.loc.u_T, k.T);
@@ -737,7 +1128,7 @@ export function createGIPass(gl, caps, size, opts = {}) {
       gl.uniform3fv(p.loc.u_sky, sky);
       gl.uniform1fv(p.loc.u_skyBelow, FE, 0, 1);
       gl.uniform1fv(p.loc.u_sigma, FE, 1, 1);
-      gl.uniform2fv(p.loc.u_absorb, FE, 2, 2);
+      if (MARKS) gl.uniform2fv(p.loc.u_emitFade, FF); else gl.uniform2fv(p.loc.u_absorb, FE, 2, 2);
       if (!k.top) {
         const u = casc[c + 1];
         bind(UNITS.u_upper, u.target.tex[0]);
@@ -752,7 +1143,7 @@ export function createGIPass(gl, caps, size, opts = {}) {
         // probe i + (base now - base then) of the texture (same world probe)
         gl.uniform2f(p.loc.u_upShift, u.valid ? Math.floor(ox / u.s) - u.lx : 0, u.valid ? Math.floor(oy / u.s) - u.ly : 0);
       }
-      drawFullscreen(gl);
+      if (MARKS) fillTiles(p, k); else drawFullscreen(gl);
       k.lx = Math.floor(ox / k.s); k.ly = Math.floor(oy / k.s); k.valid = true;
     }
     if (tm) tm.end();
@@ -761,6 +1152,7 @@ export function createGIPass(gl, caps, size, opts = {}) {
     if (tm) tm.begin('gi.final');
     const k0 = casc[0], pf = tier.pFinal;
     (bake ? /** @type {any} */ (bakeT) : outT).bind();
+    if (MARKS) { gl.clearBufferfv(gl.COLOR, 0, ZERO4); gl.clearBufferfv(gl.COLOR, 1, ZERO4); }
     use(pf);
     bind(UNITS.u_c0, k0.target.tex[0]);
     if (!skip.final) gl.generateMipmap(gl.TEXTURE_2D);
@@ -776,7 +1168,7 @@ export function createGIPass(gl, caps, size, opts = {}) {
     FP[6] = Math.max(0.05, (env.solidDepth != null ? +env.solidDepth : 4) / CELL_PX);
     gl.uniform1fv(pf.loc.u_solidDepth, FP, 6, 1);
     setSky(pf, map, ctx, env, ox, oy);
-    if (!skip.final) drawFullscreen(gl);
+    if (!skip.final) fill(1);
     if (tm) tm.end();
     if (bake) {
       // the cascade textures and the field now hold the bake's camera: the next frame retraces them
@@ -815,9 +1207,16 @@ export function createGIPass(gl, caps, size, opts = {}) {
       const l = lights[i];
       if (!l || !(l.intensity > 0) || !(l.radius > 0)) continue;
       const gs = /** @type {any} */ (l).gi ?? 1;               // the light's own GI share (addLight `gi`; 0 = none)
-      if (!(gs > 0)) continue;
-      const col = l.color;
+      if (!(gs > 0) || ownBounce(ctx, l)) continue;
+      const col = l.color, sh = /** @type {any} */ (l).shape, spot = l.kind === 4, tube = l.kind === 5;
       lpos[m * 4] = l.x; lpos[m * 4 + 1] = l.y; lpos[m * 4 + 2] = l.radius; lpos[m * 4 + 3] = l.intensity * gain * gs;
+      lext[m * 4] = 0; lext[m * 4 + 1] = 0; lext[m * 4 + 2] = 0; lext[m * 4 + 3] = 0;
+      if (spot) {                                              // the soft disc down the beam, as extract.js puts it
+        if (sh.far > 0) { lpos[m * 4] += sh.dx * sh.far; lpos[m * 4 + 1] += sh.dy * sh.far; }
+        else { lpos[m * 4] += sh.dx * SPOT_AHEAD * l.radius; lpos[m * 4 + 1] += sh.dy * SPOT_AHEAD * l.radius; }
+        lpos[m * 4 + 3] *= sh.share * sh.lit; lext[m * 4 + 2] = softRadius(l.radius);
+      } else if (tube) { lext[m * 4] = sh.hx; lext[m * 4 + 1] = sh.hy; lext[m * 4 + 3] = 1; }
+      else if (l.kind === 6) { const a = softRadius(l.radius); lpos[m * 4] += sh.hx - sh.dx * a; lpos[m * 4 + 1] += sh.hy - sh.dy * a; lpos[m * 4 + 3] *= sh.lit * sh.share; lext[m * 4 + 2] = a; }
       lcol[m * 3] = col ? col[0] : 1; lcol[m * 3 + 1] = col ? col[1] : 1; lcol[m * 3 + 2] = col ? col[2] : 1;
       m++;
     }
@@ -854,6 +1253,7 @@ export function createGIPass(gl, caps, size, opts = {}) {
     gl.uniform1i(p.loc.u_n, m);
     gl.uniform4fv(p.loc.u_lpos, lpos);
     gl.uniform3fv(p.loc.u_lcol, lcol);
+    gl.uniform4fv(p.loc.u_lext, lext);
     const s = env.sky, sk = typeof ctx.skyScale === 'number' ? ctx.skyScale : 1;
     sky[0] = s ? (+s[0] || 0) * sk : 0; sky[1] = s ? (+s[1] || 0) * sk : 0; sky[2] = s ? (+s[2] || 0) * sk : 0;
     gl.uniform3fv(p.loc.u_sky, sky);
@@ -887,6 +1287,23 @@ export function createGIPass(gl, caps, size, opts = {}) {
     encoding: isFloat ? { type: 'linear', range: 1 } : { type: 'sqrt', range: G.OUT_RANGE8 },
     profile: false,
     render(ctx) {
+      const tex = pass.renderScene(ctx), e = ctx && ctx.scene && isFloat ? ctx.emit : null;
+      if (e && e.asked) {
+        const env = (ctx.env && ctx.env.gi) || EMPTY, cam = ctx.camera;
+        const ox = (cam ? Math.floor(+cam.x || 0) : 0) - 1, oy = (cam ? Math.floor(+cam.y || 0) : 0) - 1;
+        if (e.n > 0 && addMarks(ctx, e, env, ox, oy)) {
+          const K = /** @type {NonNullable<typeof marks>} */ (marks);
+          pass.directionTex = K.sum.tex[1];
+          return K.sum.tex[0];
+        }
+        if (e.n === 0) { warmMarks(ctx, env, ox, oy); marksOk = false; stats.marks = 0; }
+      } else { marksOk = false; stats.marks = 0; }
+      if (isFloat) pass.directionTex = outT.tex[1];
+      return tex;
+    },
+    traceMarks,
+    /** The light of the scene alone (no marks), into outT. */
+    renderScene(/** @type {any} */ ctx) {
       if (!ctx || !ctx.scene) return outT.tex[0];
       const q = ctx.quality;
       if (q !== quality && (q === 'high' || q === 'med' || q === 'low')) quality = q;
@@ -917,10 +1334,10 @@ export function createGIPass(gl, caps, size, opts = {}) {
           gl.colorMask(true, true, true, true);
           gl.clearBufferfv(gl.COLOR, 0, ZERO4);
           if (isFloat) gl.clearBufferfv(gl.COLOR, 1, ZERO4);
-          outBlack = true;
+          outBlack = true; outRev++;
         }
         for (const name in tiers) for (const k of tiers[name].casc) k.valid = false;
-        hasPrev = true; prevOx = ox; prevOy = oy; staticCount = 0; fieldTier = '';
+        hasPrev = true; prevOx = ox; prevOy = oy; staticCount = 0; quietCount = 0; fieldTier = '';
         stats.skipped = 'empty'; stats.traced = 0; stats.fieldSkipped = true;
         return outT.tex[0];
       }
@@ -934,19 +1351,21 @@ export function createGIPass(gl, caps, size, opts = {}) {
       if (jumped) { hasPrev = false; seqT = 0; seqSub = 0; for (const name in tiers) for (const k of tiers[name].casc) k.valid = false; }
 
       // nothing changed since the last frame: converge, then hand out the finished texture
-      const still = ctx.sceneStatic === true && hasPrev && ox === prevOx && oy === prevOy && sig === GS[STATIC_SIG] && quality === staticQ;
+      const same = hasPrev && ox === prevOx && oy === prevOy && sig === GS[STATIC_SIG] && quality === staticQ, still = ctx.sceneStatic === true && same;
       if (still && ctx.giFull !== true) {
         if (staticCount >= STATIC_SETTLE) { stats.skipped = 'static'; return outT.tex[0]; }
         staticCount++;
       } else staticCount = 0;
       GS[STATIC_SIG] = sig; staticQ = quality;
-      stats.skipped = 'none';
       if (jumped) { /* schedule restarted above */ } else if (dtm === 0) seqSub++; else { seqT++; seqSub = 0; }
       // camera travel since the last rendered frame picks the schedule (renderCascades); the motion schedule
       // is held MOVE_HOLD frames so a camera that eases to a stop does not flip between the two
       const mvAt = quality === 'low' || isHalf(quality) ? 0 : ensureTier(quality).moveAt;
       if (mvAt > 0 && hasPrev && !jumped && Math.max(Math.abs(ox - prevOx), Math.abs(oy - prevOy)) >= mvAt) moveHold = MOVE_HOLD;
       else if (moveHold > 0) moveHold--;
+      // … things move and none of them touches the light: once that has lasted long enough this frame's light is the last one's, byte for byte
+      const quiet = same && ctx.lightStill === true && ctx.giFull !== true;
+      if (!quiet) quietCount = 0; else if (quietCount < QUIET_SETTLE) quietCount++; else if (!isHalf(quality)) { stats.skipped = 'quiet'; return outT.tex[0]; }
 
       gl.disable(gl.BLEND);
       gl.disable(gl.DEPTH_TEST);
@@ -957,8 +1376,9 @@ export function createGIPass(gl, caps, size, opts = {}) {
       gl.colorMask(true, true, true, true);
 
       frameNo++;
+      stats.skipped = 'none';
       if (quality === 'low') renderLow(ctx, scene, env, tm, ox, oy);
-      else if (isHalf(quality)) renderHalf(ctx, scene, env, ox, oy, false);      // (the instance keeps its own schedule and history)
+      else if (isHalf(quality)) stats.skipped = renderHalf(ctx, scene, env, ox, oy, false, quiet);      // (the instance keeps its own schedule and history, and rests by itself)
       else {
         const tier = ensureTier(quality);
         renderCascades(ctx, scene, env, tier, tm, ox, oy, still || ctx.giFull === true || jumped, false, false);
@@ -969,6 +1389,7 @@ export function createGIPass(gl, caps, size, opts = {}) {
         }
       }
       stats.jumped = jumped;
+      if (stats.skipped === 'none') outRev++;
 
       hasPrev = true; prevOx = ox; prevOy = oy;
       gl.activeTexture(gl.TEXTURE0);
@@ -994,7 +1415,7 @@ export function createGIPass(gl, caps, size, opts = {}) {
       if (!bakeT) bakeT = createTarget(gl, { width: W, height: H, attachments: [HDR, DIR2] });
       gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.STENCIL_TEST); gl.disable(gl.SCISSOR_TEST);
       gl.disable(gl.CULL_FACE); gl.disable(gl.DITHER); gl.colorMask(true, true, true, true);
-      if (isHalf(q)) renderHalf(ctx, g > 0 ? ctx.sceneWide : ctx.scene, env, ox, oy, true);
+      if (isHalf(q)) renderHalf(ctx, g > 0 ? ctx.sceneWide : ctx.scene, env, ox, oy, true, false);
       else renderCascades(ctx, g > 0 ? ctx.sceneWide : ctx.scene, env, ensureTier(q), null, ox, oy, true, false, true);
       gl.activeTexture(gl.TEXTURE0);
       return { tex: bakeT.tex[0], dir: bakeT.tex[1] };
@@ -1020,6 +1441,7 @@ export function createGIPass(gl, caps, size, opts = {}) {
       freeLow();
       freeHalf();
       freeShared();
+      freeMarks();
       outT.dispose();
       if (bakeT) { bakeT.dispose(); bakeT = null; }
       gl.deleteTexture(grey);
@@ -1033,6 +1455,8 @@ export function createGIPass(gl, caps, size, opts = {}) {
       /** the half-resolution instance of the 'med' tier (null while it does not exist) */
       get half() { return half ? half.pass : null; },
       get low() { return low; },
+      /** what the light of effects runs on (null while no mark is in use): .traced = its instance of this pass */
+      get marks() { return marks; },
       /** the output target (rgb fluence + direction) — also what benchmarks read back to sync */ out: outT,
       get targets() { const S = ensureShared(); return { prep: S.prep, vol2: S.vol2, jfa: S.jfa, field: S.field, out: outT }; },
       /** release idle targets now (the pass does it by itself every 64 frames) */ freeIdle,

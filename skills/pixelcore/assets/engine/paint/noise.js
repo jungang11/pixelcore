@@ -17,6 +17,7 @@
 import { hash2, valueNoise, worleyInto, createCellSample } from '../core/rng.js';
 import { facetCell, FACET } from './cliff.js';
 import { scaleOf, unitOf } from '../core/scale.js';
+import { often, takes } from '../core/options.js';
 
 /** the frame unit a sampler's px defaults scale by: `o.unit` (a k, [w, h] or a Scale) or the ambient frame's @param {any} o */
 const kOf = (o) => (o.unit === undefined || o.unit === null ? unitOf() : typeof o.unit === 'number' && o.unit > 0 ? o.unit : scaleOf(o.unit).k);
@@ -44,6 +45,8 @@ export function noiseGrid(w, h, step, fx, fy, seed) {
   };
 }
 
+const CLUSTER_GATE_OPTIONS = often(takes('clusterGate', 'fx fy quiet unit'));
+
 /**
  * Where detail may appear: a slow, anisotropic field in 0..1 thresholded softly. Below `quiet` → 0 (a calm stretch of
  * one tone); above → rising to 1. Default ≈ 30 % of a surface allows detail.
@@ -53,6 +56,7 @@ export function noiseGrid(w, h, step, fx, fy, seed) {
  *   at 640 × 360, scaled: patches ~35 × 22 px there); quiet = share of the field that stays calm (default 0.62)
  */
 export function clusterGate(x, y, seed, o = {}) {
+  CLUSTER_GATE_OPTIONS(o);
   const q = o.quiet ?? 0.62, k = o.fx === undefined || o.fy === undefined ? kOf(o) : 1;
   const n = valueNoise(x * (o.fx ?? 0.028 / k), y * (o.fy ?? 0.045 / k), seed + 977);
   return n <= q ? 0 : Math.min(1, (n - q) / Math.max(0.05, (1 - q) * 0.5));
@@ -60,6 +64,8 @@ export function clusterGate(x, y, seed, o = {}) {
 
 /** Result slot of clump() / clumpTone(): the last cell sample (f1, f2, id, dx, dy — see core/rng worleyInto). */
 export const CLUMP = createCellSample();
+
+const CLUMP_TONE_OPTIONS = often(takes('clumpTone', 'cell aspect gap paleShare darkShare lightY unit'));
 
 /**
  * Clumps shaded as FORMS: cellular noise whose offset to the feature point says where in the clump a px is. Returns
@@ -73,6 +79,7 @@ export const CLUMP = createCellSample();
  * @returns {-1 | 0 | 1}
  */
 export function clumpTone(x, y, seed, o = {}) {
+  CLUMP_TONE_OPTIONS(o);
   const cell = o.cell ?? Math.max(3, 8 * kOf(o)), asp = o.aspect ?? 1.4;
   worleyInto(CLUMP, x / (cell * asp), y / cell, seed);
   const gap = o.gap ?? 0.14, ly = o.lightY ?? -1;
@@ -100,6 +107,8 @@ export function warpedClass(dist, x, y, seed, bounds = DEFAULT_BOUNDS, warp = 3)
 }
 const DEFAULT_BOUNDS = Object.freeze([4, 10, 19]);
 
+const STRATA_OPTIONS = often(takes('strata', 'fx fy amount unit'));
+
 /**
  * Long, thin lenses of an alternative tone deep inside a mass (strata, grain, veins): true on the lens px.
  * @param {number} x @param {number} y @param {number} seed
@@ -107,6 +116,7 @@ const DEFAULT_BOUNDS = Object.freeze([4, 10, 19]);
  *   at 640 × 360, scaled; a lens is never under 2 px thick); amount = share (0.3)
  */
 export function strata(x, y, seed, o = {}) {
+  STRATA_OPTIONS(o);
   const k = o.fx === undefined || o.fy === undefined ? kOf(o) : 1;
   return valueNoise(x * (o.fx ?? 0.014 / k), y * (o.fy ?? Math.min(0.5, 0.2 / k)), seed + 313) > 1 - (o.amount ?? 0.3);
 }
@@ -125,6 +135,8 @@ export const pick01 = (i, salt, seed) => hash2(i | 0, salt | 0, seed);
 
 // option slots reused by textureStep (no allocation per px)
 const TS_NONE = Object.freeze({}), TS_GATE = { quiet: 0.62, unit: 1 }, TS_CLUMP = { cell: 7, aspect: 1.4, gap: 0.08 };
+
+const TEXTURE_STEP_OPTIONS = often(takes('textureStep', 'big bigFreq mid cell gap quiet small grain align:none|rows|cols|facets course run block aspect facet unit', '', { facet: 'size shear' }));
 
 /**
  * MATERIAL TEXTURE AT THREE SCALES as one whole-step offset for a px — the texture every big surface needs:
@@ -159,6 +171,7 @@ const TS_NONE = Object.freeze({}), TS_GATE = { quiet: 0.62, unit: 1 }, TS_CLUMP 
  * @returns {number} integer step offset, −(big + 2) … big + 1
  */
 export function textureStep(x, y, seed, o = TS_NONE) {
+  TEXTURE_STEP_OPTIONS(o);
   const g = o.grain ?? 1, gx = x / g, uk = kOf(o);
   let s = 0;
   const big = o.big ?? 1;

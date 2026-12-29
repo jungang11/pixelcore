@@ -29,6 +29,7 @@
 
 import { hash2 } from '../core/rng.js';
 import { scaleOf } from '../core/scale.js';
+import { takes } from '../core/options.js';
 
 /** the Scale a painter's px defaults go through: `o.unit` (a k, [w, h] or a Scale), the buffer's own view, or the
  *  ambient frame (core/scale.js). Defaults are written as at 640 × 360; a size you pass is px of your own buffer.
@@ -54,6 +55,8 @@ function begin(/** @type {PixelBuf} */ pb, /** @type {InkBase} */ o) {
 }
 const end = (/** @type {PixelBuf} */ pb, /** @type {number[]} */ s) => { pb.nx = s[0]; pb.ny = s[1]; pb.emis = s[2]; };
 
+const INK_ROPE_OPTIONS = takes('inkRope', 'inks emis seed sag turn light fray unlit');
+
 /**
  * A ROPE from (x0, y0) to (x1, y1), `width` px thick, hanging `sag` px in the middle: the body in inks[0], its LAY as
  * slanted turns every `turn` px in inks[1] (each a short diagonal stroke across the rope, on the side toward `light`),
@@ -66,6 +69,7 @@ const end = (/** @type {PixelBuf} */ pb, /** @type {number[]} */ s) => { pb.nx =
  * @returns {number} px written
  */
 export function inkRope(pb, x0, y0, x1, y1, width, o) {
+  INK_ROPE_OPTIONS(o);
   // unlit: true = the px keep their albedo as the final tone (gfx/material.js): no light washes them, no toe lifts them
   const _um = o && /** @type {any} */ (o).unlit ? unlitOn(pb) : -1;
   try {
@@ -96,6 +100,8 @@ export function inkRope(pb, x0, y0, x1, y1, width, o) {
   } finally { if (_um >= 0) pb.matId = _um; }
 }
 
+const INK_COIL_OPTIONS = takes('inkCoil', 'inks emis seed turns round light lay unlit unit');
+
 /**
  * ROPE COILED: `turns` stacked turns filling the box (x, y, w, h), each a band with rounded ends that steps in or out
  * a px or two from the one below (a coil is never a block), its crown a line in inks[1] on the side toward `light`
@@ -109,6 +115,7 @@ export function inkRope(pb, x0, y0, x1, y1, width, o) {
  * @returns {number} px written
  */
 export function inkCoil(pb, x, y, w, h, o) {
+  INK_COIL_OPTIONS(o);
   // unlit: true = the px keep their albedo as the final tone (gfx/material.js): no light washes them, no toe lifts them
   const _um = o && /** @type {any} */ (o).unlit ? unlitOn(pb) : -1;
   try {
@@ -136,6 +143,8 @@ export function inkCoil(pb, x, y, w, h, o) {
   } finally { if (_um >= 0) pb.matId = _um; }
 }
 
+const INK_POST_OPTIONS = takes('inkPost', 'inks emis seed cap over bands rope light taper unlit unit');
+
 /**
  * A POST: a shaft `w` px wide and `h` px high standing on (x, y) = the middle of its foot, under a CAP `cap` px high
  * and `over` px wider on each side with a light top edge (inks[2] on the half toward `light`, inks[1] on the rest),
@@ -150,6 +159,7 @@ export function inkCoil(pb, x, y, w, h, o) {
  * @returns {[number, number, number, number]} box x0, y0, x1, y1
  */
 export function inkPost(pb, x, y, w, h, o) {
+  INK_POST_OPTIONS(o);
   // unlit: true = the px keep their albedo as the final tone (gfx/material.js): no light washes them, no toe lifts them
   const _um = o && /** @type {any} */ (o).unlit ? unlitOn(pb) : -1;
   try {
@@ -183,17 +193,20 @@ export function inkPost(pb, x, y, w, h, o) {
   } finally { if (_um >= 0) pb.matId = _um; }
 }
 
+const INK_CHAIN_OPTIONS = takes('inkChain', 'inks emis link width sag light unlit unit');
+
 /**
  * A CHAIN from (x0, y0) to (x1, y1): links `link` px long and `width` px across, by turns seen FACE-ON (an open ring:
  * its rim in inks[0], the hole left as it was, a glint of inks[1] on the rim toward `light`) and EDGE-ON (a bar of
  * inks[0], 2 px narrower, with a px of inks[1]); `sag` px of hang. A chain is never a dotted line.
  * Solves: anchor and hoist chains, a hook's chain, a lamp's chain, shackles, a necklace, tracks seen edge-on.
  * @param {PixelBuf} pb @param {number} x0 @param {number} y0 @param {number} x1 @param {number} y1
- * @param {InkBase & { link?: number, width?: number, sag?: number, light?: number }} o
+ * @param {Omit<InkBase, 'seed'> & { link?: number, width?: number, sag?: number, light?: number }} o
  *   link px (6) · width px (4) · sag px (0) · light −1 | 1 (−1)
  * @returns {number} links drawn
  */
 export function inkChain(pb, x0, y0, x1, y1, o) {
+  INK_CHAIN_OPTIONS(o);
   // unlit: true = the px keep their albedo as the final tone (gfx/material.js): no light washes them, no toe lifts them
   const _um = o && /** @type {any} */ (o).unlit ? unlitOn(pb) : -1;
   try {
@@ -218,6 +231,8 @@ export function inkChain(pb, x0, y0, x1, y1, o) {
   } finally { if (_um >= 0) pb.matId = _um; }
 }
 
+const INK_LEAVES_OPTIONS = takes('inkLeaves', 'inks emis seed x y rx ry leaf count root light lit unlit unit');
+
 /**
  * A MASS OF POINTED LEAVES filling an ellipse (x, y, rx, ry): `count` leaves (by area) of `leaf` px, each a pointed
  * blade lying along the mass's own flow (away from its `root` point) with its own turn, placed at a least distance so
@@ -233,6 +248,7 @@ export function inkChain(pb, x0, y0, x1, y1, o) {
  * @returns {number} leaves drawn
  */
 export function inkLeaves(pb, o) {
+  INK_LEAVES_OPTIONS(o);
   // unlit: true = the px keep their albedo as the final tone (gfx/material.js): no light washes them, no toe lifts them
   const _um = o && /** @type {any} */ (o).unlit ? unlitOn(pb) : -1;
   try {
@@ -260,6 +276,8 @@ export function inkLeaves(pb, o) {
   } finally { if (_um >= 0) pb.matId = _um; }
 }
 
+const INK_FORM_OPTIONS = takes('inkForm', 'inks emis seed light inset width dash gap glint zMin zMax any unlit unit');
+
 /**
  * TONE INSIDE A SILHOUETTE that is already painted: in the rect, every painted px whose depth lies in zMin..zMax and
  * that sits `inset` … `inset + width` px in from the edge that faces `light` becomes inks[1] (a share `glint` of the
@@ -274,6 +292,7 @@ export function inkLeaves(pb, o) {
  * @returns {number} px changed
  */
 export function inkForm(pb, x, y, w, h, o) {
+  INK_FORM_OPTIONS(o);
   // unlit: true = the px keep their albedo as the final tone (gfx/material.js): no light washes them, no toe lifts them
   const _um = o && /** @type {any} */ (o).unlit ? unlitOn(pb) : -1;
   try {

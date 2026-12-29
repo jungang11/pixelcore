@@ -5,12 +5,13 @@ in shade, many small emitters), you need the name `round.mjs --anchor` or `--key
 renderer reaches. **An anchor is optional.** With the user's picture, that picture is the target; with words alone the
 plan and the frame spec are (`references/translate.md`). None of these frames is where a new work starts.
 
-`assets/gallery/` holds three kinds of image. Keep them apart: they prove different things.
+`assets/gallery/` holds four kinds of image. Keep them apart: they prove different things.
 
 | folder | kind | what it proves |
 |---|---|---|
 | `source/` | **engine render** — real frames of an earlier side-view game built on this engine (deferred light, frozen shafts, bloom, palette snap), captured at the native 640×360, HUD off, every px one art pixel | the quality bar of the renderer: value planes, light pools, haze, dither, silhouettes |
-| `made-with-engine/` | **made with the engine by an agent** — an exemplar build from a short brief with only the shipped engine, paint kit and scripts; not hand-made, not the earlier game | what a fresh project reaches, its method, numbers and known shortfalls |
+| `made-with-engine/` | **made with the engine by an agent** — five works, each from one sentence, by an agent that had this skill and nothing else (§4) | what a fresh project reaches in one to two hours, and where it falls short |
+| `kits/` | **the kits at work** — one sheet a look (weather, fire, water, matter, light, flashes, hits, beings, cloth, clouds, places, letters), drawn by the engine | which call makes the look you want; no picture to copy |
 | `generated/` | **generated with an image model** (`google/nano-banana-2.1/edit`) using engine renders as style-only inputs, then snapped to their own art-pixel grid | the style's range on subjects far from the engine renders; pictures, NOT engine output: no light was computed |
 
 **No single example is the default.** The subject, palette, layout and mood come from the user's prompt and
@@ -44,8 +45,11 @@ and nothing else.
 | `source/creature-closeup.png` (+`@4x`) | engine render (crop) | 240×180, 4:3 | a procedurally drawn creature at true pixel scale |
 | `source/render-passes-sheet.png` | engine render (debug views) | 1936×754 sheet | albedo / normal / depth / emissive / light / final of one frame |
 | `source/ui-menu-over-scene.png` (+`@2x`) | engine render | 640×360 | UI in the world's pixel font and pixel size |
-| `made-with-engine/clocktower-interior-dusk.png` (+`@2x`, `-loop.mp4`, `-loop.gif`) | made with the engine by an agent | 640×360; 6 s loop | interior lit by lamps and a backlit disc; painted sky layer; seamless machinery loop |
-| `made-with-engine/glasshouse-afternoon.png` (+`@2x`, `-loop.mp4`, `-loop.gif`) | made with the engine by an agent | 480×360, 4:3; 6 s loop | patterned sunlight through a lattice (darkness map as a gobo); plants from blade and mark brushes |
+| `made-with-engine/night-train.png` (+`@2x`) | made with the engine by an agent | 640×360; 10 s loop | six planes in snow; one lamp's beam in the air; stone laid block by block |
+| `made-with-engine/smith-at-the-anvil.png` (+`@2x`) | made with the engine by an agent | 480×270; 8 s loop | a person who fills the frame, lit from two sides; fire against cold daylight |
+| `made-with-engine/desert-caravan.png` (+`@2x`) | made with the engine by an agent | 640×360; 12 s loop | a high key: pale ground with coloured shade, lit masses of dust |
+| `made-with-engine/pond-from-above.png` (+`@2x`) | made with the engine by an agent | 640×360; a game | a view from above; clear water with planes under it |
+| `made-with-engine/title-card.png` (+`@2x`) | made with the engine by an agent | 480×270; 6 s loop | big lettering as lit things; one lamp for the whole picture |
 | `generated/rain-neon-night-street.png` (+`@2x`) | generated | 320×178, 16:9 | night street: stepped lamp cone, neon reflections as broken streaks |
 | `generated/desert-courtyard-late-sun.png` (+`@2x`) | generated | 320×137, 21:9 | hard late sun, lilac shade, sky in wide bands with dither seams |
 | `generated/underwater-station-floodlights.png` (+`@2x`) | generated | 320×178, 16:9 | flat stepped light cones; one warm signal in a cold scene |
@@ -73,32 +77,39 @@ and the plan (`--anchor none` forgets a remembered one; `--anchor auto` takes th
 and colour, whose numbers are advice). A build that stares at an anchor drifts toward its subject: name in the
 spec's BANNED line what you will not take from it.
 
-The table that picks an anchor by the property the frame needs most is in SKILL.md (Pick an anchor); the tables
-below pick a key anchor by mood and a frame by what you need to see.
+Three tables pick one: an anchor by the property the frame needs most, a key anchor by mood, a frame by what you need
+to see.
+
+| the frame needs most | `--anchor` |
+|---|---|
+| many planes read through haze; big masses under a key | `daylight-fog-layers` |
+| pools of local light on large surfaces, with no rings | `warm-interior-lamplight` |
+| form held inside deep shade; one pool in darkness | `dark-cave-single-warm-light` |
+| one emitter lighting its surroundings in cool air | `cave-haze-hanging-lantern` |
+| many small emitters, each a real light | `cave-village-warm-windows` |
+| a tall frame; a column of light | `vertical-shaft-light-column` |
+| one large lit figure; a strong emitter low in the frame | `arena-creature-emitter` (detail: `creature-closeup`) |
+| a figure or model sheet on a plain ground | none: each view is judged by itself (`--key sheet`) |
+| UI over a scene | `ui-menu-over-scene` |
 
 **When the brief's mood differs from the anchor's** (a bright noon exterior against a misty render, a warm cosy room
 against a dim hall), the anchor still sets the bar for **structure, density, modelling and light handling**: lit
 forms, texture that follows structure, value planes, pools that land on things, framing. Do not chase its key or
 saturation. Name a second, **key anchor** for the mood with `round.mjs --key <name>`: it joins the sheet, and its
-key rows (dark, mid and light plane, luma, saturation), its dark share and its L p5 are printed in a column beside
-the frame's. Nothing is judged against it: it shows another subject, and how much of a picture is dark and how low
-its floor sits follow from what it shows (an interior holds more shade than an open scene). No warning is headed
-by it, it moves no gap and no lever and holds nothing open; the value structure stays against the anchor, and
-layout, regions, far band and edge density are never compared with it (its edge-density column prints `–`). A
-picture of your own as `--key` is the reference for value structure and layout. Most key anchors are generated
-pictures: they show a key and a colour mood, never computed light.
+key rows are printed in a column beside the frame's. Nothing is judged against it: it shows another subject. A
+picture of your own as `--key` is the reference for value structure and layout. The `generated/` ones show a key and
+a colour mood, never computed light.
 
 **Key anchors** (`--key` names; `round.mjs` reads this table):
 
 | mood the brief sets | `--key` | image | sets | does not set |
 |---|---|---|---|---|
-| bright daylight outdoors, hard sun, a high key | `bright-day` | `generated/desert-courtyard-late-sun` | pale lit faces, coloured shade, a sky in wide bands, little black | computed light: judge forms and light against `daylight-fog-layers` |
+| bright daylight outdoors, hard sun, a high key | `bright-day` | `made-with-engine/desert-caravan` | pale lit ground, coloured shade, a sky in wide bands, little black (engine light) | the air between planes: `daylight-fog-layers` |
 | a daylight interior, window light plus a lamp | `day-interior` | `generated/kitchen-dawn-window-light` | a bright warm room: window light as flat shapes, a second light colour, mid-dark corners | light handling: `warm-interior-lamplight` |
-| daylight through a pattern (glazing, a lattice, leaves) | `day-pattern` | `made-with-engine/glasshouse-afternoon` | a high-key interior with patterned sun (engine light, from a short brief) | the bar for detail: `source/` |
-| night with snow or frost, cool light plus a warm source | `night-snow` | `generated/snowy-dome-interior` | a cool dark key with one warm area, pale snow kept off white | light handling: `cave-haze-hanging-lantern`; the dark share of an exterior (the picture is an interior) |
+| night with snow or frost, cool light plus a warm source | `night-snow` | `generated/snowy-dome-interior` | a cool dark key with one warm area, pale snow kept off white | light handling: `cave-haze-hanging-lantern`; snow in the open, a brighter key: `made-with-engine/night-train` |
 | a wet night outdoors, coloured lights | `night-wet` | `generated/rain-neon-night-street` | a blue-violet night key, saturated small lights, reflections | light handling: `cave-village-warm-windows` |
 | dusk outdoors with many warm lights | `dusk-lights` | `generated/autumn-market-dusk` | a warm-on-cool dusk key, a busy scene that stays readable | light handling: `cave-village-warm-windows` |
-| an interior at dusk with a sky seen through openings | `dusk-interior` | `made-with-engine/clocktower-interior-dusk` | lamp pools against a cool painted sky (engine light) | the bar for detail: `source/` |
+| an interior with a fire or a lamp, a cold sky seen through an opening | `dusk-interior` | `made-with-engine/smith-at-the-anvil` | warm pools against cold daylight, deep shade that keeps its form (engine light) | a big wall under one lamp: `warm-interior-lamplight` |
 | a UI grid: slots, icons, a preview panel | `ui-grid` | `generated/inventory-screen-ui` | layout, slot fill, icon size against the slot, a quiet panel | colours: take the scene's mood |
 | a character or model sheet on a plain backdrop | `sheet` | `generated/creature-turnaround-sheet` | identical-scale views that fill their cells, a quiet backdrop, a scale and palette row | form and pixel handling: look at `creature-closeup`, a lit creature in a scene, never as the sheet's anchor |
 
@@ -123,10 +134,12 @@ lamp-lit or misty brief needs no key anchor: its `source/` anchor already has th
 | a big wall lit by lamps | `source/warm-interior-lamplight` | the bricks break each pool into steps: no rings, no blotches (`light.md` §13) |
 | texture that follows structure | `source/warm-interior-lamplight` (brick courses), `source/daylight-fog-layers` (planks, trunks) | tone changes by whole blocks, boards and strata, never round blobs (`style.md` §16) |
 | big calm areas that still hold something | `source/daylight-fog-layers` (the upper haze), `source/vertical-shaft-light-column` (the haze behind the platforms) | faint silhouettes one step off the haze, few large tones with narrow seams (`scenes.md` §8.21) |
-| patterned light (blinds, lattice, foliage) | `made-with-engine/glasshouse-afternoon` | darkness map as a gobo, sun : shadow ≈ 1.7–1.8 : 1 |
-| light seen through openings | `made-with-engine/clocktower-interior-dusk` | a painted unlit sky layer at z 1.0 |
-| a seamless loop | both `made-with-engine/*-loop.*` | whole cycles per loop, `env.loop`, seam checks |
-| a character or creature | `source/creature-closeup`, `generated/creature-turnaround-sheet` | outline only where the silhouette separates, one emissive accent; detail that follows height (`characters.md` §1) |
+| light seen through openings | `made-with-engine/smith-at-the-anvil` | a painted unlit sky layer at z 1.0; the cold edge it draws on what stands before it |
+| a beam in the air, falling snow | `made-with-engine/night-train` | one spot with `scatter`; flakes bright inside the cone, dim outside (`light.md` §2) |
+| hard daylight on open ground | `made-with-engine/desert-caravan` | shade with a colour of its own, forms told by their crest lines (`scenes.md` §8.24) |
+| a view from above, water one looks into | `made-with-engine/pond-from-above` | the bottom is a plane of its own; what floats throws its shadow on it |
+| letters as things in the scene | `made-with-engine/title-card` | strokes as shapes, each facet its own normal, light that falls through them |
+| a character or creature | `made-with-engine/smith-at-the-anvil`, `source/creature-closeup`, `generated/creature-turnaround-sheet` | outline only where the silhouette separates, detail that follows height (`characters.md` §1), cloth that hangs with the pose (`characters.md` §0.11) |
 | a sky or soft volumes | `generated/storm-lighthouse-poster`, `generated/isometric-floating-teahouse`, `source/vertical-shaft-light-column` | lit cloud undersides, flat stepped clouds, a light column as frozen haze (`scenes.md` §8.9, §8.18) |
 | wet ground, reflections | `generated/rain-neon-night-street` | lights reflected as broken vertical streaks (`scenes.md` §8.15) |
 
@@ -138,106 +151,64 @@ with a furnace on its back, the two palette families on view (yellow-green dayli
 accents), the overgrown girders, hanging cables, glowing mushrooms, root arches and hanging lanterns, the small framed
 symbols on walls and doors (an invented script), or the dark red menu frame.
 
-**`source/daylight-fog-layers.png`** (+`@2x`) — *Teaches:* atmospheric perspective done right: 4+ background planes each one flat step
-paler, near-black hanging shapes in the near corners only, crisp silhouettes, no smooth gradient anywhere.
+What each teaches stands in §1. What to look for besides:
 
-**`source/vertical-shaft-light-column.png`** (+`@2x`) — *Teaches:* a vertical composition inside 16:9; the light column is frozen per-layer haze (rigid while scrolling), not
-a screen overlay; dark side walls hold the eye in the middle.
-
-**`source/warm-interior-lamplight.png`** (+`@2x`) — *Teaches:* light does the value work: albedo is flat mid-tone, candles and lamp pick out
-bricks and steps, everything else stays in deep warm shadow; cool slits behind give contrast. Same frame as the pass
-sheet.
-
-**`source/cave-village-warm-windows.png`** (+`@2x`) — *Teaches:* the densest dressed frame that still reads: many small warm emitters against a cool field, layered
-arches, a near-black fringe top and bottom.
-
-**`source/cave-haze-hanging-lantern.png`** (+`@2x`) — *Teaches:* one warm emitter against a cool world, rim light on the arches, layer-anchored shafts. This exact pairing
-is listed as an anti-default (`style.md` §13): use it to study a single emitter, not as a mood to repeat.
-
-**`source/dark-cave-single-warm-light.png`** (+`@2x`) — *Teaches:* darkness with a pool, not murk: the unlit half keeps black-on-black form, the lit roots fall off in stepped
-tones.
-
-**`source/arena-creature-emitter.png`** (+`@2x`) — *Teaches:* arena composition: one big lit actor in the
-centre, a strong emitter lighting the floor round it, symmetric side ledges. The creature is that game's design:
-study the light, not the creature.
-
-**`source/creature-closeup.png`** (240×180, +`@4x` 960×720) — *Teaches:* a procedurally rigged creature at true pixel scale: a 1 px dark outline only where it separates
-from the background, the emitter lights the growth above it, smoke as flat blobs.
-
-**`source/render-passes-sheet.png`** (1936×754) — *Teaches:* light is never painted into albedo: the albedo is flat mid-tone, the
-light view carries all the structure, final = albedo × light + emissive + haze, snapped to the palette. With the scripts:
-`shot.mjs index.html --out shots/v.png --view final,albedo,normal,depth,emissive,light` then
-`refkit.mjs sheet shots/views.png shots/v_albedo.png shots/v_normal.png shots/v_depth.png shots/v_emissive.png
-shots/v_light.png shots/v.png --cols 3 --labels`.
-
-**`source/ui-menu-over-scene.png`** (+`@2x`) — *Teaches:* in-scene UI in the same pixel font and pixel size as the world, key glyphs in the hints.
-The dark red frame is that game's UI scheme.
+- `daylight-fog-layers`: near-black hanging shapes in the near corners only, crisp silhouettes, no smooth gradient anywhere.
+- `vertical-shaft-light-column`: the column is frozen per-layer haze, rigid while scrolling, no screen overlay; dark side walls hold the eye.
+- `warm-interior-lamplight`: candles and a lamp pick out bricks and steps, the rest stays in deep warm shadow; cool slits behind give contrast.
+- `cave-village-warm-windows`: the densest frame that still reads: layered arches, a near-black fringe top and bottom.
+- `cave-haze-hanging-lantern`: a lit rim on the arches, shafts tied to their layer. This pairing is listed as an anti-default (`style.md`
+  §13): study the single emitter, do not repeat the mood.
+- `dark-cave-single-warm-light`: darkness, not murk: the lit roots fall off in stepped tones.
+- `arena-creature-emitter`: one big lit actor in the centre, even side ledges. Study the light, not the creature.
+- `creature-closeup`: a 1 px dark outline only where it separates from the background; smoke as flat blobs.
+- `render-passes-sheet`: the albedo is flat mid-tone, the light view carries all the structure, final = albedo × light + emissive +
+  haze, snapped to the palette. Yours: `shot.mjs index.html --out shots/v.png --view final,albedo,normal,depth,emissive,light` then
+  `refkit.mjs sheet shots/views.png shots/v_albedo.png shots/v_normal.png shots/v_depth.png shots/v_emissive.png
+  shots/v_light.png shots/v.png --cols 3 --labels`.
+- `ui-menu-over-scene`: key glyphs in the hints; the dark red frame is that game's UI scheme.
 
 ## 4. Made with the engine by an agent (`made-with-engine/`)
 
-Each was made by one agent from a short brief with only the shipped engine, paint kit and scripts (project from
-`scripts/new-project.mjs`). The briefs are reconstructed from the agents' notes; the deliverables are exact. Both show
-techniques that are now engine features; both have named shortfalls — read them before copying a number.
+What the skill makes. Each work is one agent's, who had the sentence quoted here, this skill folder and nothing else, for 60 to
+110 minutes. They show the quality to reach, never a layout, a palette or a subject to copy: your brief has its own. All of them
+move; a still shows as much as a reader needs. The weaknesses are what a second look found; name yours as plainly.
 
-### clocktower-interior-dusk
+**`made-with-engine/night-train.png`** — *"A steam train crossing a high stone viaduct at night in a snowstorm, its headlight cutting
+through the flakes."*
+- Depth: six planes under one haze (`layerStack`), snow falling between them; the camera goes with the train (`loopPan`).
+- Stone: `createMasonry` with a normal for each block, snow on every ledge (`capColumn`), contact shade under the corbels.
+- Light: one `spot` with `scatter`; lit windows; a palette fitted to the lit loop (`tone.mjs fit`).
+- Air: falling marks (`createMarks`) with a look of their own that lights up inside the beam. The train was drawn by hand; `createVehicle` rolls one.
+- *Weak:* the steam is one smooth mass and reads as a bank of cloud, and the man with the lantern is lost at 1×.
 
-| file | what |
-|---|---|
-| `made-with-engine/clocktower-interior-dusk.png` / `@2x.png` | still, 640×360 / 1280×720 |
-| `made-with-engine/clocktower-interior-dusk-loop.mp4` | 6 s seamless loop, 1280×720 (×2), H.264, 180 frames at 30 fps, 1.08 MB |
-| `made-with-engine/clocktower-interior-dusk-loop.gif` | the same loop at 640×360 (×1), 30 fps, 2.75 MB |
+**`made-with-engine/smith-at-the-anvil.png`** — *"A blacksmith at work: she hammers a glowing blade, sparks fly, the fire breathes."*
+- One person carries it: 112 px, on a key loop with a blow that stops dead (today `createBody` with `onTwo()`, `characters.md` §0.11).
+- Light: cold daylight from the opening against the fire: a steady lamp for the flames (`tongues()`), a `tube` for the hot blade, a pale edge on her back.
+- The blow: sparks in three stages (`staged`, a way of `createMarks`), smoke off the steel (`rise()`, `veil()`), one short gold flash on everything near.
+- Materials: brick, copper, leather and wood told apart by their unit (`paintSurface`, `patternOf`, `createMasonry`).
+- *Weak:* the leg behind her folds under the apron at a right angle and is hard to read; the tub in the corner is a black block.
 
-*Prompt (the brief):* "The inside of a clock tower at dusk, seen from the side: the big clock face backlit by the
-sunset, its gears turning, a pendulum, a bell, a keeper who climbs a ladder to oil a gear, pigeons. Warm lamps, beams
-of evening light with dust. A 640×360 still and a 6 s seamless loop."
+**`made-with-engine/desert-caravan.png`** — *"Camels crossing dunes at noon, heat shimmer, and a wall of sandstorm on the horizon."*
+- Colour first: every tone was chosen as it must show, `albedoFor` gave the paint.
+- Ground: dunes told by their crests, ripples that follow the slope, shade in a violet of its own.
+- Animals and riders: `createBody` with `onFour()` and a camel's row, with `onTwo()` and a `drape`, each with its own load and pace.
+- Air: `fx.shimmer` over the slopes, a mirage strip, sheets of dust on the front (`fx.veilRect`), a wedge of birds (`createMembers`).
+- *Weak:* the lobes of the storm are smooth and closed, so it reads as rock before it reads as dust.
 
-*Teaches (techniques, with today's API):*
-- Everything seen through openings painted on ONE unlit sky layer at z 1.0 (sky bands with dithered seams, skyline
-  plates, lit windows, frosted glass computed per px): exact colours, never fogged. No `sky.glow` block, so the engine
-  keeps the painted sky.
-- The backlit dial as an area light: point-light samples just outside the rim (`addAreaLight`), not one light at the
-  centre (soaked by the gears); the glazing frame `occ: 0`.
-- Interior beams as additive fx shapes (`fx.band` / `fx.poly`), three nested lengths = three flat levels at alpha
-  0.020 / 0.022 / 0.026, `fx.style({ blend: 'add', z: 0.2 })` so the near frame stays dark; a light × stone MIX ramp so
-  warm air over violet stone keeps its hue. Today a beam with soft, broken edges or dust in it can also be a
-  `fx.veilRect` / `fx.plume` (`scenes.md` §8.18), and the mix ramp comes from `litRamp` (`light.md` §14).
-- Speckle control: teeth, chains and bars `occ: 0`, `lights: { shadow: 2, soak: 40 }`, `grade.dither 0` (isolated px
-  3.6 % → 2.3–2.9 %).
-- Loop: every motion a function of `r.time` with whole cycles per 6 s (gears R = 1.25·N so any two mesh; a gear with
-  N teeth and S spokes loops when T·S/N is whole), `env.loop` (then: `lights.breath 0`).
+**`made-with-engine/pond-from-above.png`** — *"A little game: you are a frog hopping over lily pads, seen from above, and there are
+dragonflies to catch."*
+- Planes go down, not back: bottom, shelf, surface, and boughs above; nets of light on the bottom (`fx.caustic`; today `createMedium`, the way `above`).
+- Solids that turn: pads, flowers and the frog baked at every heading (`bakeStack`, `createPart`), so the sun lights each from its side.
+- Each thing throws its own outline as shade on what lies below it: that is what tells its height.
+- Life: carp (`createBody`, `bending()`), sedge and boughs in one wind (`createWarp`).
+- *Weak:* every corner is as busy as the middle, so the frog is found by its green alone; the pale dashes on the water read as scratches.
 
-*Shortfalls:* straight-edged walls and landings, little hanging growth; the keeper is small for a figure in a scene
-(27 px; `characters.md` §1 gives 40–64 px for a subject); the band under the dial is a muddy mid-value;
-more stray single px than the engine renders; the lamp flicker changes ~5.6 % of the frame every frame (visible in the
-motion map) — keep flicker on big walls within ±5 % smooth, or ≤ ±10 % stepped.
-
-### glasshouse-afternoon
-
-| file | what |
-|---|---|
-| `made-with-engine/glasshouse-afternoon.png` / `@2x.png` | still, 480×360 / 960×720 (4:3) |
-| `made-with-engine/glasshouse-afternoon-loop.mp4` | 6 s seamless loop, 1920×1440 (×4), H.264, 180 frames at 30 fps, 0.69 MB |
-| `made-with-engine/glasshouse-afternoon-loop.gif` | the same loop at 960×720 (×2), 15 fps, 0.67 MB |
-
-*Prompt (the brief):* "A botanical glasshouse in golden afternoon light: an iron-ribbed glass dome whose lattice casts
-shadows across the floor, the wall and the plants; a pond with koi, a gardener on a ladder, a cat asleep on a bench in
-the sun; the garden beyond the glass hazy gold. A 4:3 still and a 6 s seamless loop."
-
-*Teaches:*
-- The lattice shadow is the darkness map used as a world-space gobo: one transmission function `sunAt(x, y)` →
-  `setDarkMap(W, H, data, { tile: 1 })` with `dark 0.9`, `darkAmbient 0.1`; the same function drives beams, mist and
-  motes so they all agree.
-- Lower fill, stronger key: ambient.near .25 → .09 and sun 1.15 → 1.6 took sun : shadow from 1.2–1.4 : 1 (flat) to
-  1.7–1.8 : 1.
-- Backdrops from scalloped crown lines (`scallopLine`), not puff masses (which read as bubbles); plants from blade fans
-  (`bladeFan`) and small-leaf masses (`markMass`); rotated leaves inverse-mapped (forward mapping left a hole lattice).
-- A perspective floor band in a side view: rows 3, 4, 5 … px tall toward the front, z per row from WALL to SURFACE.
-- Sky colours and plane tones put into the palette (a cool sky top had snapped to the water ramp).
-
-*Shortfalls:* busier than the engine renders (local contrast .35 vs .14: a lattice on bright sky is busy by nature);
-more colourful (hue entropy 3.5 vs 1.8 bits); the gardener is small (44 px; `characters.md` §1); the fx air beams are
-fine with this locked camera but would not be rigid in a scrolling scene (mark them `air`, `checks.md` §4); the sky
-glow and bloom leave a hard, near-vertical pale-to-tan edge in the dome sky left of centre, which is not a seam.
+**`made-with-engine/title-card.png`** — *"An animated title card for my game GLASSWING: moths around a lamp."*
+- One lamp lights everything: soft points, and two that only `scatter`, in which the moths cut their shadows.
+- Letters are things: strokes as shapes (`shapeCurve`), a pane in each cell with its own bevel, and the colour they throw on the cloth.
+- Stems, leaves and cloth give to one wind (`createWarp`); the plants behind take the lamp through `env.areas`.
+- *Weak:* the lamp stands for the I and the facets break up the strokes, so the word is read at second glance.
 
 ## 5. Generated with an image model (`generated/`)
 
@@ -247,44 +218,11 @@ output — no light was computed, and their art pixels are coarser (each was sna
 per art px, so the native files are ~320 px wide, not 640). Use them for composition, light story and palette ideas,
 never as proof of what the renderer does, and never as a default subject. The image-model recipe is in §6.
 
-**`generated/rain-neon-night-street.png`** (320×178, +`@2x`) — *Teaches:* a stepped flat lamp cone, neon reflected as broken vertical streaks,
-near-black scaffold framing, three flat skyline planes.
-
-**`generated/desert-courtyard-late-sun.png`** (320×137, 21:9, +`@2x`) — *Teaches:* hard late sun with crisp cast shadows, lilac shade, warm bounce under arches,
-sky in a few wide bands with dither seams (an engine sky adds undulating edges, a glow and clouds: `scenes.md` §8.9),
-a dark foreground wall. Generated at 16:9 and cropped: 21:9 never held a grid.
-
-**`generated/underwater-station-floodlights.png`** (320×178, +`@2x`) — *Teaches:* flat stepped light cones that light the rocks they hit; one warm signal
-in a cold scene; kelp silhouettes in front.
-
-**`generated/snowy-dome-interior.png`** (320×238, 4:3, +`@2x`) — *Teaches:* two light colours (cold moonlight beam, warm lamp and stove pools) each lighting
-its own area; the beam as a flat translucent shape; framing beams as near-black silhouettes.
-
-**`generated/kitchen-dawn-window-light.png`** (258×172, 3:2, +`@2x`) — *Teaches:* window light as flat bright parallelograms on floor and wall; a bulb glow as two flat rings, not a blur;
-a cool corner against a warm beam. The model drew a dark frame round the picture; the file is the picture inside it.
-
-**`generated/hangar-ship-floodlights.png`** (320×178, +`@2x`) — *Teaches:* every light lights its own neighbourhood (a beacon on the
-girders, sparks on the hull); flat stepped cones; a pale exterior through the door.
-
-**`generated/storm-lighthouse-poster.png`** (178×320, 9:16, +`@2x`) — *Teaches:* poster format; the beams lighting the rain inside them; a small emitter
-lighting the wave crest next to it; lightning lighting cloud undersides.
-
-**`generated/windowsill-still-life.png`** (200×200, 1:1, +`@3x`) — *Teaches:* very large art pixels (one per ~5 output px); hard shadow shapes from a low backlight; a lace
-curtain as a dark silhouette.
-
-**`generated/inventory-screen-ui.png`** (320×178, +`@2x`; `inventory-screen-ui-original.png` 1376×768) — *Teaches:* bevelled slot grid, 1 px borders, a pixel font on the art grid, an
-emissive item preview lighting its pedestal. Small text does not survive a grid snap (CLOSE reads as CLDSE), so the
-original is kept.
-
-**`generated/creature-turnaround-sheet.png`** (320×178, +`@2x`) — *Teaches:* a model sheet with
-identical-scale views, a 1 px outline only on the silhouette, an emissive part lighting the shell edge in every view,
-a palette row. The strip shows the same art at three scales on purpose.
-
-**`generated/autumn-market-dusk.png`** (320×178, +`@2x`) — *Teaches:* a busy scene that stays readable: warm emitters each light a small
-patch, the last sun catches only the highest edges, three hazy hill planes, a dark tree fringe in the top corners.
-
-**`generated/isometric-floating-teahouse.png`** (200×200, 1:1, +`@3x`) — *Teaches:* the light rules survive a 2:1 isometric camera:
-clean two-across-one-up lines, lantern pools on the deck, flat stepped clouds.
+What each teaches stands in §1. Besides: `desert-courtyard-late-sun` was made at 16:9 and cropped, as 21:9 never held a grid;
+`kitchen-dawn-window-light` shows a bulb's glow as two flat rings, not a blur; in `storm-lighthouse-poster` the beams light the rain
+inside them and lightning the cloud undersides; `inventory-screen-ui` keeps its `-original` (1376×768), as small text does not survive
+a grid snap; `creature-turnaround-sheet` shows the same art at three scales on purpose; `autumn-market-dusk` stays readable because
+each warm light has a small patch of its own and the last sun catches only the highest edges.
 
 ## 6. Reproducing the generated images
 
@@ -306,5 +244,5 @@ the brief asking for it, has copied the gallery.
 ## 8. A brief none of these frames answers
 
 "A field of radio dishes on a dry plateau under a hard noon sun, square." No frame above shows it, and none is
-needed: the method is the same as for any input (`references/translate.md` §12 works three briefs through). Take
+needed: the method is the same as for any input (`references/apart.md`, and `translate.md` §12 for a whole picture). Take
 the steps, never a subject.

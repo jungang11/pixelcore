@@ -6,6 +6,10 @@
 //     proximity: { radius: 70 }, spill: { w: 120, h: 90 } }));
 //   lamp.ignite(); lamp.douse(); lamp.lit; lamp.level; lamp.state      // also driven by igniteOn / douseOn events
 //
+// Presets, light models and holders are rows of data: LAMP_PRESETS, FLICKER, FIXTURES. `preset`, `model` and `fixture` each
+// take a name or a row of your own; a preset row holds any LampOpts. A paper lantern that breathes:
+//   createLamp({ x, y, color: 0xffc890, preset: { model: { ...FLICKER.pulse, hz: .2 }, radius: 60, fixture: { w: 11, h: 13 } } })
+//
 // States: OFF -> (fuse: timer.delay + distance / timer.travel) -> KINDLING (12 ticks) -> LIT -> GUTTER -> SPENT (a
 // timer ran out; back to OFF after timer.rearm s, never when rearm is unset) or OFF (doused). Events on ctx.events:
 // 'lamp:lit' when it catches, 'lamp:out' when it is dark; payload { id, x, y, lamp } (one reused object: copy what
@@ -44,19 +48,21 @@
 //   glass and, if you give one, its spill, anchored so the pool sits on the lamp in its own plane); in front it casts
 //   from where it is drawn. Proximity is off. The plane is read from `kit.plane` at every call, so the three ways to
 //   put a lamp on a plane agree: its own `plane` option, life.add(lamp, { plane }) and being carried (a drifter, a
-//   bobber or a hanger hands its plane to what it carries).
+//   bobber or a swung thread hands its plane to what it carries).
 // Mutable floats live in one Float32Array; update / lights / draw allocate nothing and hash nothing.
 
 import { hexToLinear } from '../core/math.js';
 import { frameScale, scaleOf, scaleTable } from '../core/scale.js';
 import { hexToOklab } from '../gfx/palette.js';
-import { snapPeriod } from '../core/period.js';
+import { snapPeriod, stepRate } from '../core/period.js';
+import { takes } from '../core/options.js';
 import { createFlicker } from '../anim/rig.js';
 import { stepFlicker, seamSteps } from '../paint/clock.js';
 import { createEmitterSwitch } from '../gfx/arealight.js';
 import { makeStyle } from '../gfx/batch.js';
 import { Z } from '../gfx/depth.js';
-import { instSeed, onPlane, createPlane, CT, CVW, CVH, CLOOP, DSTRIDE, D_BODY } from './core.js';
+import { instSeed, onPlane, createPlane, presetRow, presetTable, CT, CVW, CVH, CLOOP, DSTRIDE, D_BODY } from './core.js';
+import { FEEL, F_X, F_Y, F_LATE, F_A, F_OUT, cueGlow } from './cue.js';
 
 /** @typedef {import('./core.js').LiveCtx} LiveCtx @typedef {import('./core.js').SpillArea} SpillArea */
 
@@ -65,27 +71,32 @@ import { instSeed, onPlane, createPlane, CT, CVW, CVH, CLOOP, DSTRIDE, D_BODY } 
  * the main light, one cycle per `breathS` s, held in thirds. `share`: the swinging share, a second light with gi 0 and
  * radius x `reach`, following `wave` at `hz`: 'step' = 1 +- amp in hashed held steps, 'sine' = 0..1 in 8 held levels,
  * 'drop' = 1 with hashed dropouts to `amp` (kept for `duty` of the steps), 'square' = 1 for `duty` of each cycle.
- * @type {Readonly<Record<string, { base: number, breath: number, breathS: number, share: number, wave: string,
- *   hz: number, amp: number, reach: number, duty: number }>>}
+ * `flame`: a bare lamp of this model draws its small flame (the option `flame` decides otherwise). `model` takes a name
+ * or a row of your own; what the row leaves out is as in `steady`.
+ * @type {Readonly<Record<string, Readonly<{ base: number, breath: number, breathS: number, share: number, wave: string,
+ *   hz: number, amp: number, reach: number, duty: number, flame?: boolean }>>>}
  */
-export const FLICKER = Object.freeze({
+export const FLICKER = presetTable({
   steady: { base: 1, breath: 0.006, breathS: 5.2, share: 0, wave: 'none', hz: 0, amp: 0, reach: 1, duty: 1 },
-  flame: { base: 1, breath: 0.006, breathS: 5.2, share: 0.3, wave: 'step', hz: 6, amp: 0.1, reach: 0.45, duty: 1 },
-  gutter: { base: 0.4, breath: 0, breathS: 5.2, share: 0.6, wave: 'drop', hz: 5, amp: 0.5, reach: 0.7, duty: 0.6 },
+  flame: { base: 1, breath: 0.006, breathS: 5.2, share: 0.3, wave: 'step', hz: 6, amp: 0.1, reach: 0.45, duty: 1, flame: true },
+  gutter: { base: 0.4, breath: 0, breathS: 5.2, share: 0.6, wave: 'drop', hz: 5, amp: 0.5, reach: 0.7, duty: 0.6, flame: true },
   pulse: { base: 0.4, breath: 0, breathS: 5.2, share: 0.6, wave: 'sine', hz: 1 / 2.4, amp: 0, reach: 1, duty: 1 },
   neon: { base: 0.65, breath: 0, breathS: 5.2, share: 0.35, wave: 'drop', hz: 12, amp: 0.25, reach: 1, duty: 0.94 },
   strobe: { base: 0, breath: 0, breathS: 5.2, share: 1, wave: 'square', hz: 2, amp: 0, reach: 1, duty: 0.5 },
 });
 
-/** @type {Record<string, Record<string, any>>} */
-const PRESETS = {
+/**
+ * The lamps that go by a name: rows for createLamp, any of LampOpts.
+ * @type {Readonly<Record<string, Readonly<Record<string, any>>>>}
+ */
+export const LAMP_PRESETS = presetTable({
   wall: { model: 'flame', radius: 80 },
   hanging: { model: 'flame', radius: 64 },
   beacon: { model: 'pulse', radius: 110, important: true },
   timed: { model: 'flame', lit: false, timer: { duration: 8, gutter: 1.5, rearm: 2 } },
   remote: { model: 'steady', lit: false, timer: { delay: 0.2, travel: 240 } },
   day: { model: 'flame', radius: 80, daylight: true, cap: 0.3 },
-};
+});
 
 /**
  * What `daylight: 1` multiplies a lamp by: cast intensity, radius, spill size, spill gain, GI share, the glow of a
@@ -97,9 +108,9 @@ export const DAYLIGHT = Object.freeze({ intensity: 0.4, radius: 0.6, spill: 0.5,
 /**
  * Fixture presets, px: `w` x `h` the lantern box round the light point (the glass is its middle), `arm` the length of
  * a wall arm above it (toward `side`: -1 = the wall is on the left), `post` the height of a post below it.
- * @type {Readonly<Record<string, { w: number, h: number, arm: number, post: number }>>}
+ * @type {Readonly<Record<string, Readonly<{ w: number, h: number, arm: number, post: number }>>>}
  */
-export const FIXTURES = Object.freeze({
+export const FIXTURES = presetTable({
   bracket: { w: 5, h: 7, arm: 5, post: 0 },
   post: { w: 5, h: 7, arm: 0, post: 22 },
   lantern: { w: 6, h: 8, arm: 0, post: 0 },
@@ -176,7 +187,7 @@ const TAU = Math.PI * 2;
 const EPS = 1e-4;
 // slots of a lamp's float state
 const X = 0, Y = 1, K = 2, RK = 3, WAIT = 4, LEFT = 5, GUT = 6, GLEN = 7, ARM = 8, HOLD = 9, FLICK = 10, MAIN = 11,
-  SWING = 12, NF = 13;
+  SWING = 12, GLOW = 13, NF = 14;
 const STATE = 0, TICKS = 1, SPEND = 2, NI = 3;
 
 /**
@@ -184,13 +195,14 @@ const STATE = 0, TICKS = 1, SPEND = 2, NI = 3;
  * @property {number} x  @property {number} y   the lamp (and the fixed anchor of its spill), world px
  * @property {number | ArrayLike<number>} [color]   0xRRGGBB or linear [r, g, b] (white)
  * @property {number} [radius] 80  @property {number} [intensity] 1  @property {string | number} [kind] 'point'
- * @property {string} [model] a FLICKER name ('steady')  @property {boolean} [lit] true
- * @property {string} [preset] wall | hanging | beacon | timed | remote | day (your fields win)
+ * @property {string | Record<string, any>} [model] a FLICKER name ('steady') or a row of your own  @property {boolean} [lit] true
+ * @property {string | Record<string, any>} [preset] wall | hanging | beacon | timed | remote | day (LAMP_PRESETS), or a row
+ *   of your own: any of these fields (those beside it win)
  * @property {string[]} [igniteOn] event names that light it  @property {string[]} [douseOn] ... that put it out
  * @property {(payload: any) => boolean} [when] filter for those events
  * @property {{ radius: number, hold?: number }} [proximity] a body (ctx.dist) within `radius` lights it; with `hold`
  *   (s) it goes out that long after the last body left
- * @property {ArrayLike<number> | { x: number, y: number }} [follow] the light's position, read every tick (a hanger's
+ * @property {ArrayLike<number> | { x: number, y: number }} [follow] the light's position, read every tick (a thread's
  *   `tip`); the spill stays at x, y
  * @property {{ delay?: number, travel?: number, duration?: number, rearm?: number, gutter?: number }} [timer]
  *   delay s before it catches; travel px/s: + distance to the event's { x, y } / travel (lamps lit in turn);
@@ -198,15 +210,20 @@ const STATE = 0, TICKS = 1, SPEND = 2, NI = 3;
  * @property {{ layer: any, rects: ReadonlyArray<{ x: number, y: number, w: number, h: number }>, off?: number,
  *   steps?: number }} [switch] baked emitter rects that come on with the lamp (createEmitterSwitch, 4 steps)
  * @property {{ w: number, h: number, shape?: 'pool'|'column', gain?: number, dx?: number, dy?: number,
- *   color?: number | ArrayLike<number>, falloff?: any, onMaterial?: any }} [spill] light on the layers behind (a
- *   SpillArea centred on x + dx, y + dy, on every layer behind the play plane; falloff / onMaterial are handed to
- *   the renderer as given)
+ *   color?: number | ArrayLike<number>, falloff?: any, onMaterial?: any, on?: ArrayLike<number> }} [spill] light on the layers behind (a
+ *   SpillArea centred on x + dx, y + dy, on every layer behind the play plane, or those in the depth range `on`; falloff,
+ *   onMaterial and on are handed to the renderer as given)
  * @property {number} [gi] the main light's GI share (1)  @property {boolean} [soft]  @property {boolean} [important]
  * @property {string} [name]  @property {any} [id]  @property {number} [seed]  @property {number} [fade] douse time s (0.2)
  * @property {boolean} [flame] draw a small flame at the light (default: model flame / gutter without follow or switch)
  * @property {number[]} [colors] flame ramp dark -> bright, 0xRRGGBB (greys)  @property {number} [z]
  * @property {number} [front] 1 = draw the flame in pass 1  @property {any} [events] a bus for a lamp used without a manager
- * @property {string | { preset?: string, w?: number, h?: number, arm?: number, post?: number, side?: number,
+ * @property {number | (() => number)} [lift] over a floor seen at a slant (env.lights.floor): px the lamp hangs above it, so its pool lies on the floor
+ *   below and not round the glass. A function for one that is carried: its height is asked for in every frame
+ * @property {number} [scatter] how far its light alone shows in the air, 0 … 1 (0 for one that is carried: no glow over who carries it)
+ * @property {[number, number]} [on] the depths its light falls on, as r.addLight has it: [Z.PROP, Z.WALL] spares the figure in front of it
+ * @property {number} [aspect] height of its pool to its width: .3 a wide patch on a floor  @property {boolean} [land] false: light for the air alone
+ * @property {string | { preset?: string | Record<string, any>, w?: number, h?: number, arm?: number, post?: number, side?: number,
  *   colors?: number[], glass?: number | number[], emissive?: number }} [fixture] a drawn holder: 'bracket' | 'post' |
  *   'lantern' (FIXTURES) or its fields; side -1 | 1 (the wall of a bracket; -1); colors [dark, mid, light] of the
  *   frame (greys); glass: its lit colour or four tones out -> full (default: from `color`, else greys); emissive: the
@@ -227,6 +244,10 @@ function linear(c, out) {
   return out;
 }
 
+const OPTIONS = takes('createLamp', 'x y color radius intensity kind model lit preset igniteOn douseOn when proximity follow timer switch spill gi soft important name id seed '
+  + 'fade flame colors z front lift scatter on aspect land events fixture daylight cap warm palette plane view unit', '',
+  { proximity: 'radius hold', timer: 'delay travel duration rearm gutter', switch: 'layer rects off steps', spill: 'w h shape:pool|column gain dx dy color falloff onMaterial on', fixture: 'preset w h arm post side colors glass emissive' });
+
 /**
  * @param {LampOpts} opts
  * @returns {import('./core.js').LiveKit & { state: number, lit: boolean, level: number, flick: number, x: number,
@@ -236,22 +257,23 @@ function linear(c, out) {
  *   attach: (ctx: LiveCtx) => void, sync: (r: any, ctx?: LiveCtx) => void }}
  */
 export function createLamp(opts) {
-  const UK = scaleOf(opts.unit).k, pre0 = opts.preset ? PRESETS[opts.preset] : null;
-  const pre = pre0 ? scaleTable(pre0, ['radius'], UK) : null;       // a preset's reach follows the frame (core/scale.js)
-  if (opts.preset && !pre) throw new Error(`createLamp: no preset "${opts.preset}" (have: ${Object.keys(PRESETS).join(', ')})`);
+  OPTIONS(opts);
+  // a preset's reach and spill follow the frame (core/scale.js)
+  const UK = scaleOf(opts.unit).k, pre = opts.preset ? scaleTable(presetRow('createLamp', LAMP_PRESETS, opts.preset), ['radius'], UK) : null;
+  if (pre && pre.spill) pre.spill = scaleTable(pre.spill, ['w', 'h', 'dx', 'dy'], UK);
+  if (pre && pre.proximity) pre.proximity = scaleTable(pre.proximity, ['radius'], UK);
   /** @type {LampOpts} */
   const o = { ...pre, ...opts };
   const tm = { ...(pre && pre.timer), ...opts.timer };
   if (pre && pre.timer && pre.timer.travel && !(opts.timer && opts.timer.travel !== undefined)) tm.travel = pre.timer.travel * UK;
   const day = o.daylight === true ? 1 : Math.min(1, Math.max(0, +(o.daylight ?? 0) || 0));
   const dayK = (/** @type {number} */ k) => 1 + (k - 1) * day;
-  const M0 = FLICKER[o.model ?? 'steady'] || FLICKER.steady, capv = typeof o.cap === 'number' && o.cap > 0 ? o.cap : Infinity;
+  const M = { ...FLICKER.steady, ...presetRow('createLamp', FLICKER, o.model ?? 'steady', 'model') }, G = FLICKER.gutter, capv = typeof o.cap === 'number' && o.cap > 0 ? o.cap : Infinity;
   // the cap holds the PEAK the lamp casts: the main light at the top of its breath + the swing at the top of its wave
-  const peak = M0.base * (1 + M0.breath) + M0.share * (M0.wave === 'step' ? 1 + M0.amp : 1);
+  const peak = M.base * (1 + M.breath) + M.share * (M.wave === 'step' ? 1 + M.amp : 1);
   const radius = (o.radius ?? 80 * UK) * dayK(DAYLIGHT.radius), intensity = Math.min((o.intensity ?? 1) * dayK(DAYLIGHT.intensity), capv / Math.max(1e-6, peak)), seed = instSeed(o.x, o.y, o.seed ?? 0);
   const soft = o.soft ?? day >= 0.5, warm = Math.max(0, Math.min(1.5, o.warm ?? DAYLIGHT.warm * day)), pal = o.palette && o.palette.length ? o.palette : null;
   const plane0 = o.plane ? createPlane(o.plane) : null;
-  const M = FLICKER[o.model ?? 'steady'] || FLICKER.steady, G = FLICKER.gutter;
   const delay = tm.delay ?? 0, travel = tm.travel ?? 0, duration = tm.duration ?? 0, rearm = tm.rearm ?? -1;
   const gutter = tm.gutter ?? (duration > 0 ? 1.2 : 0), fade = o.fade ?? 0.2;
   const prox = o.proximity || null, pr2 = prox ? prox.radius * prox.radius : 0, hold = prox ? prox.hold ?? 0 : 0;
@@ -259,6 +281,7 @@ export function createLamp(opts) {
   const S = new Float32Array(NF), I = new Int32Array(NI);
   const tab = createFlicker(seed & 0xffff), ph = (seed % 97) * 0.083;
   /** @type {Array<Float32Array | null>} */ const ltab = [null, null];
+  /** @type {any[]} */ const offs = [];
   let subscribed = false, reacted = 0;
   /** @type {any} */ let sw = null;
   const color = linear(o.color, new Float32Array(3));
@@ -267,16 +290,16 @@ export function createLamp(opts) {
     if (top > 0) for (let i = 0; i < 3; i++) color[i] = top * Math.pow(color[i] / top, 1 + warm);
   }
   const L = { x: 0.5, y: 0.5, color, intensity: 0.5, radius: 0.5, kind: o.kind ?? 'point', gi: (o.gi ?? 1) * dayK(DAYLIGHT.gi), soft: !!soft, important: !!o.important, name: o.name ?? '' };
+  const gi1 = L.gi;
   const L2 = { x: 0.5, y: 0.5, color, intensity: 0.5, radius: 0.5, kind: o.kind ?? 'point', gi: 0, soft: !!soft, important: false, name: o.name ? o.name + ':swing' : '' };
   const sp = o.spill;
   /** @type {SpillArea[] | undefined} */
   const areas = sp ? [{ x: o.x + (sp.dx ?? 0), y: o.y + (sp.dy ?? 0), w: sp.w * dayK(DAYLIGHT.spill), h: sp.h * dayK(DAYLIGHT.spill), color: sp.color === undefined ? Float32Array.from(color) : linear(sp.color, new Float32Array(3)),   // (the lamp's own colour: warmed with it by day)
-    gain: (sp.gain ?? 1) * dayK(DAYLIGHT.spillGain), shape: sp.shape ?? 'pool', level: 0, falloff: sp.falloff, onMaterial: sp.onMaterial }] : undefined;
+    gain: (sp.gain ?? 1) * dayK(DAYLIGHT.spillGain), shape: sp.shape ?? 'pool', level: 0, falloff: sp.falloff, onMaterial: sp.onMaterial, on: sp.on }] : undefined;
   const pay = { id: o.id ?? o.name ?? seed, x: o.x, y: o.y, lamp: /** @type {any} */ (null) };
   // fixture: frame rows [dx, dy, w, h, colour] round the light point and the glass box
   const fo = typeof o.fixture === 'string' ? { preset: o.fixture } : o.fixture || null;
-  if (fo && fo.preset && !FIXTURES[fo.preset]) throw new Error(`createLamp: no fixture "${fo.preset}" (have: ${Object.keys(FIXTURES).join(', ')})`);
-  const fx = fo ? { ...FIXTURES[fo.preset ?? 'lantern'], ...fo } : null;
+  const fx = fo ? { ...FIXTURES.lantern, ...presetRow('createLamp', FIXTURES, fo.preset || 'lantern', 'fixture'), ...fo } : null;
   /** @type {Int32Array | null} */ let fr = null;
   /** @type {number[] | null} */ let glass = null;
   /** every colour the lamp draws @type {number[]} */ const tones = [];
@@ -300,10 +323,12 @@ export function createLamp(opts) {
     if (fx.post > 0) { const q = Math.round(fx.post); rows.push(x0 + (w >> 1), y0 + h, 1, q, fc[1], x0 + (w >> 1) - 1, y0 + h + q - 1, 3, 1, fc[0], x0 + (w >> 1) - 1, y0 + h, 3, 1, fc[2]); }
     fr = new Int32Array(rows);
   }
-  const flame = o.flame ?? ((M === FLICKER.flame || M === G) && !follow && !o.switch && !fx);
+  const flame = o.flame ?? (!!M.flame && !follow && !o.switch && !fx);
   const cols = o.colors && o.colors.length >= 3 ? o.colors : pal ? flameFrom(pal, typeof o.color === 'number' ? o.color : 0xd0d0d0) : [0x9a9a9a, 0xd0d0d0, 0xffffff];
   if (flame) tones.push(cols[1], cols[2]);
-  const z = o.z ?? Z.PROP - 0.02, pass = (o.front ?? 0) >= 0.5 ? 1 : 0;
+  const z = o.z ?? Z.PROP - 0.02, pass = (o.front ?? 0) >= 0.5 ? 1 : 0, lift = o.lift;
+  if (lift !== undefined) /** @type {any} */ (L).lift = /** @type {any} */ (L2).lift = typeof lift === 'function' ? 0 : lift;
+  for (const k of ['scatter', 'on', 'aspect', 'land']) if (/** @type {any} */ (o)[k] !== undefined) /** @type {any} */ (L)[k] = /** @type {any} */ (L2)[k] = /** @type {any} */ (o)[k];
   const ST = [70, 130, 190, 230].map((e) => makeStyle({ z, occ: 0, emis: e, outline: null, shade: 'flat' }));
   const ST_TIP = makeStyle({ z: z - 0.002, occ: 0, emis: 200, emisGI: 0, outline: null, shade: 'flat' });
   const ST_FIX = fx ? makeStyle({ z, occ: 0, emis: 0, emisGI: null, outline: null, shade: 'flat' }) : null;
@@ -332,10 +357,10 @@ export function createLamp(opts) {
   /** hashed step 0..1 into V[2]: table `g` (0 = the model's rate, 1 = the gutter's); the loop tables when T > 0 @param {0|1} g */
   const step = (g) => {
     const hz = g ? G.hz : M.hz || 9, T = V[1];
-    if (!(T > 0)) { V[2] = tab[Math.floor(V[0] * hz) & 63]; return; }
+    if (!(T > 0)) { V[2] = tab[Math.floor(V[0] * stepRate(hz) + 1e-6) & 63]; return; }
     let a = ltab[g];
     if (!a) {
-      const n = Math.max(1, Math.round(T * hz));
+      const n = Math.max(1, Math.round(T * stepRate(hz, T)));
       a = ltab[g] = new Float32Array(n);
       for (let s = 0; s < n; s++) a[s] = 0.5 + 0.5 * stepFlicker(s * T / n, T, hz, seed & 0xffff, 1);
     }
@@ -367,8 +392,8 @@ export function createLamp(opts) {
   const subscribe = (/** @type {any} */ ev) => {
     if (subscribed || !ev || typeof ev.on !== 'function') return;
     subscribed = true;
-    for (const n of o.igniteOn || []) ev.on(n, onIgnite);
-    for (const n of o.douseOn || []) ev.on(n, onDouse);
+    for (const n of o.igniteOn || []) offs.push(ev.on(n, onIgnite));
+    for (const n of o.douseOn || []) offs.push(ev.on(n, onDouse));
   };
   const place = () => {
     kit.bounds[0] = S[X] - radius; kit.bounds[1] = S[Y] - radius;
@@ -384,7 +409,7 @@ export function createLamp(opts) {
   };
   const start = () => {
     S.fill(0); I.fill(0);
-    S[X] = o.x; S[Y] = o.y; S[WAIT] = -1; S[RK] = 1; S[FLICK] = 1; S[HOLD] = hold;
+    S[X] = o.x; S[Y] = o.y; S[WAIT] = -1; S[RK] = 1; S[FLICK] = 1; S[GLOW] = 1; S[HOLD] = hold;
     if (o.lit !== false) { I[STATE] = LAMP_LIT; I[TICKS] = KINDLE; S[K] = 1; S[LEFT] = duration; }
     kit.stat[0] = kit.stat[1] = 0;
     place(); levels();
@@ -428,6 +453,8 @@ export function createLamp(opts) {
     get level() { return S[K]; },
     /** 0.88..1 for the caller's flame pixels (the shape may flicker; the cast light does not) */
     get flick() { return S[FLICK]; },
+    /** what a cue makes of it now, a factor: under 1 it ducks, over 1 it flares (live/cue.js) */
+    get glow() { return S[GLOW]; },
     get x() { return S[X]; }, get y() { return S[Y]; },
     /** 0..3: the step of the glass (glassStep(level)); `glass` = its colour now (0xRRGGBB; -1 without a fixture) */
     get step() { return glassStep(S[K]); },
@@ -453,6 +480,7 @@ export function createLamp(opts) {
     moveTo(/** @type {number} */ x, /** @type {number} */ y) { S[X] = x; S[Y] = y; place(); },
     /** Called by life.add(): hear igniteOn / douseOn from now on, wherever the camera is. @param {LiveCtx} ctx */
     attach(ctx) { last = ctx; subscribe(ctx.events || o.events); if (!o.view) { VW = ctx.v[CVW]; VH = ctx.v[CVH]; } replane(); },
+    detach() { for (const off of offs) if (off) off(); offs.length = 0; subscribed = false; },
     /** @param {number} dt @param {LiveCtx} ctx */
     update(dt, ctx) {
       last = ctx;
@@ -491,6 +519,15 @@ export function createLamp(opts) {
       } else if (I[STATE] === LAMP_SPENT && rearm >= 0 && (S[ARM] -= dt) <= EPS) { I[STATE] = LAMP_OFF; I[SPEND] = 0; }
       kit.stat[1] = reacted;
       levels();
+      // something happens (live/cue.js): it sinks or flares in held steps, a bare flame also as a gust passes. What it gives the
+      // global light stays as it was, or every wall would flicker with it
+      if (gi1 > 0) L.gi = gi1;
+      if (ctx.cues && ctx.cues.length && S[K] > 0) {
+        FEEL[F_X] = S[X]; FEEL[F_Y] = S[Y]; FEEL[F_LATE] = 0; FEEL[F_A] = M.flame ? (fx ? 0.45 : 1) : 0; cueGlow(ctx.cues);
+        const h = /** @type {any} */ (kit).hears ?? 1, m = Math.max(0.05, 1 + (FEEL[F_OUT] - 1) * h);
+        if (m !== 1) { S[MAIN] *= m; S[SWING] *= m; S[RK] *= 0.75 + 0.25 * Math.min(1.5, m); if (gi1 > 0) L.gi = gi1 / m; if (areas) areas[0].level = Math.round(S[K] * Math.min(1, m) * 8) / 8; }
+        S[GLOW] = m;
+      } else S[GLOW] = 1;
     },
     /**
      * Step the baked emitter rects to the lamp's level (the switch is made at the first call, whatever the state:
@@ -510,6 +547,7 @@ export function createLamp(opts) {
       if (plane && plane.behind) return 0;                   // behind the play plane a lamp is its glass and its spill
       const ox = plane ? plane.off[0] : 0, oy = plane ? plane.off[1] : 0;
       let n = 0;
+      if (typeof lift === 'function') /** @type {any} */ (L).lift = /** @type {any} */ (L2).lift = lift();
       if (S[MAIN] > 0) {
         L.x = Math.round(S[X]) + ox; L.y = Math.round(S[Y]) + oy; L.intensity = S[MAIN]; L.radius = radius * S[RK];
         r.addLight(L); n++;
@@ -528,7 +566,7 @@ export function createLamp(opts) {
      */
     draw(b, _ctx, p) {
       if (p !== pass) return;
-      const x = Math.round(S[X]), y = Math.round(S[Y]), k = S[K], ks = k >= 1 ? 3 : k > 0.66 ? 2 : k > 0.33 ? 1 : 0;
+      const x = Math.round(S[X]), y = Math.round(S[Y]), k = S[K] * Math.min(1, S[GLOW]), ks = k >= 1 ? 3 : k > 0.66 ? 2 : k > 0.33 ? 1 : 0;
       if (fr && glass && ST_GL) {
         b.style(ST_FIX);
         for (let i = 0; i < fr.length; i += 5) b.rect(x + fr[i], y + fr[i + 1], fr[i + 2], fr[i + 3], fr[i + 4]);

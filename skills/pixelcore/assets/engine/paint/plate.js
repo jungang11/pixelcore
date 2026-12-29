@@ -14,6 +14,7 @@
 
 import { hash2, valueNoise } from '../core/rng.js';
 import { scaleOf } from '../core/scale.js';
+import { takes } from '../core/options.js';
 
 /** the Scale a painter's px defaults go through: `o.unit` (a k, [w, h] or a Scale), the buffer's own view, or the
  *  ambient frame (core/scale.js). Defaults are written as at 640 × 360; a size you pass is px of your own buffer.
@@ -37,6 +38,7 @@ export function checkTones(d, tones) {
 }
 
 
+const FLUSH_OPTIONS = takes('plate.flush', 'x y despeckle');
 export class Plate {
   /** @param {number} w @param {number} h */
   constructor(w, h) {
@@ -204,6 +206,7 @@ export class Plate {
    * @param {{ x?: number, y?: number, despeckle?: boolean }} [o] offset of the plate in the buffer
    */
   flush(pb, tones, o = {}) {
+    FLUSH_OPTIONS(o);
     if (o.despeckle !== false) this.despeckle();
     const W = this.w, d = this.d, ox = o.x ?? 0, oy = o.y ?? 0;
     const why = checkTones(d, tones);
@@ -229,6 +232,8 @@ export function softCap(a, slope) {
   return a;
 }
 
+const OPENING_OPTIONS = takes('carveOpening', 'x w top bottom lean flare lobes seed v');
+
 /**
  * NEGATIVE-SPACE painting: carve an arched, scallop-edged opening out of a filled plate. What stays between two
  * openings is a pillar / trunk / rock wall that flares at its crown and root — far more natural than drawing the pillar.
@@ -238,6 +243,7 @@ export function softCap(a, slope) {
  *   flare px the opening narrows toward its foot, lobes = scallops on the arch, v = tone written (0 = empty)
  */
 export function carveOpening(P, h) {
+  OPENING_OPTIONS(h);
   const H = P.h, seed = h.seed, w = h.w, top = h.top, bottom = h.bottom ?? H + 80, v = h.v ?? 0;
   const arch = w * (0.5 + 0.2 * hash2(seed, 1)), flare = h.flare ?? w * 0.3, closed = bottom < H + 20, tail = w * 0.45;
   for (let y = Math.max(0, Math.floor(top)); y < Math.min(H, bottom); y++) {
@@ -260,6 +266,8 @@ export function carveOpening(P, h) {
   }
 }
 
+const BEARDS_OPTIONS = takes('beards', 'density max min scale from x0 x1 y0 y1 unit');
+
 /**
  * Beards: pointed spikes hanging from every underside of the plate (px filled with empty below), in clusters with
  * rests, long-tailed lengths. Solves: icicles, roots, hanging growth, stalactites, torn cloth, dripping paint on backdrops.
@@ -268,6 +276,7 @@ export function carveOpening(P, h) {
  *   from: only hang from px of this tone (0 = any)
  */
 export function beards(P, v, seed, o = {}) {
+  BEARDS_OPTIONS(o);
   const S_ = SC(P, o), density = o.density ?? 0.3, max = o.max ?? S_.px(20, 5), min = o.min ?? 3, scale = o.scale ?? 0.045 / S_.k, from = o.from ?? 0;
   const x0 = Math.max(0, o.x0 ?? 0), x1 = Math.min(P.w - 1, o.x1 ?? P.w - 1), y0 = Math.max(0, o.y0 ?? 0), y1 = Math.min(P.h - 2, o.y1 ?? P.h - 2);
   /** @type {number[]} */ const und = [];
@@ -282,6 +291,8 @@ export function beards(P, v, seed, o = {}) {
   }
 }
 
+const PLATE_TEXTURE_OPTIONS = takes('plateTexture', 'amount fx fy gate x0 y0 x1 y1 unit');
+
 /**
  * TONE PLATES inside a silhouette: recolour px of tone `from` to tone `to` in broad, clustered patches — streaks along a
  * direction (cliff faces, bark, rain-washed walls: fx ≪ fy), or blotches (fx ≈ fy) — gated by a slow field so there
@@ -294,6 +305,7 @@ export function beards(P, v, seed, o = {}) {
  *   gate: share of the plane left quiet (0.35)
  */
 export function plateTexture(P, from, to, seed, o = {}) {
+  PLATE_TEXTURE_OPTIONS(o);
   const uk = SC(P, o).k, amount = o.amount ?? 0.45, fx = o.fx ?? Math.min(0.5, 0.09 / uk), fy = o.fy ?? 0.012 / uk, gate = o.gate ?? 0.35;
   const x0 = Math.max(0, o.x0 ?? 0), y0 = Math.max(0, o.y0 ?? 0), x1 = Math.min(P.w - 1, o.x1 ?? P.w - 1), y1 = Math.min(P.h - 1, o.y1 ?? P.h - 1);
   const W = P.w, d = P.d, thr = 1 - amount;
@@ -308,6 +320,8 @@ export function plateTexture(P, from, to, seed, o = {}) {
 }
 
 let FORM_A = new Uint16Array(0), FORM_B = new Uint16Array(0), FORM_L = new Int32Array(0), FORM_W = new Float32Array(0);
+
+const FORM_SHADE_OPTIONS = takes('formShade', 'x0 y0 x1 y1 strand rim rimW deepAt foot');
 
 /**
  * FORM SHADING of a silhouette by its distances to the edge along the light: for every px of tone `raw` in the box,
@@ -325,6 +339,7 @@ let FORM_A = new Uint16Array(0), FORM_B = new Uint16Array(0), FORM_L = new Int32
  *   (0.62) · rimW px (1) · deepAt u past which the core goes deep (0.84) · foot px at the plate bottom that drop a step
  */
 export function formShade(P, F, dir, seed, o = {}) {
+  FORM_SHADE_OPTIONS(o);
   const W = P.w, H = P.h, d = P.d;
   const x0 = Math.max(0, o.x0 ?? 0), y0 = Math.max(0, o.y0 ?? 0), x1 = Math.min(W - 1, o.x1 ?? W - 1), y1 = Math.min(H - 1, o.y1 ?? H - 1);
   if (x1 < x0 || y1 < y0) return;

@@ -18,7 +18,6 @@
 //          ignores blinks / squints (a blinking eye must not strobe the room).
 //   FLICKER createFlicker(seed) + flickerAt(): 64 hashed steps read with interpolation (flicker the SHAPE,
 //          keep the cast light steady).
-//   AFTERIMAGES createAfterimages(): copies of the silhouette rects that step darker and fade (dashes).
 //
 // Allocation-free per tick (typed arrays, scratch objects). Deterministic (no Math.random).
 //
@@ -27,6 +26,7 @@
 // feet touch the ground row only while planted; idle never freezes longer than 20 ticks (breath, blinks, gusts);
 // never hide the figure (flash the interior, keep outline + eye).
 
+import { often, takes } from '../core/options.js';
 import { springBankStepEach, createSpringBank } from './spring.js';
 
 // =====================================================================================================
@@ -207,6 +207,8 @@ export function turnFacing(st, want, rate = 0.22, min = 0.34, snap = false) {
  * @property {(target: number, tx: number, ty: number) => LightFollower} update
  */
 
+const LIGHT_FOLLOWER_OPTIONS = takes('createLightFollower', 'rise fall ease');
+
 /**
  * The light of an accent is not its sprite: strength is rate-limited (rise / fall per tick), position eased.
  * Feed it the OPEN accent's position and the intended strength (dimmed on hurt, 0 when dead) — never the
@@ -215,6 +217,7 @@ export function turnFacing(st, want, rate = 0.22, min = 0.34, snap = false) {
  * @returns {LightFollower}
  */
 export function createLightFollower(o = {}) {
+  LIGHT_FOLLOWER_OPTIONS(o);
   /** @type {LightFollower} */
   const L = {
     g: 0, x: 0, y: 0, init: false, rise: o.rise ?? 0.03, fall: o.fall ?? 0.02, ease: o.ease ?? 0.3,
@@ -265,7 +268,7 @@ export function flickerAt(table, t, hz = 9, lo = 0.88, hi = 1, swell = 0, swellH
  * @property {Int16Array} rx @property {Int16Array} ry @property {Int16Array} rw @property {Int16Array} rh
  * @property {Uint8Array} key   colour key per rect (index into your palette array)
  * @property {number} n         rect count
- * @property {number} nSil      rects of the silhouette layer (the first ones) — afterimages copy these
+ * @property {number} nSil      rects of the silhouette layer (the first ones): what a ghost of the figure copies
  * @property {number} dropped   rects that did not fit the capacity in the last emit (> 0: raise maxRects)
  */
 
@@ -300,19 +303,23 @@ export function flickerAt(table, t, hz = 9, lo = 0.88, hi = 1, swell = 0, swellH
  * @property {boolean} reduced                       emitBudget is in its reduced mode
  */
 
+const SCULPT_GRID_OPTIONS = takes('createSculptGrid', 'ox oy maxRects');
+const CLASSIFY_OPTIONS = often(takes('classify', 'limbMax outline rim mid limbTone tone'));
+
 /**
  * @param {number} w @param {number} h grid size in cells (≥ figure size + 4)
  * @param {{ ox?: number, oy?: number, maxRects?: number }} [o]  root cell (default centre-bottom), display list capacity (default 256)
  * @returns {SculptGrid}
  */
 export function createSculptGrid(w, h, o = {}) {
+  SCULPT_GRID_OPTIONS(o);
   const N = w * h, MAXR = o.maxRects ?? 256;
   const part = new Uint8Array(N), tone = new Uint8Array(N);
   const bb = new Int32Array([w, h, -1, -1]);
-  const XS = new Float64Array(32);
+  const XS = new Float64Array(256);
   /** @type {DisplayList} */
   const list = { rx: new Int16Array(MAXR), ry: new Int16Array(MAXR), rw: new Int16Array(MAXR), rh: new Int16Array(MAXR), key: new Uint8Array(MAXR), n: 0, nSil: 0, dropped: 0 };
-  const RUN = 64;
+  const RUN = 64, kx0 = new Int16Array(256), ky0 = new Int16Array(256), kx1 = new Int16Array(256), ky1 = new Int16Array(256);
   const openX0 = new Int16Array(RUN), openX1 = new Int16Array(RUN), openY = new Int16Array(RUN);
   const curX0 = new Int16Array(RUN), curX1 = new Int16Array(RUN), curUsed = new Uint8Array(RUN);
   const ox = o.ox ?? (w >> 1), oy = o.oy ?? (h - 2);
@@ -335,13 +342,13 @@ export function createSculptGrid(w, h, o = {}) {
   /**
    * Maximal runs of cells with lo ≤ v ≤ hi as rects, merging identical runs of consecutive rows.
    * @param {Uint8Array} src @param {number} lo @param {number} hi @param {number} key
+   * @param {number} x0 @param {number} y0 @param {number} x1 @param {number} y1   the box to look in, all four inclusive
    */
-  function emitRange(src, lo, hi, key) {
+  function emitRange(src, lo, hi, key, x0, y0, x1, y1) {
     let nOpen = 0;
-    const x0 = bb[0], x1 = bb[2];
-    for (let y = bb[1]; y <= bb[3] + 1; y++) {
+    for (let y = y0; y <= y1 + 1; y++) {
       let nCur = 0;
-      if (y <= bb[3]) {
+      if (y <= y1) {
         const row = y * w;
         let x = x0;
         while (x <= x1) {
@@ -396,7 +403,7 @@ export function createSculptGrid(w, h, o = {}) {
       }
     },
 
-    /** even-odd scanline fill of any simple polygon at cell centres (≤ 32 crossings per row) */
+    /** even-odd scanline fill of any simple polygon at cell centres (≤ 256 crossings per row: a comb of 128 teeth) */
     polyFill(xs, ys, n, p) {
       let y0 = Infinity, y1 = -Infinity;
       for (let i = 0; i < n; i++) { if (ys[i] < y0) y0 = ys[i]; if (ys[i] > y1) y1 = ys[i]; }
@@ -407,7 +414,7 @@ export function createSculptGrid(w, h, o = {}) {
         let m = 0;
         for (let i = 0, j = n - 1; i < n; j = i++) {
           const a = ys[j], b = ys[i];
-          if ((a <= cy) !== (b <= cy) && m < 32) XS[m++] = xs[j] + ((cy - a) * (xs[i] - xs[j])) / (b - a);
+          if ((a <= cy) !== (b <= cy) && m < 256) XS[m++] = xs[j] + ((cy - a) * (xs[i] - xs[j])) / (b - a);
         }
         for (let i = 1; i < m; i++) { const v = XS[i]; let j = i - 1; while (j >= 0 && XS[j] > v) { XS[j + 1] = XS[j]; j--; } XS[j + 1] = v; }
         for (let i = 0; i + 1 < m; i += 2) {
@@ -434,6 +441,7 @@ export function createSculptGrid(w, h, o = {}) {
     },
 
     classify(c) {
+      CLASSIFY_OPTIONS(c);
       if (bb[2] < bb[0]) return;
       const LM = c.limbMax ?? 0, OUT = c.outline, MID = c.mid, RIM = c.rim ?? -1;
       for (let y = bb[1]; y <= bb[3]; y++) {
@@ -453,9 +461,17 @@ export function createSculptGrid(w, h, o = {}) {
 
     emit(silKey, order) {
       list.n = 0; list.dropped = 0;
-      emitRange(tone, 1, 255, silKey);            // silhouette: every toned cell (keys must be ≥ 1)
+      emitRange(tone, 1, 255, silKey, bb[0], bb[1], bb[2], bb[3]);            // silhouette: every toned cell (keys must be ≥ 1)
       list.nSil = list.n;
-      for (let k = 0; k < order.length; k++) if (order[k] !== silKey) emitRange(tone, order[k], order[k], order[k]);
+      // the box of each key, in one pass: a figure has a hundred keys, a pose shows a third of them, most in a corner of it
+      kx1.fill(-1);
+      for (let y = bb[1]; y <= bb[3]; y++) for (let x = bb[0], i = y * w + x; x <= bb[2]; x++, i++) {
+        const t = tone[i]; if (t === 0) continue;
+        if (kx1[t] < 0) { kx0[t] = kx1[t] = x; ky0[t] = ky1[t] = y; continue; }
+        if (x < kx0[t]) kx0[t] = x; else if (x > kx1[t]) kx1[t] = x;
+        ky1[t] = y;
+      }
+      for (let k = 0; k < order.length; k++) { const t = order[k]; if (t !== silKey && kx1[t] >= 0) emitRange(tone, t, t, t, kx0[t], ky0[t], kx1[t], ky1[t]); }
       return list.n;
     },
 
@@ -484,63 +500,4 @@ export function createSculptGrid(w, h, o = {}) {
  */
 export function drawDisplayList(batch, list, x, y, colors, from = 0, to = list.n) {
   for (let i = from; i < to; i++) batch.rect(x + list.rx[i], y + list.ry[i], list.rw[i], list.rh[i], colors[list.key[i]]);
-}
-
-// =====================================================================================================
-// afterimages
-// =====================================================================================================
-
-/**
- * @typedef {Object} Afterimages
- * @property {number} slots @property {number} life
- * @property {(list: DisplayList, x: number, y: number) => void} capture   copy the silhouette rects at root (x, y)
- * @property {() => void} step                                              one tick older
- * @property {(fn: (x: number, y: number, w: number, h: number, t: number) => void) => void} forEach   t = age / life (0 new … 1 gone)
- * @property {(fx: { rect: (x: number, y: number, w: number, h: number, c: number, a: number) => any }, ramp: ArrayLike<number>, alpha?: number) => number} draw
- *           fx.rect per rect, colour stepping through `ramp` with age, alpha·(1 − t); returns rects drawn
- * @property {() => void} clear
- */
-
-/**
- * Afterimages (dash ghosts): capture every 3–4 ticks; each fades over `life` ticks stepping darker. Draw them
- * depth-tested just BEHIND the figure so a ghost never paints over the body leaving it.
- * @param {{ slots?: number, maxRects?: number, life?: number }} [o]  defaults 3 / 96 / 14
- * @returns {Afterimages}
- */
-export function createAfterimages(o = {}) {
-  const S = o.slots ?? 3, MR = o.maxRects ?? 96, LIFE = o.life ?? 14;
-  const rects = new Int16Array(S * MR * 4), count = new Uint16Array(S), age = new Uint16Array(S).fill(65535);
-  const ax = new Float64Array(S), ay = new Float64Array(S);
-  let next = 0;
-  /** @type {Afterimages} */
-  const A = {
-    slots: S, life: LIFE,
-    capture(list, x, y) {
-      const i = next; next = (next + 1) % S;
-      const k = Math.min(list.nSil || list.n, MR);
-      for (let j = 0; j < k; j++) { const q = (i * MR + j) * 4; rects[q] = list.rx[j]; rects[q + 1] = list.ry[j]; rects[q + 2] = list.rw[j]; rects[q + 3] = list.rh[j]; }
-      count[i] = k; age[i] = 0; ax[i] = x; ay[i] = y;
-    },
-    step() { for (let i = 0; i < S; i++) if (age[i] < LIFE) age[i]++; },
-    forEach(fn) {
-      for (let i = 0; i < S; i++) {
-        if (age[i] >= LIFE) continue;
-        const t = age[i] / LIFE;
-        for (let j = 0; j < count[i]; j++) { const q = (i * MR + j) * 4; fn(ax[i] + rects[q], ay[i] + rects[q + 1], rects[q + 2], rects[q + 3], t); }
-      }
-    },
-    draw(fx, ramp, alpha = 0.42) {
-      let n = 0;
-      for (let i = 0; i < S; i++) {
-        if (age[i] >= LIFE) continue;
-        const t = age[i] / LIFE;
-        const col = ramp[Math.min(ramp.length - 1, Math.floor(t * ramp.length))];
-        const al = alpha * (1 - t);
-        for (let j = 0; j < count[i]; j++) { const q = (i * MR + j) * 4; fx.rect(ax[i] + rects[q], ay[i] + rects[q + 1], rects[q + 2], rects[q + 3], col, al); n++; }
-      }
-      return n;
-    },
-    clear() { age.fill(65535); count.fill(0); },
-  };
-  return A;
 }

@@ -16,6 +16,7 @@
 
 import { hash2 } from '../core/rng.js';
 import { scaleOf } from '../core/scale.js';
+import { takes } from '../core/options.js';
 
 /** the Scale a painter's px defaults go through: `o.unit` (a k, [w, h] or a Scale), the buffer's own view, or the
  *  ambient frame (core/scale.js). Defaults are written as at 640 × 360; a size you pass is px of your own buffer.
@@ -52,6 +53,8 @@ function segDist(/** @type {number} */ px, /** @type {number} */ py, /** @type {
   return Math.hypot(px - ax - t * dx, py - ay - t * dy);
 }
 
+const FRAME_ROCK_OPTIONS = takes('frameRock', 'x y w h from:left|top|right|bottom n lean tilt chip crease ramp body vary seed unlit');
+
 /**
  * A FACETED rock mass standing on (or hanging from, or growing out of) a frame edge: an outline of `n` straight
  * edges with chipped notches, split into flat facets fanned from a peak; each facet faces outward (its own normal,
@@ -71,6 +74,7 @@ function segDist(/** @type {number} */ px, /** @type {number} */ py, /** @type {
  * @returns {[number, number, number, number]} bounding box x0, y0, x1, y1 in buffer px
  */
 export function frameRock(pb, o) {
+  FRAME_ROCK_OPTIONS(o);
   // unlit: true = the px keep their albedo as the final tone (gfx/material.js): no light washes them, no toe lifts them
   const _um = o && /** @type {any} */ (o).unlit ? unlitOn(pb) : -1;
   try {
@@ -154,6 +158,8 @@ export function frameRock(pb, o) {
   } finally { if (_um >= 0) pb.matId = _um; }
 }
 
+const FRAME_MEMBER_OPTIONS = takes('frameMember', 'ramp body lip tilt joints bolts vary seed unlit');
+
 /**
  * One straight built MEMBER from (x0, y0) to (x1, y1), `width` px across, ends cut square: a beam, post, girder,
  * plank, rail, strut or pipe run. Its two long edges are LIPS (`lip` px) whose normals face out of the member, so a
@@ -170,6 +176,7 @@ export function frameRock(pb, o) {
  * @returns {number} px written
  */
 export function frameMember(pb, x0, y0, x1, y1, width, o) {
+  FRAME_MEMBER_OPTIONS(o);
   // unlit: true = the px keep their albedo as the final tone (gfx/material.js): no light washes them, no toe lifts them
   const _um = o && /** @type {any} */ (o).unlit ? unlitOn(pb) : -1;
   try {
@@ -212,6 +219,8 @@ export function frameMember(pb, x0, y0, x1, y1, width, o) {
   } finally { if (_um >= 0) pb.matId = _um; }
 }
 
+const FRAME_RAIL_OPTIONS = takes('frameRail', 'x0 x1 y h ramp body gap post rail mid spacing broken seed unlit unit');
+
 /**
  * A RAILING from x0 to x1: a top rail at y, an optional middle rail, posts every `gap` px (± jitter) reaching `h`
  * px down to the base, and balusters every `spacing` px between them (0 = none). Built from frameMember, so every part
@@ -224,6 +233,7 @@ export function frameMember(pb, x0, y0, x1, y1, width, o) {
  * @returns {number} posts drawn
  */
 export function frameRail(pb, o) {
+  FRAME_RAIL_OPTIONS(o);
   // unlit: true = the px keep their albedo as the final tone (gfx/material.js): no light washes them, no toe lifts them
   const _um = o && /** @type {any} */ (o).unlit ? unlitOn(pb) : -1;
   try {
@@ -247,6 +257,8 @@ export function frameRail(pb, o) {
   } finally { if (_um >= 0) pb.matId = _um; }
 }
 
+const FRAME_LEAVES_OPTIONS = takes('frameLeaves', 'x y dir reach droop clusters leaf leaves ramp body tilt stem seed unlit unit');
+
 /**
  * A branch of POINTED-LEAF CLUSTERS reaching into the frame from an edge point (x, y) along `dir`: a stem that droops,
  * side twigs, and at each node a cluster of 5–9 leaves radiating from its centre with gaps between them. Each leaf's
@@ -264,6 +276,7 @@ export function frameRail(pb, o) {
  * @returns {number} leaves drawn
  */
 export function frameLeaves(pb, o) {
+  FRAME_LEAVES_OPTIONS(o);
   // unlit: true = the px keep their albedo as the final tone (gfx/material.js): no light washes them, no toe lifts them
   const _um = o && /** @type {any} */ (o).unlit ? unlitOn(pb) : -1;
   try {

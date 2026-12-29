@@ -1,6 +1,6 @@
 // @ts-check
-// clock — the budget clock of a project folder (.t0: "<epoch seconds> [budget minutes]"), its marks, and the line a
-// capture tool prints first. round.mjs re-exports every name.
+// clock — the budget clock of a project folder (.t0: parseClock), its marks, and the line a capture tool prints of it
+// (record last, after its verdict; shot and build-single first). round.mjs re-exports all.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,7 +22,7 @@ export function findClock(dir) {
 }
 
 /**
- * Every clock a command run in `dir` could read: .t0 here, up to two folders above and one below.
+ * Every clock a command run in `dir` could read: .t0 here, two folders above, one below.
  * @param {string} dir @returns {string[]}
  */
 export function clocksInReach(dir) {
@@ -33,15 +33,15 @@ export function clocksInReach(dir) {
 }
 
 /**
- * Parse a .t0 file: "<epoch seconds> [budget minutes]" (a plain `date +%s > .t0` has no budget).
- * @param {string} text @returns {{ start: number, budget: number | null }}
+ * Read .t0: "<epoch s> [min] [default]"; own: the user named none.
+ * @param {string} text @returns {{ start: number, budget: number | null, own: boolean }}
  */
 export function parseClock(text) {
-  const [a, b] = String(text).trim().split(/\s+/);
+  const [a, b, c] = String(text).trim().split(/\s+/);
   const start = Number(a);
   if (!Number.isFinite(start) || start <= 0) throw new Error(`.t0 does not hold a start time ("${String(text).trim().slice(0, 40)}"); write it with round.mjs --start`);
   const budget = b !== undefined && Number(b) > 0 ? Number(b) : null;
-  return { start, budget };
+  return { start, budget, own: budget === null || c === 'default' };
 }
 
 /**
@@ -88,19 +88,19 @@ const mtime = (f) => { try { return fs.statSync(f).mtimeMs; } catch { return 0; 
 const ls = (d) => { try { return fs.readdirSync(d); } catch { return []; } };
 
 /**
- * The line a capture tool prints first; '' without a clock. From the capture mark: FINAL CAPTURE. Before it:
- * SAFETY COPY, or '' once shots/HANDOVER.txt is newer than the code (*.js, *.mjs, *.html, plan.json beside the
- * page). Mark and open count: the newest round.json (shots/rounds/rNN, or a --scene's shots/<scene>/rounds/rNN);
- * no round: the 80 % mark, no count. A .t0 without a budget counts 45 minutes, as a round does.
- * @param {string} cwd the project folder @param {string} tool the name printed first: "record", "shot", "build-single"
+ * The line a capture tool prints of the clock; '' without one, or when its .t0 has no budget (--start writes one; a
+ * stray round's clock has none). From the capture mark: FINAL CAPTURE; before it: SAFETY COPY, or '' once
+ * shots/HANDOVER.txt is newer than the code (*.js, *.mjs, *.html, plan.json). Mark and open count: the newest
+ * round.json (shots/rounds/rNN, shots/<scene>/rounds/rNN); no round: the 80 % mark, no count.
+ * @param {string} cwd the project folder @param {string} tool the line's first word: "record", "shot" …
  * @param {number} [nowSec] epoch seconds
  */
 export function gateLine(cwd, tool, nowSec = Date.now() / 1000) {
   const f = findClock(cwd), shots = path.join(cwd, 'shots');
   let c = null, j = null, code = 0, at = 0, newest = '';
   try { c = f ? parseClock(fs.readFileSync(f, 'utf8')) : null; } catch { /* not a clock */ }
-  if (!c) return '';
-  const budget = c.budget ?? 45, e = Math.max(0, (nowSec - c.start) / 60);
+  if (!c || c.budget === null) return '';
+  const budget = c.budget, e = Math.max(0, (nowSec - c.start) / 60);
   for (const d of ['.', ...ls(shots)]) for (const r of ls(path.join(shots, d, 'rounds'))) {
     const file = path.join(shots, d, 'rounds', r, 'round.json'), t = mtime(file);
     if (t > at) { at = t; newest = file; }

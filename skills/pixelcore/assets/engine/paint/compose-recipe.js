@@ -35,12 +35,15 @@
 //   material gets the detail, so patterns drop their joints (under 0.34) and wear its marks (under 0.67).
 // Nothing here names a subject, holds a colour or knows the frame's size.
 
+import { seedOf } from '../core/style.js';
 import { hash2 } from '../core/rng.js';
 import { scaleOf } from '../core/scale.js';
+import { takes } from '../core/options.js';
 import { PixelBuf } from '../gfx/pixelbuf.js';
 import { varySet } from './scatter.js';
 import { shapeEdge } from './form-shape.js';
 import { paintSurface } from './form-surface.js';
+import { outlineShape } from './prop.js';
 import { regionSign, signLikeness, LIKENESS_TWIN } from './form-likeness.js';
 
 /** @typedef {import('./form-shape.js').Shape} Shape */
@@ -52,12 +55,14 @@ import { regionSign, signLikeness, LIKENESS_TWIN } from './form-likeness.js';
  *   z: absolute depth 0..1 (else the instance's) · dz: depth bytes off the instance's depth (< 0 nearer)
  * @typedef {{ parts: (v: Record<string, any>, R: any) => Array<RecipePart | null | false | undefined>,
  *   spec: Record<string, any[]>, size: number[], lean: number, sag: number }} Recipe
- * @typedef {{ i: number, x: number, y: number, box: number[], v: Record<string, any>, px: number, parts: number,
+ * @typedef {{ i: number, x: number, y: number, k: number, box: number[], v: Record<string, any>, px: number, parts: number,
  *   sign: import('./form-likeness.js').RegionSign | null, like: number }} Instance
  */
 
 /** The knobs every recipe is varied by (a spec you pass adds to these or replaces one). */
 export const RECIPE_KNOBS = Object.freeze({ wide: [0.84, 1.2], tall: [0.84, 1.2], lean: [-1, 1], sag: [0, 1], wear: [0, 1], tone: [-1, 1, 'int'] });
+
+const RECIPE_OPTIONS = takes('createRecipe', 'size lean sag');
 
 /**
  * A RECIPE: `parts(v, R)` returns the parts of ONE instance (far → near; falsy entries are skipped), composed in the
@@ -70,15 +75,18 @@ export const RECIPE_KNOBS = Object.freeze({ wide: [0.84, 1.2], tall: [0.84, 1.2]
  * @returns {Recipe}
  */
 export function createRecipe(parts, spec = {}, o = {}) {
+  RECIPE_OPTIONS(o);
   if (typeof parts !== 'function') throw new Error('createRecipe: parts must be a function (v, R) => [{ shape, form, material }, …]');
   return { parts, spec: { ...RECIPE_KNOBS, ...spec }, size: [o.size ? +o.size[0] : 48, o.size ? +o.size[1] : 48], lean: o.lean ?? 0.08, sag: o.sag ?? 0.05 };
 }
 
+const RECIPE_VARY_OPTIONS = takes('recipeVary', 'seed window tries');
+
 /**
  * `n` variations of a recipe, each chosen to differ from the `window` before it (scatter.js varySet over the recipe's
- * knobs). @param {Recipe} recipe @param {number} n @param {{ seed?: number, window?: number, tries?: number }} [o]
+ * knobs, every one free: how large an instance is comes with its place). @param {Recipe} recipe @param {number} n @param {{ seed?: number, window?: number, tries?: number }} [o]
  */
-export function recipeVary(recipe, n, o = {}) { return varySet(n, recipe.spec, { seed: o.seed ?? 0, window: o.window ?? 3, tries: o.tries ?? 10 }); }
+export function recipeVary(recipe, n, o = {}) { RECIPE_VARY_OPTIONS(o); return varySet(n, recipe.spec, { seed: seedOf(o.seed, 0), window: o.window ?? 3, tries: o.tries ?? 10, even: true }); }
 
 const ORG = [0, 0];
 const NEUTRAL = Object.freeze({ wide: 1, tall: 1, lean: 0, sag: 0, wear: 0.5, tone: 0 });
@@ -99,17 +107,24 @@ export function rampContrast(ramp, contrast, mid) {
 /** hash of a feature name, for R.has / R.rnd @param {string} s */
 function nameHash(s) { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) & 0xffff; return h; }
 
+const PAINT_RECIPE_OPTIONS = takes('paintRecipe', 'z detail contrast seed ztest unit line');
+const MAT_OPTIONS = takes('recipe: mat', 'fixed');
+const PLACE_OPTIONS = takes('paintRecipe: the place', 'x y k w h');
+
 /**
  * Paint ONE instance of a recipe.
  * @param {PixelBuf} pb @param {Recipe} recipe @param {Record<string, any> | null} v its variation (recipeVary; null = the neutral one)
  * @param {{ x: number, y: number, k?: number, w?: number, h?: number }} place x, y: the middle of its foot, px · k: size
  *   (1) · w, h: its size in px outright (else the recipe's size × the frame's unit × k)
- * @param {{ z?: number, detail?: number, contrast?: number, seed?: number, ztest?: boolean, unit?: any }} [o]
+ * @param {{ z?: number, detail?: number, contrast?: number, seed?: number, ztest?: boolean, unit?: any, line?: number | null }} [o]
+ *   line: a colour for the line round it, null for none (left out: the work's rule, setStyle({ outline }))
  *   z: depth 0..1 (the brush's) · detail 0..1 (1) · contrast 0..1: every ramp closed on its middle (1) · seed · unit
  * @returns {{ box: number[], px: number, parts: number, v: Record<string, any> }} box [x, y, w, h] of what was written
  */
 export function paintRecipe(pb, recipe, v, place, o = {}) {
-  const S = scaleOf(o.unit ?? pb), V = v ?? NEUTRAL, k = place.k ?? 1, detail = o.detail ?? 1, seed = (o.seed ?? 0) + (V.i ?? 0) * 7919;
+  PLACE_OPTIONS(place);
+  PAINT_RECIPE_OPTIONS(o);
+  const S = scaleOf(o.unit ?? pb), V = v ?? NEUTRAL, k = place.k ?? 1, detail = o.detail ?? 1, seed = seedOf(o.seed, 0) + (V.i ?? 0) * 7919;
   const w = Math.max(2, (place.w ?? recipe.size[0] * S.k * k) * (V.wide ?? 1)), h = Math.max(2, (place.h ?? recipe.size[1] * S.k * k) * (V.tall ?? 1));
   const X = place.x, Y = place.y, lean = (V.lean ?? 0) * recipe.lean * h, sag = (V.sag ?? 0) * recipe.sag * h, contrast = o.contrast ?? 1;
   const tone = Math.round(V.tone ?? 0), wearK = 0.4 + 1.2 * (V.wear ?? 0.5);
@@ -137,6 +152,7 @@ export function paintRecipe(pb, recipe, v, place, o = {}) {
     pick: (name, n) => Math.min(n - 1, Math.floor(hash2(nameHash(name), 13, seed) * n)),
     /** @param {Material} m @param {{ fixed?: boolean }} [e] fixed: no tone shift (a marked dark, an emitter) @returns {Material} */
     mat: (m, e) => {
+      MAT_OPTIONS(e);
       const n = m.ramp.length, body = m.body ?? (n >> 1);
       let ramp = m.ramp;
       if (contrast < 1) { ramp = ramps.get(m.ramp); if (!ramp) { ramp = rampContrast(m.ramp, contrast); ramps.set(m.ramp, ramp); } }
@@ -148,8 +164,8 @@ export function paintRecipe(pb, recipe, v, place, o = {}) {
       };
     },
   };
-  const list = recipe.parts(V, R), zBase = o.z;
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, px = 0, count = 0;
+  const list = recipe.parts(V, R), zBase = o.z, drawn = /** @type {any[]} */ ([]);
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, px = 0, count = 0, first = /** @type {any} */ (null);
   for (let i = 0; i < list.length; i++) {
     const p = list[i];
     if (!p || !p.shape || !p.shape.w || !p.shape.h) continue;
@@ -163,16 +179,21 @@ export function paintRecipe(pb, recipe, v, place, o = {}) {
     ORG[0] = Math.round(X); ORG[1] = Math.round(Y);
     const n = paintSurface(pb, sh, form, p.material, { z, clip: p.clip, part: p.part, shade: p.shade, ztest: o.ztest, origin: ORG });
     if (n <= 0) continue;
-    px += n; count++;
+    px += n; count++; drawn.push(sh);
+    if (!first) first = p.material.ramp;
     if (sh.x < x0) x0 = sh.x; if (sh.y < y0) y0 = sh.y; if (sh.x + sh.w > x1) x1 = sh.x + sh.w; if (sh.y + sh.h > y1) y1 = sh.y + sh.h;
   }
+  if (o.line !== null && detail >= 0.5) outlineShape(pb, drawn, { outline: o.line, ramp: first, z: zBase });   // the work's rule; far things go without
   return { box: count ? [x0, y0, x1 - x0, y1 - y0] : [Math.round(X), Math.round(Y), 0, 0], px, parts: count, v: V };
 }
+
+const STAMP_SET_OPTIONS = takes('stampSet', 'seed window detail contrast z distinct retries twin ztest unit each');
 
 /**
  * MANY instances of one recipe, each with its own variation, in the order given (far → near). With `distinct`, each
  * instance is first drawn alone, its likeness to the `window` instances before it measured (form-likeness.js: the
  * whole thing, silhouette and inside), and re-drawn with another variation while it reads as a copy of one of them.
+ * Where the buffer has a quiet field (paint/quiet.js) an instance keeps less contrast and detail by the steps at its foot.
  * @param {PixelBuf} pb @param {Recipe} recipe
  * @param {ArrayLike<any>} places [{ x, y, k?, detail?, contrast?, z? }, …] or a Float32Array of rows x, y, k, u, v
  *   (scatter.js scatterSurface)
@@ -182,8 +203,9 @@ export function paintRecipe(pb, recipe, v, place, o = {}) {
  * @returns {Instance[]}
  */
 export function stampSet(pb, recipe, places, o = {}) {
+  STAMP_SET_OPTIONS(o);
   const rows = ArrayBuffer.isView(places), n = rows ? (places.length / 5) | 0 : places.length;
-  const seed = o.seed ?? 0, win = Math.max(1, o.window ?? 3), distinct = o.distinct !== false, retries = Math.max(0, o.retries ?? 3), twin = o.twin ?? LIKENESS_TWIN;
+  const seed = seedOf(o.seed, 0), win = Math.max(1, o.window ?? 3), distinct = o.distinct !== false, retries = Math.max(0, o.retries ?? 3), twin = o.twin ?? LIKENESS_TWIN;
   const sets = recipeVary(recipe, n, { seed, window: win });
   const scratch = distinct ? new PixelBuf(pb.w, pb.h) : null;
   if (scratch) { /** @type {any} */ (scratch).view = /** @type {any} */ (pb).view; scratch.brush({ z: 0.5, occ: 0 }); }
@@ -195,6 +217,8 @@ export function stampSet(pb, recipe, places, o = {}) {
     if (!rows && pl.w !== undefined) { /** @type {any} */ (P).w = pl.w; /** @type {any} */ (P).h = pl.h; } else { /** @type {any} */ (P).w = undefined; /** @type {any} */ (P).h = undefined; }
     const opt = { z: pl && pl.z !== undefined ? pl.z : o.z, detail: pl && pl.detail !== undefined ? pl.detail : o.detail ?? 1,
       contrast: pl && pl.contrast !== undefined ? pl.contrast : o.contrast ?? 1, seed, ztest: o.ztest, unit: o.unit };
+    const q = pb.quiet ? pb.quiet.at(P.x, P.y) : 0;
+    if (q > 0) { opt.contrast *= 1 - 0.18 * q; opt.detail *= 1 - 0.25 * q; }
     let v = sets[i], sign = null, like = 0;
     if (scratch) {
       let best = v, bestLike = Infinity, bestSign = null;
@@ -211,11 +235,13 @@ export function stampSet(pb, recipe, places, o = {}) {
       v = best; sign = bestSign; like = bestLike === Infinity ? 0 : bestLike;
     }
     const r = paintRecipe(pb, recipe, v, P, opt);
-    out.push({ i, x: P.x, y: P.y, box: r.box, v, px: r.px, parts: r.parts, sign, like });
+    out.push({ i, x: P.x, y: P.y, k: P.k, box: r.box, v, px: r.px, parts: r.parts, sign, like });
     if (o.each) o.each(P, i);
   }
   return out;
 }
+
+const OBJECT_SPREAD_OPTIONS = takes('objectSpread', 'window');
 
 /**
  * How unlike the instances of a set are, as whole things: 1 − the likeness of the MOST alike pair among each
@@ -224,6 +250,7 @@ export function stampSet(pb, recipe, places, o = {}) {
  * @param {ReadonlyArray<any>} instances @param {{ window?: number }} [o] @returns {number}
  */
 export function objectSpread(instances, o = {}) {
+  OBJECT_SPREAD_OPTIONS(o);
   const win = o.window ?? 0;
   let worst = 0, pairs = 0;
   for (let i = 0; i < instances.length; i++) {

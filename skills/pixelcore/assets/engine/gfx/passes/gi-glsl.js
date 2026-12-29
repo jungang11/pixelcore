@@ -495,7 +495,8 @@ void main() {
 // = probe validity instead of the tap count), DIR (second output: rg = first angular moment of
 // the stored direction, b = tap count; cascades 0 and 1), UDIR (the upper cascade has such an
 // output: use its 16-direction moment instead of this cascade's own 4 ray directions),
-// BFIX (bilinear fix: one trace per parent probe).
+// BFIX (bilinear fix: one trace per parent probe), EMIT (the light of effects, gi.js LIGHT OF EFFECTS: u_vol holds
+// radiance per cell of path, which adds up, holds nothing back and fades out at its reach; walls only end a ray).
 export const CASCADE_FS = /* glsl */`
 ${PROBE_GLSL}
 uniform sampler2D u_vol;
@@ -533,6 +534,9 @@ uniform float u_maxRelocU;
 uniform float u_tB;          // nominal end of this interval = start of the upper one
 uniform vec2 u_upShift;      // probe-index offset into the upper cascade's texture when that one was
                              // rendered on an earlier frame with another lattice base (cadence)
+#endif
+#ifdef EMIT
+uniform vec2 u_emitFade;     // (start, 1/width) of the ramp over which this light ends, cells from the probe
 #endif
 layout(location = 0) out vec4 o_rad;
 #ifdef DIR
@@ -586,6 +590,9 @@ vec4 march(vec2 O, vec2 dir, float tStart, float tMax, float tBase) {
       vec2 d = textureLod(u_field, p * u_invSize, 0.0).rg * DMAX;
       g_taps += 1.0;
       if (d.y < u_hit) {
+#ifdef EMIT
+        return vec4(LA, 0.0);
+#endif
         vec4 s = textureLod(u_surf, (p + dir * 0.75) * u_invSize, 0.0);
         g_taps += 1.0;
         return vec4(LA + dec(s.rgb / max(s.a, 0.25)) * (TA * exp(-u_sigma * (t + tBase))), 0.0);
@@ -597,6 +604,13 @@ vec4 march(vec2 O, vec2 dir, float tStart, float tMax, float tBase) {
         if (d.x < 1.25) {
           vec4 v = textureLod(u_vol, p * u_invSize, 0.0);
           g_taps += 1.0;
+#ifdef EMIT
+          inside = true;
+          float te = t + tBase;
+          float we = ramp(te, u_winA) * (1.0 - ramp(te, u_emitFade)) * exp(-u_sigma * te) * min(st, tEnd - t);
+          LA += v.rgb * we;
+          LB += v.rgb * (we * (1.0 - fadeOut(p)));
+#else
           float va = abs(v.a);
           if (va > 0.001) {
             inside = true;
@@ -616,6 +630,7 @@ vec4 march(vec2 O, vec2 dir, float tStart, float tMax, float tBase) {
             LB += S * (TB * EB * aB); TB *= kB; EB *= (1.0 - aB) / max(kB, 1e-4);
             if (TB < 0.01) return vec4(LB, 0.0);
           }
+#endif
         }
       }
       t += st;
@@ -865,6 +880,7 @@ uniform vec2 u_invLow;
 uniform int u_n;
 uniform vec4 u_lpos[${LOW_MAX_LIGHTS}];     // x, y (buffer px), radius, intensity · lightGain
 uniform vec3 u_lcol[${LOW_MAX_LIGHTS}];
+uniform vec4 u_lext[${LOW_MAX_LIGHTS}];     // xy = half segment of a tube (px), z = radius px of a soft disc (0 = the disc below), w = 1 for a tube
 uniform vec3 u_sky;
 uniform float u_sigma;
 uniform float u_shadows;
@@ -905,13 +921,26 @@ void main() {
     F += pool * u_pool;
   }
   for (int i = 0; i < u_n; i++) {
-    vec4 L = u_lpos[i];
+    vec4 L = u_lpos[i], X = u_lext[i];
     vec2 dv = L.xy - pos;
+    float a = X.z > 0.0 ? X.z : clamp(L.z * 0.04, 1.5, 4.0);    // the disc extract.js splats
+    float line = 1.0;
+    if (X.w > 0.5) {
+      // a tube: ∫ 1 / r along it ÷ that sum at radius / 9 off its middle (extract.js tubeShare), marched to its nearest
+      // point; × 1 / d below makes the point light's falloff of it
+      float h = length(X.xy), t = dot(-dv, X.xy) / h, dp = max(length(dv + X.xy * (t / h)), a), d0 = L.z / 9.0;
+      dv += X.xy * (clamp(t, -h, h) / h);
+      line = (asinh((h - t) / dp) + asinh((h + t) / dp)) * max(length(dv), a) / (2.0 * asinh(h / d0) * d0);
+    }
     float d = length(dv);
     float reach = L.z * 4.0;
     if (d >= reach) continue;
-    float a = clamp(L.z * 0.04, 1.5, 4.0);                      // the disc extract.js splats
     float fall = L.w * L.z / (3.14159265 * max(d, a)) * exp(-u_sigma * d);
+    fall *= line;
+    if (X.z > 0.0 && d < a) {                                    // inside a soft disc its own radiance shows, 3 (1 − ρ²)²
+      float q = 1.0 - d * d / (a * a);
+      fall += L.w * L.z * 3.0 * q * q / a;
+    }
     fall *= smoothstep(reach, reach * 0.5, d);
     float sh = 1.0;
     vec2 dir = dv / max(d, 1e-3);
@@ -947,6 +976,145 @@ void main() {
 }
 `;
 
+// ---------------------------------------------------------------------------------------------
+// LIGHT OF EFFECTS (gi.js): its scene of 2 px cells. EMIT_WALLS: which cells hold a solid px of the light scene.
+// EMIT_MARK: one mark, a cubic B-spline of unit `a_at.z` cells whose cells add up to a_rgb wherever between the cells
+// it stands (a mark that drifts keeps its light). WALLS: what of it lies in a wall or behind one is left out, and the
+// rest carries its light. POOL ('low'): no walls, single output.
+// TILES_VS: the cascades of that instance, drawn over the probes u_rect (x0, y0, x1, y1) of every direction tile only.
+export const TILES_VS = /* glsl */`#version 300 es
+precision highp float;
+precision highp int;
+uniform ivec2 u_N;           // probes per axis (one tile)
+uniform int u_T;             // tiles per axis
+uniform vec4 u_rect;
+void main() {
+  ivec2 tile = ivec2(gl_InstanceID % u_T, gl_InstanceID / u_T);
+  vec2 p = vec2(tile * u_N) + mix(u_rect.xy, u_rect.zw, vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)));
+  gl_Position = vec4(p / vec2(u_N * u_T) * 2.0 - 1.0, 0.0, 1.0);
+}
+`;
+export const EMIT_WALLS_FS = /* glsl */`
+uniform sampler2D u_scene;    // the light scene, full resolution (a >= 0.5: solid)
+uniform ivec2 u_emitPx;       // its texel at the corner of cell (0, 0) (outside of it: free)
+layout(location = 0) out vec4 o_surf;
+layout(location = 1) out vec4 o_vol;
+void main() {
+  ivec2 b = ivec2(gl_FragCoord.xy) * 2 + u_emitPx, m = textureSize(u_scene, 0);
+  float s = 0.0;
+  for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) {
+    ivec2 q = b + ivec2(i, j);
+    if (q.x >= 0 && q.y >= 0 && q.x < m.x && q.y < m.y && texelFetch(u_scene, q, 0).a >= 0.5) s = 1.0;
+  }
+  o_surf = vec4(0.0, 0.0, 0.0, s);
+  o_vol = vec4(0.0);
+}
+`;
+
+const EMIT_MARK_GLSL = /* glsl */`
+uniform sampler2D u_scene;
+uniform ivec2 u_emitPx;
+bool wall(ivec2 c) {
+#ifdef WALLS
+  ivec2 b = c * 2 + u_emitPx, m = textureSize(u_scene, 0);
+  for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) {
+    ivec2 q = b + ivec2(i, j);
+    if (q.x >= 0 && q.y >= 0 && q.x < m.x && q.y < m.y && texelFetch(u_scene, q, 0).a >= 0.5) return true;
+  }
+#endif
+  return false;
+}
+float spline(float x) { x = abs(x); return x < 1.0 ? 2.0 / 3.0 - x * x * (1.0 - 0.5 * x) : x < 2.0 ? (2.0 - x) * (2.0 - x) * (2.0 - x) / 6.0 : 0.0; }
+float weight(ivec2 c, vec3 at) { return spline((float(c.x) + 0.5 - at.x) / at.z) * spline((float(c.y) + 0.5 - at.y) / at.z); }
+`;
+export const EMIT_MARK_VS = /* glsl */`#version 300 es
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+layout(location = 0) in vec3 a_at;     // x, y in cells, the spline's unit in cells
+layout(location = 1) in vec3 a_rgb;    // radiance x cells²
+uniform vec2 u_emitInv;                // 1 / size in cells
+flat out vec3 v_at;
+flat out vec3 v_rgb;
+EMIT_MARK_GLSL
+void main() {
+  vec2 c = vec2(float(gl_VertexID & 1), float((gl_VertexID >> 1) & 1)) * 2.0 - 1.0;
+  float share = 1.0;
+#ifdef WALLS
+  // the part of the mark that stands free (a mark on the floor shines as bright as one in the air)
+  int R = int(min(ceil(2.0 * a_at.z), 6.0));
+  ivec2 m = ivec2(floor(a_at.xy));
+  float all = 0.0, free = 0.0;
+  for (int j = -R; j <= R; j++) for (int i = -R; i <= R; i++) {
+    ivec2 q = m + ivec2(i, j);
+    float w = weight(q, a_at);
+    if (w <= 0.0) continue;
+    all += w;
+    if (!wall(q)) free += w;
+  }
+  share = free > 0.0 ? max(free / all, 0.25) : 1.0;
+#endif
+  v_at = a_at;
+  v_rgb = a_rgb / (a_at.z * a_at.z * share);
+  gl_Position = vec4((a_at.xy + c * (2.0 * a_at.z + 0.5)) * u_emitInv * 2.0 - 1.0, 0.0, 1.0);
+}
+`.replace('EMIT_MARK_GLSL', EMIT_MARK_GLSL);
+export const EMIT_MARK_FS = /* glsl */`
+flat in vec3 v_at;
+flat in vec3 v_rgb;
+${EMIT_MARK_GLSL}
+#ifdef WALLS
+layout(location = 0) out vec4 o_surf;     // (black: added to EMIT_WALLS' first output in the same target)
+layout(location = 1) out vec4 o_vol;
+#else
+layout(location = 0) out vec4 o_vol;
+#endif
+void main() {
+  ivec2 c = ivec2(gl_FragCoord.xy);
+  float w = weight(c, v_at);
+  if (w <= 0.0 || wall(c)) discard;
+#ifdef WALLS
+  // the way from the mark to this cell is free: the glow of a mark does not reach through a thin wall
+  vec2 d = gl_FragCoord.xy - v_at.xy;
+  int n = int(min(ceil(max(abs(d.x), abs(d.y))), 12.0));
+  for (int k = 1; k < n; k++) if (wall(ivec2(floor(v_at.xy + d * (float(k) / float(n)))))) discard;
+  o_surf = vec4(0.0);
+#endif
+  o_vol = vec4(v_rgb * w, w);
+}
+`;
+
+// The light of effects over the scene's own: fluence and direction added up. a = the scene's share of the result (the
+// composite's darkness map dims the sky's light in it, not a mark's). POOL ('low'): u_emit is the marks' emission with
+// mips, read as LOW_LIGHT reads its glow pool, with one more level (64 px blocks) for the reach of the traced tiers.
+export const EMIT_ADD_FS = /* glsl */`
+uniform sampler2D u_c0;        // the scene's fluence (this size)
+uniform sampler2D u_c0dir;
+uniform sampler2D u_emit;      // the light of effects (cells, LINEAR)
+uniform sampler2D u_emitDir;
+uniform vec2 u_emitOff;        // px -> cells: (px + off) / 2
+uniform vec2 u_emitInv;
+layout(location = 0) out vec4 o_fluence;
+layout(location = 1) out vec4 o_dir;
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  vec3 F = texelFetch(u_c0, p, 0).rgb;
+  vec2 D = texelFetch(u_c0dir, p, 0).rg;
+  vec2 uv = (gl_FragCoord.xy + u_emitOff) * 0.5 * u_emitInv;
+#ifdef POOL
+  vec3 E = textureLod(u_emit, uv, 1.0).rgb * 0.127 + textureLod(u_emit, uv, 2.0).rgb * 0.25
+         + textureLod(u_emit, uv, 3.0).rgb * 0.51 + textureLod(u_emit, uv, 4.0).rgb + textureLod(u_emit, uv, 5.0).rgb * 2.0;
+  vec2 M = vec2(0.0);
+#else
+  vec3 E = textureLod(u_emit, uv, 0.0).rgb;
+  vec2 M = textureLod(u_emitDir, uv, 0.0).rg * luma(E);
+#endif
+  float own = luma(F), add = luma(E);
+  if (!(add > 0.0)) { o_fluence = vec4(F, 1.0); o_dir = vec4(D, 0.0, 1.0); return; }   // out of reach: the scene's bytes
+  o_fluence = vec4(F + E, own / (own + add));
+  o_dir = vec4((D * own + M) / (own + add), 0.0, 1.0);
+}
+`;
 export const LOW_FINAL_FS = /* glsl */`
 uniform sampler2D u_scene;
 uniform sampler2D u_fieldL;

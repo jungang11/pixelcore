@@ -4,6 +4,8 @@
 // (a stepped light, a palette swap, an animation on held frames). Pure functions over the changed-px counts that
 // record.mjs's motion map makes; no browser, no files.
 //
+// And the PLACES that change in one frame while all is calm round them, which those counts hide (jumpWatch).
+//
 //   import { changeReport, changeLines } from './lib/change.mjs';
 //   const r = changeReport(counts, { fps: 30, px: 640 * 360, seam });
 //   for (const l of changeLines(r)) console.log(l);
@@ -20,6 +22,8 @@
  *   spike     a single step this many times the median of the clip (and over `pulse` of the frame) is named too;
  *             one that falls on a beat of the comb is still named when it is this many times the comb's median beat
  */
+import { linearToOklab, srgbToLinear } from './image.mjs';
+
 export const CHANGE = Object.freeze({ top: 5, ratio: 2.5, floor: 0.0005, beats: 4, maxEvery: 120, pulse: 0.08, spike: 6 });
 
 /**
@@ -136,6 +140,82 @@ export function changeLines(r) {
 }
 
 /**
+ * PLACES that change their tone in ONE frame and keep the new one: a lamp that switches, a body that appears or vanishes, a
+ * shadow that leaps. The count over the whole frame hides them. The frame is cut into tiles; a tile jumps when its mean colour
+ * holds still for `near` frames, moves by `min` or more (Oklab x 100) in one step, and holds still again for `near` frames, each
+ * of them within 1 / `over` of the step. A flash that dies away, a fade, a spark and a thing that passes do not.
+ * @param {number} W @param {number} H @param {{ tile?: number }} [o] tile: px, a thirtieth of the height
+ */
+export function jumpWatch(W, H, o = {}) {
+  const LIN = Float32Array.from({ length: 256 }, (_, c) => srgbToLinear(c));
+  const S = o.tile ?? Math.max(6, Math.round(H / 30)), cols = Math.floor(W / S), rows = Math.floor(H / S), T = cols * rows;
+  /** @type {Float32Array[]} */ const M = [];
+  return {
+    /** Take the next frame, in order. @param {{ data: Uint8Array }} img RGBA8, W x H */
+    frame(img) {
+      const m = new Float32Array(T * 3), d = img.data;
+      for (let y = 0; y < rows * S; y++) for (let x = 0, i = y * W * 4, r = Math.floor(y / S) * cols; x < cols * S; x++, i += 4) { const t = (r + Math.floor(x / S)) * 3; m[t] += LIN[d[i]]; m[t + 1] += LIN[d[i + 1]]; m[t + 2] += LIN[d[i + 2]]; }
+      for (let t = 0; t < T * 3; t += 3) { const c = linearToOklab(m[t] / (S * S), m[t + 1] / (S * S), m[t + 2] / (S * S)); m[t] = c[0] * 100; m[t + 1] = c[1] * 100; m[t + 2] = c[2] * 100; }
+      M.push(m);
+    },
+    /**
+     * @param {{ fps?: number, from?: number, loop?: boolean, min?: number, over?: number, near?: number }} [p] loop: the last
+     *   frame runs on into the first
+     * @returns {{ x: number, y: number, w: number, h: number, by: number, frames: number[], t: number[] }[]} the strongest
+     *   first; frames: the LATER frame of every step in which this place jumps (0: the seam)
+     */
+    places(p = {}) {
+      const n = M.length, loop = !!p.loop, min = p.min ?? 1.1, over = p.over ?? 4, near = p.near ?? 5, fps = p.fps || 30, steps = loop ? n : n - 1;
+      const apart = (/** @type {number} */ f, /** @type {number} */ g, /** @type {number} */ t) => { const a = M[f], b = M[g]; return Math.hypot(a[t] - b[t], a[t + 1] - b[t + 1], a[t + 2] - b[t + 2]); };
+      /** @type {{ x: number, y: number, w: number, h: number, by: number, sum: number, frame: number }[]} */ const hits = [];
+      const D = new Float32Array(T), on = new Uint8Array(T);
+      for (let f = loop ? 0 : near - 1; f < (loop ? n : n - near) && n > 2 * near; f++) {
+        let count = 0;
+        const g = (f + 1) % n;
+        for (let t = 0; t < T; t++) {
+          const d = D[t] = apart(f, g, t * 3); on[t] = 0;
+          if (d < min) continue;
+          let calm = true;                                     // the frames before are as frame f is, those after as frame f + 1
+          for (let k = 1; k < near && calm; k++) calm = apart(f, (f - k + n) % n, t * 3) * over <= d && apart(g, (g + k) % n, t * 3) * over <= d;
+          if (calm) { on[t] = 1; count++; }
+        }
+        if (!count || count > T * 0.4) continue;               // (nearly all of it at once is a cut: the largest steps name it)
+        for (let t = 0; t < T; t++) {                          // tiles that touch are one place
+          if (!on[t]) continue;
+          const queue = [t]; on[t] = 0;
+          let x0 = cols, y0 = rows, x1 = 0, y1 = 0, by = 0, sum = 0;
+          while (queue.length) {
+            const q = /** @type {number} */ (queue.pop()), x = q % cols, y = Math.floor(q / cols), d = D[q];
+            x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); by = Math.max(by, d); sum += d;
+            for (let j = Math.max(0, y - 1); j <= Math.min(rows - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(cols - 1, x + 1); i++) if (on[j * cols + i]) { on[j * cols + i] = 0; queue.push(j * cols + i); }
+          }
+          hits.push({ x: x0 * S, y: y0 * S, w: (x1 - x0 + 1) * S, h: (y1 - y0 + 1) * S, by, sum, frame: (f + 1) % n });
+        }
+      }
+      hits.sort((a, b) => b.sum - a.sum || a.frame - b.frame);
+      /** @type {ReturnType<ReturnType<typeof jumpWatch>['places']>} */ const out = [];
+      for (const q of hits) {                                  // the same place again (a lamp that blinks) is one row; a lamp inside a large flash is not
+        const cx = q.x + q.w / 2, cy = q.y + q.h / 2, same = out.find((r) => cx >= r.x && cx <= r.x + r.w && cy >= r.y && cy <= r.y + r.h && q.w * q.h * 4 >= r.w * r.h);
+        if (same) same.frames.push(q.frame); else out.push({ x: q.x, y: q.y, w: q.w, h: q.h, by: +q.by.toFixed(1), frames: [q.frame], t: [] });
+      }
+      for (const r of out) { r.frames.sort((a, b) => a - b); r.t = r.frames.map((f) => +((p.from || 0) + (f || n) / fps).toFixed(2)); }
+      return out;
+    },
+  };
+}
+
+/**
+ * The places of jumpWatch worth a look, as one line, or none: large enough to be a thing (four tiles), by 2.5 or more, and seldom
+ * (what jumps in more than 3 % of the steps flickers or goes with a beat: the blink figure is about that). All are in the facts file.
+ * @param {ReturnType<ReturnType<typeof jumpWatch>['places']>} places @param {{ steps: number, height: number }} o @returns {string[]}
+ */
+export function jumpLines(places, o) {
+  const S = Math.max(6, Math.round(o.height / 30)), rows = places.filter((r) => r.w * r.h >= 4 * S * S && r.by >= 2.5 && r.frames.length <= Math.max(2, 0.03 * o.steps));
+  if (!rows.length) return [];
+  return [`JUMP - ${rows.slice(0, 3).map((r) => `${r.w}x${r.h} px at ${r.x},${r.y} (t ${r.t.slice(0, 3).join(', ')}${r.t.length > 3 ? ', ...' : ''} s)`).join('; ')}${rows.length > 3 ? ` and ${rows.length - 3} more places` : ''} take another tone in one frame and keep it. A lamp switched on purpose, or a thing that pops in or out? --strip ${rows[0].frames[0]} shows the first`];
+}
+
+/**
  * Which frames a strip of consecutive frames shows: `n` frames round `at` (two before it where there are any), held
  * inside the clip. @param {number} at @param {number} count frames in the clip @param {number} [n]
  * @returns {number[]}
@@ -143,4 +223,46 @@ export function changeLines(r) {
 export function stripFrames(at, count, n = 6) {
   const len = Math.max(1, Math.min(n, count)), start = Math.max(0, Math.min(count - len, Math.round(at) - 2));
   return Array.from({ length: len }, (_, i) => start + i);
+}
+
+/**
+ * Where two frames of one size differ: the px that do, and the boxes that hold them, most px first. Px closer than `join`
+ * fall into one box, so a box is one thing on the picture. @param {{ width: number, height: number, data: Uint8Array }} a
+ * @param {{ width: number, height: number, data: Uint8Array }} b RGBA8 @param {{ join?: number, top?: number }} [o] join 12 px, top 4 boxes
+ * @returns {{ px: number, boxes: { x: number, y: number, w: number, h: number, px: number }[], more: number }} more: boxes left out
+ */
+export function whereDiffer(a, b, o = {}) {
+  const c = Math.max(1, o.join ?? 12), W = a.width, H = a.height, cw = Math.ceil(W / c), ch = Math.ceil(H / c);
+  /** @type {(null | { x0: number, y0: number, x1: number, y1: number, px: number })[]} */ const cell = new Array(cw * ch).fill(null);
+  let px = 0;
+  for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i += 4) {
+    if (a.data[i] === b.data[i] && a.data[i + 1] === b.data[i + 1] && a.data[i + 2] === b.data[i + 2]) continue;
+    px++;
+    const k = Math.floor(y / c) * cw + Math.floor(x / c), q = cell[k];
+    if (!q) cell[k] = { x0: x, y0: y, x1: x, y1: y, px: 1 };
+    else { q.x0 = Math.min(q.x0, x); q.x1 = Math.max(q.x1, x); q.y0 = Math.min(q.y0, y); q.y1 = Math.max(q.y1, y); q.px++; }
+  }
+  const boxes = [];
+  for (let k = 0; k < cell.length; k++) {
+    if (!cell[k]) continue;
+    const g = { x0: W, y0: H, x1: 0, y1: 0, px: 0 }, open = [k];
+    while (open.length) {
+      const n = /** @type {number} */ (open.pop()), q = cell[n];
+      if (!q) continue;
+      cell[n] = null;
+      g.x0 = Math.min(g.x0, q.x0); g.x1 = Math.max(g.x1, q.x1); g.y0 = Math.min(g.y0, q.y0); g.y1 = Math.max(g.y1, q.y1); g.px += q.px;
+      const cx = n % cw, cy = (n - cx) / cw;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (cx + dx >= 0 && cx + dx < cw && cy + dy >= 0 && cy + dy < ch) open.push(n + dy * cw + dx);
+    }
+    boxes.push({ x: g.x0, y: g.y0, w: g.x1 - g.x0 + 1, h: g.y1 - g.y0 + 1, px: g.px });
+  }
+  boxes.sort((p, q) => q.px - p.px || p.y - q.y || p.x - q.x);
+  const top = o.top ?? 4;
+  return { px, boxes: boxes.slice(0, top), more: Math.max(0, boxes.length - top) };
+}
+
+/** One line for a person. @param {ReturnType<typeof whereDiffer>} d */
+export function whereLine(d) {
+  if (!d.px) return 'no px differs';
+  return `${d.px} px differ, in ${d.boxes.length + d.more} place${d.boxes.length + d.more === 1 ? '' : 's'} (x,y wxh): ${d.boxes.map((q) => `${q.x},${q.y} ${q.w}x${q.h} (${q.px} px)`).join(' · ')}${d.more ? ` · ${d.more} smaller` : ''}`;
 }

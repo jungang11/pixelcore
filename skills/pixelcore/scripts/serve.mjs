@@ -233,8 +233,8 @@ async function main() {
 Starting it twice on one port for the same root is harmless: the second prints "already running" and exits 0.
 Another project's server on the port is an ERROR (exit 1): pick another --port (new-project prints one per project)
 and give the scripts the same port (env PX_PORT=<port> or PX_BASE=http://localhost:<port>).
-Exit codes: 0 ok / already running for this root, 1 bad arguments, the port serves another root, or the port is held
-by another program.`);
+Exit codes: 0 ok / already running for this root · 1 the port serves another root, or is held by another program · 2 bad
+arguments.`);
       return;
     } else if (a.startsWith('--port')) opt.port = Number(val());
     else if (a.startsWith('--root')) opt.root = val();
@@ -243,9 +243,9 @@ by another program.`);
     else if (a === '--status') opt.status = true;
     else if (a === '--stop') opt.stop = true;
     else if (a === '--detach') opt.detach = true;
-    else { console.error(`serve: unknown argument ${a}`); process.exit(1); }
+    else { console.error(`serve: unknown argument ${a}`); process.exit(2); }
   }
-  if (!Number.isInteger(opt.port) || opt.port < 0 || opt.port > 65535) { console.error('serve: bad --port'); process.exit(1); }
+  if (!Number.isInteger(opt.port) || opt.port < 0 || opt.port > 65535) { console.error('serve: bad --port'); process.exit(2); }
   if (opt.status || opt.stop) {
     const other = await probe(opt.port, opt.host);
     if (!other) { console.log(`serve: nothing of ours is running on port ${opt.port}`); return; }

@@ -2,7 +2,8 @@
 // Periodic time helpers for seamless loops (films, GIFs, idle screens, title cards).
 //
 // A loop of T seconds is seamless when every moving thing is a PURE FUNCTION of t that repeats after T: a whole
-// number of cycles per loop, no simulation state, no drift. These helpers make that the easy path:
+// number of cycles per loop, no simulation state, no drift. These helpers make that the easy path. What has to be
+// SIMULATED (cells, a particle pool, ropes, smoke) loops through createStitch (core/stitch.js) instead:
 //
 //   loopT(t, T)                      t wrapped into [0, T)
 //   cycle(t, T, n = 1, phase = 0)    0..1 saw: n whole cycles per loop (phase in cycles)
@@ -11,18 +12,16 @@
 //   snapPeriod(p, T)                 the period nearest p that divides T (T / round(T / p))
 //   loopWind(x, t, T, amp = 1)       a wind / sway signal like paint/hang.js windAt, but periodic in T (3 harmonics,
 //                                    phase from x so neighbours sway together and far ones differ)
-//   loopParticles({ count, life, T, seed }) → { each(t, fn) }  closed-form particles: particle i is at age
-//                                    frac(t / life + phase_i); `life` snaps to a divisor of T; each cycle of a particle
-//                                    gets its own stable random numbers (r1, r2), so spawn points vary yet repeat
-//                                    every loop. fn(i, age 0..1, r1, r2, cycleIndex) — no allocation per call.
+//   loopDrift(t, T, speed)           ONE WAY and still a loop: clouds, fog or grain that move on all the time, far too slowly
+//                                    to come round (two offsets of the same field and how to mix them)
+//   stepRate(hz, T)                  steps a second whose holds are all equally long, at 60 and at 30 frames a second
 //   periodicEnv(env, T)              env.loop = T: the renderer snaps every time-driven LightEnv period to a divisor of T
 //                                    and stops every drift (see gfx/lightenv.js 'loop'); this helper just sets it.
 //
-// Rules of thumb (seamless loops): every motion = f(t mod T) with whole cycles; no createParticles (it simulates),
-// no springs or chains stepped from a reset unless the scene runs them for a whole number of periods; check the seam
-// with `record --twice` and a capture at t = 0 vs t = T (they must be byte-identical).
-
-import { hash2 } from './rng.js';
+// Rules of thumb (seamless loops): every motion = f(t mod T) with whole cycles; createParticles, springs and chains only
+// inside a createStitch; marks from their age (marks.js: motes, petals, smoke, a flower of sparks) close by themselves, a
+// stitched pool where particles hit things. Check the seam with `record --twice` and a capture at t = 0 vs t = T
+// (they must be byte-identical).
 
 const TAU = Math.PI * 2;
 
@@ -66,6 +65,48 @@ export function snapPeriod(p, T) {
 }
 
 /**
+ * The rate at which a thing is drawn anew when it is asked to be drawn `hz` times a second: the nearest one whose steps are all HELD EQUALLY
+ * LONG, for an even number of ticks at 60 a second, so for whole frames in a film at 30 too, and that fills the loop with whole steps. 8 a second
+ * would be held 7 and 8 ticks in turn, 12 for 2 and 3 frames in turn at 30: they become 7.5 and 10. Every kit with an `hz` takes it through this.
+ * @param {number} hz steps a second asked for; 45 and more = every tick, 0 = 0 @param {number} [T] the loop, s (0: none). In one that no even
+ *   step divides within a factor of 1.75 (its length is no whole number of ticks, or an odd one) the steps only fill it: then they differ by a tick
+ */
+export function stepRate(hz, T = 0) {
+  if (!(hz > 0)) return 0;
+  const want = 60 / hz, loops = T > 0, N = loops ? Math.round(T * 60) : 0;
+  if (!loops || Math.abs(T * 60 - N) < 1e-4) {
+    if (want < 1.34) return 60;
+    let lo = 2 * Math.floor(want / 2), hi = 2 * Math.ceil(want / 2);
+    while (lo > 0 && N % lo) lo -= 2;
+    while (N % hi && hi < 2 * want) hi += 2;
+    const down = lo > 0 ? want / lo : 9, up = N % hi ? 9 : hi / want;
+    if (Math.min(down, up) <= 1.75) return 60 / (down < up ? lo : hi);
+  }
+  return loops ? Math.max(1, Math.round(T * hz)) / T : hz;
+}
+
+const DRIFT = { a: 0, b: 0, mix: 0, gain: 1 };
+/**
+ * ONE-WAY DRIFT IN A LOOP. What creeps on at a few px a second is nowhere near coming round when a short loop ends, and it
+ * must not jump back. So let its FIELD drift (a density, a noise, any smooth f(x, y)): at time t it is f moved by speed · t,
+ * faded into f moved by speed · (t − T). At T the second stands where the first stood at 0; both move on all the time, and
+ * the shapes change a little on the way.
+ *   const m = loopDrift(t, T, speed);
+ *   let d = (1 - m.mix) * f(x - m.a, y) + m.mix * f(x - m.b, y);    // the density now: cut it into tones as ever
+ *   d = mean + (d - mean) * m.gain;                                  // two fields averaged are flatter: stretched back
+ * Best while speed · T stays under half the size of the shapes; past that they dissolve more than they move. `gain` suits
+ * noise; for solid shapes use about half of what it adds. Returns one shared record: read it before the next call.
+ * @param {number} t s @param {number} T loop, s @param {number} speed px/s, either sign
+ * @param {number} [hold] 0 .. .45 (.2): the share of the loop at each end in which one field stands alone, so that the eye
+ *   can follow a shape; the change from one into the other takes the rest
+ */
+export function loopDrift(t, T, speed, hold = 0.2) {
+  const u = T > 0 ? loopT(t, T) : 0, k = T > 0 ? Math.min(1, Math.max(0, (u / T - hold) / (1 - 2 * hold))) : 0, w = k * k * (3 - 2 * k);
+  DRIFT.a = speed * (T > 0 ? u : t); DRIFT.b = speed * (u - T); DRIFT.mix = w; DRIFT.gain = 1 / Math.sqrt((1 - w) * (1 - w) + w * w);
+  return DRIFT;
+}
+
+/**
  * Periodic wind / sway signal (about -0.9..0.9 × amp), seamless over T. Three harmonics (1, 2, 5 cycles per loop for
  * T ≈ 6 s gives the gust / flutter mix of windAt); x shifts the phase smoothly (≈ one gust front per 300 px).
  * @param {number} x world or layer px @param {number} t @param {number} T @param {number} [amp]
@@ -75,35 +116,6 @@ export function loopWind(x, t, T, amp = 1) {
   return amp * (Math.sin(TAU * (u + x * 0.0033)) * 0.55
     + Math.sin(TAU * (2 * u + x * 0.0071) + 1.3) * 0.28
     + Math.sin(TAU * (5 * u + x * 0.017)) * 0.1);
-}
-
-/**
- * Closed-form, loopable particles.
- * @param {{ count: number, life: number, T: number, seed?: number }} o life = seconds per particle cycle
- *   (snapped to a divisor of T)
- */
-export function loopParticles(o) {
-  const count = Math.max(0, o.count | 0), T = +o.T, life = snapPeriod(o.life, T), seed = (o.seed ?? 1) | 0;
-  const cycles = T > 0 ? Math.round(T / life) : 0;
-  const phase = new Float32Array(count);
-  for (let i = 0; i < count; i++) phase[i] = hash2(i, 7, seed);
-  return {
-    count, life, T, cycles,
-    /**
-     * Visit every particle at time t.
-     * @param {number} t
-     * @param {(i: number, age: number, r1: number, r2: number, cycleIndex: number) => void} fn
-     */
-    each(t, fn) {
-      const tt = loopT(t, T);
-      for (let i = 0; i < count; i++) {
-        const v = tt / life + phase[i];
-        let c = Math.floor(v);
-        if (cycles > 0) c = ((c % cycles) + cycles) % cycles;          // the same cycle numbers every loop
-        fn(i, v - Math.floor(v), hash2(i, c * 2 + 1, seed), hash2(i, c * 2 + 2, seed ^ 0x5bd1), c);
-      }
-    },
-  };
 }
 
 /**

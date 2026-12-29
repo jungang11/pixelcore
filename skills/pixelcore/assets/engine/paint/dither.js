@@ -11,6 +11,8 @@
 //   pb.put(x, y, ditherPick(x, y, t, a, b, { width: 0.25 }));
 //   const s = ditherStep(x, y, t * (n - 1), { width: 0.3 });   // the same over n ramp steps → step index
 
+import { often, takes } from '../core/options.js';
+
 const BAYER4 = Object.freeze([0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]);
 // 8×8 by the standard recursion M(2n)(x, y) = 4·M(n)(x mod n, y mod n) + M(2)(x div n, y div n), M(2) = [[0, 2], [3, 1]]
 const BAYER8 = (() => {
@@ -31,6 +33,8 @@ export function ditherThreshold(x, y, kind = 'bayer4') {
   return (BAYER4[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
 }
 
+const DITHER_PICK_OPTIONS = often(takes('ditherPick', 'at width kind:bayer4|bayer8|ign'));
+
 /**
  * Pick colour a or b for a px at gradient position t (0..1, transition centred on `at`): below the band → a, above →
  * b, inside a band `width` wide (in t units) → ordered dither between them. width 0 = a hard edge.
@@ -39,6 +43,7 @@ export function ditherThreshold(x, y, kind = 'bayer4') {
  * @param {{ at?: number, width?: number, kind?: 'bayer4' | 'bayer8' | 'ign' }} [o] at 0.5, width 0.2, kind bayer4
  */
 export function ditherPick(x, y, t, a, b, o = {}) {
+  DITHER_PICK_OPTIONS(o);
   const at = o.at ?? 0.5, w = o.width ?? 0.2;
   if (w <= 0) return t < at ? a : b;
   const u = (t - at) / w + 0.5;
@@ -47,6 +52,8 @@ export function ditherPick(x, y, t, a, b, o = {}) {
   return u > ditherThreshold(x, y, o.kind) ? b : a;
 }
 
+const DITHER_STEP_OPTIONS = often(takes('ditherStep', 'width kind:bayer4|bayer8|ign'));
+
 /**
  * Step index for a continuous value v measured in ramp steps (e.g. 2.4 = between step 2 and 3): the integer part, plus
  * one where the fractional part beats the dither threshold — but only within `width` of the midpoint between two
@@ -54,6 +61,7 @@ export function ditherPick(x, y, t, a, b, o = {}) {
  * @param {number} x @param {number} y @param {number} v @param {{ width?: number, kind?: 'bayer4' | 'bayer8' | 'ign' }} [o]
  */
 export function ditherStep(x, y, v, o = {}) {
+  DITHER_STEP_OPTIONS(o);
   const i = Math.floor(v), f = v - i, w = o.width ?? 0.3;
   if (w <= 0) return f < 0.5 ? i : i + 1;
   const u = (f - 0.5) / w + 0.5;
@@ -61,6 +69,8 @@ export function ditherStep(x, y, v, o = {}) {
   if (u >= 1) return i + 1;
   return u > ditherThreshold(x, y, o.kind) ? i + 1 : i;
 }
+
+const DITHER_BANDS_OPTIONS = takes('ditherBands', 'seam horizontal kind:bayer4|bayer8|ign');
 
 /**
  * Fill a rect with a vertical (or horizontal) gradient over a list of colours (dark → light or any order), each
@@ -70,6 +80,7 @@ export function ditherStep(x, y, v, o = {}) {
  * @param {ArrayLike<number>} colors first at the top (or left) @param {{ seam?: number, horizontal?: boolean, kind?: 'bayer4' | 'bayer8' | 'ign' }} [o]
  */
 export function ditherBands(pb, x, y, w, h, colors, o = {}) {
+  DITHER_BANDS_OPTIONS(o);
   const n = colors.length;
   if (!n) return;
   const len = o.horizontal ? w : h, seam = o.seam ?? 4, width = Math.min(1, seam / Math.max(1, len / Math.max(1, n - 1)));

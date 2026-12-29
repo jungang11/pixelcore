@@ -1,9 +1,10 @@
 // @ts-check
-// Game states for a biped, the state machine for any body, a cloth tail on a joint, and the one-call hero.
+// anim/states — A BODY SOMEBODY PLAYS: game states for one on two legs, the state machine for any body, a cloth tail on a joint, and the hero that has them all.
+// The look is yours: proportions, parts, ramps and outline are numbers, or give it a rig of your own with build(), draw() and a pose.
 //
 // A game hero drawn with one walk frame for every state is the weakest thing in the frame. createStates(R) turns a
 // controller's anim record (createPlatformer's hero.anim, or anything with { grounded, vx, vy, facing, state?, y? })
-// into real poses on a createBiped, with blended transitions:
+// into real poses of a body on two legs (createBody with onTwo()), with blended transitions:
 //
 //   idle        feet under the hips, arms hang, breath, blink
 //   run         a run cycle driven by distance: a flight phase, the heel kicked up behind, bent arms that pump, lean
@@ -16,18 +17,18 @@
 //   climb       the BACK to the camera (pose.yaw eases to the back view), hands alternating above the head, feet
 //               alternating on the rungs, driven by the distance climbed
 //
-//   const hero = createHero({ H: 30, skin: SKIN, top: COAT, legs: CLOTH, hair: HAIR, outline: INK, face: true,
-//     name: 'hero', cloth: { joint: 'neck', color: 0xe07020, against: 0xf0e6d0 } });   // a scarf that stands off the sky
+//   const body = createBody({ built: onTwo({ drawn: 'side' }), size: 30, row: { face: true }, colors: { skin: SKIN, top: COAT, legs: CLOTH, hair: HAIR }, outline: INK, name: 'hero' });
+//   const hero = createHero({ body, cloth: { joint: 'neck', color: 0xe07020, against: 0xf0e6d0 } });   // a scarf that stands off the sky
 //   hero.reset(ctl.anim.x, ctl.anim.y);
 //   // each fixed tick, after ctl.update(dt, input):   hero.update(dt, ctl.anim);
 //   // in render:                                       hero.draw(r);
 //
-// ANY BODY, the same call: a rig + a plan (the poses of that body for the general machine, createBodyStates below):
-//   const Q = createQuadruped({ L: 22, coat: COAT, outline: INK });
-//   const hero = createHero({ rig: Q, plan: quadrupedPlan(Q) });          // anim/bodyplan.js: walk into a bounding run,
-//   hero.act('shake', 0.5);                                              // jump, land, slide, wall cling, climb, swim, sit
-// createHero({ …biped options, machine: 'body' }) runs the biped on that machine too (bipedPlan: + slide, wall, swim
-// and hero.act()); without it the biped runs on createStates.
+// ANY BODY, the same call, with a plan: the poses of that body for the general machine, createBodyStates below:
+//   const fox = createBody({ built: onFour(), row: FOX, size: 26 });
+//   const hero = createHero({ body: fox, plan: quadrupedPlan(fox) });     // anim/bodyplan.js: walk into a bounding run,
+//   hero.act('sit', 0.5);                                                // jump, land, slide, wall cling, climb, swim, sit
+// machine: 'body' puts one on two legs on that machine too (bipedPlan: + slide, wall, swim and hero.act()); without it it runs
+// on createStates.
 //
 // The parts on their own: createStates(R, o) (S.update(dt, anim) writes R.pose; S.pose('apex', 0) sets one pose for a
 // sheet or a clip), createClothTail(o) (a verlet ribbon: scarf, cape, coat tail, sash end, anchored to a joint with
@@ -39,7 +40,7 @@
 // scratch), Node-import-safe.
 
 import { unitOf } from '../core/scale.js';
-import { createBiped } from './body.js';
+import { takenBy, takes } from '../core/options.js';
 import { createChain, chainReset, chainVerletStep, chainShift } from './chain.js';
 import { ribbonDraw } from './cloth.js';
 import { footCycle, createFootSample, stridePhase } from './gait.js';
@@ -68,6 +69,8 @@ const FNU = 0, FNV = 1, FFU = 2, FFV = 3, HNU = 4, HNV = 5, HFU = 6, HFV = 7, CR
  * @property {number} facing                     −1 | 1
  * @property {string} [state]                    'climb' turns the back to the camera; 'slide' holds a crouch
  * @property {number} [y]                        feet y: with it, the anticipation is drawn on the launch floor (S.dy)
+ * @property {number} [speed]                    px/s along the floor (default |vx|; createTopdown walks up and down too)
+ * @property {number} [yaw]                      createHero: the view as an angle, instead of the side `facing` gives
  */
 
 /**
@@ -89,13 +92,16 @@ const FNU = 0, FNV = 1, FFU = 2, FFV = 3, HNU = 4, HNV = 5, HFU = 6, HFV = 7, CR
  * @property {number} [squash]       depth of the landing squash 0..1.5 (default 1)
  */
 
+const STATES = takes('createStates', 'runSpeed moveMin half stance lift kick anticipate release land hardVy apex climbStep blend breath blinkEvery squash');
+
 /**
- * Game states on a createBiped: reads a controller's anim record each tick and writes R.pose (legs 'free', feet and
+ * Game states on a body on two legs: reads a controller's anim record each tick and writes R.pose (legs 'free', feet and
  * hand targets, crouch, bow, lean, squash, view). Call R.build() after it (createHero does both).
- * @param {ReturnType<typeof createBiped>} R
+ * @param {any} R a body of createBody with onTwo()
  * @param {StatesOptions} [o]
  */
 export function createStates(R, o = {}) {
+  STATES(o);
   const H = R.H, D = R.dims, la = D.la;
   const runSpeed = o.runSpeed ?? 100 * unitOf(), moveMin = o.moveMin ?? 8 * unitOf();   // px/s defaults follow the frame (core/scale.js)
   const halfK = o.half ?? 0.26, stance = o.stance ?? 0.4, liftK = o.lift ?? 0.2, kick = o.kick ?? 0.7;
@@ -235,7 +241,7 @@ export function createStates(R, o = {}) {
      * @param {number} dt @param {StateInput} a
      */
     update(dt, a) {
-      const g = a.grounded, vy = a.vy, speed = a.vx < 0 ? -a.vx : a.vx;
+      const g = a.grounded, vy = a.vy, speed = a.speed !== undefined ? a.speed : a.vx < 0 ? -a.vx : a.vx;
       const climb = a.state === 'climb', y = a.y === undefined ? NaN : a.y;
       N[TICK]++; V[TIME] += dt;
       // edges: a take-off that goes up starts the crouch, a touchdown starts the squash
@@ -383,6 +389,8 @@ export function contrastRamp(color, against, steps = 4, min = 0.25) {
  * @property {number} [knotZ]             the knot's depth (default z − 0.01: just in front of the figure the tail hangs from)
  */
 
+const TAIL = takes('createClothTail', 'ramp color against joint:neck|head|chest|hip|shoulder|hand|body|back|tail side du dv n seg w0 w1 gravity drag wind breeze carry rise flutter twist min z knot knotZ unit');
+
 /**
  * A cloth tail on a figure joint: scarf, cape, coat tail, sash end, ribbon. A verlet chain (chain.js) blown back by the
  * wearer's speed, drawn as a twisting ribbon (cloth.js ribbonDraw) in a ramp chosen to stand off what is behind it.
@@ -390,6 +398,7 @@ export function contrastRamp(color, against, steps = 4, min = 0.25) {
  * @param {ClothTailOptions} [o]
  */
 export function createClothTail(o = {}) {
+  TAIL(o);
   // px, px/s and px/s² defaults are for a 640 × 360 frame and follow the frame (core/scale.js; `unit` overrides);
   // a width never falls under 2 px (a ribbon of 1 px has no fold to shade)
   const UK = /** @type {any} */ (o).unit ?? unitOf();
@@ -418,7 +427,7 @@ export function createClothTail(o = {}) {
      * @param {number} [x] @param {number} [y] @param {number} [facing]
      */
     reset(x, y, facing = 1) {
-      I[1] = 0;
+      I[1] = 0; ST[2] = 0;                                    // (its flutter starts over too, or a seek gives another frame each time)
       if (x === undefined || y === undefined) { I[0] = 0; return; }
       chainReset(chain, x, y, -facing, 0.35); ST[0] = x; ST[1] = y; I[0] = 1;
     },
@@ -488,58 +497,42 @@ export function createClothTail(o = {}) {
 // =====================================================================================================
 
 /**
- * @typedef {import('./body.js').BipedOptions & {
- *   states?: StatesOptions,
- *   cloth?: ClothTailOptions | false,
- *   ground?: (x: number, y: number) => number,
- *   legsOn?: number,
- *   rig?: any,
- *   plan?: BodyPlan,
- *   machine?: 'biped' | 'body',
- * }} HeroOptions
- *   every createBiped option (face: true for a face that reads), plus: `states` (createStates options), `cloth` (a
- *   cloth tail on a joint; leave out for none), `ground(x, y)` = the y of the ground under (x, y) or NaN (the contact
- *   shadow stays on it during a jump; without it the shadow is hidden in the air). In a hero `ground` is ALWAYS that
- *   function: the biped's option of the same name (the tone the legs are seen on) is given as `legsOn: 0xRRGGBB` (with
- *   `groundLine` if wanted; hero.R.setGround(c) changes it while it walks). A number given as `ground` throws when the
- *   hero is made, with a message that names `legsOn`.
- *   ANY BODY: `rig` (anything with build(), draw(r, x, y, z) and a `pose` record: createQuadruped, a createPlan
- *   body, a rig of your own) + `plan` (a BodyPlan: the poses of that body for createBodyStates and how a pose vector
- *   is written to the rig; anim/bodyplan.js quadrupedPlan is the worked one). The biped options are then not needed.
- *   `machine: 'body'` runs the biped itself on the general machine (bipedPlan): it gains the slide, wall and swim
- *   states and hero.act(); the default, 'biped', is createStates.
+ * @typedef {{ body: any, states?: StatesOptions, cloth?: ClothTailOptions | false, ground?: (x: number, y: number) => number, plan?: BodyPlan, machine?: 'biped' | 'body' }} HeroOptions
+ *   body: one of createBody, or a rig of your own (anything with build(), draw(r, x, y, z) and a `pose` record) · states: createStates' options · cloth: a cloth tail on
+ *   a joint (leave out for none) · ground(x, y): the y of the ground under (x, y) or NaN: the contact shadow stays on it during a jump; without it the shadow is hidden
+ *   in the air. (The tone the legs are seen on is `legsOn` of onTwo().) · plan: a BodyPlan, the poses of that body for createBodyStates and how a pose vector is written
+ *   to it: every body but one on two legs needs it (anim/bodyplan.js has quadrupedPlan, and how to write one) · machine: 'body' runs one on two legs on the general
+ *   machine (bipedPlan): it gains the slide, wall and swim states and hero.act(); the default, 'biped', is createStates.
  *
  * @typedef {BodyStatesOptions & { apply: (rig: any, S: any, a: any) => void }} BodyPlan
  *   createBodyStates options + `apply(rig, S, a)`: write S.vec (and S.turn) to the rig's pose; the hero then calls rig.build()
  */
 
+const HERO = takes('createHero', 'body states cloth ground plan machine:body|biped');
 /**
- * A game hero from one call: a createBiped with game states (createStates) and an optional cloth tail.
+ * A game hero: a body with game states (createStates) and an optional cloth tail. The look is yours: a body of createBody, whose row, parts and
+ * ramps you write, or a rig of your own with build(), draw() and a pose.
  *   hero.update(dt, ctl.anim)  each fixed tick after the controller · hero.draw(r) in render · hero.reset(x, y)
- * Pieces: hero.R (the biped: R.fig for checks), hero.states (state, phase, dy), hero.cloth (the tail or null),
- * hero.x / hero.y (the drawn root).
+ * Pieces: hero.body, hero.states (state, phase, dy), hero.cloth (the tail or null), hero.x / hero.y (the drawn root).
  * @param {HeroOptions} o
  */
 export function createHero(o) {
-  // a tone given as `ground` (createBiped's name for it) drew no leg line and threw "ground is not a function" at the
-  // first tick in the air: say so when the hero is made. A function, or nothing, is untouched
-  if (typeof o.ground === 'number') {
-    throw new Error('createHero: `ground` got a number. On a hero `ground` is the function under its feet, ground(x, y) = the y of the ground there or NaN (the contact shadow lands on it in a jump). The tone the legs are seen on (createBiped\'s `ground`) is `legsOn` on a hero: createHero({ …, legsOn: 0xRRGGBB })');
-  }
-  // (the hero's own `ground` is a function and `legsOn` is the biped's `ground` tone: the two never share a name downstream)
-  const R = o.rig ?? createBiped({ z: Z.HERO, ...o, ground: typeof o.legsOn === 'number' ? o.legsOn : undefined });
+  HERO(o);
+  if (o.ground !== undefined && o.ground !== null && /** @type {any} */ (o.ground) !== false && typeof o.ground !== 'function') throw new Error('createHero: `ground` is the function under its feet, ground(x, y) = the y of the ground there or NaN (the shadow lands on it in a jump). The tone the legs are seen on is onTwo({ legsOn: 0xRRGGBB })');
+  const R = o.body;
+  if (!R || typeof R.build !== 'function' || !R.pose) throw new Error('createHero: body: what createBody gives, or a rig of your own with build(), draw() and a pose');
   /** @type {BodyPlan | null} */
   const plan = o.plan ?? (o.machine === 'body' ? bipedPlan(R, o.states) : null);
-  if (o.rig && !plan) throw new Error('createHero: a `rig` needs a `plan` (its poses and apply(rig, S, a): see anim/bodyplan.js quadrupedPlan)');
+  if (!plan && !R.dims) throw new Error('createHero: a body that does not stand on two legs needs a `plan`, its poses and apply(body, S, a): quadrupedPlan(body) for one on four, or one of yours (anim/bodyplan.js)');
   /** the state machine: createBodyStates for a plan, the biped's own createStates otherwise; both give state, turn, phase, update, reset @type {any} */
   const states = plan ? createBodyStates(plan) : createStates(R, o.states);
   const hasAir = R.pose && 'air' in R.pose;
-  const cloth = o.cloth ? createClothTail({ z: (o.z ?? Z.HERO) + 0.004, ...o.cloth }) : null;
+  const cloth = o.cloth ? createClothTail({ z: (R.z ?? Z.HERO) + 0.004, ...o.cloth }) : null;
   const P = new Float64Array(2);                              // drawn root
   const I = new Int32Array(2);                                // placed?, was airborne
-  const ground = o.ground ?? null;
+  const ground = o.ground ?? null, placed = typeof R.jump === 'function';   // one of createBody has a place of its own: its joints and touches are told from there
   const hero = {
-    R, states, cloth,
+    body: R, states, cloth,
     get x() { return P[0]; },
     get y() { return P[1]; },
     /** Place it standing at (x, y) (feet), facing `facing`. @param {number} x @param {number} y @param {number} [facing] */
@@ -547,6 +540,7 @@ export function createHero(o) {
       states.reset(facing);
       if (plan) plan.apply(R, states, null);
       if (hasAir) R.pose.air = 0;
+      if (placed) { R.jump(); R.x = x; R.y = y; }
       R.build(); P[0] = x; P[1] = y; I[0] = 1; I[1] = 0;
       if (cloth) { cloth.reset(); cloth.follow(R, x, y, 1 / 60, 0, 0); }
     },
@@ -565,6 +559,8 @@ export function createHero(o) {
       let air = 0;
       if (inAir) { const gy = ground ? ground(x, y) : NaN; air = gy === gy ? Math.max(0, gy - y) : 1e4; }
       if (hasAir) R.pose.air = air;
+      if (a.yaw !== undefined) R.pose.yaw = a.yaw;
+      if (placed) { R.x = x; R.y = y; }
       R.build();
       if (cloth) {
         if (I[1] && a.grounded) cloth.kick(2);                  // the cloth whips on touchdown
@@ -579,7 +575,7 @@ export function createHero(o) {
      * @param {string} name @param {number} dur @param {{ air?: boolean }} [q]
      */
     act(name, dur, q) {
-      if (typeof states.act !== 'function') throw new Error("createHero: act() needs the general machine: pass machine: 'body' (a biped) or a `plan`");
+      if (typeof states.act !== 'function') throw new Error("createHero: act() needs the general machine: machine: 'body' (on two legs) or a `plan`");
       states.act(name, dur, q);
     },
     /** Draw the cloth, the figure and the knot at the drawn root. @param {any} r @param {number} [z] depth for this call */
@@ -629,6 +625,8 @@ export const BODY_STATES = Object.freeze(['idle', 'travel', 'air', 'land', 'slid
 export const BS = Object.freeze({ PHASE: 0, CLIMB: 1, AIRK: 2, LANDK: 3, SPEEDK: 4, TIME: 5, SWIM: 9, K: 10, STRIDE: 11, TURN: 12 });
 const FALLBACK = { wall: 'air', slide: 'land', swim: 'travel', climb: 'idle', sit: 'idle', land: 'idle', air: 'idle', travel: 'idle' };
 
+const BLENDS = takes('createStateBlend', 'blend');
+
 /**
  * Weights that cross-fade between named states, with one-shots: the bare blend under any state machine.
  *   const B = createStateBlend(['closed', 'open', 'rattle'], { blend: 0.2 });
@@ -639,6 +637,7 @@ const FALLBACK = { wall: 'air', slide: 'land', swim: 'travel', climb: 'idle', si
  * @param {string[]} names @param {{ blend?: number }} [o]
  */
 export function createStateBlend(names, o = {}) {
+  BLENDS(o);
   const n = names.length, w = new Float32Array(n), blend = Math.max(1e-4, o.blend ?? 0.12);
   // standing state, shown state, one-shot state (-1 none) · seconds in the shown state, one-shot left, one-shot length
   const I = new Int32Array([0, 0, -1]), T = new Float64Array(3);
@@ -680,6 +679,8 @@ export function createStateBlend(names, o = {}) {
   return B;
 }
 
+const PLAN = takes('createBodyStates', 'poses size stride climbStep swimStroke speed moveMin apex hardVy land blend unit', 'apply');          // (createHero's: it is given one plan for both)
+
 /**
  * The state machine for any body plan (see the block above). `poses`: { state: (pose, S) => void } writing a pose
  * vector of `size` numbers; `stride`: px travelled per travel cycle (set it from the plan: 2 x half stride / stance
@@ -701,6 +702,7 @@ export function createStateBlend(names, o = {}) {
  * @param {BodyStatesOptions} o
  */
 export function createBodyStates(o) {
+  PLAN(o);
   const k = o.unit ?? unitOf(), poses = o.poses, NPV = Math.max(1, o.size | 0);
   if (!poses || typeof poses.idle !== 'function') throw new Error('createBodyStates: `poses` needs at least idle(pose, S)');
   const names = [...BODY_STATES];
@@ -757,9 +759,9 @@ export function createBodyStates(o) {
       mixPoses();
       if (q.k !== undefined) { V[KK] = q.k; vec.fill(0); fns[names.indexOf(name)](vec, S); }
     },
-    /** @param {number} dt @param {{ grounded: boolean, vx: number, vy: number, facing: number, state?: string }} a */
+    /** @param {number} dt @param {{ grounded: boolean, vx: number, vy: number, facing: number, state?: string, speed?: number }} a */
     update(dt, a) {
-      const g = a.grounded, sp = a.vx < 0 ? -a.vx : a.vx, held = a.state;
+      const g = a.grounded, sp = a.speed !== undefined ? a.speed : a.vx < 0 ? -a.vx : a.vx, held = a.state;
       V[TIME] += dt;
       if (g && !wasG) { const q = V[PEAK] / hardVy; V[LANDK] = q < 0.3 ? 0.3 : q > 1 ? 1 : q; V[LANDN] = landT; }
       if (g) V[PEAK] = 0; else if (a.vy > V[PEAK]) V[PEAK] = a.vy;
@@ -791,19 +793,22 @@ export function createBodyStates(o) {
   return S;
 }
 
+const BIPED = takes('bipedPlan', 'runSpeed moveMin half stance lift kick anticipate release land hardVy apex climbStep blend breath blinkEvery squash poses');
+
 /**
- * The biped as a plan for the general machine: createHero({ …biped options, machine: 'body' }) uses it. The poses are
+ * One on two legs as a plan for the general machine: createHero({ body, machine: 'body' }) uses it. The poses are
  * createStates' own (idle, run, rise / apex / fall, land, climb) read through S.poseVec, plus the states createStates
  * has no pose for: slide (a held low crouch, the weight back), wall (a cling: both hands and the near foot on the
  * wall ahead), swim (laid forward, the legs kicking with the stroke). Extra poses for hero.act() go in `o.poses`:
  * functions (vec, S) writing the 16-number pose vector (start from another pose by calling it first:
  * `plan.poses.idle(vec, S)`, `plan` being what bipedPlan returned).
- * @param {ReturnType<typeof createBiped>} R
- * @param {StatesOptions & { poses?: Record<string, (pose: Float64Array, S: any) => void>, speed?: number }} [o]
+ * @param {any} R a body of createBody with onTwo()
+ * @param {StatesOptions & { poses?: Record<string, (pose: Float64Array, S: any) => void> }} [o]
  * @returns {BodyPlan}
  */
 export function bipedPlan(R, o = {}) {
-  const base = createStates(R, o), H = R.H, D = R.dims, k = unitOf();
+  BIPED(o);
+  const base = createStates(R, takenBy('createStates', o)), H = R.H, D = R.dims, k = unitOf();
   const halfK = o.half ?? 0.26, stance = o.stance ?? 0.4, full = (2 * halfK * H) / stance;
   const T2 = new Float64Array(NP), Q = new Float64Array(3), PK = base.pk;
   const breathT = o.breath ?? 3.2, blinkEvery = (o.blinkEvery ?? 211) / 60;

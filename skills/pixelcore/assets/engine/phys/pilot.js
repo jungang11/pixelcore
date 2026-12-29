@@ -10,6 +10,7 @@
 //                                               // to its foot or to the platform it ends on
 //     { to: 520 },
 //     { ride: deck, until: 1 },                 // wait for the deck at its stop, step on, ride to stop 1
+//     { drop: true },                           // down + jump: through the one-way platform underfoot
 //     { to: 900 }, { wait: 0.6 },               // a beat: a pause (a bare { jump } is a standing hop: ROUTE LINT below)
 //     { run: (p, hero) => hero.anim.x > 1200 }, // your own rule: return true when the step is done
 //   ], { onEvent: (type, e) => console.log(type, e) });
@@ -30,12 +31,14 @@
 //                      `inspect` (`inspect: () => ({ pilot: pilot.report() })`) and read __px.state().pilot.issues
 
 import { createVirtualInput } from '../core/input.js';
+import { takes } from '../core/options.js';
 
 /**
  * @typedef {{ to: number, tol?: number }
  *   | { climb: 'up' | 'down', x?: number, to?: number }
  *   | { ride: { solid: import('./mover.js').Solid, moving: boolean, stop: number }, until?: number }
  *   | { wait: number }
+ *   | { drop: true }
  *   | { jump: number | true, to?: number, dir?: number }
  *   | { run: (pilot: Pilot, hero: any, dt: number) => boolean }} PilotStep
  *
@@ -66,12 +69,14 @@ export function lintRoute(route) {
       if (still) out.push({ kind: 'standing-jump', index: i, x, tick: -1,
         text: `step ${i}: { jump } has no horizontal travel${x === x ? ` (at x ${Math.round(x)})` : ''}: a standing hop. Walk { to } across a gap or a wall (the pilot jumps those itself) or make it a running jump { jump, to }` });
       if (st.to !== undefined) x = st.to;
-    } else if ('to' in st) x = st.to;
+    } else if ('to' in st && !('climb' in st)) x = st.to;
     else if ('climb' in st) { if (st.x !== undefined) x = st.x; }
     else if ('ride' in st || 'run' in st) x = NaN;
   }
   return out;
 }
+
+const OPTIONS = takes('createPilot', 'actions probe gapDepth stuckAfter minTravel jumpLog onEvent');
 
 /**
  * @param {any} hero  a createPlatformer controller (reads hero.body, hero.vy, hero.climbing, hero.swimming, hero.feel)
@@ -83,6 +88,7 @@ export function lintRoute(route) {
  *   sideways (or 4 px up / down) not to count as a standing hop in lint() (default 8) · jumpLog: jumps kept (default 64)
  */
 export function createPilot(hero, route, o = {}) {
+  OPTIONS(o);
   const input = createVirtualInput(['left', 'right', 'up', 'down', 'jump', ...(o.actions ?? [])]);
   const emit = o.onEvent ?? (() => {});
   const body = hero.body, world = body.world, tm = world.tilemap;
@@ -199,7 +205,7 @@ export function createPilot(hero, route, o = {}) {
       else {
         JL[r + 4] = x; JL[r + 5] = fy;
         if (!groundWithin(x, y0, gapDepth)) JL[r + 6] |= 1;                 // nothing to stand on under it: a gap
-        if (world.collideRect(x - 1, y0 - 4, 2, 3, null)) JL[r + 6] |= 2;   // something solid above the launch floor: an obstacle
+        if (world.collideRect(x - 1, y0 - 4, 2, 3, null) || tm.hazardAt(x - 1, y0 - 8, 2, 8)) JL[r + 6] |= 2;   // something solid, or spikes, on the launch floor: an obstacle
       }
     } else if (JI[J_WAS] && !down && hero.vy < 0 && tick - JI[J_PRESS] <= 12) {
       if (JI[J_N] < JCAP) {
@@ -258,14 +264,14 @@ export function createPilot(hero, route, o = {}) {
     // ladder, so let go with a jump toward the target, as a player would
     if (hero.climbing && ticks - letGo > 30) { wantJump = true; letGo = ticks; JI[J_CAUSE] = C_LADDER; }
     const fy = feet(), ax = cx() + dir * probe;
-    const swimOn = hero.feel.SWIM > 0;
+    const swimOn = hero.feel.SWIM > 0, ahead = Math.min(WALL, Math.ceil(dist));      // a wall behind the place it goes to is not in the way
     if (hero.grounded && !hero.climbing) {
-      const wall = body.wallAt(dir, WALL);
+      const wall = body.wallAt(dir, ahead);
       const gap = dist > probe && !groundWithin(ax, fy, gapDepth) && !(swimOn && waterBelow(ax, fy + gapDepth));
       if (wall || gap) { wantJump = true; JI[J_CAUSE] = wall ? C_WALL : C_GAP; }
     } else if (hero.swimming) {
       // at a bank or anything in the way: jump out at the surface; deep down: stroke up now and then
-      if (body.wallAt(dir, WALL)) { wantJump = true; JI[J_CAUSE] = C_SWIM; }
+      if (body.wallAt(dir, ahead)) { wantJump = true; JI[J_CAUSE] = C_SWIM; }
       else if (body.waterDepth > body.h * hero.feel.SWIM_FLOAT + 6 && ticks % 20 === 0) { wantJump = true; JI[J_CAUSE] = C_SWIM; }
     }
     // blocked: holding a direction on the ground without moving (a lip the run cannot step up) -> jump
@@ -290,7 +296,7 @@ export function createPilot(hero, route, o = {}) {
       if (ticks === 0) { wantJump = true; jumpHold = st.jump === true ? 0 : Math.max(1, st.jump); JI[J_CAUSE] = C_STEP; }
       return ticks > 0 && (hero.grounded || hero.swimming) && hero.vy >= 0;
     }
-    if ('to' in st) return walkTo(st.to, st.tol ?? TOL);
+    if ('to' in st && !('climb' in st)) return walkTo(st.to, st.tol ?? TOL);   // (a climb's `to` is the feet y it stops at)
     if ('climb' in st) {
       const up = st.climb === 'up';
       if (phase === 0) {                                     // walk to the ladder first: the ladder itself when one is
@@ -333,6 +339,7 @@ export function createPilot(hero, route, o = {}) {
       return phase === 2 && (st.until === undefined || r.stop === st.until);
     }
     if ('wait' in st) return ticks + 1 >= Math.round(st.wait * 60);
+    if ('drop' in st) { if (ticks < 2) input.hold('down').hold('jump'); return ticks > 3 && (hero.grounded || hero.swimming); }
     if ('run' in st) return !!st.run(pilot, hero, dt);
     return true;
   }

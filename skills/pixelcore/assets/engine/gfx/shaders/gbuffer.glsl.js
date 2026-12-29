@@ -2,8 +2,8 @@
 // G-buffer shaders: procedural sky and baked-layer quads. Both write the MRT pair
 //   location 0  gAlbedo  rgb = sRGB colour, a = occluder
 //   location 1  gAux     r = z byte, g = emissive, b/a = normal (128 = 0)
-//   location 2  gMat     r = material id (gfx/material.js; 0 = plain shading), g = ao (baked occlusion). The play
-//                        target has it; a target without it (the GI's wide one) drops the output
+//   location 2  gMat     r = material id (gfx/material.js; 0 = plain shading), g = ao (baked occlusion), b = the shade a
+//                        live layer's mass throws on itself. A target without it (the GI's wide one) drops the output
 // with gl_FragDepth = z so later draws depth-test against them.
 
 import { HEADER, SRGB, HOME_VIEW } from './common.glsl.js';
@@ -62,7 +62,7 @@ void main() {
 export const LAYER_FS = /* glsl */`${HEADER}
 uniform sampler2D u_albedo;
 uniform sampler2D u_aux;
-uniform sampler2D u_mat;    // RG8: material id, ao (bound only when u_hasMat = 1)
+uniform sampler2D u_mat;    // material id, ao, shade of a live layer's own mass (bound only when u_hasMat = 1)
 uniform int u_hasMat;
 uniform ivec2 u_off;        // buffer px of the chunk's texel (0,0)
 layout(location = 0) out vec4 o_albedo;
@@ -75,7 +75,7 @@ void main() {
   if (zb < 0.5) discard;
   o_albedo = texelFetch(u_albedo, t, 0);
   o_aux = aux;
-  o_mat = u_hasMat != 0 ? vec4(texelFetch(u_mat, t, 0).rg, 0.0, 0.0) : vec4(0.0);
+  o_mat = u_hasMat != 0 ? min(texelFetch(u_mat, t, 0), vec4(1.0, 254.0 / 255.0, 1.0, 1.0)) : vec4(0.0);   // (ao 255 is a mark of the batch: batch.glsl.js)
   gl_FragDepth = zb / 255.0;
 }
 `;

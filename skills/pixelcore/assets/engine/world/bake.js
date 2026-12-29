@@ -49,8 +49,10 @@
 import { PixelBuf } from '../gfx/pixelbuf.js';
 import { makeRng, hashString } from '../core/rng.js';
 import { frameScale } from '../core/scale.js';
+import { takes } from '../core/options.js';
 import { TILE, TILE_SIZE, isSolidKind, parseGrid } from './grid.js';
 import { zToByte, SKY_SNAP_Z, DEPTH } from '../gfx/depth.js';
+import { quietField, quietByLayer } from '../paint/quiet.js';
 
 export { parseGrid, TILE, TILE_SIZE };
 
@@ -83,6 +85,12 @@ export function layerSize(sceneW, sceneH, px, py, viewW, viewH) {
  * @param {number} p @param {number} X @param {number} viewSize   view width (for x) or height (for y)
  */
 export const worldToLayer1 = (p, X, viewSize) => X * p + (viewSize / 2) * (1 - p);
+
+/**
+ * Where a play-plane point lies in a layer of parallax p while the camera looks at it, kept inside the scene (a scene of one frame: at the
+ * same px on every layer). @param {number} p @param {number} X @param {number} viewSize @param {number} sceneSize
+ */
+export const seenIn = (p, X, viewSize, sceneSize) => { const cam = Math.max(0, Math.min(sceneSize - viewSize, X - viewSize / 2)); return X - cam + cam * p; };
 
 /**
  * @typedef {Object} FinishOptions
@@ -121,6 +129,10 @@ export const worldToLayer1 = (p, X, viewSize) => X * p + (viewSize / 2) * (1 - p
  * @property {StageDef[]} stages
  * @property {Record<string, any>} [data]          anything your painters share (ramps, palette, params)
  * @property {number} [budgetMs]                   >0: ctx.due() becomes true after this many ms of work
+ * @property {import('../paint/quiet.js').Quiet | Record<string, import('../paint/quiet.js').Quiet>} [quiet]
+ *           what keeps quiet so that the hero is heard: { round: [x, y, w, h] } of the hero, world px (each layer takes it where
+ *           the camera sees the hero before it), or by layer { mid: 2, play: { round } } (paint/quiet.js): the painters
+ *           take pattern, marks and tones away by steps while they paint. Each layer's field is ctx.layers[name].quiet
  * @property {boolean} [keepEmpty]                 include layers with no pixels in the result (default false); for one
  *                                                 layer only, give that LayerDef `keep: true`
  *
@@ -170,12 +182,15 @@ export const worldToLayer1 = (p, X, viewSize) => X * p + (viewSize / 2) * (1 - p
  * @property {BakeContext} ctx
  */
 
+const BAKE_SCENE_STEPS_OPTIONS = takes('bakeSceneSteps', 'seed view grid size layers stages data budgetMs quiet keepEmpty');
+
 /**
  * Generator form of the bake: yields between stages (the stage name) and wherever a painter yields.
  * @param {BakeOptions} opts
  * @returns {Generator<string | void, BakeResult, any>}
  */
 export function* bakeSceneSteps(opts) {
+  BAKE_SCENE_STEPS_OPTIONS(opts);
   const t0 = now();
   const amb = frameScale();
   const view = opts.view ?? [amb.w, amb.h];                       // no view given: the ambient frame (core/scale.js)
@@ -213,6 +228,13 @@ export function* bakeSceneSteps(opts) {
     for (let j = 0; j < i; j++) {
       if (Math.abs(opts.layers[i].z - opts.layers[j].z) < 0.045) warnings.push(`layers "${opts.layers[j].name}" and "${opts.layers[i].name}" have z closer than 0.045: the renderer may merge their scroll classes`);
     }
+  }
+
+  // the quiet field of every layer, in its own px
+  if (opts.quiet) {
+    const names = Object.keys(layers), own = quietByLayer(opts.quiet, names) ? /** @type {Record<string, any>} */ (opts.quiet) : null;
+    if (own) for (const k of Object.keys(own)) if (!layers[k]) throw new Error(`bakeScene: quiet names no layer "${k}" (${names.join(', ')})`);
+    for (const k of names) { const d = defs[k]; layers[k].quiet = quietField(own ? own[k] : /** @type {any} */ (opts.quiet), { unit: view, toX: (x) => seenIn(d.px, x, view[0], W), toY: (y) => seenIn(d.py, y, view[1], H) }); }
   }
 
   /** @param {string} name */
@@ -371,6 +393,8 @@ export function bakeScene(opts) {
   for (;;) { const r = it.next(); if (r.done) return r.value; }
 }
 
+const BAKE_SCENE_ASYNC_OPTIONS = takes('bakeSceneAsync', 'seed view grid size layers stages data budgetMs quiet keepEmpty yieldFn');
+
 /**
  * Bake across several macrotasks (a loading fade keeps animating): work runs in slices of `budgetMs` and
  * pauses between them. Painters must `if (ctx.due()) yield;` inside long loops for this to help.
@@ -378,14 +402,17 @@ export function bakeScene(opts) {
  * @returns {Promise<BakeResult>}
  */
 export async function bakeSceneAsync(opts) {
-  const pause = opts.yieldFn ?? (() => new Promise((res) => setTimeout(res, 0)));
-  const it = bakeSceneSteps({ ...opts, budgetMs: opts.budgetMs ?? SLICE_BUDGET_MS });
+  BAKE_SCENE_ASYNC_OPTIONS(opts);
+  const { yieldFn: pause = () => new Promise((res) => setTimeout(res, 0)), ...scene } = opts;
+  const it = bakeSceneSteps({ ...scene, budgetMs: opts.budgetMs ?? SLICE_BUDGET_MS });
   for (;;) {
     const r = it.next(true);
     if (r.done) return r.value;
     await pause();
   }
 }
+
+const LAYERS_FROM_DEPTH_OPTIONS = takes('layersFromDepth', 'play');
 
 /**
  * Layer definitions from a depth model (gfx/depth.js createDepthModel(), or anything with
@@ -398,6 +425,7 @@ export async function bakeSceneAsync(opts) {
  * @returns {LayerDef[]}
  */
 export function layersFromDepth(depth, names, o = {}) {
+  LAYERS_FROM_DEPTH_OPTIONS(o);
   const play = o.play ?? 'SURFACE';
   const want = names ?? depth.bands.filter((b) => (b.parallax !== 1 && b.z < 0.97) || b.name === play).map((b) => b.name);
   /** @type {LayerDef[]} */
@@ -455,6 +483,8 @@ export function* forEachMaterialSteps(ctx, fn) {
   }
 }
 
+const PAINT_BLOCKOUT_OPTIONS = takes('paintBlockout', 'z backZ');
+
 /**
  * Block-out painter: fills every solid / slope / one-way px of the grid into a layer with a flat colour per
  * material (neutral greys by default) and back cells at `backZ`. For layout passes and tests only — real
@@ -463,6 +493,7 @@ export function* forEachMaterialSteps(ctx, fn) {
  * @param {{ z?: number, backZ?: number }} [o]
  */
 export function paintBlockout(ctx, layer = 'play', colorOf = (m) => [0x6e6e6e, 0x5a5a5a, 0x7c7c7c, 0x4c4c4c][m & 3], o = {}) {
+  PAINT_BLOCKOUT_OPTIONS(o);
   const g = ctx.grid, S = ctx.surface, pb = ctx.layers[layer];
   if (!g || !S || !pb) return;
   const z = o.z ?? ctx.defs[layer].z, backZ = o.backZ ?? z + 0.14;
@@ -857,6 +888,8 @@ export function* buildSurfaceSteps(grid, due) {
   };
 }
 
+const MASK_SURFACE_OPTIONS = takes('maskSurface', 'cell edgeSolid', '', { edgeSolid: 'top bottom left right' });
+
 /**
  * SURFACE FIELDS FROM A PIXEL MASK — for organic masses with no tile grid: a painted rock, a hill on a background
  * layer, a trunk, a hull, a cloud bank. Same fields as buildSurface (solid, dist, distOut, up / dn / lf / rt, sky,
@@ -881,6 +914,7 @@ export function* buildSurfaceSteps(grid, due) {
  * @returns {Surface}
  */
 export function maskSurface(mask, w, h, o = {}) {
+  MASK_SURFACE_OPTIONS(o);
   const W = w | 0, H = h | 0, N = W * H;
   if (mask.length < N) throw new Error(`maskSurface: mask has ${mask.length} px, needs ${N}`);
   const es = o.edgeSolid ?? false;
@@ -971,6 +1005,8 @@ export function maskSurface(mask, w, h, o = {}) {
   };
 }
 
+const LAYER_MASK_OPTIONS = takes('layerMask', 'zMin zMax colors value');
+
 /**
  * A mask of the filled px of a PixelBuf (for maskSurface): 1 where filled, 0 where empty; with `zMin` / `zMax` (z, not
  * bytes) only px in that depth range; `colors` only px of those albedo colours (a material picked by its ramp).
@@ -979,6 +1015,7 @@ export function maskSurface(mask, w, h, o = {}) {
  * @returns {Uint8Array}
  */
 export function layerMask(pb, o = {}) {
+  LAYER_MASK_OPTIONS(o);
   const N = pb.w * pb.h, out = new Uint8Array(N), u = pb.aux, a = pb.albedo, v = o.value ?? 1;
   const z0 = o.zMin === undefined ? 1 : zByte(o.zMin), z1 = o.zMax === undefined ? 255 : zByte(o.zMax);
   const cs = o.colors ? new Set(Array.from(o.colors)) : null;
@@ -1050,6 +1087,8 @@ export function despeckle(pb, solid, keep, zMin = 1, zMax = 255, yFrom = 1, yTo 
 
 /** Join pass: shortest 1 px wide vertical mark that stays (shorter ones are joined to what is beside them). */
 const JOIN_VMIN = 4;
+/** Join pass: rows a mark that leans must go on for to be a line, which stays: a blade, a stalk, a stay, a crack. */
+const JOIN_LINE = 6;
 /** Join pass: a donor must lie within this many depth bytes (cap, body and recess of one plane; never wall ↔ terrain). */
 const JOIN_ZGAP = 12;
 /** Join pass: rows per band between two `due()` checks. */
@@ -1065,6 +1104,7 @@ const JOIN_BAND = 32;
  * a 1×3 mark, against 2 % inside a broad tone). So:
  *   lone px          no equal 4-neighbour, and not a link of a 45° line (equal on two opposite diagonals)
  *   short sliver     no equal neighbour left or right, and its vertical run is under JOIN_VMIN px
+ * and neither of them part of a LINE that leans (one px of its colour touches it in each row, corners included, for JOIN_LINE rows)
  * take the colour, depth and normal of the neighbour most of its neighbours agree with (left / right
  * before above / below). SHAPES NEVER CHANGE: only filled px are touched, the occluder bit stays, the
  * donor must be on the same plane (JOIN_ZGAP), so a silhouette, a strand in the air or a tooth hanging
@@ -1101,6 +1141,15 @@ export function joinDabs(pb, keep, yFrom = 1, yTo = pb.h - 1) {
         if (u[nw] !== 0 && u[se] !== 0 && a[nw] === c0 && a[nw + 1] === c1 && a[nw + 2] === c2 && a[se] === c0 && a[se + 1] === c1 && a[se + 2] === c2) continue;
         if (u[ne] !== 0 && u[sw] !== 0 && a[ne] === c0 && a[ne + 1] === c1 && a[ne + 2] === c2 && a[sw] === c0 && a[sw + 1] === c1 && a[sw + 2] === c2) continue;
       }
+      // a line 1 px wide that leans stays whole: up and down from here, a px of the colour in every row
+      let rows = 1;
+      for (let dir = -1; dir <= 1; dir += 2) for (let xx = x, yy = y + dir, lean = 0; rows < JOIN_LINE && yy >= 0 && yy < H; yy += dir) {
+        let to = -9;
+        for (let k = 0; k < 3 && to === -9; k++) { const dx = k === 0 ? lean : k === 1 ? (lean ? 0 : -1) : lean ? -lean : 1, q = xx + dx, j = (yy * W + q) * 4; if (q >= 0 && q < W && u[j] !== 0 && a[j] === c0 && a[j + 1] === c1 && a[j + 2] === c2) to = dx; }
+        if (to === -9) break;
+        xx += to; if (to) lean = to; rows++;
+      }
+      if (rows >= JOIN_LINE) continue;
       // donors: filled, non-emissive, same plane, another colour (an equal one above / below is not a donor)
       const okL = u[l] !== 0 && u[l + 1] === 0 && (u[l] > z ? u[l] - z : z - u[l]) <= JOIN_ZGAP;
       const okR = u[r] !== 0 && u[r + 1] === 0 && (u[r] > z ? u[r] - z : z - u[r]) <= JOIN_ZGAP;

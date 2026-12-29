@@ -14,12 +14,13 @@
 //     wear      0..1 (or { amount, step, run, cluster }): small ragged marks in whole px, gathered in patches
 //     vary      0..1 how much whole cells differ in tone (0.3)
 //     emis      emission byte 0..255 · occ: what it casts (0 none · OCC_CAST a form · OCC_COVER a cover · 255 a slab)
-//     light     LightProps { receive, gloss, transl, reflect, unlit }: how the light operators treat it (written through
+//     light     LightProps (gfx/material.js: receive, gloss, transl, unlit, lamps, rim …): how the light operators treat it (written through
 //               the buffer's brush as `mat`; a material without `light` is plain matte)
 //     detail    0..1: the plane's own level of detail (a far plane passes its StackPlane.detail)
+//     quiet     false: this surface keeps its pattern whole whatever the buffer's quiet field and its own shade say (paint/quiet.js)
 //
 //   patternOf(kind, o)        'courses' · 'boards' · 'panels' · 'tiles' · 'scales' · 'weave' · 'clumps' · 'streaks' ·
-//                             'cells' · 'grain' · 'marks' · 'none'      o: { cell, joint, jitter, seed, … }
+//                             'ripples' · 'cells' · 'grain' · 'marks' · 'none'      o: { cell, joint, jitter, seed, … }
 //   patternSum(a, b, …)       several patterns on one surface
 //   wearStep(F, M)            the wear term on its own
 //   materialOf(desc, ramps)   from a plan entry
@@ -27,20 +28,24 @@
 // A pattern says WHERE things are; the material's ramp says what colour. No pattern holds a colour, a subject or a size
 // that suits one frame: default cells scale with the frame (core/scale.js), a cell you pass is surface px.
 
+import { seedOf } from '../core/style.js';
 import { hash2, valueNoise } from '../core/rng.js';
 import { scaleOf } from '../core/scale.js';
+import { takes } from '../core/options.js';
 import { OCC_CAST, OCC_COVER } from '../gfx/pixelbuf.js';
-import { createMasonry, createPlanks, createPanels, patchStep } from './pattern.js';
+import { createMasonry, createPlanks, createPanels, patchStep, bondOf } from './pattern.js';
 import { clumpTone, strata, textureStep } from './noise.js';
 import { facetCell, FACET } from './cliff.js';
+import { keepsPattern } from './quiet.js';
 
 /** @typedef {typeof import('./form-frame.js').FRAME} Frame */
-/** @typedef {{ receive?: number, gloss?: number, transl?: number, reflect?: number, unlit?: boolean }} LightProps */
+/** @typedef {import('../gfx/material.js').LightProps} LightProps */
 /**
  * @typedef {(F: Frame, M: Material) => number} Pattern   returns a WHOLE ramp-step offset; may fill PAT
  * @typedef {{ ramp: ArrayLike<number>, body?: number, pattern?: Pattern | null,
  *   wear?: number | { amount?: number, step?: number, run?: number, cluster?: number } | null, vary?: number, emis?: number,
- *   occ?: number, light?: LightProps, detail?: number, seed?: number, unit?: any }} Material
+ *   occ?: number, light?: LightProps, detail?: number, seed?: number, unit?: any, quiet?: number | false }} Material
+ *   quiet: false = always whole; while a surface is painted a pattern reads here how quiet the px is, 0..3 steps
  */
 
 /**
@@ -92,7 +97,7 @@ function runDrift(a, c, size, d, seed, M, swap) {
  */
 export const PATTERN_CELLS = Object.freeze({ courses: Object.freeze([18, 8]), boards: Object.freeze([34, 5]), panels: Object.freeze([24, 16]),
   tiles: Object.freeze([12, 12]), scales: Object.freeze([10, 8]), weave: Object.freeze([6, 6]), clumps: Object.freeze([11, 8]),
-  streaks: Object.freeze([70, 5]), cells: Object.freeze([17, 28]), grain: Object.freeze([38, 10]) });
+  streaks: Object.freeze([70, 5]), ripples: Object.freeze([46, 6]), cells: Object.freeze([17, 28]), grain: Object.freeze([38, 10]) });
 
 /**
  * The size marks of a kind read as when its cell is ONE number `c` (its short side): the geometric mean of the
@@ -113,6 +118,11 @@ function cellOf(c, dw, dh) {
   return [dw, dh];
 }
 
+/** Does the pattern let go at this cell (its middle, its size)? @param {Material} M @param {number} cx @param {number} cy @param {number} w @param {number} h @param {number} seed */
+const rests = (M, cx, cy, w, h, seed) => /** @type {number} */ (M.quiet) > 0 && !keepsPattern(cx, cy, w, h, seed, /** @type {number} */ (M.quiet));
+/** What a cell shows that rests: no joint and no relief, so neighbours of one tone are one cluster; its own tone stays, a little rarer as the quiet rises: calm, not empty. @param {number} cx @param {number} cy @param {number} seed @param {Material} M @param {number} aspect @param {number} size */
+const broad = (cx, cy, seed, M, aspect, size) => drift(cx, cy, seed, M, aspect, size, (M.vary ?? 0.3) * (1 - 0.15 * /** @type {number} */ (M.quiet)));
+
 const PS = { up: 0.3, down: 0.1, freq: 0.022, aspect: 2.5 };
 const CL = { cell: 8, aspect: 1.4, gap: 0.14, lightY: -1 };
 const ST = { fx: 0.014, fy: 0.2, amount: 0.3 };
@@ -120,17 +130,23 @@ const FC = { size: /** @type {number[]} */ ([17, 28]), shear: 0.35 };
 const TS = { big: 1, bigFreq: 0.016, mid: 1, cell: 7, small: 0.035, course: 10, run: 38, align: /** @type {'rows' | 'cols' | 'facets' | 'none'} */ ('rows'), grain: 1 };
 const TS_FAR = { big: 1, bigFreq: 0.016, mid: 0, small: 0, course: 10, run: 38, align: /** @type {'rows' | 'cols' | 'facets' | 'none'} */ ('rows'), grain: 1 };
 
+const PATTERN_OF_OPTIONS = takes('patternOf', 'cell joint jitter seed step relief tall bond tones along:u|v stagger bevel nails gap lightV amount dir wander light cracks shear align:none|rows|cols|facets small unit');
+
 /**
  * A PATTERN by kind, laid in the surface's own coordinates. Every kind takes `cell` ([along u, along v] surface px, or
  * ONE number = the unit's short side, the kind keeping its own proportions: a board's width, a course's height), `seed`, `step` (the offset of a joint, −1), `relief` (depth bytes a joint sits back, 2; 0 = none) and
  * `vary` through the material.
- *   'courses'  blocks in courses with staggered, jittered joints, some two courses tall   + jitter 0..0.5, tall 0..1
- *   'boards'   long members side by side with butt ends                                  + along 'u' | 'v', jitter
+ *   'courses'  a wall: how it is laid and which tones its stones have come from the seed, or by a word   + bond (ashlar, coursed, running, english,
+ *              flemish, slabs, drystone, rubble, cyclops, stack), tones (plain, drift, mixed, banded, repaired, stained; both: pattern.js), jitter 0..0.5, tall 0..1
+ *   'boards'   long members side by side with butt ends      + along 'u' | 'v' (the way they run), jitter; a pair is [length, breadth]
  *   'panels'   a grid of plates with seams; 'tiles' = the same with every other row shifted half a cell   + stagger, bevel
  *   'scales'   rows of overlapping rounded lobes, every other row shifted half a cell, each shading the row under it
  *   'weave'    strands over and under each other
  *   'clumps'   small rounded lumps with creases between, lit from `lightV` (−1 = from the surface's far side)
- *   'streaks'  long thin lenses of another tone                                          + along 'u' | 'v', amount
+ *   'streaks'  long thin lenses of another tone              + along 'u' | 'v' (the way they run), amount; a pair is [length, breadth]
+ *   'ripples'  waves side by side, each a dark trough and a light crest: wind on sand and snow, furrows, a raked bed. A pair is [length
+ *              between two forks, from crest to crest]   + dir degrees the waves run at (0 along u), amount 0..1 (1 everywhere, less in
+ *              patches; .6), wander 0..1 how far they bend and fork (.6; furrows .05), light: step of the crests (1)
  *   'cells'    angular cut cells, a share of their borders cracked                       + cracks 0..1, shear
  *   'grain'    material texture at three scales (patches that follow courses, lumps, flecks)   + align, small
  *   'marks'    sparse 2 px flecks only                                                    + amount
@@ -142,23 +158,26 @@ const TS_FAR = { big: 1, bigFreq: 0.016, mid: 0, small: 0, course: 10, run: 38, 
  *   'none'     nothing
  * @param {string} kind
  * @param {{ cell?: number | ArrayLike<number>, joint?: number, jitter?: number, seed?: number, step?: number, relief?: number,
- *   tall?: number, along?: 'u' | 'v', stagger?: number, bevel?: number, nails?: boolean, gap?: number, lightV?: number,
- *   amount?: number, cracks?: number, shear?: number, align?: 'rows' | 'cols' | 'facets' | 'none', small?: number, unit?: any }} [o]
+ *   tall?: number, bond?: string | Record<string, any>, tones?: string | Record<string, any>, along?: 'u' | 'v', stagger?: number, bevel?: number, nails?: boolean, gap?: number, lightV?: number,
+ *   amount?: number, dir?: number, wander?: number, light?: number, cracks?: number, shear?: number, align?: 'rows' | 'cols' | 'facets' | 'none', small?: number, unit?: any }} [o]
  * @returns {Pattern}
  */
 export function patternOf(kind, o = {}) {
-  const S = scaleOf(o.unit), seed = o.seed ?? 0, jstep = o.step ?? -1, relief = o.relief ?? 2, joint = Math.max(1, o.joint ?? 1);
+  PATTERN_OF_OPTIONS(o);
+  const S = scaleOf(o.unit), seed = seedOf(o.seed, 0), jstep = o.step ?? -1, relief = o.relief ?? 2, joint = Math.max(1, o.joint ?? 1);
   const alongV = o.along === 'v';
   switch (kind) {
     case 'none': return NONE;
     case 'courses': {
-      const [cw, ch] = cellOf(o.cell, S.px(PATTERN_CELLS.courses[0]), S.px(PATTERN_CELLS.courses[1])), h = Math.round(ch);
-      const MO = { courses: h >= 6 ? [h, h - 1, h + 1] : [h], joint: cw, jitter: (o.jitter ?? 0.28) * cw, tall: h >= 4 ? o.tall ?? 0.2 : 0, mortar: joint, seed };
+      // (a cell of the caller keeps its size: the bond brings its way of laying alone, and one with courses unless another is named)
+      const own = o.cell === undefined ? null : cellOf(o.cell, S.px(PATTERN_CELLS.courses[0]), S.px(PATTERN_CELLS.courses[1])), B = bondOf({ bond: o.bond, tones: o.tones }, seed, S, own);
+      const cw = B.joint, ch = B.courses.reduce((/** @type {number} */ a, /** @type {number} */ b) => a + b, 0) / B.courses.length, low = ch < 4, patched = !B.tones.each && !B.tones.course && !B.tones.stain;
+      const MO = { ...B, jitter: o.jitter !== undefined ? o.jitter * cw : B.jitter, tall: low ? 0 : o.tall ?? B.tall, mortar: joint, seed };
       const P = createMasonry(MO);
       // the same courses with blocks 2, 4, 8 times as long and none two courses tall (built when first needed), and
       // as plain rows: what the wall is drawn with where it is squeezed along its courses
       /** @type {any[]} */ const LONG = [];
-      const longer = (/** @type {number} */ n) => LONG[n] || (LONG[n] = createMasonry({ ...MO, joint: cw * n, jitter: MO.jitter * n, tall: 0 }));
+      const longer = (/** @type {number} */ n) => LONG[n] || (LONG[n] = createMasonry({ ...MO, joint: cw * n, jitter: MO.jitter * n, tall: 0, loose: 0 }));
       return (F, M) => {
         // A BLOCK SQUEEZED NARROWER THAN ITS COURSE IS TALL (a wall seen in depth, the limb of a drum) reads as a
         // patchwork of slivers, not as courses. There the blocks are merged along the course until one is drawn at
@@ -169,6 +188,7 @@ export function patternOf(kind, o = {}) {
           let n = 2;
           while (n < 8 && pw * n < need) n *= 2;
           const r = longer(pw * n < need ? 1024 : n).at(Math.floor(F.u), Math.floor(F.v));
+          if (rests(M, F.u, r.cy, cw * n, ch, seed)) return broad(F.u, r.cy, seed, M, 2.5, cw * n);
           if (pw * n < need) {
             if (r.ly < joint || skips(r.ly, F.v, F.dv, r.h)) { PAT.dz = relief; return jstep; }
             return runDrift(F.u, r.cy, cw, F.du, seed, M);
@@ -176,9 +196,11 @@ export function patternOf(kind, o = {}) {
           if (r.joint || skips(r.lx, F.u, F.du, r.w) || skips(r.ly, F.v, F.dv, r.h)) { PAT.dz = relief; return jstep; }
           return drift(r.cx, r.cy, seed, M, 2.5, cw * n);
         }
-        const c = P.at(Math.floor(F.u), Math.floor(F.v)), d = drift(c.cx, c.cy, seed, M, 2.5, cw);
+        const c = P.at(Math.floor(F.u), Math.floor(F.v));
+        if (rests(M, c.cx, c.cy, cw, ch, seed)) return patched ? broad(c.cx, c.cy, seed, M, 2.5, cw) : 0;   // (a single stone of another tone without its joints is a speck)
+        const d = (M.vary ?? 0.3) <= 0 ? 0 : patched ? drift(c.cx, c.cy, seed, M, 2.5, cw) : c.tone;
         if (far(F, M, cw, ch)) return calm(F, cw, ch) ? 0 : d;
-        if (c.joint || skips(c.lx, F.u, F.du, c.w) || skips(c.ly, F.v, F.dv, c.h)) { PAT.dz = relief; return jstep; }
+        if (c.joint || (!B.loose && (skips(c.lx, F.u, F.du, c.w) || skips(c.ly, F.v, F.dv, c.h)))) { PAT.dz = relief; return d < 0 ? jstep + d : jstep; }   // (a dark stone keeps its joints)
         return d;
       };
     }
@@ -187,7 +209,9 @@ export function patternOf(kind, o = {}) {
       const P = createPlanks({ width: Math.round(cb), length: cl, jitter: o.jitter ?? 0.45, gap: joint, nails: !!o.nails, seed });
       return (F, M) => {
         const a = alongV ? F.v : F.u, b = alongV ? F.u : F.v, da = alongV ? F.dv : F.du, db = alongV ? F.du : F.dv;
-        const c = P.at(Math.floor(a), Math.floor(b)), d = drift(alongV ? c.cy : c.cx, alongV ? c.cx : c.cy, seed, M, alongV ? 0.4 : 2.5, cl);
+        const c = P.at(Math.floor(a), Math.floor(b));
+        if (rests(M, c.cx, c.cy, cl, cb * 2, seed)) return broad(alongV ? c.cy : c.cx, alongV ? c.cx : c.cy, seed, M, alongV ? 0.4 : 2.5, cl);
+        const d = drift(alongV ? c.cy : c.cx, alongV ? c.cx : c.cy, seed, M, alongV ? 0.4 : 2.5, cl);
         // butt ends too close to draw, the members still legible: the seams between them stay, the tone runs along each
         if (cl / da < PATTERN_MIN_PX && cb / db >= PATTERN_MIN_PX && (M.detail ?? 1) >= 0.34) {
           if ((joint > 0 && c.ly < joint) || skips(c.ly, b, db, c.h)) { PAT.dz = relief; return jstep; }
@@ -205,7 +229,9 @@ export function patternOf(kind, o = {}) {
       const stag = o.stagger ?? (kind === 'tiles' ? 0.5 : 0);
       const P = createPanels({ w: Math.round(cw), h: Math.round(ch), offset: stag, jitter: o.jitter ?? 0, seam: joint, bevel: o.bevel ?? 0, seed });
       return (F, M) => {
-        const c = P.at(Math.floor(F.u), Math.floor(F.v)), d = drift(c.cx, c.cy, seed, M, 1.6, cw);
+        const c = P.at(Math.floor(F.u), Math.floor(F.v));
+        if (rests(M, c.cx, c.cy, cw, ch, seed)) return broad(c.cx, c.cy, seed, M, 1.6, cw);
+        const d = drift(c.cx, c.cy, seed, M, 1.6, cw);
         if ((M.detail ?? 1) >= 0.34) {
           const fu = cw / F.du < PATTERN_MIN_PX, fv = ch / F.dv < PATTERN_MIN_PX;
           // one axis too fine: the seams that run along it stay (rows always; columns only where they line up)
@@ -227,6 +253,7 @@ export function patternOf(kind, o = {}) {
       const [cw, ch] = cellOf(o.cell, S.px(PATTERN_CELLS.scales[0]), S.px(PATTERN_CELLS.scales[1]));
       return (F, M) => {
         const row = Math.floor(F.v / ch), off = row & 1 ? cw / 2 : 0, i = Math.floor((F.u - off) / cw);
+        if (rests(M, (i + 0.5) * cw + off, (row + 0.5) * ch, cw, ch, seed)) return broad((i + 0.5) * cw + off, (row + 0.5) * ch, seed, M, 1.6, cw);
         const d = drift((i + 0.5) * cw + off, (row + 0.5) * ch, seed, M, 1.6, cw);
         // lobes too narrow to draw, rows still legible: each row keeps the shade line under its lip
         if (cw / F.du < PATTERN_MIN_PX && ch / F.dv >= PATTERN_MIN_PX && (M.detail ?? 1) >= 0.34) {
@@ -247,7 +274,9 @@ export function patternOf(kind, o = {}) {
     case 'weave': {
       const [cw, ch] = cellOf(o.cell, S.px(PATTERN_CELLS.weave[0]), S.px(PATTERN_CELLS.weave[1]));
       return (F, M) => {
-        const i = Math.floor(F.u / cw), j = Math.floor(F.v / ch), d = drift((i + 0.5) * cw, (j + 0.5) * ch, seed, M, 1, cw * 3);
+        const i = Math.floor(F.u / cw), j = Math.floor(F.v / ch);
+        if (rests(M, (i + 0.5) * cw, (j + 0.5) * ch, cw * 1.5, ch * 1.5, seed)) return broad((i + 0.5) * cw, (j + 0.5) * ch, seed, M, 1, cw * 3);
+        const d = drift((i + 0.5) * cw, (j + 0.5) * ch, seed, M, 1, cw * 3);
         if (far(F, M, cw, ch)) return calm(F, cw, ch) ? 0 : d;
         const lx = F.u - i * cw, ly = F.v - j * ch, over = ((i + j) & 1) === 0;
         if (over) {                                                   // a strand along u lies on top
@@ -264,6 +293,11 @@ export function patternOf(kind, o = {}) {
       const [cw, ch] = cellOf(o.cell, S.px(PATTERN_CELLS.clumps[0]), S.px(PATTERN_CELLS.clumps[1])), gap = o.gap ?? 0.14, lv = o.lightV ?? -1;
       return (F, M) => {
         if (far(F, M, cw, ch)) return drift(F.u, F.v, seed, M, 1.4, cw * 2);
+        if (/** @type {number} */ (M.quiet) > 0) {
+          // (lumps have no grid to ask by: a lump of the cell's size stands or rests)
+          const cu = (Math.floor(F.u / cw) + 0.5) * cw, cv = (Math.floor(F.v / ch) + 0.5) * ch;
+          if (rests(M, cu, cv, cw, ch, seed)) return /** @type {number} */ (M.quiet) >= 1.5 ? 0 : broad(cu, cv, seed, M, 1.4, cw * 1.5);
+        }
         CL.cell = ch; CL.aspect = cw / ch; CL.gap = gap; CL.lightY = lv;
         const s = clumpTone(F.u, F.v, seed + 573, CL);
         if (s < 0) PAT.dz = Math.min(relief, 1);
@@ -275,8 +309,24 @@ export function patternOf(kind, o = {}) {
       return (F, M) => {
         const a = alongV ? F.v : F.u, b = alongV ? F.u : F.v, db = alongV ? F.du : F.dv;
         if (ct / db < 2 || (M.detail ?? 1) < 0.34) return 0;
-        ST.fx = 1 / cl; ST.fy = 1 / ct; ST.amount = amount;
+        // (a quiet surface has fewer of them, each whole)
+        ST.fx = 1 / cl; ST.fy = 1 / ct; ST.amount = amount * quietShare(M);
         return strata(a, b, seed + 575, ST) ? jstep : 0;
+      };
+    }
+    case 'ripples': {
+      const [cl, ct] = cellOf(o.cell, S.px(PATTERN_CELLS.ripples[0]), S.px(PATTERN_CELLS.ripples[1])), turn = ((o.dir ?? 0) * Math.PI) / 180, cs = Math.cos(turn), sn = Math.sin(turn);
+      const amount = o.amount ?? 0.6, wander = o.wander ?? 0.6, crest = o.light ?? 1;
+      return (F, M) => {
+        // a: the way a wave runs, b: across them, and how many px lie between two crests on the screen
+        const a = F.u * cs + F.v * sn, b = F.v * cs - F.u * sn, apart = ct / (Math.abs(cs) * F.dv + Math.abs(sn) * F.du);
+        if (apart < PATTERN_MIN_PX || (M.detail ?? 1) < 0.34) return 0;
+        const p = b / ct + wander * ((valueNoise(a / (cl * 1.6), b / (ct * 8), seed + 571) - 0.5) * 4 + (valueNoise(a / (cl * 0.45), b / (ct * 2.5), seed + 572) - 0.5) * 0.9), w = p - Math.floor(p);
+        // they lie in patches, and thin out before they are too close to draw
+        const amt = amount * quietShare(M), there = amt >= 1 ? 1 : Math.max(0, Math.min(1, (valueNoise(a / (cl * 2.7), b / (ct * 13), seed + 573) - (0.78 - 0.75 * amt)) * 5)), keep = there * Math.min(1, (apart - PATTERN_MIN_PX) / 1.5 + 0.4);
+        // (a trough is a px wide at the least, the crest lies on its far side)
+        const dark = Math.max(0.3, 1 / apart) * keep, pale = Math.max(0.22, 1 / apart) * keep;
+        return w < dark ? jstep : w > 1 - pale ? crest : 0;
       };
     }
     case 'cells': {
@@ -286,6 +336,7 @@ export function patternOf(kind, o = {}) {
         facetCell(F.u, F.v, seed + 577, FC);
         const v = M.vary ?? 0.3, q = (FACET.id >>> 4) % 100 / 100, d = q < v * 0.6 ? -1 : q > 1 - v * 0.5 ? 1 : 0;
         if (far(F, M, cw, ch)) return calm(F, cw, ch) ? 0 : d;
+        if (/** @type {number} */ (M.quiet) > 0 && (FACET.id >>> 8) % 100 >= 100 * quietShare(M)) return /** @type {number} */ (M.quiet) > 1.5 ? 0 : d;
         if (FACET.edge * Math.min(cw, ch) < Math.max(F.du, F.dv) * 0.9 && ((FACET.id ^ FACET.nid) >>> 3) % 100 < cracks * 100) { PAT.dz = relief; return jstep; }
         return d;
       };
@@ -294,9 +345,10 @@ export function patternOf(kind, o = {}) {
       const k = S.k, small = o.small ?? 0.035, align = o.align ?? 'rows';
       const [run, course] = cellOf(o.cell, S.px(PATTERN_CELLS.grain[0]), S.px(PATTERN_CELLS.grain[1])), lump = Math.max(3, Math.round(course * 0.7));
       return (F, M) => {
-        const T = far(F, M, lump * 2, lump) ? TS_FAR : TS;
+        // (quiet: the flecks go first, then the lumps, the broad patches stay)
+        const q = /** @type {number} */ (M.quiet) || 0, T = far(F, M, lump * 2, lump) || q >= 1.5 ? TS_FAR : TS;
         T.bigFreq = 0.016 / k; T.course = course; T.run = run; T.align = align; T.big = (M.vary ?? 0.3) > 0 ? 1 : 0;
-        if (T === TS) { TS.cell = lump; TS.small = F.du > 1.5 || F.dv > 1.5 ? 0 : small; }
+        if (T === TS) { TS.cell = lump; TS.small = F.du > 1.5 || F.dv > 1.5 || q > 0.5 ? 0 : small; }
         return textureStep(Math.floor(F.u), Math.floor(F.v), seed + 579, T);
       };
     }
@@ -309,20 +361,21 @@ export function patternOf(kind, o = {}) {
         const st = Math.max(F.du, F.dv), far = st > 1.5;
         if (far && !(F.x === F.x && F.y === F.y)) return 0;
         const x = Math.floor(far ? F.x : F.u), y = Math.floor(far ? F.y : F.v);
-        return hash2(x >> 1, y, seed + 581) < (far ? amount / st : amount) * (0.4 + 1.6 * valueNoise(x * 0.045, y * 0.045, seed + 582)) ? jstep : 0;
+        return hash2(x >> 1, y, seed + 581) < (far ? amount / st : amount) * quietShare(M) * (0.4 + 1.6 * valueNoise(x * 0.045, y * 0.045, seed + 582)) ? jstep : 0;
       };
     }
-    default: throw new Error(`patternOf: unknown kind '${kind}' (courses, boards, panels, tiles, scales, weave, clumps, streaks, cells, grain, marks, none)`);
+    default: throw new Error(`patternOf: unknown kind '${kind}' (courses, boards, panels, tiles, scales, weave, clumps, streaks, ripples, cells, grain, marks, none)`);
   }
 }
 const NONE = () => 0;
+/** the share of a pattern without cells that stays on a quiet px: 1, .5, .2, 0 @param {Material} M */
+const quietShare = (M) => { const q = /** @type {number} */ (M.quiet); return q > 0 ? Math.max(0, q < 1 ? 1 - 0.5 * q : q < 2 ? 0.8 - 0.3 * q : 0.6 - 0.2 * q) : 1; };
 
 /**
  * Tone drift by PATCHES of whole cells (pattern.js patchStep), scaled by the material's `vary` (0 = none).
- * @param {number} cx @param {number} cy @param {number} seed @param {Material} M @param {number} aspect @param {number} size
+ * @param {number} cx @param {number} cy @param {number} seed @param {Material} M @param {number} aspect @param {number} size @param {number} [v]
  */
-function drift(cx, cy, seed, M, aspect, size) {
-  const v = M.vary ?? 0.3;
+function drift(cx, cy, seed, M, aspect, size, v = M.vary ?? 0.3) {
   if (v <= 0) return 0;
   PS.up = v; PS.down = v / 3; PS.aspect = aspect; PS.freq = 0.4 / Math.max(4, size);
   return patchStep(cx, cy, seed + 583, PS);
@@ -381,6 +434,8 @@ export function wearStep(F, M) {
 }
 const WEAR_O = Object.freeze({});
 
+const MATERIAL_OF_OPTIONS = takes('materialOf', 'short seed detail');
+
 /**
  * A material from a PLAN entry (plain JSON): `{ ramp: name | [colours], body, pattern: { kind, cell, … }, wear, emis,
  * cast: 'none' | 'form' | 'cover' | 'slab', light: LightProps }`. A pattern's `cell` is a fraction of the frame's
@@ -391,14 +446,16 @@ const WEAR_O = Object.freeze({});
  * @returns {Material}
  */
 export function materialOf(desc, ramps = {}, o = {}) {
-  const F0 = scaleOf(), short = o.short ?? Math.min(F0.w, F0.h), seed = o.seed ?? 0;
+  MATERIAL_OF_OPTIONS(o);
+  const F0 = scaleOf(), short = o.short ?? Math.min(F0.w, F0.h), seed = seedOf(o.seed, 0);
   const ramp = typeof desc.ramp === 'string' ? ramps[desc.ramp] : desc.ramp;
   if (!ramp || !ramp.length) throw new Error(`materialOf: no ramp '${desc.ramp}' (hand the plan's palette.ramps in)`);
   /** @type {Pattern | null} */ let pattern = null;
   const p = desc.pattern;
   if (p && p.kind && p.kind !== 'none') {
     const c = p.cell, px = (/** @type {number} */ f) => Math.max(2, Math.round(f * short));
-    pattern = patternOf(p.kind, { ...p, cell: typeof c === 'number' ? px(c) : c && c.length >= 2 ? [px(c[0]), px(c[1])] : undefined, seed: p.seed ?? seed, unit: short / 360 });
+    const { kind, ...laid } = p;
+    pattern = patternOf(kind, { ...laid, cell: typeof c === 'number' ? px(c) : c && c.length >= 2 ? [px(c[0]), px(c[1])] : undefined, seed: p.seed ?? seed, unit: short / 360 });
   }
   const cast = desc.cast ?? 'none';
   if (cast !== 'none' && cast !== 'form' && cast !== 'cover' && cast !== 'slab') throw new Error(`materialOf: unknown cast '${cast}' (none, form, cover, slab)`);

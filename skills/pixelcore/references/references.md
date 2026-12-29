@@ -108,7 +108,7 @@ the wrong pixel size. Always attach images that show the style, and say they are
   With whole 2× frames, 5 of 12 first-pass images came out soft (grid weak, 2.1–2.9 px). With 4× crops, every
   second-pass image locked to a 4.3 px grid (strength .72–.82).
   ```sh
-  node $S/scripts/refkit.mjs crop $S/assets/gallery/made-with-engine/clocktower-interior-dusk.png ref/style-a.png 160 120 320 180 --scale 4
+  node $S/scripts/refkit.mjs crop $S/assets/gallery/made-with-engine/night-train.png ref/style-a.png 160 120 320 180 --scale 4
   ```
   Pick crops that show light, edges and texture but no text, symbols or strongly recognisable subject. Models copy
   those too. Use 2–3 crops of different moods so no single subject dominates.

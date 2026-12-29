@@ -38,19 +38,22 @@ void main() {
 }
 `;
 
-/** Injected point lights: small HDR discs added to the scene radiance (occluder untouched). */
+/** Injected lights: small HDR discs (a tube: a capsule) added to the scene radiance (occluder untouched). */
 export const LIGHT_VS = /* glsl */`#version 300 es
 precision highp float;
 layout(location = 0) in vec4 a_light;   // x, y (buffer px), disc radius, 1 = soft (radiance falls off to the rim)
 layout(location = 1) in vec3 a_rad;     // linear radiance
+layout(location = 2) in vec2 a_half;    // half segment of a tube (px), 0 for a disc
 uniform vec2 u_bufSize;
 flat out vec4 v_light;
 flat out vec3 v_rad;
+flat out vec2 v_half;
 void main() {
   vec2 c = vec2(float(gl_VertexID & 1), float((gl_VertexID >> 1) & 1)) * 2.0 - 1.0;
-  vec2 pos = a_light.xy + c * (a_light.z + 1.0);
+  vec2 pos = a_light.xy + c * (abs(a_half) + a_light.z + 1.0);
   v_light = a_light;
   v_rad = a_rad;
+  v_half = a_half;
   gl_Position = vec4(pos / u_bufSize * 2.0 - 1.0, 0.0, 1.0);
 }
 `;
@@ -58,9 +61,12 @@ void main() {
 export const LIGHT_FS = /* glsl */`${HEADER}
 flat in vec4 v_light;
 flat in vec3 v_rad;
+flat in vec2 v_half;
 out vec4 o;
 void main() {
   vec2 q = gl_FragCoord.xy - v_light.xy;
+  float hh = dot(v_half, v_half);
+  if (hh > 0.0) q -= v_half * clamp(dot(q, v_half) / hh, -1.0, 1.0);   // to the nearest point of the segment
   float r2 = dot(q, q) / (v_light.z * v_light.z);
   if (r2 > 1.0) discard;
   // soft: radiance (1 − ρ²)² × 3 (the same flux as the flat disc): no rim where the fluence would step

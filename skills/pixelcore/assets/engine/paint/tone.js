@@ -14,6 +14,7 @@
 
 import { clamp01, lerp } from '../core/math.js';
 import { hexToOklab, oklabToHex } from '../core/math.js';
+import { takes } from '../core/options.js';
 
 /**
  * Ramp colour by integer step, clamped to the ramp. Solves: "shade by steps, not by maths" — every shade a painter
@@ -54,6 +55,8 @@ export function createStepper(ramps) {
   };
 }
 
+const HAZE_AMOUNT_OPTIONS = takes('hazeAmount', 'start rate max');
+
 /**
  * How much atmosphere sits between the viewer and a layer of depth z (0 near … 1 sky): 0 up to `start`, then `rate`
  * per unit of z, capped at `max`. Defaults reproduce the haze measured on the style's references: ≈ 24 % at z 0.68,
@@ -63,6 +66,7 @@ export function createStepper(ramps) {
  * @param {number} z @param {{ start?: number, rate?: number, max?: number }} [o]
  */
 export function hazeAmount(z, o = {}) {
+  HAZE_AMOUNT_OPTIONS(o);
   const s = o.start ?? 0.56, k = o.rate ?? 2, m = o.max ?? 0.85;
   return Math.min(m, Math.max(0, (z - s) * k));
 }
@@ -90,6 +94,8 @@ export function compressTone(c, haze, t) {
 /** @type {Map<number, Map<number, number>>} */
 const TONE_CACHE = new Map();
 
+const COMPRESS_TONES_OPTIONS = takes('compressTones', 'minDL');
+
 /**
  * A ramp seen through atmosphere: every step compressed toward `haze` by t, and steps that end up closer than
  * `minDL` in Oklab L merged (a far plane keeps 2–4 tones that SURVIVE fog + palette snap, not 8 that blend).
@@ -98,6 +104,7 @@ const TONE_CACHE = new Map();
  * @returns {number[]} dark → light, length ≤ ramp.length
  */
 export function compressTones(ramp, haze, t, o = {}) {
+  COMPRESS_TONES_OPTIONS(o);
   const minDL = o.minDL ?? 0.045;
   /** @type {number[]} */ const out = [];
   let last = -1;

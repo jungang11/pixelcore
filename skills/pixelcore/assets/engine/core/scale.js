@@ -160,27 +160,40 @@ export function unitOf(w, h) {
   return Math.min(/** @type {number} */ (w), /** @type {number} */ (h)) / REF_SIDE;
 }
 
+/** a length in any form: a number, a list of them (of lists, typed), a function that returns one @param {any} v @param {(n: number) => number} by @returns {any} */
+const grown = (v, by) => (typeof v === 'number' ? by(v) : typeof v === 'function' ? (/** @type {any[]} */ ...a) => grown(v(...a), by) : isList(v) ? Array.from(v, (n) => grown(n, by)) : v);
+const isList = (/** @type {any} */ v) => Array.isArray(v) || ArrayBuffer.isView(v);
+/** `v` with what `key` names in it grown: a field, an entry by its number, every entry (*), and on after each point @param {any} v @param {string} key @param {(n: number) => number} by @returns {any} */
+function within(v, key, by) {
+  if (typeof v === 'number') return key === '0' ? by(v) : v;                 // (a lone number is entry 0)
+  if (typeof v === 'function') return key[0] === '*' ? v : (/** @type {any[]} */ ...a) => within(v(...a), key, by);      // (a path hands its place out: path/shared.js pathGrown)
+  const dot = key.indexOf('.'), name = dot < 0 ? key : key.slice(0, dot), list = isList(v);
+  if (name === '*') return !list ? v : typeof v[0] === 'number' ? within(v, key.slice(dot + 1), by) : Array.from(v, (one) => within(one, key.slice(dot + 1), by));
+  if (list && !/^\d+$/.test(name)) return Array.from(v, (one) => (typeof one === 'object' ? within(one, key, by) : one));
+  if (!list && (!v || typeof v !== 'object' || ![Object.prototype, null].includes(Object.getPrototypeOf(v))) || v[name] === undefined) return v;
+  const out = list ? Array.from(v) : { ...v };
+  out[name] = dot < 0 ? grown(v[name], by) : within(v[name], key.slice(dot + 1), by);
+  return out;
+}
+
 /**
  * Scale a table of px-valued numbers in one go (a preset, a feel or tuning block): every key in `lengths` is
- * multiplied by k (not rounded; an array of numbers entry by entry), every key in `whole` becomes whole px (S.px:
- * rounded, at least 1, 0 stays 0); the rest is copied. Returns a new object (at k = 1 a plain copy).
+ * multiplied by k (not rounded), every key in `whole` becomes whole px (S.px: rounded, at least 1, 0 stays 0); the
+ * rest is copied. A length is a number, a list of them, or a function that returns one of these. A key may lead into a
+ * group, or into each of a list of groups ('net.cell'), to one entry of a list ('size.0'; a lone number is entry 0) or
+ * of each list in a list ('spots.*.0'; a lone list is one of them). Returns a new object (at k = 1 a plain copy).
  * @template {Record<string, any>} T
  * @param {T} table @param {readonly string[]} lengths @param {any} [src] what names the frame (scaleOf)
  * @param {readonly string[]} [whole] keys kept on whole px
+ * @param {readonly string[]} [specks] keys of the px of a mark: over 1 px it follows and never gets under 1, a speck of 1 px stays one
  * @returns {T}
  */
-export function scaleTable(table, lengths, src, whole) {
-  const S = scaleOf(src), k = S.k, out = /** @type {any} */ ({ ...table });
-  if (k === 1) return out;
-  for (const key of lengths) {
-    const v = out[key];
-    if (typeof v === 'number') out[key] = v * k;
-    else if (Array.isArray(v)) out[key] = v.map((/** @type {any} */ n) => (typeof n === 'number' ? n * k : n));
-  }
-  if (whole) for (const key of whole) {
-    const v = out[key];
-    if (typeof v === 'number') out[key] = S.px(v);
-    else if (Array.isArray(v)) out[key] = v.map((/** @type {any} */ n) => (typeof n === 'number' ? S.px(n) : n));
-  }
+export function scaleTable(table, lengths, src, whole = [], specks = []) {
+  const S = scaleOf(src);
+  /** @type {any} */ let out = { ...table };
+  if (S.k === 1) return out;
+  for (const key of lengths) out = within(out, key, S.len);
+  for (const key of whole) out = within(out, key, S.px);
+  for (const key of specks) out = within(out, key, (n) => (n > 1 ? Math.max(1, n * S.k) : n));
   return out;
 }

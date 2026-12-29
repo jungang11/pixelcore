@@ -2,9 +2,10 @@
 // Follow camera for side views: dead-zone window + committed look-ahead on X, platform-snapping on Y (only
 // re-centres when the target is anchored to something), exponential smoothing, scene-bounds clamp, designer
 // zones (lock / offset / vista), arena lock, and a screen shake that is reported SEPARATELY from the view.
+// mode 'free' (seen from above, or anything that flies) follows Y the way it follows X.
 // Also createPathCamera() for films / stills: keyframed {x, y} over time (anything with x/y works as a camera).
 //
-//   const cam = createCamera({ viewW: 640, viewH: 360 });
+//   const cam = createCamera({ viewW: 640, viewH: 360 });      // or { mode: 'free' }
 //   cam.setScene({ pxW, pxH, zones });   // bounds + camera zones
 //   cam.snap(target);             // after a teleport / scene change
 //   cam.update(dt, target);       // every fixed tick (during hitstop call cam.shake(dt) instead)
@@ -29,13 +30,22 @@
 // flips only after DEADZONE_X px (or LOOKAHEAD_FLIP_TIME s) of travel in the new direction, so quick turns
 // never swing the view; it holds when the target stops (no glide), and a steady run really sits LOOKAHEAD_X
 // px behind the view centre (the smoothing lag is compensated in the goal).
+//
+// MODE 'free' (default 'side'): Y works exactly like X, with DEADZONE_Y and LOOKAHEAD_Y: a dead zone round the target,
+// look-ahead both ways, no platform snap, no look-down in a fall (onGround, camAnchored and the AIR / FALL / ARRIVE
+// values are not read; dirY of an arrival is look-room up or down). The target sits in the centre (FOCUS_OFFSET_Y 0) and
+// K_Y is K_X. A figure that stands on a small footprint (phys/topdown.js) is centred with tuning { FOCUS_OFFSET_Y: −half
+// its height }. At rest the view still leans the way the last run went, up to LOOKAHEAD_X 40, LOOKAHEAD_Y 24 px off the
+// target: for one that rests in the middle (a frog on a pad, a piece on a board), tuning { LOOKAHEAD_X: 0, LOOKAHEAD_Y: 0 }.
+// Zones, lock, bounds, framing and shake are the same in both modes.
 
 import { hash1 } from '../core/rng.js';
 import { approach, clamp, damp } from '../core/math.js';
+import { frameScale, scaleTable } from '../core/scale.js';
+import { often, takes } from '../core/options.js';
 
 /** px from its target at which the smoothed view is taken to have arrived (exponential smoothing never lands) */
 const SETTLE = 1e-3;
-import { frameScale, scaleTable } from '../core/scale.js';
 
 /** Camera feel constants, written for k = 1 (a 640×360-class view): createCamera scales every px and px/s entry (CAMERA_LENGTHS) by its view's unit
  *  (core/scale.js), so the same framing holds at any size. Override per camera via createCamera({ tuning }): those values are px of YOUR view, taken as given. */
@@ -53,6 +63,9 @@ export const CAMERA_TUNING = {
   LOOKAHEAD_FLIP_TIME: 0.3,
   /** width in px of the horizontal dead zone: the target moves freely inside it without scrolling */
   DEADZONE_X: 24,
+  /** mode 'free' only: the same two on Y. Less look-ahead than on X: the view is lower than it is wide */
+  LOOKAHEAD_Y: 24,
+  DEADZONE_Y: 24,
   /** px the target may rise/fall from the last anchored height before the view follows while airborne */
   AIR_BAND_Y: 56,
   /** fall speed in px/s beyond which the view tracks the fall and looks down */
@@ -105,7 +118,7 @@ export const CAMERA_TUNING = {
   KICK_DECAY: 14,
 };
 /** the CAMERA_TUNING entries that are px or px/s: createCamera scales these with its view (core/scale.js); times and rates stay */
-export const CAMERA_LENGTHS = Object.freeze(['FOCUS_OFFSET_Y', 'LOOKAHEAD_X', 'LOOKAHEAD_SPEED', 'LOOKAHEAD_EASE_PX', 'DEADZONE_X', 'AIR_BAND_Y',
+export const CAMERA_LENGTHS = Object.freeze(['FOCUS_OFFSET_Y', 'LOOKAHEAD_X', 'LOOKAHEAD_SPEED', 'LOOKAHEAD_EASE_PX', 'DEADZONE_X', 'LOOKAHEAD_Y', 'DEADZONE_Y', 'AIR_BAND_Y',
   'FALL_TRACK_SPEED', 'FALL_LOOK_Y', 'LOOK_PAN_Y', 'LOOK_PAN_SPEED', 'FRAME_BOTTOM', 'FRAME_TOP', 'FRAME_SIDE', 'ARRIVE_LOOK_Y', 'ARRIVE_EASE',
   'LOCK_PAN_SPEED', 'SHAKE_MAX_X', 'SHAKE_MAX_Y']);
 
@@ -137,27 +150,41 @@ export const CAMERA_LENGTHS = Object.freeze(['FOCUS_OFFSET_Y', 'LOOKAHEAD_X', 'L
  * @typedef {ReturnType<typeof createCamera>} Camera
  */
 
+const CAMERA_OPTIONS = takes('createCamera', 'viewW viewH mode seed tuning unit');
+const SNAP_OPTIONS = often(takes('camera.snap', 'dirX dirY'));
+const CLEAR_LOCK_OPTIONS = often(takes('camera.clearLock', 'blend'));
+const LOCK_OPTIONS = often(takes('camera.setLock', 'y0 y1 blend'));
+
 /**
- * @param {{ viewW?: number, viewH?: number, seed?: number, tuning?: Partial<typeof CAMERA_TUNING>, unit?: any }} [opts]
+ * @param {{ viewW?: number, viewH?: number, mode?: 'side' | 'free', seed?: number, tuning?: Partial<typeof CAMERA_TUNING>, unit?: any }} [opts]
  *   viewW / viewH default to the ambient frame; unit: what the tuning's px scale against (default: this view)
  */
 export function createCamera(opts = {}) {
+  CAMERA_OPTIONS(opts);
   const amb = frameScale();
   const viewW = opts.viewW ?? amb.w;
   const viewH = opts.viewH ?? amb.h;
-  const T = { ...scaleTable(CAMERA_TUNING, CAMERA_LENGTHS, opts.unit ?? [viewW, viewH]), ...(opts.tuning || {}) };
+  const mode = opts.mode ?? 'side', FREE = mode === 'free';
+  if (!FREE && mode !== 'side') throw new Error(`createCamera: no mode "${mode}" (have: side free)`);
+  const base = FREE ? { ...CAMERA_TUNING, FOCUS_OFFSET_Y: 0, K_Y: CAMERA_TUNING.K_X } : CAMERA_TUNING;
+  const T = { ...scaleTable(base, CAMERA_LENGTHS, opts.unit ?? [viewW, viewH]), ...(opts.tuning || {}) };
   const seed = opts.seed ?? 11;
 
   // follow state (all in "view centre" coordinates until the end)
-  let windowX = 0;        // dead-zone-filtered focus x
-  let anchorY = 0;        // platform-snapped focus y
-  let lookX = 0;          // current look-ahead
-  let lookSide = 0;       // committed look direction: -1 / 0 (none yet) / +1
-  let runDir = 0;         // direction of the current stretch of travel
-  let runPx = 0;          // px travelled in runDir since it last changed
-  let runT = 0;           // seconds spent moving in runDir since it last changed
-  let lastFx = NaN;       // focus x on the previous tick
-  let leadSpeed = 0;      // fastest |vx| seen while travelling the committed way (sizes the lag compensation)
+  /** One followed axis: X, and in mode 'free' Y as well. */
+  const axis = () => ({
+    f: 0, v: 0,      // focus and speed (px/s) this tick
+    win: 0,          // dead-zone-filtered focus
+    look: 0,         // current look-ahead
+    side: 0,         // committed look direction: -1 / 0 (none yet) / +1
+    dir: 0,          // direction of the current stretch of travel
+    px: 0,           // px travelled in dir since it last changed
+    t: 0,            // seconds spent moving in dir since it last changed
+    last: NaN,       // focus on the previous tick
+    lead: 0,         // fastest speed seen while travelling the committed way (sizes the lag compensation)
+  });
+  const X = axis(), Y = axis();
+  let anchorY = 0;        // platform-snapped focus y (mode 'side')
   let fallLook = 0;       // current look-down while falling fast
   let panY = 0;           // manual look pan
   let lookHeld = 0;       // seconds camLook has been held
@@ -194,6 +221,46 @@ export function createCamera(opts = {}) {
     return lo > hi ? (lo + hi) / 2 : y < lo ? lo : y > hi ? hi : y;
   };
 
+  /** An axis at rest with its window on focus f; side: look-room of an arrival that way (0 none). */
+  const rest = (/** @type {typeof X} */ A, /** @type {number} */ f, side = 0, look = 0) => {
+    A.win = f; A.look = side * look; A.side = side; A.dir = 0; A.px = 0; A.t = 0; A.last = f; A.lead = 0;
+  };
+
+  /**
+   * One tick of a followed axis (its focus and speed are in A.f, A.v). The dead-zone window: the view does not scroll
+   * until the target pushes one of its edges. The look-ahead: commit to a direction only after a dead zone's width (or
+   * LOOKAHEAD_FLIP_TIME s) of travel that way; slide toward the goal only while travelling in the committed direction;
+   * hold otherwise.
+   * @param {typeof X} A @param {number} dt @param {boolean} hold
+   */
+  function follow(A, dt, hold) {
+    const f = A.f, deadzone = A === X ? T.DEADZONE_X : T.DEADZONE_Y, half = deadzone / 2;
+    if (f > A.win + half) A.win = f - half;
+    else if (f < A.win - half) A.win = f + half;
+    let dx = f - A.last;
+    A.last = f;
+    if (dx !== dx || Math.abs(dx) > 32 || hold) dx = 0;      // first tick / teleport / knockback
+    const d = dx > 0 ? 1 : dx < 0 ? -1 : 0;
+    if (d === 0) return;
+    if (d !== A.dir) { A.dir = d; A.px = 0; A.t = 0; }
+    A.px += dx * d;
+    A.t += dt;
+    if (A.dir !== A.side && (A.px >= deadzone || A.t >= T.LOOKAHEAD_FLIP_TIME - 1e-6)) { A.side = A.dir; A.lead = 0; }
+    if (d !== A.side) return;
+    // goal: the view centre LOOKAHEAD px ahead of the target itself — the window trails the
+    // target by half the dead zone and the smoothing by speed × (1 - a) / a, so add both back.
+    // The speed used is the fastest seen this way (not the current one: the goal must not
+    // breathe with every acceleration, or quick turns would sway the view again)
+    const a = damp(A === X ? T.K_X : T.K_Y, dt);
+    A.lead = Math.max(A.lead, Math.min(Math.abs(A.v), 200));
+    const lag = A.lead * dt * (1 - a) / a;
+    const goal = A.side * ((A === X ? T.LOOKAHEAD_X : T.LOOKAHEAD_Y) + half + lag);
+    const left = Math.abs(goal - A.look);
+    const full = T.LOOKAHEAD_SPEED * dt;
+    const step = left >= T.LOOKAHEAD_EASE_PX ? full : Math.max(full * 0.12, full * left / T.LOOKAHEAD_EASE_PX);
+    A.look = approach(A.look, goal, step);
+  }
+
   /** Clamp a view top-left to a rect; an axis smaller than the view is centred. */
   const clampX = (/** @type {number} */ x, /** @type {number} */ rx, /** @type {number} */ rw) =>
     (rw <= viewW ? rx + (rw - viewW) / 2 : clamp(x, rx, rx + rw - viewW));
@@ -228,8 +295,8 @@ export function createCamera(opts = {}) {
 
   /** Where the view's top-left wants to be under the current mode (zone or free follow). */
   function resolve() {
-    let cx = windowX + lookX;
-    let cy = anchorY + fallLook + panY + arriveY;
+    let cx = X.win + X.look;
+    let cy = (FREE ? Y.win + Y.look : anchorY) + fallLook + panY + arriveY;
     if (zone) {
       if (zone.type === 'camera-offset' && zone.offset) { cx += zone.offset[0]; cy += zone.offset[1]; }
       else if (zone.type === 'camera-vista') {
@@ -265,7 +332,7 @@ export function createCamera(opts = {}) {
     /** screen shake + kick in px at internal resolution: a screen-space shift for the present pass
      *  (renderer.setScreenShake). Never clamped by the bounds. 0 while shakeEnabled is false. */
     shakeX: 0, shakeY: 0,
-    viewW, viewH,
+    viewW, viewH, mode,
     /** 0..1; shake amplitude is LINEAR in trauma: trauma × (SHAKE_MAX_X, SHAKE_MAX_Y) */
     trauma: 0,
     /** accessibility toggle: false disables shake and kicks */
@@ -279,8 +346,10 @@ export function createCamera(opts = {}) {
     get baseX() { return baseX; },
     get baseY() { return baseY; },
     /** Current look-ahead offset in px and the committed look direction (-1 / 0 / +1), for debug overlays. */
-    get lookX() { return lookX; },
-    get lookSide() { return lookSide; },
+    get lookX() { return X.look; },
+    get lookSide() { return X.side; },
+    /** The same on Y: 0 unless the mode is 'free'. */
+    get lookY() { return Y.look; },
     /** The zone currently steering the camera, if any. */
     get zone() { return zone; },
     /** Arena lock set with setLock(): on / off, and its eased weight 0..1 (1 = the view is fully confined). */
@@ -289,7 +358,10 @@ export function createCamera(opts = {}) {
     /** Vertical look-room of the arrival in progress, px (0 once it has eased out). */
     get arriveLook() { return arriveY; },
     /** Current dead-zone window rect in world px [x, y, w, h] (debug drawing). */
-    get window() { return [windowX - T.DEADZONE_X / 2, anchorY - T.AIR_BAND_Y, T.DEADZONE_X, T.AIR_BAND_Y * 2]; },
+    get window() {
+      if (FREE) return [X.win - T.DEADZONE_X / 2, Y.win - T.DEADZONE_Y / 2, T.DEADZONE_X, T.DEADZONE_Y];
+      return [X.win - T.DEADZONE_X / 2, anchorY - T.AIR_BAND_Y, T.DEADZONE_X, T.AIR_BAND_Y * 2];
+    },
 
     /**
      * Set the world rect the view must stay inside.
@@ -326,6 +398,7 @@ export function createCamera(opts = {}) {
      * @param {{ y0?: number, y1?: number, blend?: number }} [opts]
      */
     setLock(x0, x1, opts) {
+      LOCK_OPTIONS(opts);
       const nx0 = Math.min(x0, x1), nx1 = Math.max(x0, x1);
       const hasY = !!opts && typeof opts.y0 === 'number' && typeof opts.y1 === 'number';
       const ny0 = hasY && opts ? Math.min(/** @type {number} */ (opts.y0), /** @type {number} */ (opts.y1)) : 0;
@@ -347,6 +420,7 @@ export function createCamera(opts = {}) {
      * @param {{ blend?: number }} [opts]
      */
     clearLock(opts) {
+      CLEAR_LOCK_OPTIONS(opts);
       if (opts && typeof opts.blend === 'number') { lockBlend = Math.max(0, opts.blend); lockMeasure = false; }
       else if (lockOn) { lockBlend = T.LOCK_BLEND_TIME; lockMeasure = true; }
       lockOn = false;
@@ -377,21 +451,21 @@ export function createCamera(opts = {}) {
      *        dirY +1 = downward). Default: `t.camArrive` when the target carries one (it is then cleared).
      */
     snap(t, hint) {
-      windowX = t.x + t.w / 2;
+      SNAP_OPTIONS(hint);
+      const fx = t.x + t.w / 2;
       anchorY = t.y + t.h / 2 + T.FOCUS_OFFSET_Y;
       tL = t.x; tT = t.y; tR = t.x + t.w; tB = t.y + t.h;
-      lookX = 0; fallLook = 0; panY = 0; lookHeld = 0; lookDir = 0;
-      lookSide = 0; runDir = 0; runPx = 0; runT = 0; lastFx = windowX; leadSpeed = 0;
+      fallLook = 0; panY = 0; lookHeld = 0; lookDir = 0;
       arriveY = 0; arriveHold = 0;
       // ARRIVAL: look-room in the direction of travel (explicit hint, or the one the target carries after a scene change)
       const h = hint || /** @type {any} */ (t).camArrive;
-      if (h) {
-        if (h.dirX > 0 || h.dirX < 0) { lookSide = h.dirX > 0 ? 1 : -1; lookX = lookSide * (T.LOOKAHEAD_X + T.DEADZONE_X / 2); }
-        if (h.dirY > 0 || h.dirY < 0) { arriveY = (h.dirY > 0 ? 1 : -1) * T.ARRIVE_LOOK_Y; arriveHold = T.ARRIVE_HOLD; }
-        if (/** @type {any} */ (t).camArrive === h) /** @type {any} */ (t).camArrive = null;      // used up
-      }
+      const sideX = h ? (h.dirX > 0 ? 1 : h.dirX < 0 ? -1 : 0) : 0, sideY = h ? (h.dirY > 0 ? 1 : h.dirY < 0 ? -1 : 0) : 0;
+      rest(X, fx, sideX, T.LOOKAHEAD_X + T.DEADZONE_X / 2);
+      if (FREE) rest(Y, anchorY, sideY, T.LOOKAHEAD_Y + T.DEADZONE_Y / 2);
+      else if (sideY !== 0) { arriveY = sideY * T.ARRIVE_LOOK_Y; arriveHold = T.ARRIVE_HOLD; }
+      if (h && /** @type {any} */ (t).camArrive === h) /** @type {any} */ (t).camArrive = null;      // used up
       if (lockOn) lockW = 1;
-      zone = zoneAt(windowX, anchorY);
+      zone = zoneAt(fx, anchorY);
       zoneW = 1;
       resolve();
       baseX = fromX = outX;
@@ -413,9 +487,9 @@ export function createCamera(opts = {}) {
      * @param {number} x @param {number} y
      */
     place(x, y) {
-      windowX = x + viewW / 2; anchorY = y + viewH / 2;
-      lookX = 0; fallLook = 0; panY = 0; lookHeld = 0; lookDir = 0;
-      lookSide = 0; runDir = 0; runPx = 0; runT = 0; lastFx = windowX; leadSpeed = 0;
+      anchorY = y + viewH / 2;
+      rest(X, x + viewW / 2); rest(Y, anchorY);
+      fallLook = 0; panY = 0; lookHeld = 0; lookDir = 0;
       arriveY = 0; arriveHold = 0;
       zone = null; zoneW = 1;
       baseX = fromX = outX = clampX(x, bx, bw); baseY = fromY = outY = clampY(y, by, bh);
@@ -441,51 +515,24 @@ export function createCamera(opts = {}) {
       const fy = t.y + t.h / 2 + T.FOCUS_OFFSET_Y;
       tL = t.x; tT = t.y; tR = t.x + t.w; tB = t.y + t.h;
 
-      // X: dead-zone window — the view does not scroll until the target pushes one of its edges
-      const half = T.DEADZONE_X / 2;
-      if (fx > windowX + half) windowX = fx - half;
-      else if (fx < windowX - half) windowX = fx + half;
-
-      // look-ahead: commit to a direction only after DEADZONE_X px (or LOOKAHEAD_FLIP_TIME s) of travel
-      // that way; slide toward the goal only while travelling in the committed direction; hold otherwise
-      let dx = fx - lastFx;
-      lastFx = fx;
-      if (dx !== dx || Math.abs(dx) > 32 || t.camHoldLook) dx = 0;      // first tick / teleport / knockback
-      const d = dx > 0 ? 1 : dx < 0 ? -1 : 0;
-      if (d !== 0) {
-        if (d !== runDir) { runDir = d; runPx = 0; runT = 0; }
-        runPx += dx * d;
-        runT += dt;
-        if (runDir !== lookSide && (runPx >= T.DEADZONE_X || runT >= T.LOOKAHEAD_FLIP_TIME - 1e-6)) { lookSide = runDir; leadSpeed = 0; }
-        if (d === lookSide) {
-          // goal: the view centre LOOKAHEAD_X px ahead of the target itself — the window trails the
-          // target by half the dead zone and the smoothing by speed × (1 - a) / a, so add both back.
-          // The speed used is the fastest seen this way (not the current one: the goal must not
-          // breathe with every acceleration, or quick turns would sway the view again)
-          const a = damp(T.K_X, dt);
-          leadSpeed = Math.max(leadSpeed, Math.min(Math.abs(vx), 200));
-          const lag = leadSpeed * dt * (1 - a) / a;
-          const goal = lookSide * (T.LOOKAHEAD_X + half + lag);
-          const rest = Math.abs(goal - lookX);
-          const full = T.LOOKAHEAD_SPEED * dt;
-          const step = rest >= T.LOOKAHEAD_EASE_PX ? full : Math.max(full * 0.12, full * rest / T.LOOKAHEAD_EASE_PX);
-          lookX = approach(lookX, goal, step);
+      const hold = !!t.camHoldLook;
+      X.f = fx; X.v = vx; follow(X, dt, hold);
+      if (FREE) { Y.f = fy; Y.v = vy; follow(Y, dt, hold); }
+      else {
+        // Y: re-centre only when anchored; in the air hold until the band is left or the fall is fast
+        const anchored = t.camAnchored !== undefined ? t.camAnchored : !!t.onGround;
+        // "falling fast" only counts once the target is below where it last stood: the tail of an
+        // ordinary jump (which also exceeds the speed) must not make the view dip
+        fallingFast = !anchored && vy > T.FALL_TRACK_SPEED && fy > anchorY;
+        if (anchored || fallingFast) anchorY = fy;
+        else if (fy < anchorY - T.AIR_BAND_Y) anchorY = fy + T.AIR_BAND_Y;
+        else if (fy > anchorY + T.AIR_BAND_Y) anchorY = fy - T.AIR_BAND_Y;
+        fallLook = approach(fallLook, fallingFast ? T.FALL_LOOK_Y : 0, 120 * dt);
+        // ARRIVAL look-room holds while the target is still travelling, then eases out once it has stood a moment
+        if (arriveY !== 0) {
+          if (anchored && arriveHold > 0) arriveHold -= dt;
+          if (arriveHold <= 0) arriveY = approach(arriveY, 0, T.ARRIVE_EASE * dt);
         }
-      }
-
-      // Y: re-centre only when anchored; in the air hold until the band is left or the fall is fast
-      const anchored = t.camAnchored !== undefined ? t.camAnchored : !!t.onGround;
-      // "falling fast" only counts once the target is below where it last stood: the tail of an
-      // ordinary jump (which also exceeds the speed) must not make the view dip
-      fallingFast = !anchored && vy > T.FALL_TRACK_SPEED && fy > anchorY;
-      if (anchored || fallingFast) anchorY = fy;
-      else if (fy < anchorY - T.AIR_BAND_Y) anchorY = fy + T.AIR_BAND_Y;
-      else if (fy > anchorY + T.AIR_BAND_Y) anchorY = fy - T.AIR_BAND_Y;
-      fallLook = approach(fallLook, fallingFast ? T.FALL_LOOK_Y : 0, 120 * dt);
-      // ARRIVAL look-room holds while the target is still travelling, then eases out once it has stood a moment
-      if (arriveY !== 0) {
-        if (anchored && arriveHold > 0) arriveHold -= dt;
-        if (arriveHold <= 0) arriveY = approach(arriveY, 0, T.ARRIVE_EASE * dt);
       }
       if (lockMeasure) {
         // a lock (or its release) that has far to carry the view takes longer: distance / LOCK_PAN_SPEED
@@ -691,6 +738,8 @@ export function wrapNear(x, ref, period) {
   return x + Math.round((ref - x) / period) * period;
 }
 
+const LOOP_PAN_OPTIONS = takes('loopPan', 'T dx dy x0 y0 parallax snap');
+
 /**
  * A camera that travels `dx` (and `dy`) px per loop of T s at constant speed and jumps back at the seam, for a
  * seamless loop that scrolls one way. Seamless only when every layer repeats with period p·dx (tileLayer), so p·dx
@@ -701,6 +750,7 @@ export function wrapNear(x, ref, period) {
  * @param {{ T: number, dx: number, dy?: number, x0?: number, y0?: number, parallax: ArrayLike<number>, snap?: boolean }} o
  */
 export function loopPan(o) {
+  LOOP_PAN_OPTIONS(o);
   const T = +o.T, par = Array.from(o.parallax), x0 = o.x0 ?? 0, y0 = o.y0 ?? 0;
   const whole = (/** @type {number} */ v) => Math.abs(v - Math.round(v)) < 1e-6;
   const fits = (/** @type {number} */ d) => par.every((p) => whole(p * d));
@@ -719,7 +769,7 @@ export function loopPan(o) {
     /** the period (px) a layer of parallax p must repeat with along x (y with axis 'y') @param {number} p @param {'x'|'y'} [axis] */
     period: (p, axis = 'x') => Math.round(p * (axis === 'y' ? dy : dx)),
     /**
-     * A span for a sheet of parallax p wrapped round the view (phys/particles.js wrapSpan): the smallest divisor of
+     * A span for a sheet of parallax p wrapped round the view (marks/shared.js wrapSpan): the smallest divisor of
      * p·dx that is ≥ view + 2·margin (the sheet then lines up at the seam by itself), else view + 2·margin (then add
      * drift(p, span) · t / T to every particle's sheet position).
      * @param {number} p @param {number} view @param {number} [margin]

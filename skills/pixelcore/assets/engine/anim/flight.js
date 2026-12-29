@@ -1,5 +1,5 @@
 // @ts-check
-// Flight: a side-view wing rig (arm, secondaries, primaries that lag the stroke) and flight paths that loop.
+// Flight: a side-view wing rig (arm, secondaries, primaries that lag the stroke) and a flight along a path that loops.
 //
 //   WING   const W = createWing({ arm: 8, hand: 7, chord: 5, primaries: 5, primLen: 9 });          // near wing
 //          const Wf = createWing({ arm: 8, hand: 7, chord: 5, primaries: 5, primLen: 9, lean: 0.25 }); // far wing
@@ -25,9 +25,7 @@
 //     flap     open 1, flapAt(...)            flare   open 1, elev 0.95, vel −0.7, fan 1  (landing: brake, legs down)
 //     soar     open 1, elev 0.25, fan 0.9     tuck    open 0.35, elev −0.2 (a dive)
 //
-//   PATH   const P = createFlightPath();
-//          pathMove(P, x0, y0); pathArc(P, x1, y1, 30); pathCircle(P, cx, cy, rx, ry, 1); pathCurve(P, cx, cy, x0, y0);
-//          pathEnd(P);                                   // once, at build time (allocation happens here only)
+//   PATH   const P = createPath({ from: [x0, y0] }).arc(x1, y1, 30).circle(cx, cy, rx, ry, 1).curve(ax, ay, x0, y0);     // path.js
 //          loopFlight(FS, P, t, T, { t0: 1, t1: 6.5 });  // pure function of t: perched → takeoff → cruise → landing
 //          FS = { x, y, tx, ty, speed, pitch, rot, turn, face, air, open, flap, glide, flare, mode, u, curv }
 //          A path that ends where it starts (perch → circle → back to the perch) loops seamlessly: t and t + T give
@@ -44,6 +42,8 @@ const smooth = (/** @type {number} */ k) => k * k * (3 - 2 * k);
 // =====================================================================================================
 
 import { unitOf } from '../core/scale.js';
+import { takes } from '../core/options.js';
+import { lineAt, linePoint } from '../path/shared.js';
 
 /**
  * @typedef {Object} FlapState
@@ -106,6 +106,8 @@ export function flapAt(out, phase, up = 1.05, down = -0.95, downShare = 0.45) {
  * @property {Float64Array} fu2 @property {Float64Array} fv2   primary tips
  */
 
+const WING_OPTIONS = takes('createWing', 'arm hand chord primaries primLen lean sweep lagHand lagTip scallops unit');
+
 /**
  * A side-view bird / bat / insect wing in rest space. Lengths are rest px; size them from the body (§16 of
  * references/characters.md): arm ≈ hand ≈ 0.25–0.35 of the body length, primLen ≈ 0.3–0.45, chord ≈ 0.2–0.3.
@@ -117,6 +119,7 @@ export function flapAt(out, phase, up = 1.05, down = -0.95, downShare = 0.45) {
  * @returns {Wing}
  */
 export function createWing(o = {}) {
+  WING_OPTIONS(o);
   const n = Math.max(0, Math.min(8, Math.round(o.primaries ?? 5)));
   const sc = Math.max(0, Math.min(10, Math.round(o.scallops ?? 5)));
   const UK = /** @type {any} */ (o).unit ?? unitOf();     // the px defaults follow the frame (core/scale.js)
@@ -238,125 +241,6 @@ export function wingToBatch(b, W, x, y, facing, cWing, cFeather) {
 // =====================================================================================================
 
 /**
- * @typedef {Object} FlightPath
- * @property {Float64Array} x @property {Float64Array} y   sampled points (world px)
- * @property {Float64Array} s                             distance along the path to each point (px)
- * @property {number} n                                   points used
- * @property {number} len                                 total length (px), set by pathEnd
- */
-
-/** @param {number} [max] point capacity (default 1024) @returns {FlightPath} */
-export function createFlightPath(max = 1024) {
-  return { x: new Float64Array(max), y: new Float64Array(max), s: new Float64Array(max), n: 0, len: 0 };
-}
-
-/** @param {FlightPath} P @param {number} x @param {number} y */
-function push(P, x, y) {
-  if (P.n >= P.x.length) throw new Error('flight path: out of points (createFlightPath(max) with a larger max)');
-  P.x[P.n] = x; P.y[P.n] = y; P.n++;
-}
-
-/** Start (or restart) the path at (x, y). @param {FlightPath} P @param {number} x @param {number} y @returns {FlightPath} */
-export function pathMove(P, x, y) { P.n = 0; P.len = 0; push(P, x, y); return P; }
-
-/** Straight segment to (x1, y1). @param {FlightPath} P @param {number} x1 @param {number} y1 @param {number} [steps] @returns {FlightPath} */
-export function pathLine(P, x1, y1, steps = 8) {
-  const x0 = P.x[P.n - 1], y0 = P.y[P.n - 1];
-  for (let i = 1; i <= steps; i++) push(P, x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps);
-  return P;
-}
-
-/**
- * Quadratic Bézier to (x1, y1) through the control point (cx, cy): a glide in, a swoop, a landing approach that dips
- * under the perch and rises into it (control point below and before the perch).
- * @param {FlightPath} P @param {number} cx @param {number} cy @param {number} x1 @param {number} y1 @param {number} [steps]
- * @returns {FlightPath}
- */
-export function pathCurve(P, cx, cy, x1, y1, steps = 24) {
-  const x0 = P.x[P.n - 1], y0 = P.y[P.n - 1];
-  for (let i = 1; i <= steps; i++) {
-    const k = i / steps, a = (1 - k) * (1 - k), b = 2 * k * (1 - k), c = k * k;
-    push(P, a * x0 + b * cx + c * x1, a * y0 + b * cy + c * y1);
-  }
-  return P;
-}
-
-/**
- * A hop or takeoff arc to (x1, y1) that rises h px above the higher end (h < 0 dips below the lower end).
- * @param {FlightPath} P @param {number} x1 @param {number} y1 @param {number} h @param {number} [steps]
- * @returns {FlightPath}
- */
-export function pathArc(P, x1, y1, h, steps = 24) {
-  const x0 = P.x[P.n - 1], y0 = P.y[P.n - 1];
-  const top = h >= 0 ? Math.min(y0, y1) - h : Math.max(y0, y1) - h;
-  // control point so the curve's extreme is exactly `top`: y_ext = (y0·y1 − cy²) / (y0 − 2cy + y1)
-  const r = Math.sqrt(Math.max(0, (top - y0) * (top - y1)));
-  return pathCurve(P, (x0 + x1) / 2, h >= 0 ? top - r : top + r, x1, y1, steps);
-}
-
-/**
- * Around an ellipse centred (cx, cy), starting from the angle of the current point, `turns` times (fractions allowed),
- * dir +1 clockwise on screen (y down), −1 counter-clockwise.
- * @param {FlightPath} P @param {number} cx @param {number} cy @param {number} rx @param {number} ry
- * @param {number} [turns] @param {number} [dir] @param {number} [stepsPerTurn]
- * @returns {FlightPath}
- */
-export function pathCircle(P, cx, cy, rx, ry, turns = 1, dir = 1, stepsPerTurn = 64) {
-  const x0 = P.x[P.n - 1], y0 = P.y[P.n - 1];
-  const a0 = Math.atan2((y0 - cy) / ry, (x0 - cx) / rx);
-  const n = Math.max(4, Math.ceil(stepsPerTurn * Math.abs(turns)));
-  // the current point may be off the ellipse: blend from it onto the ellipse over the first eighth of a turn
-  const ex = cx + rx * Math.cos(a0), ey = cy + ry * Math.sin(a0), blendN = Math.max(1, Math.round(n / (8 * Math.abs(turns))));
-  for (let i = 1; i <= n; i++) {
-    const a = a0 + (dir < 0 ? -1 : 1) * TAU * turns * i / n, w = i < blendN ? 1 - smooth(i / blendN) : 0;
-    push(P, cx + rx * Math.cos(a) + (x0 - ex) * w, cy + ry * Math.sin(a) + (y0 - ey) * w);
-  }
-  return P;
-}
-
-/** Finish the path: distances along it. Call once after the segments. @param {FlightPath} P @returns {number} length px */
-export function pathEnd(P) {
-  P.s[0] = 0;
-  for (let i = 1; i < P.n; i++) P.s[i] = P.s[i - 1] + Math.hypot(P.x[i] - P.x[i - 1], P.y[i] - P.y[i - 1]);
-  P.len = P.s[P.n - 1];
-  return P.len;
-}
-
-/**
- * @typedef {Object} PathSample
- * @property {number} x @property {number} y
- * @property {number} tx @property {number} ty   unit tangent (direction of travel, y down)
- * @property {number} curv                       signed curvature (1/px, + = turning clockwise on screen)
- */
-
-/** @returns {PathSample} */
-export const createPathSample = () => ({ x: 0, y: 0, tx: 1, ty: 0, curv: 0 });
-
-/**
- * The point at distance d (px) along the path (clamped to its ends), its tangent and curvature.
- * @param {PathSample} out @param {FlightPath} P @param {number} d
- * @returns {PathSample}
- */
-export function flightAt(out, P, d) {
-  const n = P.n;
-  if (n < 2) { out.x = P.x[0]; out.y = P.y[0]; out.tx = 1; out.ty = 0; out.curv = 0; return out; }
-  d = d < 0 ? 0 : d > P.len ? P.len : d;
-  let lo = 0, hi = n - 1;
-  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P.s[m] < d) lo = m; else hi = m; }
-  const seg = P.s[hi] - P.s[lo], k = seg > 1e-9 ? (d - P.s[lo]) / seg : 0;
-  out.x = P.x[lo] + (P.x[hi] - P.x[lo]) * k; out.y = P.y[lo] + (P.y[hi] - P.y[lo]) * k;
-  // tangent and curvature from a few points around (smooth on a sampled path)
-  const a = lo > 2 ? lo - 2 : 0, b = hi + 2 < n ? hi + 2 : n - 1;
-  let tx = P.x[b] - P.x[a], ty = P.y[b] - P.y[a];
-  const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
-  out.tx = tx; out.ty = ty;
-  const ax = P.x[lo] - P.x[a], ay = P.y[lo] - P.y[a], bx = P.x[b] - P.x[lo], by = P.y[b] - P.y[lo];
-  const la = Math.hypot(ax, ay), lb = Math.hypot(bx, by);
-  out.curv = la > 1e-6 && lb > 1e-6 ? (2 * (ax * by - ay * bx)) / (la * lb * (la + lb)) : 0;
-  return out;
-}
-
-/**
  * @typedef {Object} FlightState
  * @property {number} x @property {number} y        position (world px)
  * @property {number} tx @property {number} ty      unit direction of travel (y down)
@@ -383,20 +267,23 @@ export function flightAt(out, P, d) {
 export const createFlightState = () => ({ x: 0, y: 0, tx: 1, ty: 0, speed: 0, pitch: 0, rot: 0, turn: 1, face: 1, air: 0, open: 0,
   flap: 0, glide: 0, flare: 0, mode: 0, u: 0, curv: 0 });
 
-const PS = createPathSample();
+const PS = linePoint();
+
+const LOOP_FLIGHT_OPTIONS = takes('loopFlight', 't0 t1 accel decel flapHz climbHz glideSlope flareTime');
 
 /**
  * Time → flight along a path, closed form (no state): perched at the path's start until t0, takeoff (speed ramps up
  * over `accel` s), cruise, landing (speed ramps down over `decel` s), perched at its end from t1 until T. t is wrapped
  * into the loop, so t and t + T give the same state. Flaps run at `flapHz` while flying, faster at takeoff
  * (`climbHz`, settling to flapHz over the `accel` seconds).
- * @param {FlightState} out @param {FlightPath} P @param {number} t @param {number} T
+ * @param {FlightState} out @param {import('../path/shared.js').Line} P the line of a createPath() @param {number} t @param {number} T
  * @param {{ t0: number, t1: number, accel?: number, decel?: number, flapHz?: number, climbHz?: number,
  *   glideSlope?: number, flareTime?: number }} o
  *   accel 0.5 s · decel 0.6 s · flapHz 3 · climbHz 5 · glideSlope 0.2 (|ty| of a descent that glides) · flareTime 0.3 s
  * @returns {FlightState}
  */
 export function loopFlight(out, P, t, T, o) {
+  LOOP_FLIGHT_OPTIONS(o);
   t = t - Math.floor(t / T) * T;
   const t0 = o.t0, t1 = o.t1, D = Math.max(1e-3, t1 - t0);
   const a = Math.min(o.accel ?? 0.5, D * 0.45), b = Math.min(o.decel ?? 0.6, D * 0.45);
@@ -411,7 +298,7 @@ export function loopFlight(out, P, t, T, o) {
     else if (s < D - b) { d = 0.5 * v * a + v * (s - a); speed = v; mode = 2; }
     else { const r = D - s; d = P.len - 0.5 * v * r * r / b; speed = v * r / b; mode = 3; }
   }
-  flightAt(PS, P, d);
+  lineAt(PS, P, d);
   out.x = PS.x; out.y = PS.y; out.tx = PS.tx; out.ty = PS.ty; out.curv = PS.curv;
   out.speed = speed; out.mode = mode; out.u = P.len > 0 ? d / P.len : 0;
   // facing: the direction of travel; perched at the start = the way it will leave; perched at the end = the way it
@@ -419,13 +306,13 @@ export function loopFlight(out, P, t, T, o) {
   const flying = mode >= 1 && mode <= 3;
   if (flying) { const w = PS.tx * 2.5; out.turn = w > 1 ? 1 : w < -1 ? -1 : w; }
   else {
-    flightAt(PS, P, Math.min(P.len, 4)); const fs = PS.tx < 0 ? -1 : 1;
+    lineAt(PS, P, Math.min(P.len, 4)); const fs = PS.tx < 0 ? -1 : 1;
     if (mode === 0) out.turn = fs;
     else {
-      flightAt(PS, P, Math.max(0, P.len - 4)); const fe = PS.tx < 0 ? -1 : 1;
+      lineAt(PS, P, Math.max(0, P.len - 4)); const fe = PS.tx < 0 ? -1 : 1;
       out.turn = fe === fs ? fs : fe * (1 - 2 * smooth(clamp01((t - (t1 + T) / 2) / 0.25 + 0.5)));
     }
-    flightAt(PS, P, d);
+    lineAt(PS, P, d);
   }
   if (out.turn > -0.3 && out.turn < 0.3) out.turn = out.turn < 0 ? -0.3 : 0.3;
   out.face = out.turn < 0 ? -1 : 1;

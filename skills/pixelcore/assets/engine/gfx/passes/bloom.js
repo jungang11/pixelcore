@@ -39,11 +39,12 @@
 //                               a faint skirt, not a 3 px rim)
 //   env.bloom.glow       —      { gain: 1.8, radius: 8, window: 10, threshold: 0.02, knee: 0.04, points: true } — the
 //                               PRESENCE OF A LIGHT IN THE AIR. A second, wider halo built from the emitting pixels
-//                               round the 'point' lights only: the bloom source at quarter res (L2) inside a soft window
-//                               of `window` px (× radius / 96) round each light of kind 'point', blurred with a gaussian
+//                               round the 'point' and 'spot' lights only: the bloom source at quarter res (L2) inside a
+//                               soft window of `window` px (× radius / 96) round each of them, blurred with a gaussian
 //                               of about `radius` px reach and added SMOOTH on top of the flat levels. It is the bloom of
 //                               a play-plane emitter, so it stays rigid enough: no disc drawn on the background, it
-//                               follows the emitter's own pixels and colour, a light that is off has none.
+//                               follows the emitter's own pixels and colour, a light that is off has none. A 'tube' has
+//                               none: its own emissive px glow along all of it.
 //                               `points: false` = every emitter over the luminance threshold instead. gain 0 = off.
 //                               (Wider than radius ≈ 10 or stronger than gain ≈ 2 and the halo slides visibly over the
 //                               background while the camera moves, or swallows the emitter's shape.)
@@ -56,10 +57,10 @@
 //   env.bloom.glow.step  0      > 0: behind the play plane the smooth glow of the point lights is resolved to flat steps
 //                               of this size (linear; 0 = smooth: the palette draws thin closed rings, which read as a
 //                               soft glow). glow.stepDither (0): ordered dither between two steps, layer-anchored
-// ctx fields read: gAux, camera, lights (kind 'point', for env.bloom.glow), cls (scroll classes, for the layer anchors).
+// ctx fields read: gAux, camera, lights (kinds 'point' and 'spot', for env.bloom.glow), cls (scroll classes, for the layer anchors).
 
 import { createProgram, createTarget, drawFullscreen, hdrFormat, FULLSCREEN_VS } from '../gl.js';
-import { BAYER, SCROLL_CLASS } from '../shaders/common.glsl.js';
+import { BAYER, HDR_FLAG, SCROLL_CLASS, hdrFlags } from '../shaders/common.glsl.js';
 import { MAX_CLS } from './gbuffer.js';
 import { DEPTH } from '../depth.js';
 import { unitOf } from '../../core/scale.js';
@@ -68,7 +69,7 @@ const HEAD = /* glsl */`#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 `;
 
-const EXTRACT_FS = HEAD + /* glsl */`
+const EXTRACT_FS = HEAD + /* glsl */`${HDR_FLAG}
 uniform sampler2D u_hdr;
 uniform sampler2D u_gAux;
 uniform ivec2 u_anchor;      // world-anchoring offset 0..7
@@ -82,10 +83,12 @@ void main() {
   for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) {
     ivec2 p = base + ivec2(i, j);
     if (p.x < 0 || p.y < 0 || p.x >= size.x || p.y >= size.y) continue;
-    vec3 c = textureLod(u_hdr, (vec2(p) + 0.5) / vec2(size), 0.0).rgb;
+    vec4 h = textureLod(u_hdr, (vec2(p) + 0.5) / vec2(size), 0.0);
+    vec3 c = h.rgb;
     vec2 ze = texelFetch(u_gAux, p, 0).rg;
     float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
-    float k = clamp((lum - u_p.x) * u_p.y, 0.0, 1.0);
+    // (a = 2: an unlit px, 4 and more: one that keeps to its ramp. Its value is a tone, not light: only its emissive byte blooms)
+    float k = flagIn(h.a) > 1.5 ? 0.0 : clamp((lum - u_p.x) * u_p.y, 0.0, 1.0);
     float w = max(k * k * (3.0 - 2.0 * k), clamp(ze.g * u_p.z, 0.0, 1.0));
     if (ze.r > 0.985 || ze.r < 0.002) w *= u_p.w;
     acc += min(max(c, vec3(0.0)), vec3(u_max)) * w;
@@ -288,7 +291,7 @@ export function createBloomPass(gl, caps, size) {
   const l3g = mkT(vw / 4, vh / 4);         // the glow round the point lights (env.bloom.glow), quarter res
   const t1 = new Float32Array([2 / vw, 2 / vh]), t2 = new Float32Array([4 / vw, 4 / vh]), t3 = new Float32Array([8 / vw, 8 / vh]);
 
-  const pExtract = createProgram(gl, FULLSCREEN_VS, EXTRACT_FS, 'bloom.extract');
+  const pExtract = createProgram(gl, FULLSCREEN_VS, hdrFlags(EXTRACT_FS, caps), 'bloom.extract');
   const pDown = createProgram(gl, FULLSCREEN_VS, DOWN_FS, 'bloom.down');
   const pDownBlur = createProgram(gl, FULLSCREEN_VS, DOWNBLUR_FS, 'bloom.downblur');
   const pCombine = createProgram(gl, FULLSCREEN_VS, COMBINE_FS, 'bloom.combine');
@@ -368,13 +371,13 @@ export function createBloomPass(gl, caps, size) {
         UG.u_spread = Math.min(40, Math.max(6 * UMIN, num(gw.radius, 8 * UK))) / 11.2;
         UG.u_thr[0] = Math.max(0, num(gw.threshold, 0.02)); UG.u_thr[1] = 1 / Math.max(1e-3, num(gw.knee, 0.04));
         UG.u_vsize[2] = ax; UG.u_vsize[3] = ay;
-        // the point lights of the frame (kind 1): the emitters round them are the only source
+        // the point and spot lights of the frame (kinds 1, 4): the emitters round them are the only source
         let nl = 0;
         const lights = gw.points === false ? null : ctx.lights, win = Math.max(4, num(gw.window, 10 * UK)), ramped = ctx.pointRampFrame === ctx.frame;
         if (lights) {
           for (let i = 0; i < lights.length && nl < GLOW_LIGHTS; i++) {
             const l = lights[i];
-            if (l.kind !== 1 || /** @type {any} */ (l).soft || !(l.intensity > 0) || l.x < -48 || l.y < -48 || l.x > W + 48 || l.y > H + 48) continue;
+            if ((l.kind !== 1 && l.kind !== 4) || /** @type {any} */ (l).soft || /** @type {any} */ (l).shape?.land === false || !(l.intensity > 0) || l.x < -48 || l.y < -48 || l.x > W + 48 || l.y > H + 48) continue;
             const o = nl * 4, rs = Math.min(2.5, Math.max(0.5, l.radius / 96));
             // × l.ramp: the composite's arrival of a light that has just come on (absent = 1)
             UG.u_win[o] = l.x; UG.u_win[o + 1] = l.y; UG.u_win[o + 2] = win * rs; UG.u_win[o + 3] = Math.min(1, l.intensity) * (ramped && typeof l.ramp === 'number' ? l.ramp : 1);

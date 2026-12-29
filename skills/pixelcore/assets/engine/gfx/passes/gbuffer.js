@@ -1,7 +1,7 @@
 // @ts-check
 // G-buffer pass: clear → sky → baked layers → dynamic Batch.
 //
-// Target: BUF ((W+2)×(H+2)), gAlbedo + gAux (RGBA8, NEAREST) + gMat (RG8: material id, ao; gfx/material.js) + DEPTH24. Texture row 0 is the TOP of
+// Target: BUF ((W+2)×(H+2)), gAlbedo + gAux + gMat (RGBA8, NEAREST; gMat: material id, ao; gfx/material.js) + DEPTH24. Texture row 0 is the TOP of
 // the view. Buffer px (1,1) is world px floor(camera); a baked layer with parallax p draws its
 // layer coordinate L at view px `L - floor(camera * p)` (L = layer.x + texel index), so every
 // layer stays on the pixel grid.
@@ -35,10 +35,35 @@
 //     references of every other layer once it is uploaded.
 //   * renderWide(): the same layers + Batch into a second target with a guard band of g px on
 //     every side — the light scene of the GI pass (lights and walls just outside the view).
+//
+// LIVE LAYERS (renderer.addLiveLayer): a rectangle of px its OWNER draws on the GPU each time it changes: smoke,
+// flying chunks, a material simulation. Its px go through the G-buffer like baked art, so key, lamps, global light,
+// shadows, fog and the palette snap treat them the same. What draw(gl, t) writes for every px it covers:
+//   location 0  t.albedo  RGBA8  rgb = sRGB colour, a step of a ramp · a = occluder byte / 255: 0 lets light through,
+//                                176 (OCC_CAST) a solid that keeps its own light, 255 a slab, 1 … 15 a glow's own level
+//   location 1  t.aux     RGBA8  r = z byte / 255, 0 = no px here · g = emissive · ba = (normal * 127 + 128) / 255
+//   location 2  t.mat     RG8    r = material id / 255 · g = baked occlusion (dims fill, key AND lamps)
+//                                `shade: true` makes it RGBA8, b = share of the KEY alone this px does not get: the
+//                                shade a mass throws on itself. Lamps and fill do not see it (sun.js)
+//   * t = { fbo, albedo, aux, mat, w, h, fresh }. The targets are bound, the viewport is set, blending and tests are
+//     off, and they are cleared to "no px" unless `keep: true`. `fresh` is true when the targets are new: at the first
+//     draw and after a lost context. Make programs, buffers and textures then. `depth: true` adds a depth buffer, for
+//     things that overlap inside the layer: enable DEPTH_TEST and depthMask in draw().
+//   * draw runs only after touch(), once, before the next frame's G-buffer, however often it was touched.
+//   * Order: after the baked layers under the same depth test (at equal z the live px wins), before the Batch.
+//   * What is built once per scene (frozen shaft light, sky map) is built without them.
+//   * Solids (occluder >= 128 in the play band, parallax 1) are stamped into the sun's world-space caster map: they
+//     shade on screen and off it, as baked solids do. `casts: false` = there are none; saves the update per touch().
+//   * glows() is asked each frame: can a px of the layer emit? Absent = yes. false lets a dark scene skip the GI.
+//   * A parallax other than 1 scrolls and is lit as a layer of that plane: give it that layer's z and parallax.
+//   * `mats` names the materials draw() writes, so that the steps of a ramp one of them keeps to are asked of the palette.
+//   * A draw() that throws switches its layer off, with one console line.
 
 import { createProgram, createTarget, createTexture, FULLSCREEN_VS } from '../gl.js';
 import { SKY_FS, LAYER_VS, LAYER_FS } from '../shaders/gbuffer.glsl.js';
 import { DEPTH } from '../depth.js';
+import { LIGHT_CELL, createLightCells } from '../lightcells.js';
+import { idsIn, materialsHeld } from '../material.js';
 
 export const MAX_CLS = 8;
 export const CELL = 128;
@@ -57,8 +82,19 @@ const EMIT_ZB_MAX = 254;
  * @typedef {{ tex: WebGLTexture|null, aux: WebGLTexture|null, mat?: WebGLTexture|null, cx: number, cy: number, cw: number, ch: number }} Chunk
  * @typedef {{ name: string, z: number, px: number, py: number, x: number, y: number, w: number, h: number,
  *             chunks: Chunk[], src: import('../pixelbuf.js').BakedLayer|null, cols: number, rows: number,
- *             cells: Uint8Array }} GpuLayer   cells: bit 0 = not empty, bit 2 = covered by a chunk,
- *             bit 3 = bit 1 is known, bit 1 = holds a pixel that can emit into the light scene
+ *             cells: Uint8Array, rev: number, light: import('../lightcells.js').LightCells, aux32: Uint32Array|null, rgba32: Uint32Array|null,
+ *             of: any, ox: number, oy: number, mats: Int32Array }} GpuLayer   cells: bit 0 = not empty, bit 2 = covered by a chunk,
+ *             bit 3 = bit 1 is known, bit 1 = holds a pixel that can emit into the light scene · rev: stamp of its last upload · light: its px that block or
+ *             give light · aux32, rgba32: src.aux and src.albedo as words, made of the arrays `of` · ox, oy: its texel (0, 0) in what lightSeen() last looked at ·
+ *             mats: per cell the materials of its px that keep to a ramp, two words (idsIn)
+ * @typedef {{ fbo: WebGLFramebuffer, albedo: WebGLTexture, aux: WebGLTexture, mat: WebGLTexture, w: number, h: number,
+ *             fresh: boolean }} LiveTargets   what a live layer's draw() is given (LIVE LAYERS above)
+ * @typedef {{ name: string, z: number, px: number, py: number, x: number, y: number, w: number, h: number,
+ *             draw: (gl: WebGL2RenderingContext, t: LiveTargets) => void, glows: (() => boolean) | null, casts: boolean,
+ *             shade: boolean, keep: boolean, depth: boolean, mats: Int32Array|null, target: import('../gl.js').Target|null, t: LiveTargets|null, dirty: boolean,
+ *             shown: boolean, failed: boolean, epoch: number, castEpoch: number, bx: number, by: number,
+ *             seen: boolean }} LiveLayer   mats: the materials it says it writes, 32 to a word (null: it does not say) · epoch: stamp of its last draw · castEpoch: the one the sun's map holds ·
+ *             bx, by: buffer px of its texel (0,0) in the last render(), seen = some of it was in the buffer
  */
 
 /**
@@ -73,10 +109,22 @@ export function createGBufferPass(gl, caps, size) {
   const FAR_Z = D.bgStart;
   /** z bytes from this one can emit into the light scene */
   const EMIT_ZB_MIN = Math.round(D.playMin * 255);
+  /** … and up to this one they block it (extract.glsl.js; a byte to the safe side) @type {import('../lightcells.js').LightRange} */
+  const LIGHT_RANGE = { lo: EMIT_ZB_MIN, hi: EMIT_ZB_MAX, block: Math.ceil((D.playMax + 0.02) * 255) };
   const RG8 = { internalFormat: gl.RG8, format: gl.RG, type: gl.UNSIGNED_BYTE };
-  const target = createTarget(gl, { width: W, height: H, depth: true, attachments: [{}, {}, RG8] });
+  // (the third holds the shade of a live layer's own mass in b, for the sun pass)
+  const target = createTarget(gl, { width: W, height: H, depth: true, attachments: [{}, {}, {}] });
   /** stand-in for u_mat while a layer has no material bytes (the unit must never hold a texture of the wrong kind) */
   const noMat = createTexture(gl, { width: 1, height: 1, ...RG8, data: new Uint8Array(2) });
+  /** gAux of the baked layers alone, copied before what moves is drawn: made for env.rim.plane, the only reader @type {WebGLTexture|null} */
+  let stillTex = null, stillNow = false;
+  function keepStill() {
+    gl.activeTexture(gl.TEXTURE0);
+    if (stillTex) gl.bindTexture(gl.TEXTURE_2D, stillTex); else stillTex = createTexture(gl, { width: W, height: H });
+    gl.readBuffer(gl.COLOR_ATTACHMENT1);
+    gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, W, H);
+    gl.readBuffer(gl.COLOR_ATTACHMENT0);
+  }
   const sky = createProgram(gl, FULLSCREEN_VS, SKY_FS, 'sky');
   const layerProg = createProgram(gl, LAYER_VS, LAYER_FS, 'layer');
   gl.useProgram(layerProg.program);
@@ -95,7 +143,60 @@ export function createGBufferPass(gl, caps, size) {
   let wideGuard = 0;
   /** true once a chunk of the current layer set carries material bytes */
   let anyMat = false;
+  /** the material ids that keep to a ramp and lie in the px uploaded for the current layer set, 32 to a word */
+  const heldIn = new Int32Array(2);
+  const found = new Int32Array(2), lost = new Int32Array(2);
+  /**
+   * The px of this rectangle are new: note such materials in its cells. A cell that had one the rectangle has not is read until it
+   * is met again. Nothing is read while no material keeps to a ramp. @returns {boolean} a cell has other ones than before
+   */
+  function noteHeld(/** @type {GpuLayer} */ l, /** @type {number} */ x0, /** @type {number} */ y0, /** @type {number} */ x1, /** @type {number} */ y1) {
+    const all = materialsHeld(), s = /** @type {any} */ (l.src);
+    if ((all[0] | all[1]) === 0) return false;
+    let other = false;
+    for (let r = Math.floor(y0 / CELL); r <= Math.floor((y1 - 1) / CELL); r++) for (let c = Math.floor(x0 / CELL); c <= Math.floor((x1 - 1) / CELL); c++) {
+      const k = (r * l.cols + c) * 2, cx = c * CELL, cy = r * CELL, ex = Math.min(l.w, cx + CELL), ey = Math.min(l.h, cy + CELL), a = l.mats[k], b = l.mats[k + 1];
+      found[0] = found[1] = 0;
+      idsIn(found, all, s.mat, s.aux, l.w, Math.max(x0, cx), Math.max(y0, cy), Math.min(x1, ex), Math.min(y1, ey));
+      lost[0] = a & ~found[0]; lost[1] = b & ~found[1];
+      if ((lost[0] | lost[1]) !== 0) idsIn(found, lost, s.mat, s.aux, l.w, cx, cy, ex, ey);
+      if (found[0] === a && found[1] === b) continue;
+      l.mats[k] = found[0]; l.mats[k + 1] = found[1]; other = true;
+    }
+    return other;
+  }
+  /** heldIn from the cells of all layers */
+  function sumHeld() {
+    heldIn.fill(0);
+    for (const l of layers) for (let k = 0; k < l.mats.length; k += 2) { heldIn[0] |= l.mats[k]; heldIn[1] |= l.mats[k + 1]; }
+  }
   const warned = new Set();
+  /** live layers, far → near: the renderer's own list (setLive), which outlives this pass @type {LiveLayer[]} */
+  let live = [];
+  let liveStamp = 0, bakedStamp = 0;
+  /** the camera of the last render() */
+  const camLast = new Float64Array(2);
+  /** where quiet baked px came, went or changed their depth since the last frame (buffer px); past MOVED_MAX the last one grows */
+  const MOVED_MAX = 16, movedAt = new Int32Array(MOVED_MAX * 4), movedIn = new Int32Array(MOVED_MAX * 4), movedSize = { cols: 0, rows: 0 };
+  let movedN = 0;
+  function noteMoved(/** @type {GpuLayer} */ l, /** @type {number} */ x0, /** @type {number} */ y0, /** @type {number} */ x1, /** @type {number} */ y1) {
+    const ox = l.x - Math.floor(camLast[0] * l.px) + PAD, oy = l.y - Math.floor(camLast[1] * l.py) + PAD, full = movedN === MOVED_MAX, o = (full ? movedN - 1 : movedN++) * 4;
+    movedAt[o] = full ? Math.min(movedAt[o], x0 + ox) : x0 + ox; movedAt[o + 1] = full ? Math.min(movedAt[o + 1], y0 + oy) : y0 + oy;
+    movedAt[o + 2] = full ? Math.max(movedAt[o + 2], x1 + ox) : x1 + ox; movedAt[o + 3] = full ? Math.max(movedAt[o + 3], y1 + oy) : y1 + oy;
+  }
+  /** Before lightStamp is read: did those px cover or bare a primitive of the frame that blocks or gives light? @param {import('../batch.js').Batch} batch @param {Float64Array} camF @param {number} g guard band px */
+  function askBatch(batch, camF, g) {
+    if (movedN === 0) return;
+    for (let i = 0; i < movedN * 4; i++) movedIn[i] = movedAt[i] + g;
+    movedSize.cols = Math.ceil((W + 2 * g) / LIGHT_CELL); movedSize.rows = Math.ceil((H + 2 * g) / LIGHT_CELL);
+    if (batch.loudIn(movedIn, movedN, Math.floor(camF[0]) - PAD - g, Math.floor(camF[1]) - PAD - g, movedSize)) lightStamp++;
+    movedN = 0;
+  }
+  /** goes up when px of a baked layer that block or give light change: an edit of any other px leaves the light scene as it is */
+  let lightStamp = 0;
+  /** what buildClasses() needs of the baked set, without its pixel arrays (they may be released)
+   *  @type {Array<{ z: number, px: number, py: number, x: number, y: number, w: number, h: number }>} */
+  let clsSrc = [];
 
   // scroll classes (see header)
   const cls = {
@@ -127,17 +228,21 @@ export function createGBufferPass(gl, caps, size) {
     layers = [];
   }
 
-  /** @param {import('../pixelbuf.js').BakedLayer[]} list */
-  function buildClasses(list) {
+  /** The scroll classes of the baked set (clsSrc) and of the live layers that are not on the play plane. */
+  function buildClasses() {
     /** @type {Array<{ kind: number, z: number, px: number, py: number, lx: number, ly: number }>} */
     const cs = [{ kind: 0, z: D.Z.SURFACE, px: 1, py: 1, lx: 0, ly: 0 }];
     let skyLayer = false, farLayer = null;
-    for (const l of list) {
-      const px = l.parallax ? l.parallax[0] : 1, py = l.parallax ? l.parallax[1] : 1;
-      if (px === 1 && py === 1) continue;
+    for (const l of clsSrc) {
+      if (l.px === 1 && l.py === 1) continue;
       if (l.z >= D.skyZ) skyLayer = true;
       if (l.z > FAR_Z && (!farLayer || l.z > farLayer.z)) farLayer = l;
-      cs.push({ kind: 1, z: l.z, px, py, lx: l.x || 0, ly: l.y || 0 });
+      cs.push({ kind: 1, z: l.z, px: l.px, py: l.py, lx: l.x, ly: l.y });
+    }
+    // a live layer on another plane shares the class of the layer it stands on; only one with no such layer adds a class
+    for (const l of live) {
+      if ((l.px === 1 && l.py === 1) || cs.some((c) => c.kind === 1 && c.px === l.px && c.py === l.py && Math.abs(c.z - l.z) < D.tol)) continue;
+      cs.push({ kind: 1, z: l.z, px: l.px, py: l.py, lx: 0, ly: 0 });
     }
     // sky pixels join the farthest background layer's class; a screen-anchored sky class only without one
     if (!skyLayer && !farLayer) cs.push({ kind: 2, z: 1.0, px: 0, py: 0, lx: 0, ly: 0 });
@@ -164,8 +269,8 @@ export function createGBufferPass(gl, caps, size) {
     if (cls.far >= 0 && !skyLayer) cls.sky = cls.far;
     // camera travel of the scene, from the far layer's size (a layer is view + travel · parallax wide)
     cls.farPar[0] = cls.far >= 0 ? cls.px[cls.far] : 1; cls.farPar[1] = cls.far >= 0 ? cls.py[cls.far] : 1;
-    cls.camRange[0] = farLayer && cls.farPar[0] > 0 ? Math.max(0, Math.round((farLayer.width - (W - 2 * PAD)) / cls.farPar[0])) : 0;
-    cls.camRange[1] = farLayer && cls.farPar[1] > 0 ? Math.max(0, Math.round((farLayer.height - (H - 2 * PAD)) / cls.farPar[1])) : 0;
+    cls.camRange[0] = farLayer && cls.farPar[0] > 0 ? Math.max(0, Math.round((farLayer.w - (W - 2 * PAD)) / cls.farPar[0])) : 0;
+    cls.camRange[1] = farLayer && cls.farPar[1] > 0 ? Math.max(0, Math.round((farLayer.h - (H - 2 * PAD)) / cls.farPar[1])) : 0;
   }
 
   /**
@@ -197,6 +302,13 @@ export function createGBufferPass(gl, caps, size) {
   /** u32 view of a layer's aux bytes (or null when the array is not 4-byte aligned) */
   function auxWords(/** @type {Uint8Array|Uint8ClampedArray} */ aux, /** @type {number} */ n) {
     return (aux.byteOffset & 3) === 0 ? new Uint32Array(aux.buffer, aux.byteOffset, n) : null;
+  }
+
+  /** A layer's bytes as words in l.aux32 and l.rgba32, made once an array (null: its owner let them go). */
+  function words(/** @type {GpuLayer} */ l) {
+    const s = l.src;
+    if (!s) l.aux32 = l.rgba32 = l.of = null;
+    else if (l.of !== s.aux || !l.rgba32 || l.rgba32.buffer !== s.albedo.buffer) { l.of = s.aux; l.aux32 = auxWords(s.aux, l.w * l.h); l.rgba32 = auxWords(s.albedo, l.w * l.h); }
   }
 
   /**
@@ -257,6 +369,7 @@ export function createGBufferPass(gl, caps, size) {
       } else c.mat = createTexture(gl, { width: c.cw, height: c.ch, ...RG8, data: sm });
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
       anyMat = true;
+      noteHeld(l, c.cx, c.cy, c.cx + c.cw, c.cy + c.ch);
     }
     gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
     gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
@@ -268,7 +381,7 @@ export function createGBufferPass(gl, caps, size) {
   function maybeRelease(/** @type {GpuLayer} */ l) {
     if (!keepSet || keepSet.has(l.name) || !l.src) return;
     for (const c of l.chunks) if (!c.tex) return;
-    l.src = null;
+    l.src = l.aux32 = l.rgba32 = l.of = null;
   }
 
   /**
@@ -327,7 +440,8 @@ export function createGBufferPass(gl, caps, size) {
       /** @type {GpuLayer} */
       const gl_ = {
         name: l.name, z: l.z, px: l.parallax ? l.parallax[0] : 1, py: l.parallax ? l.parallax[1] : 1,
-        x: l.x || 0, y: l.y || 0, w, h, chunks, src: l, cols, rows, cells,
+        x: l.x || 0, y: l.y || 0, w, h, chunks, src: l, cols, rows, cells, rev: ++bakedStamp,
+        light: createLightCells(w, h, LIGHT_RANGE), aux32: null, rgba32: null, of: null, ox: 0, oy: 0, mats: new Int32Array(cols * rows * 2),
       };
       for (const c of chunks) {
         stats.bytes += c.cw * c.ch * 8;
@@ -337,13 +451,117 @@ export function createGBufferPass(gl, caps, size) {
       layers.push(gl_);
     }
     for (const a of pool.values()) for (const p of a) { gl.deleteTexture(p[0]); gl.deleteTexture(p[1]); }
+    // (what its px do to the light is read now: an edit is compared with what was uploaded, not with what is painted and not yet sent)
+    for (const l of layers) { words(l); for (let r = 0; r < l.light.rows; r++) for (let c = 0; c < l.light.cols; c++) l.light.at(c, r, l.aux32, l.rgba32); }
+    movedN = 0;
     for (const l of layers) maybeRelease(l);
+    sumHeld();
     stats.layers = layers.length;
     // far → near, so that equal depths resolve to the nearer layer (LEQUAL)
     layers.sort((a, b) => b.z - a.z);
-    buildClasses(list || []);
+    clsSrc = (list || []).map((l) => ({ z: l.z, px: l.parallax ? l.parallax[0] : 1, py: l.parallax ? l.parallax[1] : 1, x: l.x || 0, y: l.y || 0, w: l.width | 0, h: l.height | 0 }));
+    buildClasses();
+    lightStamp++;
     gl.bindTexture(gl.TEXTURE_2D, null);
   }
+
+  // ---- live layers (LIVE LAYERS in the header) --------------------------------------------------------------
+
+  /**
+   * The live layers in use, far → near. The list belongs to the renderer and is read in place from then on; call again
+   * when a layer was added or taken out. @param {LiveLayer[]} list
+   * @returns {boolean} true when the table of scroll classes changed with it
+   */
+  function setLive(list) {
+    const key = () => { let s = ''; for (let i = 0; i < cls.count; i++) s += `${cls.kind[i]},${cls.z[i]},${cls.px[i]},${cls.py[i]};`; return s; };
+    live = list;
+    const was = key();
+    buildClasses();
+    return key() !== was;
+  }
+
+  /** Release the GPU side of a live layer (it was removed). @param {LiveLayer} l */
+  function freeLive(l) {
+    if (l.target) l.target.dispose();
+    l.target = null; l.t = null; l.shown = false;
+  }
+
+  /**
+   * Let the owner of every live layer that was touched since the last call draw it. Call before render().
+   * @param {() => void} resetState puts the GL state every pass starts from; called before each draw
+   * @returns {number} layers drawn; whatever their draws left set, one that threw too, is put back
+   */
+  function refreshLive(resetState) {
+    let n = 0, ran = false;
+    for (let i = 0; i < live.length; i++) {
+      const l = live[i];
+      if (!l.dirty || l.failed) continue;
+      l.dirty = false; ran = true;
+      try {
+        if (!l.target || !l.t) {
+          const tg = l.target = createTarget(gl, { width: l.w, height: l.h, depth: l.depth, attachments: [{}, {}, l.shade ? {} : RG8] });
+          l.t = { fbo: tg.fbo, albedo: tg.tex[0], aux: tg.tex[1], mat: tg.tex[2], w: l.w, h: l.h, fresh: true };
+        }
+        resetState();
+        l.target.bind();
+        if (l.t.fresh || !l.keep) {
+          for (let k = 0; k < 3; k++) gl.clearBufferfv(gl.COLOR, k, CLEAR_MAT);
+          if (l.depth) { gl.depthMask(true); gl.clearBufferfv(gl.DEPTH, 0, CLEAR_DEPTH); gl.depthMask(false); }
+        }
+        l.draw(gl, l.t);
+        l.t.fresh = false; l.shown = true; l.epoch = ++liveStamp;
+        n++;
+      } catch (e) {
+        l.failed = true; l.shown = false;
+        console.warn(`[gbuffer] live layer "${l.name}": draw() threw, the layer is switched off.`, e);
+      }
+      // (what an upload in a draw() may leave set and every upload of the engine expects at 0)
+      gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0); gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+    }
+    if (ran) resetState();
+    return n;
+  }
+
+  /** Is some of a live layer inside the buffer grown by `margin` px? @param {LiveLayer} l @param {Float64Array} camF @param {number} margin */
+  function liveInView(l, camF, margin) {
+    const x0 = l.x - Math.floor(camF[0] * l.px) + PAD, y0 = l.y - Math.floor(camF[1] * l.py) + PAD;
+    return x0 < W + margin && y0 < H + margin && x0 + l.w > -margin && y0 + l.h > -margin;
+  }
+
+  /**
+   * Hash of what the live layers in the buffer (grown by `margin` px) hold and where they stand: it changes when one of
+   * them is drawn again, comes into reach or leaves it. @param {Float64Array} camF @param {number} margin @returns {number} 30 bits
+   */
+  function liveHash(camF, margin) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < live.length; i++) {
+      const l = live[i];
+      if (!l.shown || !liveInView(l, camF, margin)) continue;
+      h = Math.imul(h ^ l.epoch, 16777619);
+      h = Math.imul(h ^ Math.floor(camF[0] * l.px), 16777619);
+      h = Math.imul(h ^ Math.floor(camF[1] * l.py), 16777619);
+    }
+    return h & 0x3fffffff;
+  }
+  /**
+   * Does another layer hold a px that blocks or gives light in this rectangle of `l`, where the last camera had them? (From another
+   * camera the light is worked out anew in any case.) @param {GpuLayer} l
+   */
+  function overLight(l, /** @type {number} */ x0, /** @type {number} */ y0, /** @type {number} */ x1, /** @type {number} */ y1) {
+    const ox = l.x - Math.floor(camLast[0] * l.px), oy = l.y - Math.floor(camLast[1] * l.py);
+    for (const q of layers) {
+      if (q === l) continue;
+      const dx = ox - q.x + Math.floor(camLast[0] * q.px), dy = oy - q.y + Math.floor(camLast[1] * q.py);
+      words(q);
+      if (q.light.covers(x0 + dx, y0 + dy, x1 + dx, y1 + dy, q.aux32, q.rgba32)) return true;
+    }
+    for (const q of live) {
+      const dx = ox - q.x + Math.floor(camLast[0] * q.px), dy = oy - q.y + Math.floor(camLast[1] * q.py);
+      if (q.shown && x0 + dx < q.w && y0 + dy < q.h && x1 + dx > 0 && y1 + dy > 0) return true;
+    }
+    return false;
+  }
+
   /**
    * Re-upload one rectangle of a layer from its CPU arrays (the ones given to setLayers, already
    * modified by the caller). Coordinates are layer texels.
@@ -351,8 +569,7 @@ export function createGBufferPass(gl, caps, size) {
    * @returns {boolean} false when the layer is unknown or its CPU arrays were released
    */
   function updateLayerRect(name, x, y, w, h) {
-    let l = null;
-    for (let i = 0; i < layers.length; i++) if (layers[i].name === name) { l = layers[i]; break; }
+    const l = planeOf(name);
     if (!l) {
       // a name that is not in the set: said once. The usual cause is a layer with no pixels at bake time, which
       // bakeScene leaves out of its result unless it is asked to keep it.
@@ -368,6 +585,11 @@ export function createGBufferPass(gl, caps, size) {
     let x0 = Math.max(0, Math.floor(x)), y0 = Math.max(0, Math.floor(y));
     const x1 = Math.min(l.w, Math.ceil(x + w)), y1 = Math.min(l.h, Math.ceil(y + h));
     if (x1 <= x0 || y1 <= y0) return true;
+    l.rev = ++bakedStamp;
+    words(l);
+    if (l.light.touch(x0, y0, x1, y1, l.aux32, l.rgba32) || (l.light.moved && overLight(l, x0, y0, x1, y1))) lightStamp++;
+    else if (l.light.moved) noteMoved(l, x0, y0, x1, y1);
+    let other = false;
     // refresh the flags of the touched cells; a cell that was empty and is not any more gets its own chunk
     const u = auxWords(s.aux, l.w * l.h);
     for (let r = Math.floor(y0 / CELL); r <= Math.floor((y1 - 1) / CELL); r++) {
@@ -378,7 +600,7 @@ export function createGBufferPass(gl, caps, size) {
         l.cells[i] = f | had;                               // (the emissive flag is read again when needed)
         if (!had && (f & 1)) {
           /** @type {Chunk} */ const chunk = { tex: null, aux: null, cx, cy, cw, ch };
-          uploadChunk(l, chunk, null);
+          uploadChunk(l, chunk, null); other = true;
           l.chunks.push(chunk);
           l.cells[i] |= 4;
           stats.chunks++; stats.bytes += cw * ch * 8;
@@ -409,10 +631,13 @@ export function createGBufferPass(gl, caps, size) {
           gl.pixelStorei(gl.UNPACK_SKIP_ROWS, c.cy);
           c.mat = createTexture(gl, { width: c.cw, height: c.ch, ...RG8, data: sm });
           anyMat = true;
+          noteHeld(l, c.cx, c.cy, c.cx + c.cw, c.cy + c.ch); other = true;
         }
         gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+        if (noteHeld(l, ax, ay, bx, by)) other = true;
       }
     }
+    if (other) sumHeld();
     gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
     gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
     gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
@@ -447,6 +672,10 @@ export function createGBufferPass(gl, caps, size) {
         if (f & 2) return true;
       }
     }
+    for (let i = 0; i < live.length; i++) {
+      const l = live[i];
+      if (l.shown && liveInView(l, camF, margin) && (!l.glows || l.glows())) return true;
+    }
     return false;
   }
 
@@ -463,6 +692,51 @@ export function createGBufferPass(gl, caps, size) {
       h = Math.imul(h ^ Math.floor(camF[1] * l.py), 16777619);
     }
     return h & 0x3fffffff;                 // (30 bits: never a heap number when it is returned)
+  }
+
+  // ---- what blocks or gives light behind the things that move (lightcells.js, Batch.lightHash) ----
+  /**
+   * The buffer grown by its guard band, in cells of LIGHT_CELL px: 1 where a px of a layer blocks or gives light (all of a live layer may).
+   * covers(): is there such a px in this rectangle of it?
+   */
+  const seen = {
+    data: new Uint8Array(0), cols: 0, rows: 0,
+    covers(/** @type {number} */ x0, /** @type {number} */ y0, /** @type {number} */ x1, /** @type {number} */ y1) {
+      for (let i = 0; i < layers.length; i++) { const l = layers[i]; if (l.light.covers(x0 - l.ox, y0 - l.oy, x1 - l.ox, y1 - l.oy, l.aux32, l.rgba32)) return true; }
+      for (let i = 0; i < live.length; i++) {
+        const l = live[i], x = l.bx + seenAt[3], y = l.by + seenAt[3];
+        if (l.shown && x0 < x + l.w && y0 < y + l.h && x1 > x && y1 > y) return true;
+      }
+      return false;
+    },
+  };
+  /** what it was made for: scroll, light stamp, live layers, guard band */
+  const seenAt = new Int32Array(4).fill(-1);
+  /** @param {Float64Array} camF @param {number} g guard band px @returns {typeof seen} */
+  function lightSeen(camF, g) {
+    const at = scrollHash(camF), lv = live.length ? liveHash(camF, g) : 0;
+    for (let i = 0; i < layers.length; i++) words(layers[i]);
+    if (seenAt[0] !== at || seenAt[1] !== lightStamp || seenAt[2] !== lv || seenAt[3] !== g) {
+      seenAt[0] = at; seenAt[1] = lightStamp; seenAt[2] = lv; seenAt[3] = g;
+      lookAgain(camF, g);
+    }
+    return seen;
+  }
+  function lookAgain(/** @type {Float64Array} */ camF, /** @type {number} */ g) {
+    const bw = W + 2 * g, bh = H + 2 * g, cols = Math.ceil(bw / LIGHT_CELL), rows = Math.ceil(bh / LIGHT_CELL);
+    if (seen.data.length !== cols * rows) seen.data = new Uint8Array(cols * rows); else seen.data.fill(0);
+    seen.cols = cols; seen.rows = rows;
+    const data = seen.data;
+    const mark = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h) => {
+      for (let r = Math.max(0, y >> 4); r <= Math.min(rows - 1, (y + h - 1) >> 4); r++) for (let c = Math.max(0, x >> 4); c <= Math.min(cols - 1, (x + w - 1) >> 4); c++) data[r * cols + c] = 1;
+    };
+    for (let i = 0; i < layers.length; i++) {
+      const l = layers[i], K = l.light, ox = l.ox = l.x - Math.floor(camF[0] * l.px) + PAD + g, oy = l.oy = l.y - Math.floor(camF[1] * l.py) + PAD + g;
+      const c0 = Math.max(0, Math.floor(-ox / LIGHT_CELL)), c1 = Math.min(K.cols - 1, Math.floor((bw - 1 - ox) / LIGHT_CELL));
+      const r0 = Math.max(0, Math.floor(-oy / LIGHT_CELL)), r1 = Math.min(K.rows - 1, Math.floor((bh - 1 - oy) / LIGHT_CELL));
+      for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (K.at(c, r, l.aux32, l.rgba32) !== 0) mark(ox + c * LIGHT_CELL, oy + r * LIGHT_CELL, LIGHT_CELL, LIGHT_CELL);
+    }
+    for (let i = 0; i < live.length; i++) if (live[i].shown) mark(live[i].bx + g, live[i].by + g, live[i].w, live[i].h);
   }
 
   /** Per-frame scroll-class remainders/anchors for a float camera ([x, y] typed array). */
@@ -483,6 +757,47 @@ export function createGBufferPass(gl, caps, size) {
     }
   }
 
+  /** The live layers, far → near, into the target drawLayers() describes. @returns {number} draw calls */
+  function drawLive(camX, camY, bw, bh, g) {
+    let draws = 0;
+    for (let i = 0; i < live.length; i++) {
+      const l = live[i], t = l.t;
+      const x0 = l.x - Math.floor(camX * l.px) + PAD + g, y0 = l.y - Math.floor(camY * l.py) + PAD + g;
+      const on = l.shown && !!t && x0 < bw && y0 < bh && x0 + l.w > 0 && y0 + l.h > 0;
+      if (g === 0) { l.bx = x0; l.by = y0; l.seen = on; }
+      if (!on || !t) continue;
+      if (draws === 0) { gl.useProgram(layerProg.program); gl.uniform2f(layerProg.loc.u_bufSize, bw, bh); gl.uniform1i(layerProg.loc.u_hasMat, 1); }
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.albedo);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t.aux);
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, t.mat);
+      gl.uniform4f(layerProg.loc.u_rect, x0, y0, x0 + l.w, y0 + l.h);
+      gl.uniform2i(layerProg.loc.u_off, x0, y0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      draws++;
+    }
+    return draws;
+  }
+
+  /** One baked layer into the bound target of size bw × bh, its texel (0, 0) at (ox, oy). @param {GpuLayer} l @returns {number} draw calls */
+  function drawChunks(l, ox, oy, bw, bh) {
+    let draws = 0;
+    for (let j = 0; j < l.chunks.length; j++) {
+      const c = l.chunks[j];
+      if (!c.tex) continue;
+      const x0 = ox + c.cx, y0 = oy + c.cy;
+      if (x0 >= bw || y0 >= bh || x0 + c.cw <= 0 || y0 + c.ch <= 0) continue;
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, c.tex);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, c.aux);
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, c.mat || noMat);
+      gl.uniform1i(layerProg.loc.u_hasMat, c.mat ? 1 : 0);
+      gl.uniform4f(layerProg.loc.u_rect, x0, y0, x0 + c.cw, y0 + c.ch);
+      gl.uniform2i(layerProg.loc.u_off, x0, y0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      draws++;
+    }
+    return draws;
+  }
+
   /**
    * Draw the baked layers, far → near, into the bound target of size bw × bh whose pixel (g, g)
    * is buffer pixel (0, 0). @returns {number} draw calls
@@ -494,23 +809,37 @@ export function createGBufferPass(gl, caps, size) {
     gl.uniform2f(layerProg.loc.u_bufSize, bw, bh);
     for (let i = 0; i < layers.length; i++) {
       const l = layers[i];
-      const ox = l.x - Math.floor(camX * l.px) + PAD + g, oy = l.y - Math.floor(camY * l.py) + PAD + g;
-      for (let j = 0; j < l.chunks.length; j++) {
-        const c = l.chunks[j];
-        if (!c.tex) continue;
-        const x0 = ox + c.cx, y0 = oy + c.cy;
-        if (x0 >= bw || y0 >= bh || x0 + c.cw <= 0 || y0 + c.ch <= 0) continue;
-        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, c.tex);
-        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, c.aux);
-        gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, c.mat || noMat);
-        gl.uniform1i(layerProg.loc.u_hasMat, c.mat ? 1 : 0);
-        gl.uniform4f(layerProg.loc.u_rect, x0, y0, x0 + c.cw, y0 + c.ch);
-        gl.uniform2i(layerProg.loc.u_off, x0, y0);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-        draws++;
-      }
+      draws += drawChunks(l, l.x - Math.floor(camX * l.px) + PAD + g, l.y - Math.floor(camY * l.py) + PAD + g, bw, bh);
     }
     return draws;
+  }
+
+  /**
+   * One baked layer by itself, its texels from (x, y) on, into a target with albedo and aux (what composite.js works
+   * out the lamps of a background layer on). @param {GpuLayer} l @param {number} x @param {number} y @param {import('../gl.js').Target} t
+   */
+  function drawPlane(l, x, y, t) {
+    t.bind();
+    gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+    gl.clearBufferfv(gl.COLOR, 0, CLEAR_ALBEDO);
+    gl.clearBufferfv(gl.COLOR, 1, CLEAR_AUX);
+    gl.bindVertexArray(null);
+    gl.useProgram(layerProg.program);
+    gl.uniform2f(layerProg.loc.u_bufSize, t.width, t.height);
+    drawChunks(l, -x, -y, t.width, t.height);
+  }
+
+  /** The baked layer called `name`, or null. @param {string} name @returns {GpuLayer|null} */
+  function planeOf(name) {
+    for (let i = 0; i < layers.length; i++) if (layers[i].name === name) return layers[i];
+    return null;
+  }
+
+  /** The scroll class of a baked layer: its own; the world's when it scrolls as the play plane does. @param {GpuLayer} l @returns {number} */
+  function classOf(l) {
+    // (cls.z is a Float32Array: the layer's z is compared as the float it was stored as)
+    if (l.px !== 1 || l.py !== 1) for (let i = 0; i < cls.count; i++) if (cls.kind[i] === 1 && cls.z[i] === Math.fround(l.z) && cls.px[i] === l.px && cls.py[i] === l.py) return i;
+    return cls.world;
   }
 
   /**
@@ -519,7 +848,7 @@ export function createGBufferPass(gl, caps, size) {
    * @returns {number} draw calls issued
    */
   function render(E, batch) {
-    const camX = E.camF[0], camY = E.camF[1];
+    const camX = camLast[0] = E.camF[0], camY = camLast[1] = E.camF[1];
     let draws = 0;
     updateClasses(E.camF);
     target.bind();
@@ -555,8 +884,11 @@ export function createGBufferPass(gl, caps, size) {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     draws++;
 
-    // baked layers, far → near
+    // baked layers, far → near; then the live ones (batch = null: the static scene, which they are no part of)
     draws += drawLayers(camX, camY, W, H, 0);
+    stillNow = !!batch && E.rimCol[3] > 0.5 && E.rimP[2] > 0.5;
+    if (stillNow) keepStill();
+    if (batch && live.length) draws += drawLive(camX, camY, W, H, 0);
 
     // dynamic primitives (world space, parallax 1); batch = null: the static scene only (light freeze)
     if (batch && batch.flush(Math.floor(camX) - PAD, Math.floor(camY) - PAD, W, H) > 0) draws++;
@@ -590,6 +922,7 @@ export function createGBufferPass(gl, caps, size) {
     gl.clearBufferfv(gl.DEPTH, 0, CLEAR_DEPTH);
     gl.bindVertexArray(null);
     let draws = drawLayers(camX, camY, bw, bh, g);
+    if (batch && live.length) draws += drawLive(camX, camY, bw, bh, g);
     if (batch && batch.redraw(Math.floor(camX) - PAD - g, Math.floor(camY) - PAD - g, bw, bh) > 0) draws++;
     gl.disable(gl.DEPTH_TEST);
     gl.depthMask(false);
@@ -600,39 +933,53 @@ export function createGBufferPass(gl, caps, size) {
     target,
     /** gAlbedo */ get albedo() { return target.tex[0]; },
     /** gAux */ get aux() { return target.tex[1]; },
-    /** gMat: r = material id, g = ao */ get mat() { return target.tex[2]; },
-    /** true when an uploaded layer carries material bytes */
-    get hasMat() { return anyMat; },
+    /** gMat: r = material id, g = ao, b = share of the key a live layer's own mass takes */ get mat() { return target.tex[2]; },
+    /** true when an uploaded layer carries material bytes (a live layer always does) */
+    get hasMat() { return anyMat || live.length > 0; },
+    /**
+     * The materials of the baked and the live layers on screen, 32 to a word, as far as they keep to a ramp (gfx/material.js).
+     * @param {Int32Array} out @returns {boolean} true: there is also a live layer that does not say what it writes
+     */
+    heldNow(out) {
+      let unsaid = false;
+      out[0] = heldIn[0]; out[1] = heldIn[1];
+      for (let i = 0; i < live.length; i++) { const l = live[i]; if (!l.shown) continue; if (l.mats) { out[0] |= l.mats[0]; out[1] |= l.mats[1]; } else unsaid = true; }
+      return unsaid;
+    },
+    /** gAux without what moves, or gAux itself in a frame that had no use for it (no env.rim.plane) */ get still() { return stillNow && stillTex ? stillTex : target.tex[1]; },
     /** guard-band G-buffer of the last renderWide() (or null) */
     get wideTarget() { return wide; },
     classes: cls,
     setLayers,
     /** layer chunks not on the GPU yet (uploads are synchronous: always 0; kept for readers) */ get pending() { return 0; },
     updateLayerRect,
-    emissiveInView,
+    setLive, freeLive, refreshLive, liveHash,
+    emissiveInView, lightSeen, askBatch,
+    /** goes up when baked px that block or give light change */ get lightStamp() { return lightStamp; },
     scrollHash,
     render,
     renderWide,
+    planeOf, classOf, drawPlane,
     /** release the guard-band target (guard switched off) */
     freeWide() { if (wide) { wide.dispose(); wide = null; wideGuard = 0; } },
     /** numbers of the last setLayers(): layers, chunks, bytes (GPU) vs fullBytes, textures reused / created */
     stats,
-    /** names of the uploaded layers, far → near (debug) */
-    layerNames: () => layers.map((l) => l.name),
+    /** names of the uploaded layers, far → near, then the live ones (debug) */
+    layerNames: () => layers.map((l) => l.name).concat(live.map((l) => l.name)),
     /**
      * The scroll classes as a list for tools (renderer.scrollClasses): one entry per uploaded layer, far → near —
      * { name, z, px, py (parallax), x, y, w, h (layer rectangle in its own px), cls (class index: what final.a
      * holds × 255), kind: 'world' | 'layer' } — and, when the sky has a class of its own, { name: 'sky', kind: 'sky' }.
-     * Allocates; not for the frame loop.
+     * A live layer's entry has `live: true`. Allocates; not for the frame loop.
      */
     scrollClasses() {
-      const out = [];
-      for (const l of layers) {
+      /** @type {any[]} */ const out = [];
+      for (const l of layers) out.push({ name: l.name, z: l.z, px: l.px, py: l.py, x: l.x, y: l.y, w: l.w, h: l.h, cls: classOf(l), kind: l.px === 1 && l.py === 1 ? 'world' : 'layer' });
+      for (const l of live) {
         const world = l.px === 1 && l.py === 1;
-        let ci = cls.world;
-        // (cls.z is a Float32Array: the layer's z is compared as the float it was stored as)
-        if (!world) for (let i = 0; i < cls.count; i++) if (cls.kind[i] === 1 && cls.z[i] === Math.fround(l.z) && cls.px[i] === l.px && cls.py[i] === l.py) { ci = i; break; }
-        out.push({ name: l.name, z: l.z, px: l.px, py: l.py, x: l.x, y: l.y, w: l.w, h: l.h, cls: ci, kind: world ? 'world' : 'layer' });
+        let ci = cls.world, bd = D.tol;
+        if (!world) for (let i = 0; i < cls.count; i++) if (cls.kind[i] === 1 && cls.px[i] === l.px && cls.py[i] === l.py && Math.abs(cls.z[i] - l.z) < bd) { bd = Math.abs(cls.z[i] - l.z); ci = i; }
+        out.push({ name: l.name, z: l.z, px: l.px, py: l.py, x: l.x, y: l.y, w: l.w, h: l.h, cls: ci, kind: world ? 'world' : 'layer', live: true });
       }
       if (cls.sky >= 0) out.push({ name: 'sky', z: 1, px: cls.kind[cls.sky] === 2 ? 0 : cls.px[cls.sky], py: cls.kind[cls.sky] === 2 ? 0 : cls.py[cls.sky], x: 0, y: 0, w: 0, h: 0, cls: cls.sky, kind: 'sky' });
       return out;
@@ -641,9 +988,11 @@ export function createGBufferPass(gl, caps, size) {
     describe: () => layers.map((l) => ({ name: l.name, w: l.w, h: l.h, kept: !!l.src, chunks: l.chunks.map((c) => [c.cx, c.cy, c.cw, c.ch, c.tex ? 1 : 0]) })),
     dispose() {
       freeLayers();
+      for (const l of live) freeLive(l);
       if (wide) wide.dispose();
       target.dispose();
       gl.deleteTexture(noMat);
+      if (stillTex) gl.deleteTexture(stillTex);
       gl.deleteProgram(sky.program);
       gl.deleteProgram(layerProg.program);
     },

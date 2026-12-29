@@ -5,9 +5,11 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseArgs, parseSize, runMain, UsageError, isMain } from './lib/cli.mjs';
+import { checkOutputs, parseArgs, parseSize, runMain, UsageError, isMain } from './lib/cli.mjs';
 import { loadImage, resizeBox, resizeNearest, saveImage, createImage, imageToOklab } from './lib/image.mjs';
 import { unitSize, analysisSize } from './lib/frame.mjs';
+import { MAT_MAX } from '../assets/engine/gfx/material.js';
+import { hexToOklab } from '../assets/engine/gfx/palette.js';
 export { unitSize, analysisSize };
 
 /** Value-plane thresholds (Rec.709 luma of sRGB bytes, 0-1): dark plane below DARK, light plane at/above LIGHT. */
@@ -71,7 +73,7 @@ export const METRICS = [
   { id: 'black', label: `true black (L < ${BLACK})`, unit: '%', digits: 2, dir: 'both', ref: true, abs: 0.5, generic: [null, null], dark: [5, 30], subject: true },
   { id: 'hueEntropy', label: 'hue entropy (10 deg bins, bits)', unit: 'bits', digits: 2, dir: 'both', ref: true, abs: 0.1, generic: [1.5, null], dark: [1.5, null], subject: true },
   { id: 'dead8', label: 'dead 8x8 blocks (L range < 0.02, mean < 0.135)', unit: '%', digits: 1, dir: 'hi', ref: true, abs: 2, generic: [null, 15], dark: [null, 35], calm: [null, 30] },
-  { id: 'frameVsScene', label: 'near frame minus scene lightness (median L)', unit: '', digits: 3, dir: 'hi', ref: true, abs: 0.02, signed: true, generic: [null, 0.02], dark: [null, 0.02] },
+  { id: 'frameVsScene', label: 'near frame minus scene lightness (median L)', unit: '', digits: 3, dir: 'hi', ref: true, abs: 0.02, signed: true, generic: [null, 0.02], dark: [null, 0.02], subject: true },
   { id: 'hot', label: 'saturated-hot px (L > 0.75 and S > 0.5)', unit: '%', digits: 2, dir: 'hi', ref: true, abs: 0.1, generic: [null, 0.5], dark: [null, 1.0], subject: true },
   { id: 'palette', label: 'palette size (distinct colours, native px)', unit: '', digits: 0, dir: 'hi', ref: false, abs: 0, generic: [null, 256], dark: [null, 256], calm: [null, 256] },
   { id: 'calmSteps', label: 'calm-area value steps (colours >= 2 % of flat px)', unit: '', digits: 0, dir: 'lo', ref: false, abs: 0, generic: [null, null], dark: [null, null], calm: [3, null] },
@@ -89,8 +91,8 @@ const HELP = `look — style metrics for pixel-art frames, pass/fail against ref
                     failure is possible. Several DIVERSE references make wide bands that pass almost anything: look
                     prints a note for metrics whose references disagree by more than 2x — judge against the closest one.
                     Without --ref: generic pixel-style bands (below), --dark for dark-scene bands. A generic band of
-                    a SUBJECT metric (planeDark, black, hueEntropy, hot: how dark the scene is and how many hue families
-                    it is built on) is a guess about the subject: outside it the row is a NOTE and does not fail the run.
+                    a SUBJECT metric (planeDark, black, hueEntropy, hot, frameVsScene: how dark the scene is, how many hue families
+                    it is built on, whether what stands in front is dark or pale) is a guess about the subject: outside it the row is a NOTE and does not fail the run.
                     The other rows are style rules that hold for any subject and FAIL.
   --depth <png>     depth capture for the frame (grey = 1 - z): the near frame = px with z < --near. Default:
                     <name>_depth.png next to the frame, or depth.png in its folder when the frame is a round's
@@ -123,7 +125,8 @@ const HELP = `look — style metrics for pixel-art frames, pass/fail against ref
                     depth plane the % of px that carry a normal, the range of its light and of its albedo in stops, and
                     the % of the play plane in the key's cast shadow (the shadow view: the shadow term alone; the sun view
                     is shadow x the cloud cookie and is read only with --no-cookie), with hints (a flat plane takes one light value;
-                    light under 0.5 stops over an albedo of 1.5+ reads as painted shade; a plane whose px carry normals
+                    light under 0.5 stops over an albedo of 1.5+ reads as painted shade; a play plane whose albedo is
+                    light just where the light falls is lit twice; a plane whose px carry normals
                     but whose light spans under 0.5 stops has a key too weak to model it; a plane behind the play plane
                     under 8 % of the frame is a strip, not a plane; sky plus play plane over 85 % leaves no depth).
                     Hints, never a FAIL. Px of an unlit material count as flat here.
@@ -619,17 +622,23 @@ function stopsOf(/** @type {Uint8Array} */ d, /** @type {ArrayLike<number>} */ b
  * shadow × the cloud cookie: with a cookie on, as the daylight preset sets it, it reads tens of % "in shadow" with no
  * caster at all, so it is used only when the cookie is known to be off; else the row says "not measured").
  * A plane whose px DO carry normals and whose light still spans under `lightStops` has a key too weak to model it.
+ * The play plane is LIT TWICE when over a share of its patches of surface the albedo is light just where the light falls
+ * (paintOnLight), by so many stops or more for each stop of light: `twice` holds the pairs [share %, stops], one of them
+ * is enough, read from `twicePatches` patches at least. Measured on 224 pages, 79 different play planes of that size: the
+ * one whose light was painted in reads 91 % at 2.4 stops, the others 72 % at 1.7, 57 % at 1.9 and less. With the light
+ * multiplied into the paint of those others, squared, it names 51 of 78; once, 14: a coarse grain hides it. So a plane
+ * that is not named is not cleared.
  * Shares of the frame: a plane behind the play plane that shows under `sliver` % is a strip, not a plane; the sky
- * and the play plane together hold `pair` % at most; a near plane holds `nearLo` to `nearHi` %.
+ * and the play plane together hold `pair` % at most; a near plane, where there is one, holds `nearHi` % at most.
  */
 export const PLANE_LIGHT = Object.freeze({ minShare: 5, normals: 50, normalsPlay: 25, lightStops: 0.5, albedoStops: 1.5, shadow: 0.5, normalTol: 6,
-  sliver: 8, pair: 85, nearLo: 10, nearHi: 20 });
+  sliver: 8, pair: 85, nearHi: 20, twice: Object.freeze([[80, 1], [65, 2.2]]), twicePatches: 100 });
 
 /** the colour the `material` view gives an id (gfx/shaders/lut.glsl.js): 0 a dark grey, every other id its own flat hue */
-const MATERIAL_HUES = Array.from({ length: 32 }, (_, id) => (id ? [0, 0.33, 0.67].map((o) => Math.round(255 * (0.55 + 0.45 * Math.cos(6.2831853 * (id * 0.381966 + o))))) : [31, 31, 31]));
+const MATERIAL_HUES = Array.from({ length: MAT_MAX }, (_, id) => (id ? [0, 0.33, 0.67].map((o) => Math.round(255 * (0.55 + 0.45 * Math.cos(6.2831853 * (id * 0.381966 + o))))) : [31, 31, 31]));
 
 /**
- * The material id of every px, read from the renderer's `material` view (gfx/material.js ids 0..31; 0 = plain shading
+ * The material id of every px, read from the renderer's `material` view (gfx/material.js ids 0..63; 0 = plain shading
  * and px nothing was drawn on).
  * @param {{ width: number, height: number, data: Uint8Array | Uint8ClampedArray }} img the `material` view
  * @returns {Uint8Array}
@@ -643,7 +652,7 @@ export function materialIds(img) {
     if (id === undefined) {
       let best = 1e9;
       id = 0;
-      if (key) for (let k = 0; k < 32; k++) { const c = MATERIAL_HUES[k], e = Math.abs(c[0] - d[p]) + Math.abs(c[1] - d[p + 1]) + Math.abs(c[2] - d[p + 2]); if (e < best) { best = e; id = k; } }
+      if (key) for (let k = 0; k < MAT_MAX; k++) { const c = MATERIAL_HUES[k], e = Math.abs(c[0] - d[p]) + Math.abs(c[1] - d[p + 1]) + Math.abs(c[2] - d[p + 2]); if (e < best) { best = e; id = k; } }
       seen.set(key, id);
     }
     out[i] = id;
@@ -659,11 +668,112 @@ export function materialIds(img) {
  */
 export function unlitMask(material, ids) {
   if (!material || !ids || !ids.length) return null;
-  const is = new Uint8Array(32);
-  for (let k = 0; k < ids.length; k++) if (ids[k] > 0 && ids[k] < 32) is[ids[k]] = 1;
+  const is = new Uint8Array(MAT_MAX);
+  for (let k = 0; k < ids.length; k++) if (ids[k] > 0 && ids[k] < MAT_MAX) is[ids[k]] = 1;
   const m = materialIds(material);
   for (let i = 0; i < m.length; i++) m[i] = is[m[i]];
   return m;
+}
+
+/** a light tone of a painted sky came out duller: from this share of the frame (%), this light (Oklab L), and by this much; above `rest` the dark tones lost as much, and it is haze or a dimmed sky */
+export const SKY_TONES = Object.freeze({ frame: 0.7, light: 0.8, loss: 0.03, rest: 0.015 });
+
+/**
+ * The light tones of a painted sky that show duller than they are painted. The grade rolls off what is lighter than its shoulder, on the sky too, unless the
+ * sky is painted unlit: a sun comes out as a grey coin. What takes from its dark tones as well (a dimmed sky, a veil over it) is meant, and not named.
+ * @param {{ width: number, height: number, data: Uint8Array | Uint8ClampedArray }} final
+ * @param {{ width: number, height: number, data: Uint8Array | Uint8ClampedArray } | null | undefined} albedo the `albedo` view @param {any} depth the `depth` view
+ * @returns {{ painted: number, shown: number, frame: number }[]} the largest first: 0xRRGGBB, 0xRRGGBB, % of the frame
+ */
+export function dulledSky(final, albedo, depth) {
+  if (!albedo || !depth) return [];
+  const z = depthZ(depth), N = z.length, rgb = (/** @type {any} */ d, /** @type {number} */ p) => (d[p] << 16) | (d[p + 1] << 8) | d[p + 2];
+  /** @type {Map<number, Map<number, number>>} painted tone → what it shows → px */ const seen = new Map();
+  for (let i = 0; i < N; i++) {
+    if (z[i] < 1) continue;
+    const a = rgb(albedo.data, i * 4), f = rgb(final.data, i * 4);
+    let to = seen.get(a); if (!to) seen.set(a, (to = new Map()));
+    to.set(f, (to.get(f) ?? 0) + 1);
+  }
+  const tones = [];
+  for (const [painted, to] of seen) {
+    const px = [...to.values()].reduce((s, n) => s + n, 0), frame = (100 * px) / N;
+    if (frame < SKY_TONES.frame) continue;
+    const shown = [...to].sort((a, b) => b[1] - a[1])[0][0], light = hexToOklab(painted)[0];
+    tones.push({ painted, shown, frame, light, loss: light - hexToOklab(shown)[0] });
+  }
+  const rest = tones.filter((t) => t.light < SKY_TONES.light - 0.1).map((t) => t.loss).sort((a, b) => a - b);
+  if (rest.length && rest[rest.length >> 1] > SKY_TONES.rest) return [];
+  return tones.filter((t) => t.light >= SKY_TONES.light && t.loss >= SKY_TONES.loss).sort((a, b) => b.frame - a.frame).map(({ painted, shown, frame }) => ({ painted, shown, frame }));
+}
+
+/** a surface has come to the end of its ramp: from this share of the frame, and of its own px (%) */
+export const RAMP_ENDS = Object.freeze({ frame: 1, px: 75 });
+
+/**
+ * Which surfaces that keep to a ramp (gfx/material.js `ramp`) have come to its end: where most px of a material stand on the
+ * darkest or the lightest step of its ramp, the light goes on past it, and form and marks are lost there. A ramp of two steps has no middle: it is not asked.
+ * @param {{ width: number, height: number, data: Uint8Array | Uint8ClampedArray }} final
+ * @param {{ width: number, height: number, data: Uint8Array | Uint8ClampedArray } | null | undefined} material the `material` view
+ * @param {[number, number[][]][] | null | undefined} held the page's materials that keep to a ramp: [id, its ramps]
+ * @returns {{ id: number, end: 'darkest' | 'lightest', step: number, share: number, frame: number }[]} the largest first · step: 0xRRGGBB ·
+ *   share: % of its px on its ramp · frame: % of the frame they hold
+ */
+export function rampEnds(final, material, held) {
+  if (!material || !held || !held.length) return [];
+  const ids = materialIds(material), d = final.data, N = ids.length;
+  /** of each material: its steps → the end they are (0: none, 1 the darkest, 2 the lightest) and how many px show them */
+  const of = /** @type {(Map<number, { end: number, px: number }> | null)[]} */ (new Array(MAT_MAX).fill(null));
+  for (const [id, ramps] of held) {
+    const steps = of[id] = new Map();
+    for (const r of ramps) if (r.length > 2) r.forEach((c, i) => { const end = i === 0 ? 1 : i === r.length - 1 ? 2 : 0, was = steps.get(c); steps.set(c, { end: was && was.end !== end ? 0 : end, px: 0 }); });      // (the end of one ramp in the middle of another is no end)
+  }
+  for (let i = 0, p = 0; i < N; i++, p += 4) { const at = of[ids[i]]?.get((d[p] << 16) | (d[p + 1] << 8) | d[p + 2]); if (at) at.px++; }
+  /** @type {ReturnType<typeof rampEnds>} */ const out = [];
+  for (const [id] of held) {
+    const steps = [...(of[id] ?? [])], all = steps.reduce((s, [, e]) => s + e.px, 0), frame = (100 * all) / N;
+    if (frame < RAMP_ENDS.frame) continue;
+    for (const k of [1, 2]) {
+      const there = steps.filter(([, e]) => e.end === k).sort((a, b) => b[1].px - a[1].px), share = (100 * there.reduce((s, [, e]) => s + e.px, 0)) / all;
+      if (share >= RAMP_ENDS.px) out.push({ id, end: k === 1 ? 'darkest' : 'lightest', step: there[0][0], share, frame });      // (of several ramps: the end most of them show)
+    }
+  }
+  return out.sort((a, b) => b.frame - a.frame);
+}
+
+/**
+ * Does the PAINT of a plane say what the LIGHT says? Read on its px that carry a form, in patches of 8 × 8 px, each about
+ * its own mean: the tone a thing has, how far it stands and the hour drop out, and what is left is how the tone changes
+ * over one small piece of surface, beside how the light changes there. Px at the top of the light view (2 and more) are
+ * left out: how the light changes there is not known.
+ * @param {{ band: ArrayLike<number>, normal?: any, light?: any, albedo?: any }} v planeChecks' views
+ * @param {number} k the plane's band @param {ArrayLike<number> | null} skip 1 per px to leave out (unlit)
+ * @returns {{ share: number, slope: number, patches: number } | null} patches: those in which both change by something one
+ *   sees · share: % of them whose albedo rises and falls with the light · slope: stops the albedo changes for each stop of
+ *   light · null without the three views and their width
+ */
+function paintOnLight(v, k, skip) {
+  const N = v.band.length, W = v.albedo ? v.albedo.width : 0, S = 8;
+  if (!v.normal || !v.light || !(W > 0) || N % W) return null;
+  const nd = v.normal.data, ad = v.albedo.data, tol = PLANE_LIGHT.normalTol, eps = 2 * LIN[1], H = N / W;
+  const { lum, clipped } = lightValues({ W, N, d: v.light.data }), lab = imageToOklab(v.albedo);
+  let patches = 0, along = 0, rise = 0, run = 0;
+  for (let y0 = 0; y0 + S <= H; y0 += S) for (let x0 = 0; x0 + S <= W; x0 += S) {
+    let n = 0, a1 = 0, a2 = 0, g1 = 0, t1 = 0, t2 = 0, at = 0, gt = 0;
+    for (let y = y0; y < y0 + S; y++) for (let i = y * W + x0, end = i + S; i < end; i++) {
+      const p = i * 4;
+      if (v.band[i] !== k || (skip && skip[i]) || clipped[i] || (Math.abs(nd[p] - 128) <= tol && Math.abs(nd[p + 1] - 128) <= tol)) continue;
+      const a = lab[i * 3], g = Math.log2(Math.max(eps, 0.2126 * LIN[ad[p]] + 0.7152 * LIN[ad[p + 1]] + 0.0722 * LIN[ad[p + 2]])), t = Math.log2(Math.max(eps, lum[i]));
+      n++; a1 += a; a2 += a * a; g1 += g; t1 += t; t2 += t * t; at += a * t; gt += g * t;
+    }
+    if (n < 24) continue;
+    const va = a2 - (a1 * a1) / n, vt = t2 - (t1 * t1) / n;
+    rise += gt - (g1 * t1) / n; run += vt;
+    if (va < 1e-4 * n || vt < 1e-2 * n) continue;                       // a hundredth of L, a tenth of a stop: less is not seen
+    patches++;
+    if (at - (a1 * t1) / n > 0.6 * Math.sqrt(va * vt)) along++;
+  }
+  return { share: patches ? (100 * along) / patches : 0, slope: run > 0 ? rise / run : 0, patches };
 }
 
 /**
@@ -674,7 +784,9 @@ export function unlitMask(material, ids) {
  *   shadow    % of the plane in the key's shadow (play plane and near frame only): from the `shadow` view (the
  *             shadow term alone, 1 = lit); from the `sun` view only when `cookie` is false or 0 (the env has no cloud
  *             cookie: stats.key.cookie); NaN = not measured (only a `sun` view, and a cookie on or unknown)
- * Px of an UNLIT material are left out of all four when they are known: the key never touches them, so a form on them
+ *   repeats   the play plane only: how far its paint says what its light says (paintOnLight); null = not measured. A
+ *             plane behind it may step its albedo by its form (massRecipe `tones`), so that it holds in the haze
+ * Px of an UNLIT material are left out of all of them when they are known: the key never touches them, so a form on them
  * changes the number and not one px of the picture. `unlit` says which they are: a mask (1 per unlit px, the size of
  * `band`), or the ids of the page's unlit materials together with the `material` view.
  * @param {{ band: ArrayLike<number>, bands: { name: string, sky?: boolean }[], normal?: { data: Uint8Array } | null,
@@ -682,7 +794,7 @@ export function unlitMask(material, ids) {
  *   shadow?: { data: Uint8Array } | null, cookie?: boolean | number | null,
  *   material?: { width: number, height: number, data: Uint8Array } | null, unlit?: ArrayLike<number> | null }} v
  *   images at the size of `band`
- * @returns {{ name: string, px: number, share: number, sky: boolean, normals: number, light: number, albedo: number, shadow: number, shadowFrom: '' | 'shadow' | 'sun', unlit: number, judged: number }[]}
+ * @returns {{ name: string, px: number, share: number, sky: boolean, normals: number, light: number, albedo: number, shadow: number, shadowFrom: '' | 'shadow' | 'sun', unlit: number, judged: number, repeats?: { share: number, slope: number, patches: number } | null }[]}
  *   one row per band that holds px (share = % of the frame); NaN = not measured · unlit: % of the plane's px that are
  *   unlit and were left out (NaN = not known: they are counted) · judged: % of the frame the measures were taken over
  */
@@ -712,30 +824,70 @@ export function planeChecks(v) {
       albedo: v.albedo && lit ? stopsOf(v.albedo.data, v.band, k, 1, skip).range : NaN,
       shadow: sd && lit && near ? (100 * sh) / lit : NaN, shadowFrom: /** @type {'' | 'shadow' | 'sun'} */ (sd && near ? from : ''),
       unlit: known && px ? (100 * (px - lit)) / px : NaN, judged: (100 * lit) / Math.max(1, N),
+      repeats: b.name === 'play' && lit ? paintOnLight(v, k, skip) : null,
     };
   }).filter((r) => r.px > 0);
 }
 
+/** An opening holds this share (%) of the frame at most: past it, three far planes hold PLANE_LIGHT.sliver % of the frame each with ease. */
+const OPENING_MAX = 33;
+
 /**
- * What the plane checks point at: flat planes (no normals), shade that looks painted into the albedo, no cast shadow
- * on the play plane. Hints, not verdicts: a far silhouette may be flat on purpose, a lamp-lit room has no sun shadow.
+ * A view seen through an opening (a window in a room, a doorway, the mouth of a cave): what lies behind the play plane,
+ * the sky with it, when it holds a third of the frame or less and 90 % of it lies in parts that each touch one edge of
+ * the frame at most. Its planes are judged on the opening, not on the frame: a room's one window is a small part of the
+ * frame, and still a whole view.
+ * @param {ArrayLike<number>} band bandMap() @param {{ name: string, sky?: boolean }[]} bands @param {number} W @param {number} H
+ * @returns {{ share: number, of: number[] } | null} share: the opening, % of the frame · of: each band behind the play
+ *   plane (the sky too), % of the opening
+ */
+export function seenThrough(band, bands, W, H) {
+  const N = W * H, far = bands.map((b) => b.name !== 'play' && b.name !== 'fore'), open = new Uint8Array(N), n = new Float64Array(bands.length);
+  let total = 0;
+  for (let i = 0; i < N; i++) { const k = band[i]; if (k >= 0 && far[k]) { open[i] = 1; n[k]++; total++; } }
+  if (!total || total > (OPENING_MAX / 100) * N) return null;
+  const stack = new Int32Array(total);
+  let inside = 0;
+  for (let s = 0; s < N; s++) {
+    if (open[s] !== 1) continue;
+    let sp = 0, m = 0, x0 = W, x1 = -1, y0 = H, y1 = -1;
+    stack[sp++] = s; open[s] = 2;
+    while (sp) {
+      const i = stack[--sp], x = i % W, y = (i - x) / W;
+      m++;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      for (let q = 0; q < 4; q++) {
+        const j = q === 0 ? (x > 0 ? i - 1 : -1) : q === 1 ? (x < W - 1 ? i + 1 : -1) : q === 2 ? i - W : i + W;
+        if (j >= 0 && j < N && open[j] === 1) { open[j] = 2; stack[sp++] = j; }
+      }
+    }
+    if (Number(x0 === 0) + Number(y0 === 0) + Number(x1 === W - 1) + Number(y1 === H - 1) <= 1) inside += m;
+  }
+  return inside >= 0.9 * total ? { share: (100 * total) / N, of: Array.from(n, (v) => (100 * v) / total) } : null;
+}
+
+/**
+ * What the plane checks point at: flat planes (no normals), shade that looks painted into the albedo, a play plane lit
+ * twice (its paint says what its light says), no cast shadow on the play plane. Hints, not verdicts: a far silhouette may
+ * be flat on purpose, a lamp-lit room has no sun shadow, snow lies on top of things, where the light falls too.
  * A plane is judged on its lit px: with under PLANE_LIGHT.minShare % of the frame left after its unlit px are taken
  * out, it is not judged. Where the rows do not know the unlit px (unlit: NaN) they are counted as flat, and a caller
  * says so beside a `normals` hint.
  * With `more` also: `weak`, a plane behind the play plane whose px carry normals while its light spans under
  * PLANE_LIGHT.lightStops (the key is too weak to model it); `sliver`, a plane behind the play plane that shows under
  * PLANE_LIGHT.sliver % of the frame, said BEFORE the small-plane skip (a strip is exempt from every other check, so
- * it is named); `depth`, the sky and the play plane holding over PLANE_LIGHT.pair % between them.
- * @param {ReturnType<typeof planeChecks>} rows @param {{ daylight?: boolean, more?: boolean }} [o] daylight: judge the
- *   cast shadow · more: the weak, sliver and depth hints too (a caller that maps ids to its own words opts in)
- * @returns {{ id: 'normals' | 'painted' | 'shadow' | 'weak' | 'sliver' | 'depth', plane: string, gap: number, text: string }[]} gap > 0, in margins
+ * it is named); `depth`, the sky and the play plane holding over PLANE_LIGHT.pair % between them. With `opening`
+ * (seenThrough) the far planes' sliver is read on the opening, and `depth` is not asked: the room is the subject.
+ * @param {ReturnType<typeof planeChecks>} rows @param {{ daylight?: boolean, more?: boolean, opening?: { share: number, of: Record<string, number> } | null }} [o]
+ *   daylight: judge the cast shadow · more: the weak, sliver and depth hints too (a caller that maps ids to its own words opts in) · opening: by plane name
+ * @returns {{ id: 'normals' | 'painted' | 'twice' | 'shadow' | 'weak' | 'sliver' | 'depth', plane: string, gap: number, text: string }[]} gap > 0, in margins
  */
 export function planeHints(rows, o = {}) {
-  /** @type {{ id: 'normals' | 'painted' | 'shadow' | 'weak' | 'sliver' | 'depth', plane: string, gap: number, text: string }[]} */ const out = [];
+  /** @type {{ id: 'normals' | 'painted' | 'twice' | 'shadow' | 'weak' | 'sliver' | 'depth', plane: string, gap: number, text: string }[]} */ const out = [];
   const P = PLANE_LIGHT;
   if (o.more) {
     const sky = rows.filter((r) => r.sky).reduce((a, r) => a + r.share, 0), play = rows.filter((r) => r.name === 'play').reduce((a, r) => a + r.share, 0);
-    if (play > 0 && sky + play > P.pair) {
+    if (!o.opening && play > 0 && sky + play > P.pair) {
       out.push({ id: 'depth', plane: 'play', gap: (sky + play - P.pair) / (100 - P.pair),
         text: `sky ${sky.toFixed(1)} % + play ${play.toFixed(1)} % = ${(sky + play).toFixed(1)} % of the frame (over ${P.pair} %): the planes between and in front hold too little to read as depth. Lower the play plane's top or the horizon, raise the planes behind it, or add a near plane` });
     }
@@ -743,9 +895,10 @@ export function planeHints(rows, o = {}) {
   for (const r of rows) {
     if (r.sky) continue;
     const behind = r.name !== 'play' && r.name !== 'fore';
-    if (o.more && behind && r.share < P.sliver) {
-      out.push({ id: 'sliver', plane: r.name, gap: (P.sliver - r.share) / P.sliver,
-        text: `${r.name}: ${r.share.toFixed(1)} % of the frame (under ${P.sliver} %): a strip, not a plane${r.share < P.minShare ? ', and too small for the other plane checks' : ''}. Raise its silhouette, lower what stands in front of it, or drop the plane` });
+    const held = o.opening && behind ? o.opening.of[r.name] ?? r.share : r.share;
+    if (o.more && behind && held < P.sliver) {
+      out.push({ id: 'sliver', plane: r.name, gap: (P.sliver - held) / P.sliver,
+        text: `${r.name}: ${held.toFixed(1)} % of ${o.opening ? `the opening it is seen through (${o.opening.share.toFixed(1)} % of the frame)` : 'the frame'} (under ${P.sliver} %): a strip, not a plane${r.share < P.minShare ? ', and too small for the other plane checks' : ''}. Raise its silhouette, lower what stands in front of it, or drop the plane` });
     }
     const judged = Number.isFinite(r.judged) ? r.judged : r.share;
     if (judged < P.minShare) continue;
@@ -758,6 +911,11 @@ export function planeHints(rows, o = {}) {
     if (Number.isFinite(r.light) && Number.isFinite(r.albedo) && r.light < P.lightStops && r.albedo >= P.albedoStops && (flat || !Number.isFinite(r.normals))) {
       out.push({ id: 'painted', plane: r.name, gap: (r.albedo - P.albedoStops) / P.albedoStops + 0.5,
         text: `${r.name}: its light spans ${r.light.toFixed(1)} stops but its albedo ${r.albedo.toFixed(1)}: the shade looks painted in (darkened albedo, not light)` });
+    }
+    const w = r.repeats;
+    if (w && w.patches >= P.twicePatches && P.twice.some(([share, stops]) => w.share >= share && w.slope >= stops)) {
+      out.push({ id: 'twice', plane: r.name, gap: Math.min(1, 0.25 + w.slope / 4),
+        text: `${r.name}: in ${w.share.toFixed(0)} % of ${w.patches} patches of its surface the albedo is light just where the light falls and dark where it does not, by ${w.slope.toFixed(1)} stops for each stop of light: the light is in the paint already, and the engine lights it once more` });
     }
     if (o.more && behind && !flat && Number.isFinite(r.normals) && Number.isFinite(r.light) && r.light < P.lightStops) {
       out.push({ id: 'weak', plane: r.name, gap: (P.lightStops - r.light) / P.lightStops,
@@ -885,6 +1043,10 @@ async function main() {
   const say = opt.json === true ? () => {} : (/** @type {string} */ l) => console.log(l);
   opt.ref = opt.ref.flatMap((/** @type {string} */ r) => (fs.existsSync(r) || !r.includes(',') ? [r] : r.split(',').map((x) => x.trim()).filter(Boolean)));
   if (!pos.length) throw new UsageError('no images given');
+  /** where the maps of a picture go, without their ending @param {string} file */
+  const mapBase = (file) => path.join(String(opt.maps), path.basename(file).replace(/\.[^.]+$/, ''));
+  checkOutputs([['--json', opt.json === true ? null : opt.json, '.json'], .../** @type {[string, string][]} */ (opt.maps ? pos.flatMap((f) => ['isolated', 'flat'].map((v) => [`--maps, of ${f}:`, `${mapBase(f)}_${v}.png`])) : [])],
+    [...pos, ...['ref', 'depth', 'normal', 'light', 'albedo', 'sun', 'shadow'].flatMap((k) => opt[k])]);
   const forced = opt.size ? parseSize(opt.size) : null;
   const near = opt.near !== undefined ? Number(opt.near) : 0.2;
   const load = (/** @type {string} */ f) => { try { return loadImage(f); } catch (e) { throw new UsageError(`cannot read ${f}: ${e.message}`); } };
@@ -945,7 +1107,7 @@ async function main() {
     results.push({ file, size, pixelScale: px, depth: dfile || null, nearSource: stats.nearSource, rows });
     if (opt.maps) {
       const m = lookMaps(prep(fit(img, size)));
-      const base = path.join(String(opt.maps), path.basename(file).replace(/\.[^.]+$/, ''));
+      const base = mapBase(file);
       fs.mkdirSync(String(opt.maps), { recursive: true });
       saveImage(`${base}_isolated.png`, m.isolated); saveImage(`${base}_flat.png`, m.flat);
       say(`  maps: ${base}_isolated.png  ${base}_flat.png`);
@@ -973,8 +1135,9 @@ async function main() {
     /** @type {any} */ const extra = {};
     if (z && (views.normal || views.light || views.albedo || views.sun || views.shadow)) {
       // a round's frame: the bands the round stored, so both name the planes alike; else read from the depth picture (bg1, bg2 …)
-      const stored = bandsOfRound(file), bands = stored || bandsFromDepth(z), planes = planeChecks({ band: bandMap(z, bands), bands, ...views });
-      const hints = planeHints(planes, { daylight: stats.planeLight > 35, more: true });
+      const stored = bandsOfRound(file), bands = stored || bandsFromDepth(z), bmap = bandMap(z, bands), planes = planeChecks({ band: bmap, bands, ...views });
+      const thr = seenThrough(bmap, bands, size.width, size.height);
+      const hints = planeHints(planes, { daylight: stats.planeLight > 35, more: true, opening: thr && { share: thr.share, of: Object.fromEntries(bands.map((b, k) => [b.name, thr.of[k]])) } });
       extra.planes = planes; extra.planeHints = hints;
       extra.bandsFrom = stored ? 'round' : 'depth';
       say(`  light by plane     px %   normals %   light stops   albedo stops   in cast shadow %${stored ? '   (planes named as the round named them: round.json)' : ''}`);

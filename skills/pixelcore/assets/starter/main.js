@@ -7,7 +7,7 @@
 //
 // What it demonstrates, top to bottom:
 //   1. a palette built from ramps (palette snap + dither happen in the renderer)
-//   2. a layer stack (layerStack: two background planes, the play plane, a near frame, one haze step per plane)
+//   2. a layer stack (layerStack: two background planes, the play plane, one in front of it, one haze step per plane)
 //   3. SURFACES: every mass is a SHAPE x a FORM x a MATERIAL through paintSurface (paint/form-*.js). A TILTED PLANE
 //      (formPlane: what is laid on it foreshortens with it, its normal is what the key lights), round forms in bands,
 //      a face-on wall, a REFLECTIVE inlay (material light props), contact shade from the forms' own depth
@@ -22,24 +22,31 @@
 //      a steady lamp, motes in the lit places, ?weather=rain|snow, clouds on the far plane, and one event table that
 //      turns gameplay facts into puffs, bursts and pushes (bridgeLife). __px.life holds the counts.
 //   7. the app framework: fixed 1/60 s loop, scene object, `time(t)` for deterministic stills / clips
-// createApp() honours the page-contract URL params (seed, paused, t, cam, view, nohud, q, nopasses, nofx, noair, mute,
-// scale, and env=<URL-encoded JSON LightEnv patch>, deep-merged into the env below) and installs window.__px, which
-// every script in the skill drives (shot, record, rigid, look). Your own URL parameters: app.param('demo', false).
+// createApp() honours the page-contract URL params (seed, paused, t, cam, view, nohud, q, nopasses, nofx, noair, mute, scale, and env=<URL-encoded JSON
+// LightEnv patch>, deep-merged into the env below) and installs window.__px, which every script drives. Your own: app.param('demo', false).
 // Films / loops / stills with a locked camera: whole cycles per loop (core/period.js) and `loop: <seconds>` in the
 // env and in createLife / createWind, so fields, parts, warps and the engine's time-driven light repeat too.
 
 import {
-  createApp, STEP, withUrlEnv, mergeEnv, setFrame,
-  bakeScene, parseGrid, layerStack, Z, OCC_CAST,
-  rampFrom, buildPalette, registerPalette, hexToLinear, mixRamps,
-  valueNoise, hash1, clamp, dampTo, createSprite,
-  shapeRect, shapePoly, shapeEllipse, shapeOp, shapeEdge, shapeFill, shapeFn, shapeMask, formFlat, formPlane, formRound, formBevel, formRidged, formRelief,
-  patternOf, paintSurface, bakeOcclusion, keyLight,
-  createParticles, createTilemap, createCamera, createHero, createWind, createLife, bridgeLife, createCollider,
-  defineEmitters, createBlades, createHanger, createLamp, createAmbience, createWeather, createCloudDrift,
-  createField, createPart, createWarp, createReflection,
-  createUiTheme, panel, uiText, FACE_MIN_H,
+  createApp, STEP, withUrlEnv, mergeEnv, setFrame, setStyle, bakeScene, parseGrid, layerStack, Z, OCC_CAST,
+  rampFrom, buildPalette, registerPalette, hexToLinear, mixRamps, valueNoise, hash1, clamp, dampTo, createSprite,
+  shapeRect, shapePoly, shapeEllipse, shapeOp, shapeEdge, shapeFn, shapeMask, formFlat, formPlane, formRound, formBevel, formRidged, formRelief,
+  patternOf, paintSurface, bakeOcclusion, closeShape, keyLight, createUiTheme, panel, uiText, FACE_MIN_H,
+  createTilemap, createCamera, createHero, createWind, createLife, bridgeLife, createCollider, createLamp, createField, createPart, createWarp, createReflection,
 } from './engine/pixelcore.js';
+import { createLobes } from './engine/lobes.js';
+import { lie } from './engine/lobes/lie.js';
+import { createParticles } from './engine/particles.js';
+import { createMarks } from './engine/marks.js';
+import { hovering } from './engine/marks/hovering.js';
+import { falling } from './engine/marks/falling.js';
+import { SNOW, SPARKS } from './rows/marks.js';
+import { createThreads } from './engine/threads.js';
+import { standing } from './engine/threads/standing.js';
+import { swung } from './engine/threads/swung.js';
+import { LANTERN } from './rows/threads.js';
+import { createBody } from './engine/body.js';
+import { onTwo } from './engine/body/onTwo.js';
 
 // THE FRAME. Any size and aspect works. Every px number below is written "as at 640 × 360" and goes through px() (whole
 // px) or S.len() (speeds, float lengths): core/scale.js, the unit is the shorter side / 360. Line weights, dither and
@@ -47,6 +54,8 @@ import {
 const FRAME = { width: 640, height: 360, // px:size  (new-project --size rewrites this line)
 };
 const S = setFrame(FRAME.width, FRAME.height), px = S.px;
+const SEED = 1; // px:seed  (new-project writes the project's own: another wall, hill, sky than the last work's)
+setStyle({ seed: SEED });
 
 // ---- 1. Palette — REPLACE ME. Build yours from the user's references (ramps dark → light, hue-shifted, with the
 //    in-between steps the light needs). The renderer snaps the lit image to it with a layer-anchored dither.
@@ -64,7 +73,7 @@ registerPalette('starter', buildPalette({ ramps: [STONE, WARM, ...STONE_LIT] }))
 /** Scene layout derived from the view size, so `new-project --size` works for any aspect. @param {number} W @param {number} H */
 function makeLayout(W, H) {
   const cols = Math.ceil((W * 1.5) / 8), rows = Math.ceil(H / 8);
-  const ground = rows - Math.max(4, Math.round(rows * 0.16));          // first solid row of the floor (the ground band is 16 % of the frame here: over 12 % its cut face wants strata, see its paint below)
+  const ground = rows - Math.max(3, Math.round(rows * 0.11));          // first solid row of the floor (its cut face holds 12 % of the frame at most, or wears strata: see its paint below)
   const stepX = Math.round(cols * 0.66), stepW = Math.min(px(16), cols - stepX), stepH = px(4);   // (tile counts scale too)
   const ledgeX = Math.round(cols * 0.22), ledgeN = px(9), ledgeY = ground - ledgeN;
   const grid = [];
@@ -81,12 +90,12 @@ function makeLayout(W, H) {
   const mid = Math.round(cols * 0.42) * 8, floorY = ground * 8;         // the lamp's column; the floor's top edge (world px)
   return {
     grid: parseGrid(grid), worldW: cols * 8, worldH: rows * 8, floorY,
-    // the actor's patrol span: clear of the corner framing ink (a figure behind it fails the lit-frame check)
+    // the actor's patrol span: clear of what stands in front at the scene's end (a figure behind it fails the lit-frame check)
     walkMin: Math.max(px(40), Math.round(W * 0.3)), walkMax: stepX * 8 - px(14),
     lamp: { x: mid + px(3), y: floorY },
     ledge: { x: ledgeX * 8, y: ledgeY * 8, w: ledgeN * 8 },             // the one-way ledge (things hang under it)
     inlay: { x: mid - px(20), w: px(120), depth: px(10) },              // a polished strip of the floor, under the lamp
-    wellX: Math.round((W + (cols * 8 - W) * 0.25) * 0.68),              // the sky shaft / light well, in far-layer px
+    wellX: Math.round((W + (cols * 8 - W) * 0.25) * 0.3),               // the sky shaft / light well, in far-layer px: away from the lit wall, or the two are one pale shape at a squint
     wall: { x: mid - px(112), y: floorY - px(84), w: px(180), h: px(84) },   // the back wall behind the lamp ...
     door: { x: mid - px(76), y: floorY - px(40), w: px(20) },           // ... and a dark opening in it (world px)
     box: { x: mid - px(50), w: px(20), h: px(22) },                     // a box that stands against the wall
@@ -99,7 +108,7 @@ function makeLayout(W, H) {
 // renderer and one haze step per background plane (env.fog + fog.layers). More planes: add rows (scenes.md §2).
 const STACK = layerStack({
   planes: [{ name: 'mid', z: 0.8 }, { name: 'far', z: 0.92 }],   // parallax follows z: 0.5 and 0.25
-  near: 1,                                                        // one framing plane: 'fore' (z .14, parallax 1.1)
+  near: [{ name: 'fore', z: 0.22, parallax: 1.1 }],                // one plane in front, near enough to the play plane for the key
   haze: { color: [0.12, 0.135, 0.17], near: [0.06, 0.07, 0.095], to: 0.62 },
 });
 
@@ -144,7 +153,7 @@ function bake(L, seed, view) {
           // a far mass is still a SURFACE: a shape from its profile, a RELIEF form for the key, a calm material (`detail`)
           const ridge = shapeFn(0, 0, F.w, F.h, (x, y) => (y >= top[x] ? 1 : 0));
           paintSurface(F, ridge, formRelief({ shape: ridge, round: px(36), bumps: [[0.012 / S.k, S.len(24)], [0.04 / S.k, S.len(10)]], seed }),
-            { ramp: STONE, body: 8, pattern: patternOf('grain', { cell: [px(56), px(5)], small: 0, seed: seed + 5 }), detail: STACK.planes[1].detail, seed });
+            { ramp: STONE, body: 7, pattern: patternOf('grain', { cell: [px(56), px(5)], small: 0, seed: seed + 5 }), detail: STACK.planes[1].detail, seed });
         },
       },
       {
@@ -178,7 +187,7 @@ function bake(L, seed, view) {
         name: 'surface', paint(ctx) {                              // the play surface from the grid's surface fields
           const P = ctx.layers.surface, s = /** @type {NonNullable<typeof ctx.surface>} */ (ctx.surface);
           // The ground, from the grid's surface fields: a RELIEF body (bumps under ~0.02 leave it flat), its top two px a plane that faces UP. occ 255
-          // (see above): in its own shade under its lit top its cut face is a dark mass: 12 % of the frame at most, or strata on it (here the near bank hides them).
+          // (see above): in its own shade under its lit top its cut face is a dark mass: 12 % of the frame at most, or strata on it.
           const body = shapeMask(s.solid, s.w, s.h), crust = shapeFn(0, 0, s.w, s.h, (x, y) => (s.solid[y * s.w + x] && s.up[y * s.w + x] <= 2 ? 1 : 0));
           paintSurface(P, body, formRelief({ surface: s, round: px(8), bumps: [[0.02 / S.k, S.len(9)], [0.06 / S.k, S.len(4)]], seed }),
             { ramp: STONE, body: 6, pattern: patternOf('courses', { cell: [px(46), px(7)], seed: seed + 1 }), wear: 0.35, occ: 255, seed: seed + 1 }, { z: Z.SURFACE });
@@ -188,10 +197,10 @@ function bake(L, seed, view) {
           // own colour where it faces it. Section 5 puts the live reflection on exactly these px (onMat).
           const I = L.inlay;
           paintSurface(P, shapeRect(I.x, L.floorY, I.w, I.depth), formFlat(), { ramp: STONE, body: 3, occ: 255, light: { reflect: 0.7, receive: 0.5, gloss: 0.4 } }, { z: Z.SURFACE, ztest: false });
-          // a few back pillars at WALL depth (no collision, occ 0): round forms the key models
+          // a few back pillars at WALL depth (no collision, occ 0): round forms the key models, no two broken off alike (plain ones are one outline stamped in a row); none where only the pool's edge reaches, half lamp and half key: this small palette has no tone for it
           for (let x = px(70); x < s.w - px(40); x += px(150) + Math.round(ctx.rng() * px(80))) {
-            const box = [x, L.floorY - px(120), px(14), px(120)];
-            paintSurface(P, shapeRect(box[0], box[1], box[2], box[3]), formRound({ of: 'cylinder', box }), stuff(6, 'none', [8, 8], seed), { z: Z.WALL });
+            const w = px(10 + 12 * hash1(x, seed)), h = px(56 + 88 * hash1(x + 1, seed)), box = [x, L.floorY - h, w, h]; if (x + w > L.wall.x + L.wall.w && x < L.lamp.x + px(130)) continue;
+            paintSurface(P, shapeEdge(shapeRect(box[0], box[1], box[2], box[3]), { kind: 'chip', sides: 'top', amp: px(9), cell: px(5), seed: seed + x }), formRound({ of: 'cylinder', box }), stuff(6, 'none', [8, 8], seed), { z: Z.WALL });
           }
           // a BACK WALL behind the lamp (a room's back wall, a building front): occ 0, so the lamp's pool lands on it.
           // Face-on courses, a chipped top edge, a dark opening cut out of the shape. REPLACE ME.
@@ -222,15 +231,11 @@ function bake(L, seed, view) {
         },
       },
       {
-        // FRAMING INK in front of everything: a low bank along the foot of the frame, higher toward the two ends of the scene, under
-        // the action band, its top edge stepped (scenes.md §8.10). REPLACE ME:
-        // a near plane that frames a view holds 10–20 % of it in two or three ink tones (here three bands, UNLIT: the albedo is the final tone) or is lit form at z .2–.26.
+        // HOW THE PICTURE ENDS (scenes.md §8.10): on ONE side, in the scene's own stone at the steps of its middle, and nothing at the other. The
+        // block that comes in at the far end of the scene is lit form (z .22). REPLACE ME: closeShape has five other ways; most views need none.
         name: 'fore', paint(ctx) {
-          const N = ctx.layers.fore, end = N.w * 0.17;
-          const rise = (/** @type {number} */ x) => N.h * (0.135 + 0.2 * Math.max(0, 1 - Math.min(x, N.w - x) / end));   // higher toward the two ends
-          N.brush({ mat: { unlit: true } });
-          for (const [k, tone, sd] of [[1, STONE[4], 0], [0.7, STONE[2], 3], [0.4, STONE[1], 7]])
-            shapeFill(N, shapeEdge(shapeFn(0, 0, N.w, N.h, (x, y) => (y >= N.h - rise(x) * k ? 1 : 0)), { kind: 'step', sides: 'top', amp: px(6), cell: px(11), seed: seed + sd }), tone);
+          const N = ctx.layers.fore, s = closeShape('side', { w: N.w, h: N.h, on: 'right', size: 0.7, seed });
+          paintSurface(N, s, formRelief({ shape: s, round: px(14), seed }), stuff(5, 'cells', [px(20), px(26)], seed + 90));
         },
       },
     ],
@@ -265,8 +270,8 @@ const ENV = withUrlEnv(STACK.apply(mergeEnv({
   gi: { sky: [0.09, 0.11, 0.15], skyBelow: 0.15, emissiveGain: 2 },
   rim: { plane: true, width: 2, color: [0.62, 0.72, 0.9], gain: 1.1 },  // a LIT PLANE: 2 px where a big mass faces the key; thin members and the frame take none
   areas: [],                                                     // life.areas(env) writes the lamps' spill here
-  shafts: { mode: 'parallel', dir: [0.12, 1], color: [0.7, 0.8, 1.0], intensity: 0.3, levels: 3, streak: { contrast: 0.2 },
-    source: { x: 0.7, y: 0, radius: 0.14, radiusY: 0.8, power: 2 } },
+  shafts: { mode: 'parallel', dir: [0.12, 1], color: [0.7, 0.8, 1.0], intensity: 0.16, levels: 3, streak: { contrast: 0.2 },   // (quieter than the lamp: the wall is what the eye goes to first)
+    source: { x: 0.32, y: 0, radius: 0.14, radiusY: 0.8, power: 2 } },
   bloom: { threshold: 0.9, intensity: 1.4, radius: S.len(8), halo: 0, quant: 0.05, glow: { gain: 1.2, radius: S.len(7), window: S.len(9) } },   // halo 0: a small lamp stays a lamp
   lights: { wobble: 0.2, dither: 0.02 },
   grade: { dither: 0.04, ditherFar: 0 },
@@ -280,15 +285,12 @@ const makeEnv = (wellX) => Object.assign(ENV, { well: { x: wellX, parallax: STAC
 // ---- 5. Motion + the living scene — REPLACE ME. Everything that moves is a kit under ONE life manager (life.md): it
 //    sways in one wind, gives way to the actor and answers events. All simulation lives in step(dt) so `time(t)` can
 //    replay it deterministically.
-// The actor is the one-call game hero (createHero = createBiped + game states + a cloth tail: characters.md §3.1): it
+// The actor is a game hero (createHero = a body + game states + a cloth tail: characters.md §4): it
 // reads an anim record { x, y, vx, vy, facing, grounded } each tick (createPlatformer's hero.anim fits as is).
 // REPLACE ME: height, proportions, ramps and parts from the brief (characters.md §0). A value plan even for a
 // placeholder: dark hair and legs, a light top, light skin, the darkest outline, a scarf OFF the colours behind it.
 const AH = px(26), ACTOR_H = AH >= 20 && AH < FACE_MIN_H ? FACE_MIN_H : AH;   // just under the height a face reads at: drawn AT it; well under, read without one
-const ACTOR = createHero({ H: ACTOR_H, skin: STONE.slice(13, 19), top: STONE.slice(11, 17), legs: STONE.slice(1, 6),
-  hair: STONE.slice(1, 5), brow: STONE[1], outline: STONE[0], head: 0.32, z: Z.ACTOR, name: 'actor',   // name: an actor box + the round's lit-frame check (__px.figures)
-  face: true, states: { runSpeed: S.len(60) }, cloth: { joint: 'neck', ramp: WARM, n: 7 },      // a warm scarf on cold stone
-  ground: () => FLOOR_Y });                                       // the contact shadow stays on the floor in a hop
+const ACTOR = createHero({ body: createBody({ built: onTwo({ drawn: 'side' }), row: { head: 0.32, face: true }, size: ACTOR_H, colors: { skin: STONE.slice(13, 19), top: STONE.slice(11, 17), legs: STONE.slice(1, 6), hair: STONE.slice(1, 5), brow: STONE[1] }, outline: STONE[0], z: Z.ACTOR, name: 'actor' }), states: { runSpeed: S.len(60) }, cloth: { joint: 'neck', ramp: WARM, n: 7 }, ground: () => FLOOR_Y });                                       // the contact shadow stays on the floor in a hop
 let FLOOR_Y = 0;                                                 // set by createSim (the layout's floor line)
 const HEAD = new Float64Array(2);                                // scratch: the top of the head, root-relative px
 
@@ -304,15 +306,15 @@ const BRIDGE = {
  * Everything alive in the scene, built fresh on every reset (same seed = same motion again).
  * @param {ReturnType<typeof makeLayout>} L @param {ReturnType<typeof bake>} B the bake and the sprites that move
  * @param {number} seed @param {number} W @param {number} H @param {any} events the app's event bus
- * @param {string} weather '' | rain | snow | leaves …
+ * @param {string} weather '' | rain | snow
  */
 function createWorld(L, B, seed, W, H, events, weather) {
   const wind = createWind({ x: S.len(10), gust: S.len(16), seed });            // ONE wind for kits, particles and weather
-  const ps = createParticles({ capacity: 384, seed });
-  const emit = defineEmitters(ps, { dust: { colors: [STONE[11], STONE[8]] }, sparks: { colors: [WARM[3], WARM[2], WARM[1]] } });
+  const ps = createParticles({ capacity: 384, seed, types: { sparks: { row: SPARKS, colors: [WARM[3], WARM[2], WARM[1]] },     // a row of numbers, or yours:
+    dust: { row: { burst: 8, angle: -90, spread: 170, speed: [20, 60], life: [0.25, 0.5], gravity: 80, drag: 5, wind: 1, size: [2.4, 1], alpha: [0.85, 0] }, colors: [STONE[11], STONE[8]] } } });
   // ONE collider for particles and weather (walls: false = open above the grid, or weather stops under a default roof)
   const col = createCollider({ tilemap: createTilemap(L.grid, { walls: false }), rects: [[L.wall.x, L.wall.y, L.wall.w, 3]] });
-  const life = createLife({ wind, particles: ps, events, collider: col, emit, view: [W, H], seed });
+  const life = createLife({ wind, particles: ps, events, collider: col, emit: ps.types, view: [W, H], seed });
   const mid = B.baked.buffers.mid, play = B.baked.buffers.surface, under = L.ledge.y + 3;   // the ledge's underside
   // FIELDS: how far a point is pushed, now. Not things: what things READ, so the scene moves as one body of air.
   const air = life.add(createField('wind', { amp: px(3) }));                  // the scene's wind, as px
@@ -332,25 +334,22 @@ function createWorld(L, B, seed, W, H, events, weather) {
   // A LIVE REFLECTION: the strip mirrors the frame across the floor line, only where the MATERIAL reflects (onMat),
   // its rows moved by the ripple field. Planes behind bake theirs once: bakeReflection(layer, layer, { line }).
   const I = L.inlay, mirror = life.add(createReflection({ line: L.floorY, x: I.x, y: L.floorY, w: I.w, h: I.depth, onMat: true, field: pond, alpha: 0.8, fade: 0.4, seed }));
-  life.add(createBlades({ x: L.wall.x + px(6), y: L.floorY, w: px(80), colors: STONE.slice(6, 11), preset: 'grass', seed }));
+  life.add(createThreads({ held: standing({ edge: [L.wall.x + px(6), L.floorY, px(80)] }), row: { held: { high: 7, vary: 0.35, gap: 3, stiff: 65 } }, colors: STONE.slice(6, 11), seed }));
   // a lantern on a chain: dark until a body's centre comes within px(52), out 2.5 s after it left. Its light follows
   // the bob; its spill on the planes behind stays at the bob's REST point and only changes level (rigid).
-  const lantern = life.add(createHanger({ x: L.ledge.x + L.ledge.w - px(10), y: under, len: px(14), preset: 'lantern', colors: [STONE[2], STONE[4], STONE[6], WARM[2]],
-    light: { color: LAMP_COLOR, radius: px(76), model: 'flame', lit: false, proximity: { radius: px(52), hold: 2.5 },
-      spill: { w: px(130), h: px(90), gain: 0.55, falloff: 0.7, onMaterial: 0.6 } } }));
+  const lantern = life.add(createThreads({ held: swung({ from: [L.ledge.x + L.ledge.w - px(10), under], len: px(14) }), row: LANTERN, colors: [STONE[2], STONE[4], STONE[6], WARM[2]],
+    loads: { light: { color: LAMP_COLOR, radius: px(76), model: 'flame', lit: false, proximity: { radius: px(52), hold: 2.5 },
+      spill: { w: px(130), h: px(90), gain: 0.55, falloff: 0.7, onMaterial: 0.6 } } } }));
   // the lamp post's steady light (its glowing px are baked): cast light steady, nothing flickers but flame pixels
   const post = life.add(createLamp({ x: L.lamp.x, y: L.lamp.y - px(50) + 4, color: LAMP_COLOR, intensity: LAMP_POWER, radius: px(130),
     model: 'steady', important: true, name: 'lamp' }));
-  // air bound to the LIT places: motes only inside the sky shaft (it lies on the far plane: `parallax` keeps the
-  // row on it as the camera moves) and in the lamplight; masked through amb.styles
-  const amb = life.add(createAmbience(ps, [
-    { source: 'shaft', x: L.wellX, w: px(100), y0: px(20), y1: L.floorY, parallax: STACK.depth.PARALLAX.FAR, emit: 'motes', colors: [STONE[15]], rate: 8 },
-    { source: 'light', lamp: post, emit: 'motes', colors: [WARM[3], WARM[2]], rate: 3 },
-    { source: 'light', lamp: lantern.lamp, emit: 'motes', colors: [WARM[3], WARM[2]], rate: 3 }], { seed }));
-  if (weather) life.add(createWeather(ps, { kind: weather, view: [W, H], colors: [STONE[17], STONE[13]], seed }));
-  // the top of the frame moves too (round.mjs `motion cover` names a static third): wisps in the FAR plane's own px
-  life.add(createCloudDrift({ x: 0, y: Math.round(H * 0.07), w: W * 2, h: Math.round(H * 0.22), count: 14, speed: S.len(7), kind: 'mix', size: [px(22), px(56)],
-    colors: [STONE[5], STONE[6], STONE[7]], plane: STACK.planes[1], seed }));
+  // motes only in the LIT places: the sky shaft (on the far plane: `parallax` holds it there) and the lamplight; masked through amb.styles
+  const amb = life.add(createMarks({ go: hovering({ places: [
+    { in: 'shaft', x: L.wellX, w: px(100), y0: px(20), y1: L.floorY, parallax: STACK.depth.PARALLAX.FAR, colors: [STONE[15]], rate: 8 },
+    { in: 'light', lamp: post, rate: 3 }, { in: 'light', lamp: lantern.lamp, rate: 3 }] }), colors: [WARM[3], WARM[2]], seed }));
+  if (weather) life.add(createMarks({ go: falling(), colors: [STONE[17], STONE[13]], seed,
+    row: weather === 'snow' ? SNOW : { alpha: 0.5, air: 'rain', go: { count: 150, sheets: [2.4, 0.6], angle: 98, speed: [280, 330], size: [1, 4], wind: 30, splash: true } } }));
+  life.add(createLobes({ moves: lie({ box: [0, Math.round(H * 0.07), W * 2, Math.round(H * 0.22)], count: 14, drift: S.len(7), size: [px(22), px(56), 0.2] }), colors: [STONE[7], STONE[6], STONE[5]], plane: STACK.planes[1], seed }));  // (the top of the frame moves too: round.mjs, `motion cover`)
   const bridge = bridgeLife(events, life, BRIDGE);
   /** put the painted pieces back as they were baked (a fresh world lifts the layers clean again) */
   const dispose = () => { bridge.dispose(); tag.remove(); arm.remove(); drape.remove(); };
@@ -407,7 +406,7 @@ function createSim(L, B, app) {
     /** hand the hero this tick's anim record: its states pick the pose, the scarf follows in the scene's wind
      * @param {number} dt @param {any} [windFn] */
     pose(dt, windFn) {
-      const A = sim.anim, R = ACTOR.R;
+      const A = sim.anim, R = ACTOR.body;
       A.x = sim.x; A.y = L.floorY + sim.y; A.vx = sim.vx; A.vy = sim.vy; A.facing = sim.dir; A.grounded = sim.y === 0 && sim.vy === 0;
       if (dt > 0) ACTOR.update(dt, A, windFn);
       R.at(R.J.headU, R.J.headV + R.J.headR, HEAD);                  // rest point → root-relative px
@@ -422,7 +421,7 @@ function createSim(L, B, app) {
       ps.drawInto(r.batch, r.fx, amb.styles);                       // particles, the ambience masked to its lit places
       mirror.light(post.x, post.y, 0xffb36b, px(130));              // the lamp's streak in the strip, in its own colour
       life.drawFx(r.fx);                                            // weather, the reflection
-      life.lights(r);                                               // the lamps (≤ 10 lit a frame); moved parts and warps upload their rects
+      life.lights(r);                                               // the lamps (12 in full: env.lights.budget); moved parts and warps upload their rects
       life.areas(ENV);                                              // their spill on the planes behind (≤ 8, rigid)
     },
   };
@@ -459,15 +458,15 @@ function demoScene(app) {
       uiText(ui, 'STARTER SCENE', 11, 9, theme);
     },
     // debugging: __px.state() merges inspect(); __px.boxes() / shot.mjs --box actor read boxes() (world px; a game
-    // hero's row takes role: 'hero' (the face test of the lit-frame check) and its state (checked per state): characters.md §0.6)
+    // hero's row takes role: 'hero' (the face test of the lit-frame check) and its state (checked per state): characters.md §0.6; hero: true: what the eye goes to first, the squint test, style.md §9.1)
     inspect() { return { x: sim.x, y: sim.y, vx: sim.vx, dir: sim.dir, pose: ACTOR.states.state, particles: sim.world.ps.count, life: { ...sim.world.life.stats } }; },
-    boxes() { const f = sim.aim(); return [{ name: 'actor', role: 'hero', state: ACTOR.states.state, x: f.x - 2, y: sim.headY() - 4, w: f.w + 4, h: L.floorY - sim.headY() + 4 }]; },
+    boxes() { const f = sim.aim(); return [{ name: 'actor', role: 'hero', state: ACTOR.states.state, x: f.x - 2, y: sim.headY() - 4, w: f.w + 4, h: L.floorY - sim.headY() + 4 }, { name: 'lit wall', kind: 'prop', hero: true, ...L.wall }]; },
   };
 }
 // Every scene member is optional: a still can drop update / time / drawUi. Keep time() {} for films (a seek never replays ticks).
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('view'));
 const app = await createApp({
-  canvas, ...FRAME, seed: 1,
+  canvas, ...FRAME, seed: SEED,
   scenes: { demo: demoScene },
   initial: 'demo',
   input: { preset: 'platformer' },

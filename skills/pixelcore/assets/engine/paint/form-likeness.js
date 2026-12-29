@@ -14,10 +14,14 @@
 // a mirrored copy is a copy. Texture noise below a grid cell averages out: two instances that differ only in speckle
 // are still twins, which is what the eye says too.
 
+import { takes } from '../core/options.js';
+
 /** @typedef {{ g: number, occ: Float32Array, tone: Float32Array, aspect: number, area: number, range: number, w: number, h: number }} RegionSign */
 
 /** at or above this `all`, two things read as the same thing drawn twice */
 export const LIKENESS_TWIN = 0.88;
+
+const REGION_SIGN_OPTIONS = takes('regionSign', 'grid zMin zMax bg');
 
 /**
  * The signature of a painted thing.
@@ -28,6 +32,7 @@ export const LIKENESS_TWIN = 0.88;
  * @returns {RegionSign}
  */
 export function regionSign(src, box, o = {}) {
+  REGION_SIGN_OPTIONS(o);
   const g = Math.max(4, o.grid ?? 16), isBuf = src.aux !== undefined, SW = isBuf ? src.w : src.width, SH = isBuf ? src.h : src.height;
   const rgba = isBuf ? src.albedo : src.data, aux = isBuf ? src.aux : null;
   const shape = box && /** @type {any} */ (box).m ? /** @type {import('./form-shape.js').Shape} */ (box) : null;
@@ -95,6 +100,8 @@ function likeOne(a, b, flip) {
   return { shape, inner, all: shape * (0.35 + 0.65 * inner) };
 }
 
+const SIGN_LIKENESS_OPTIONS = takes('signLikeness', 'flip');
+
 /**
  * How alike two signatures are. `shape` compares the silhouettes (overlap of the two masks fitted to one box, and
  * their proportions), `inner` what is inside (where the tones lie within each thing's own range, and how wide that
@@ -103,6 +110,7 @@ function likeOne(a, b, flip) {
  * @returns {{ shape: number, inner: number, all: number, flipped: boolean }}
  */
 export function signLikeness(a, b, o = {}) {
+  SIGN_LIKENESS_OPTIONS(o);
   if (a.g !== b.g) throw new Error(`signLikeness: grids differ (${a.g}, ${b.g})`);
   if (!a.area || !b.area) return { shape: 0, inner: 0, all: 0, flipped: false };
   const p = likeOne(a, b, false);
@@ -111,14 +119,20 @@ export function signLikeness(a, b, o = {}) {
   return q.all > p.all ? { ...q, flipped: true } : { ...p, flipped: false };
 }
 
+const REGION_LIKENESS_OPTIONS = takes('regionLikeness', 'grid zMin zMax bg flip');
+
 /**
  * Likeness of two painted regions (regionSign of each, then signLikeness).
  * @param {any} srcA @param {any} boxA @param {any} srcB @param {any} boxB
  * @param {{ grid?: number, zMin?: number, zMax?: number, bg?: number | null, flip?: boolean }} [o]
  */
 export function regionLikeness(srcA, boxA, srcB, boxB, o = {}) {
-  return signLikeness(regionSign(srcA, boxA, o), regionSign(srcB, boxB, o), o);
+  REGION_LIKENESS_OPTIONS(o);
+  const { flip, ...look } = o;
+  return signLikeness(regionSign(srcA, boxA, look), regionSign(srcB, boxB, look), { flip });
 }
+
+const LIKENESS_TABLE_OPTIONS = takes('likenessTable', 'flip twin');
 
 /**
  * Every pair of a set of things: how many pairs are twins, the mean likeness, and the most alike pair. For a row of
@@ -127,11 +141,12 @@ export function regionLikeness(srcA, boxA, srcB, boxB, o = {}) {
  * @returns {{ n: number, pairs: number, twins: number, mean: number, worst: { i: number, j: number, all: number } | null }}
  */
 export function likenessTable(signs, o = {}) {
-  const twin = o.twin ?? LIKENESS_TWIN;
+  LIKENESS_TABLE_OPTIONS(o);
+  const twin = o.twin ?? LIKENESS_TWIN, how = { flip: o.flip };
   let pairs = 0, twins = 0, sum = 0;
   /** @type {{ i: number, j: number, all: number } | null} */ let worst = null;
   for (let i = 0; i < signs.length; i++) for (let j = i + 1; j < signs.length; j++) {
-    const l = signLikeness(signs[i], signs[j], o).all;
+    const l = signLikeness(signs[i], signs[j], how).all;
     pairs++; sum += l; if (l >= twin) twins++;
     if (!worst || l > worst.all) worst = { i, j, all: l };
   }

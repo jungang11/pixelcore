@@ -1,5 +1,6 @@
 // @ts-check
-// Pixel fonts defined in code as string-art (no image files).
+// Pixel fonts defined in code as string-art (no image files): text to READ, 3 to 14 px high, drawn over the picture in exact colours.
+// Large letters that belong to the picture (a title, a logo, a sign, a carved name) are paint/letters.js: shapes of any material, lit by the scene.
 //
 //   FONT_UI    5×7 caps, 1 px strokes, clipped corners; lowercase renders as 4×5 small-caps
 //   FONT_BOLD  the same forms emboldened to 2 px stems; headings
@@ -9,15 +10,48 @@
 // (0/1, row-major) so a UiBatch can cache them by identity. Nothing here allocates per draw call.
 //
 //   measure(text, font?)                         -> px width of the widest line ('\n' aware)
-//   draw(ui, text, x, y, { font, color, alpha, shadow, outline, align, maxWidth, lineHeight, maxChars })
+//   draw(ui, text, x, y, { font, color, alpha, shadow, outline, align, maxWidth, lineHeight, maxChars, glyph, t })
 //   wrap(text, maxWidth, font?)                  -> string[]   (allocates: cache the result)
 //   textHeight(text, { font, maxWidth, lineHeight })
 //   createTypewriter({ cps, onChar })            -> reveal helper for dialogue
+//   makeFont({ art, base, name, height, … })     -> a font of your own (runes, kana, a face for one title), or one of these
+//                                                   with more letters
 //   scaleFont(font, n)                           -> integer-scaled copy (cached)
-//   stampText(pixelBuf, text, x, y, { color, font, align, mirror })  -> bake text into a layer (uses its brush)
+//   stampText(pixelBuf, text, x, y, { color, font, align, mirror, glyph, t })  -> bake text into a layer (uses its brush)
+//
+// LETTERS THAT MOVE. `glyph` is a function draw() asks once per letter, `t` the time it is asked for, in seconds
+// (r.time, or a clock of your own: draw() has none). A title that waves, a word that shakes, a gleam that runs
+// through a name, letters that drop in one by one:
+//
+//   const WAVE = font.glyphWave({ amp: 2, loop: T });                 // once, at load
+//   font.draw(ui, 'CHAPTER ONE', 320, 40, { font: BIG, outline: INK, shadow: DARK, align: 'center', glyph: WAVE, t: r.time });
+//
+//   glyph(i, t, out, n)   i = the letter's index in the string (spaces count), n = the string's length;
+//                         out = [dx, dy, colour, show], handed over as [0, 0, -1, 1]:
+//     dx, dy    how far the letter stands from its place, in whole px OF THE FONT (a font scaled x3 moves 3 px at a
+//               time, so its big px stay on their grid); + = right, down
+//     colour    0xRRGGBB of the letter itself, -1 = the text's colour. UI is drawn after the palette snap: take it
+//               from a ramp of your palette. Outline and shadow keep their own colours
+//     show      0 = the letter is not drawn (nor its outline and shadow)
+//   The outline and the shadow move with their letter, and no line's outline covers a letter of another line.
+//   Layout does not change: measure, align and wrap see the text at rest.
+//
+// Four are ready made. Each ADDS to dx and dy, so a function that calls two of them does both. All take `hz` (poses a
+// second, held evenly: 7.5 like a field's steps; glyphPop 30; 0 = every frame) and `loop` (the seconds of a seamless loop:
+// period and poses are then snapped to divide it, and t = 0 and t = loop draw the same px):
+//   glyphWave({ amp: 2, period: 1.2, spread: 0.12 })        px, s, share of a wave from one letter to the next
+//   glyphShake({ amp: 1, seed: 1 })                         px of random jitter, a new one at every pose
+//   glyphRamp({ ramp, period: 1.6, spread: 0.06 })          the colours of `ramp` run through the word, left to right
+//   glyphPop({ at: 0, every: 0.05, dur: 0.25, rise: 4, off })   letter i comes up at at + i * every (s), from `rise`
+//                                                           px below, and is gone again from off + i * every
+
+import { hash2 } from '../core/rng.js';
+import { loopT, snapPeriod, stepRate } from '../core/period.js';
+import { often, takes } from '../core/options.js';
 
 /** @typedef {import('./uimock.js').UiBatch} UiBatch */
 /** @typedef {{ bits: Uint8Array|null, w: number, h: number, adv: number, yo: number }} Glyph */
+/** @typedef {(i: number, t: number, out: Float32Array, n: number) => void} GlyphFx   moves, recolours or hides letter i (see the head of this file) */
 /**
  * @typedef {object} Font
  * @property {string} name
@@ -28,6 +62,7 @@
  * @property {Map<number, number>} kern   key = (a << 16) | b -> px adjustment
  * @property {Glyph} missing
  * @property {number} scale
+ * @property {number} [gap]       px between two letters (default: scale)
  */
 /**
  * @typedef {object} TextOpts
@@ -40,6 +75,8 @@
  * @property {number} [maxWidth]    word-wrap width in px
  * @property {number} [lineHeight]
  * @property {number} [maxChars]    draw only the first N characters (typewriter); wrapping is unaffected
+ * @property {GlyphFx} [glyph]      moves, recolours or hides single letters
+ * @property {number} [t]           the time `glyph` is asked for, s (default 0)
  */
 
 /** Symbols mapped onto BMP code points (use in strings: `${SYM.heart} 5`). */
@@ -253,21 +290,12 @@ const TINY_ART = {
   '\u00F7': '.#./.../###/.../.#.', '\u00B1': '.#./###/.#./.../###',
 };
 
-/** Characters with no art of their own drawn with another glyph (code unit -> stand-in character). */
+/** Characters with no art of their own drawn with another glyph (character -> stand-in). @type {Record<string, string>} */
 const STAND_IN = {
   '\u201A': ',', '\u201E': '"', '\u2032': "'", '\u2033': '"', '\u2010': '-', '\u2011': '-', '\u2012': '-',
   '\u2015': '\u2014', '\u2039': '<', '\u203A': '>', '\u00AB': '<', '\u00BB': '>', '\u2715': '\u00D7', '\u2716': '\u00D7',
   '\u2219': '\u00B7', '\u00B4': "'", '\u02BC': '\u2019',
 };
-
-/** @param {Map<number, Glyph>} glyphs @param {number} space  blank NBSP + the stand-ins (once, at build) */
-function addStandIns(glyphs, space) {
-  glyphs.set(0xa0, { bits: null, w: 0, h: 0, adv: space, yo: 0 });           // no-break space
-  for (const [ch, to] of Object.entries(STAND_IN)) {
-    const g = glyphs.get(to.charCodeAt(0));
-    if (g && !glyphs.has(ch.charCodeAt(0))) glyphs.set(ch.charCodeAt(0), g);
-  }
-}
 
 // ---------------------------------------------------------------------------------------------
 // Font construction
@@ -275,10 +303,10 @@ function addStandIns(glyphs, space) {
 
 /**
  * Parse '/'-separated string-art into a glyph.
- * @param {string} art @param {number} [yo] rows to shift down
+ * @param {string} art @param {number} [yo] rows to shift down @param {number} [gap] px between it and the next letter
  * @returns {Glyph}
  */
-function parseGlyph(art, yo = 0) {
+function parseGlyph(art, yo = 0, gap = 1) {
   const rows = art.split('/');
   let w = 0;
   for (const r of rows) if (r.length > w) w = r.length;
@@ -291,7 +319,7 @@ function parseGlyph(art, yo = 0) {
     const r = rows[first + j];
     for (let i = 0; i < r.length; i++) if (r.charCodeAt(i) === 35) bits[j * w + i] = 1;
   }
-  return { bits, w, h, adv: w + 1, yo: yo + first };
+  return { bits, w, h, adv: w + gap, yo: yo + first };
 }
 
 /** Thicken every stem by one pixel to the right. @param {Glyph} g @returns {Glyph} */
@@ -304,78 +332,90 @@ function embolden(g) {
       if (src[j * g.w + i]) { bits[j * w + i] = 1; bits[j * w + i + 1] = 1; }
     }
   }
-  return { bits, w, h, adv: w + 1, yo: g.yo };
+  return { bits, w, h, adv: g.adv + 1, yo: g.yo };
 }
 
+const MAKE_FONT_OPTIONS = takes('font.makeFont', 'art base name height lineHeight space gap kern caps bold missing');
+
 /**
- * @param {string} pairs space separated two-char pairs
- * @param {number} dx
- * @param {Map<number, number>} out
+ * A font of your own, drawn as text like the three here; or, with `base`, more letters for one that is there:
+ *
+ *   const RUNES = font.makeFont({ name: 'runes', height: 6, art: { 'ᚱ': '##./#.#/##./#.#/#.#/#.#', 'ᛏ': '..#../.###./#.#.#/..#../..#../..#..' } });
+ *   const UI = font.makeFont({ base: font.FONT_UI, art: { '€': '.###/#.../###./#.../###./#.../.###' } });
+ *
+ * It goes wherever a font goes: draw, measure, wrap, scaleFont, stampText, a UI theme. Dashes, curly quotes and guillemets
+ * without art borrow the plain sign's, é borrows e; a text breaks at spaces and '\n' only.
+ * @param {object} o
+ * @param {Record<string, string | [string, number]>} [o.art]  character -> its rows from the top of a capital down, split by
+ *   '/', '#' = ink. [rows, n] starts n px lower (a small letter), or higher when n < 0 (an accent). A character is ONE UTF-16
+ *   code unit: draw a sign beyond U+FFFF, or an icon, as a private one ('\uE100') and write that in the text
+ * @param {Font} [o.base]         start from the letters, kerning and sizes of this font (unscaled)
+ * @param {string} [o.name]       for messages (the base's, or 'font')
+ * @param {number} [o.height]     px of a capital (the base's, or as far down as any art reaches: give it when some hang lower)
+ * @param {number} [o.lineHeight] px from line to line (height + 3, or as much more than the height as in the base)
+ * @param {number} [o.space]      px of ' ' (the base's, or half the height)
+ * @param {number} [o.gap]        px between two letters (the base's, or 1): 0 for a hand that joins them, 2 for a spaced title
+ * @param {Record<string, number>} [o.kern]  { 'AV VA': -1, "L'": -2 }: px by which the second letter of a pair moves
+ * @param {boolean} [o.caps]      small letters are drawn as capitals, but for those in `art`
+ * @param {boolean} [o.bold]      the letters of `base` 1 px thicker; `art` stays as drawn
+ * @param {string} [o.missing]    rows of the box that stands for a character without art
+ * @returns {Font}
  */
-function addKern(pairs, dx, out) {
-  for (const p of pairs.split(' ')) {
-    if (p.length !== 2) continue;
-    out.set((p.charCodeAt(0) << 16) | p.charCodeAt(1), dx);
+export function makeFont(o) {
+  MAKE_FONT_OPTIONS(o);
+  const { base, art = {} } = o;
+  if (base && base.scale !== 1) throw new Error(`makeFont: the base "${base.name}" is a scaled copy; start from the font itself and scale the result`);
+  /** @type {Map<number, Glyph>} */
+  const glyphs = new Map();
+  const gap = o.gap ?? base?.gap ?? 1, wider = gap - (base?.gap ?? 1);
+  let caps = o.caps;
+  // the base's own letters; what one of them only lent (to a small letter, a dash, an é) is lent anew below, by the new ones
+  if (base) for (const [code, g] of base.glyphs) {
+    const ch = String.fromCharCode(code), lender = (STAND_IN[ch] ?? ch.normalize('NFD')).charCodeAt(0);
+    if (!g.bits || g === base.missing || (lender !== code && base.glyphs.get(lender) === g)) continue;
+    if (ch.toUpperCase() !== ch && base.glyphs.get(ch.toUpperCase().charCodeAt(0)) === g) { caps ??= true; continue; }
+    const own = o.bold ? embolden(g) : g;
+    glyphs.set(code, wider ? { ...own, adv: own.adv + wider } : own);
   }
+  for (const [ch, a] of Object.entries(art)) {
+    if (ch.length !== 1) throw new Error(`makeFont: "${ch}" is ${ch.length} UTF-16 code units and a letter is one: give its art to a private character ('\\uE100') and write that in the text`);
+    glyphs.set(ch.charCodeAt(0), typeof a === 'string' ? parseGlyph(a, 0, gap) : parseGlyph(a[0], a[1], gap));
+  }
+  if (caps) for (const [code, g] of [...glyphs]) {
+    const small = String.fromCharCode(code).toLowerCase();
+    if (small.length === 1 && small.charCodeAt(0) !== code && !(small in art)) glyphs.set(small.charCodeAt(0), g);
+  }
+  const height = o.height ?? (base ? base.height : [...glyphs.values()].reduce((a, g) => Math.max(a, g.yo + g.h), 1));
+  const space = o.space ?? (base ? base.space : Math.ceil(height / 2));
+  /** @type {Map<number, number>} */
+  const kern = new Map(base ? base.kern : []);
+  for (const low of caps ? [true, false] : [false]) for (const [pairs, dx] of Object.entries(o.kern ?? {})) {
+    for (const p of (low ? pairs.toLowerCase() : pairs).split(' ')) kern.set((p.charCodeAt(0) << 16) | p.charCodeAt(1), dx);
+  }
+  glyphs.set(0xa0, { bits: null, w: 0, h: 0, adv: space, yo: 0 });           // no-break space
+  for (const [ch, to] of Object.entries(STAND_IN)) {
+    const g = glyphs.get(to.charCodeAt(0));
+    if (g && !glyphs.has(ch.charCodeAt(0))) glyphs.set(ch.charCodeAt(0), g);
+  }
+  const wide = Math.max(3, Math.round(height * 0.6)), side = `/#${'.'.repeat(wide - 2)}#`;
+  const missing = o.missing || !base ? parseGlyph(o.missing ?? '#'.repeat(wide) + side.repeat(Math.max(0, height - 2)) + '/' + '#'.repeat(wide)) : base.missing;
+  return { name: o.name ?? base?.name ?? 'font', height, lineHeight: o.lineHeight ?? height + (base ? base.lineHeight - base.height : 3), space, gap, glyphs, kern, missing, scale: 1 };
 }
 
 const KERN_CAPS = 'LT LV LY TA AT AV VA AY YA TJ FA PA FJ PJ VJ YJ WA AW T. T, Y. Y, V. V, P. P, F. F, W. W, 7. 7, L\' A\' \'A /A A\\ T- -T Y- -Y';
 const KERN_SMALL = 'lt lv ly ta at av va ay ya tj fa pa fj pj Ta Tc Td Te Tg To Tq Ts Va Ya Fa Pa Ty Tu Tr Tm Tn t. t, y. y, v. v, p. p, f. f, r. r,';
 
-/** @returns {Font} */
-function buildUiFont() {
-  /** @type {Map<number, Glyph>} */
-  const glyphs = new Map();
-  for (const [ch, art] of Object.entries(UI_ART)) glyphs.set(ch.charCodeAt(0), parseGlyph(art));
-  for (const [ch, art] of Object.entries(UI_SMALL_ART)) glyphs.set(ch.charCodeAt(0), parseGlyph(art, 2));
-  /** @type {Map<number, number>} */
-  const kern = new Map();
-  addKern(KERN_CAPS, -1, kern);
-  addKern(KERN_SMALL, -1, kern);
-  addKern("L'", -2, kern);
-  addStandIns(glyphs, 4);
-  return { name: 'ui', height: 7, lineHeight: 10, space: 4, glyphs, kern, missing: parseGlyph('####/#..#/#..#/#..#/#..#/#..#/####'), scale: 1 };
-}
+/** 5×7 capitals, 4×5 small capitals for a–z: text. */
+export const FONT_UI = makeFont({ name: 'ui', height: 7, kern: { [KERN_CAPS]: -1, [KERN_SMALL]: -1, "L'": -2 },
+  art: { ...UI_ART, ...Object.fromEntries(Object.entries(UI_SMALL_ART).map(([ch, rows]) => [ch, [rows, 2]])) } });
+/** The same forms with 2 px stems, capitals only: headings. */
+export const FONT_BOLD = makeFont({ name: 'bold', base: { ...FONT_UI, kern: new Map() }, bold: true, caps: true, lineHeight: 11, space: 5,
+  art: BOLD_ART, kern: { [KERN_CAPS]: -1 }, missing: '#####/#...#/#...#/#...#/#...#/#...#/#####' });
+/** 3×5 capitals: map labels, counters, legends. */
+export const FONT_TINY = makeFont({ name: 'tiny', height: 5, lineHeight: 7, caps: true, art: TINY_ART, kern: { 'LT LY LV TA AT TJ': -1 } });
 
-/** @param {Font} base @returns {Font} */
-function buildBoldFont(base) {
-  /** @type {Map<number, Glyph>} */
-  const glyphs = new Map();
-  for (const [code, g] of base.glyphs) {
-    // lowercase in the bold face is drawn as full caps (the bold face is caps-only)
-    if (code >= 97 && code <= 122) continue;
-    glyphs.set(code, embolden(g));
-  }
-  for (const [ch, art] of Object.entries(BOLD_ART)) glyphs.set(ch.charCodeAt(0), parseGlyph(art));
-  for (let c = 97; c <= 122; c++) glyphs.set(c, /** @type {Glyph} */ (glyphs.get(c - 32)));
-  /** @type {Map<number, number>} */
-  const kern = new Map();
-  addKern(KERN_CAPS, -1, kern);
-  addKern(KERN_CAPS.toLowerCase(), -1, kern);
-  addStandIns(glyphs, 5);
-  return { name: 'bold', height: 7, lineHeight: 11, space: 5, glyphs, kern, missing: parseGlyph('#####/#...#/#...#/#...#/#...#/#...#/#####'), scale: 1 };
-}
-
-/** @returns {Font} */
-function buildTinyFont() {
-  /** @type {Map<number, Glyph>} */
-  const glyphs = new Map();
-  for (const [ch, art] of Object.entries(TINY_ART)) glyphs.set(ch.charCodeAt(0), parseGlyph(art));
-  for (let c = 97; c <= 122; c++) glyphs.set(c, /** @type {Glyph} */ (glyphs.get(c - 32)));
-  /** @type {Map<number, number>} */
-  const kern = new Map();
-  addKern('LT LY LV TA AT TJ', -1, kern);
-  addKern('lt ly lv ta at tj', -1, kern);
-  addStandIns(glyphs, 3);
-  return { name: 'tiny', height: 5, lineHeight: 7, space: 3, glyphs, kern, missing: parseGlyph('###/#.#/#.#/#.#/###'), scale: 1 };
-}
-
-export const FONT_UI = buildUiFont();
-export const FONT_BOLD = buildBoldFont(FONT_UI);
-export const FONT_TINY = buildTinyFont();
-
-/** @type {Map<string, Font>} */
-const scaledCache = new Map();
+/** The scaled copies of each font, by n. @type {WeakMap<Font, Map<number, Font>>} */
+const scaledCache = new WeakMap();
 
 /**
  * Integer-scaled copy of a font (nearest), cached per (font, n).
@@ -385,8 +425,9 @@ const scaledCache = new Map();
 export function scaleFont(font, n) {
   n = Math.max(1, Math.round(n));
   if (n === 1) return font;
-  const key = font.name + '@' + n;
-  const hit = scaledCache.get(key);
+  let copies = scaledCache.get(font);
+  if (!copies) scaledCache.set(font, copies = new Map());
+  const hit = copies.get(n);
   if (hit) return hit;
   /** @type {Map<Glyph, Glyph>} */
   const done = new Map();
@@ -411,10 +452,10 @@ export function scaleFont(font, n) {
   for (const [k, v] of font.kern) kern.set(k, v * n);
   /** @type {Font} */
   const f = {
-    name: key, height: font.height * n, lineHeight: font.lineHeight * n, space: font.space * n,
+    name: `${font.name}@${n}`, height: font.height * n, lineHeight: font.lineHeight * n, space: font.space * n, gap: gapOf(font) * n,
     glyphs, kern, missing: up(font.missing), scale: n,
   };
-  scaledCache.set(key, f);
+  copies.set(n, f);
   return f;
 }
 
@@ -440,7 +481,7 @@ function glyphOf(font, c) {
     r = font.missing;
     if (!MISSING.has(ch)) {
       MISSING.add(ch);
-      console.warn(`ui font: no glyph for "${ch}" (U+${c.toString(16).toUpperCase().padStart(4, '0')}) in font ${font.name}: it draws as a box. Write it in ASCII or add art to ui/font.js`);
+      console.warn(`ui font: no glyph for "${ch}" (U+${c.toString(16).toUpperCase().padStart(4, '0')}) in font ${font.name}: it draws as a box. Write it in ASCII, or give the font a letter for it: font.makeFont({ base, art: { '${ch}': rows } })`);
     }
   }
   font.glyphs.set(c, r);
@@ -452,6 +493,9 @@ export function missingGlyphs() { return [...MISSING]; }
 
 let _lineW = 0;      // width of the line found by lineEnd()
 let _nextStart = 0;  // index where the following line starts
+
+/** What stands behind a line's last letter and is no part of its width. @param {Font} font */
+const gapOf = (font) => font.gap ?? font.scale;
 
 /**
  * Advance of code unit `c` following `prev` (0 = line start), kerning included.
@@ -476,7 +520,7 @@ export function measureRange(font, text, i0, i1) {
     w += advance(font, prev, c);
     prev = c; last = c;
   }
-  if (last && last !== 32) w -= font.scale; // drop the trailing inter-glyph gap
+  if (last && last !== 32) w -= gapOf(font);
   return w < 0 ? 0 : w;
 }
 
@@ -495,7 +539,7 @@ function lineEnd(font, text, start, maxWidth) {
     if (c === 10) { _lineW = trimW(font, w, prev); _nextStart = i + 1; return i; }
     if (c === 32) { breakAt = i; breakW = trimW(font, w, prev); }
     const a = advance(font, prev, c);
-    if (maxWidth > 0 && c !== 32 && w + a - font.scale > maxWidth && breakAt >= 0) {
+    if (maxWidth > 0 && c !== 32 && w + a - gapOf(font) > maxWidth && breakAt >= 0) {
       _lineW = breakW;
       let ns = breakAt;
       while (ns < n && text.charCodeAt(ns) === 32) ns++;
@@ -510,7 +554,7 @@ function lineEnd(font, text, start, maxWidth) {
 }
 
 /** @param {Font} font @param {number} w @param {number} prev */
-function trimW(font, w, prev) { return prev && prev !== 32 ? w - font.scale : w; }
+function trimW(font, w, prev) { return prev && prev !== 32 ? w - gapOf(font) : w; }
 
 /**
  * Width in px of the widest line of `text` ('\n' aware, no wrapping).
@@ -541,11 +585,14 @@ export function countLines(text, maxWidth = 0, font = FONT_UI) {
   return lines;
 }
 
+const TEXT_HEIGHT_OPTIONS = takes('font.textHeight', 'font maxWidth lineHeight');
+
 /**
  * Pixel height of wrapped text (cap height of the last line included, no trailing leading).
  * @param {string} text @param {{ font?: Font, maxWidth?: number, lineHeight?: number }} [opts]
  */
 export function textHeight(text, opts = {}) {
+  TEXT_HEIGHT_OPTIONS(opts);
   const font = opts.font || FONT_UI;
   const lh = opts.lineHeight || font.lineHeight;
   const lines = countLines(text, opts.maxWidth || 0, font);
@@ -574,22 +621,53 @@ export function wrap(text, maxWidth, font = FONT_UI) {
 // Drawing
 // ---------------------------------------------------------------------------------------------
 
+/** What a glyph function writes, and what it said of every letter of the text being drawn: dx, dy (screen px), colour, show. */
+const GLYPH_OUT = new Float32Array(4);
+let letters = new Float32Array(4 * 64);
+
+/**
+ * Ask `fx` about the first `end` letters of a text, once each: every pass of draw() then moves a letter the same way.
+ * @param {GlyphFx} fx @param {number} t @param {number} end @param {number} n @param {number} scale the font's px
+ */
+function askLetters(fx, t, end, n, scale) {
+  if (letters.length < end * 4) letters = new Float32Array(end * 8);   // grows with the longest text, then stays
+  for (let i = 0, k = 0; i < end; i++, k += 4) {
+    GLYPH_OUT[0] = GLYPH_OUT[1] = 0; GLYPH_OUT[2] = -1; GLYPH_OUT[3] = 1;
+    fx(i, t, GLYPH_OUT, n);
+    letters[k] = Math.round(GLYPH_OUT[0]) * scale; letters[k + 1] = Math.round(GLYPH_OUT[1]) * scale;
+    letters[k + 2] = GLYPH_OUT[2]; letters[k + 3] = GLYPH_OUT[3];
+  }
+  return letters;
+}
+
+/** The passes of a text, bottom to top: [dx, dy, what]. what: 0 outline · 1 shadow · 2 shadow under an outline · 3 the letters. */
+const PASSES = [[-1, 0, 0], [1, 0, 0], [0, -1, 0], [0, 1, 0], [1, 1, 1], [0, 2, 2], [0, 0, 3]];
+
 /**
  * @param {UiBatch} ui @param {Font} font @param {string} text @param {number} i0 @param {number} i1
  * @param {number} x @param {number} y @param {number} color @param {number} alpha
+ * @param {Float32Array | null} moved askLetters' table @param {boolean} own the letters' own pass: a letter's colour counts
  */
-function drawRange(ui, font, text, i0, i1, x, y, color, alpha) {
+function drawRange(ui, font, text, i0, i1, x, y, color, alpha, moved, own) {
   let prev = 0;
   for (let i = i0; i < i1; i++) {
     const c = text.charCodeAt(i);
     if (c === 32) { x += font.space; prev = c; continue; }
     const g = glyphOf(font, c);
     if (prev) { const k = font.kern.get((prev << 16) | c); if (k) x += k; }
-    if (g.bits) ui.bitmap(g.bits, g.w, g.h, x, y + g.yo, color, alpha);
+    if (g.bits) {
+      if (moved === null) ui.bitmap(g.bits, g.w, g.h, x, y + g.yo, color, alpha);
+      else if (moved[i * 4 + 3] > 0) {
+        const k = i * 4;
+        ui.bitmap(g.bits, g.w, g.h, x + moved[k], y + g.yo + moved[k + 1], own && moved[k + 2] >= 0 ? moved[k + 2] : color, alpha);
+      }
+    }
     x += g.adv; prev = c;
   }
   return x;
 }
+
+const DRAW_OPTIONS = often(takes('font.draw', 'font color alpha shadow outline align:left|right|center maxWidth lineHeight maxChars glyph t'));
 
 /**
  * Draw text. Returns the y of the line after the last one drawn.
@@ -597,6 +675,7 @@ function drawRange(ui, font, text, i0, i1, x, y, color, alpha) {
  * @param {UiBatch} ui @param {string} text @param {number} x @param {number} y @param {TextOpts} [opts]
  */
 export function draw(ui, text, x, y, opts) {
+  DRAW_OPTIONS(opts);
   const font = (opts && opts.font) || FONT_UI;
   const color = opts && opts.color !== undefined ? opts.color : DEFAULT_COLOR;
   const alpha = opts && opts.alpha !== undefined ? opts.alpha : 1;
@@ -610,28 +689,118 @@ export function draw(ui, text, x, y, opts) {
   const s = font.scale;
   x = Math.round(x); y = Math.round(y);
   if (alpha <= 0) return y;
-  let i = 0, ly = y;
-  while (i < n) {
-    let e = lineEnd(font, text, i, maxWidth);
-    const next = _nextStart;
-    if (i >= maxChars) break;
-    if (e > maxChars) e = maxChars;
-    const lx = align === 'center' ? x - (_lineW >> 1) : align === 'right' ? x - _lineW : x;
-    if (outline !== undefined && outline !== null) {
-      drawRange(ui, font, text, i, e, lx - s, ly, outline, alpha);
-      drawRange(ui, font, text, i, e, lx + s, ly, outline, alpha);
-      drawRange(ui, font, text, i, e, lx, ly - s, outline, alpha);
-      drawRange(ui, font, text, i, e, lx, ly + s, outline, alpha);
+  const moved = opts && opts.glyph ? askLetters(opts.glyph, opts.t || 0, Math.min(n, Math.ceil(maxChars)), n, s) : null;
+  let ly = y;
+  // Text at rest: line by line, each with all its passes. Letters that move: pass by pass over all the lines, so a
+  // letter hanging into the next line is never cut by that line's outline.
+  for (let turn = 0; turn < (moved ? PASSES.length : 1); turn++) {
+    let i = 0;
+    ly = y;
+    while (i < n) {
+      let e = lineEnd(font, text, i, maxWidth);
+      const next = _nextStart;
+      if (i >= maxChars) break;
+      if (e > maxChars) e = maxChars;
+      const lx = align === 'center' ? x - (_lineW >> 1) : align === 'right' ? x - _lineW : x;
+      for (let k = moved ? turn : 0; k < (moved ? turn + 1 : PASSES.length); k++) {
+        const p = PASSES[k], what = p[2];
+        const c = what === 0 ? outline : what === 1 ? shadow : what === 3 ? color : outline !== undefined && outline !== null ? shadow : null;
+        if (c !== undefined && c !== null) drawRange(ui, font, text, i, e, lx + p[0] * s, ly + p[1] * s, c, alpha, moved, what === 3);
+      }
+      ly += lh;
+      i = next;
     }
-    if (shadow !== undefined && shadow !== null) {
-      drawRange(ui, font, text, i, e, lx + s, ly + s, shadow, alpha);
-      if (outline !== undefined && outline !== null) drawRange(ui, font, text, i, e, lx, ly + 2 * s, shadow, alpha);
-    }
-    drawRange(ui, font, text, i, e, lx, ly, color, alpha);
-    ly += lh;
-    i = next;
   }
   return ly;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Letters that move: ready-made glyph functions
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * The held clock of a glyph function: `pose(t)` counts the poses in t (wrapped into the loop), `at(t)` is the time of
+ * the last one, `hz` poses make a second and `N` a loop (0 = no loop).
+ * @param {{ hz?: number, loop?: number }} o
+ */
+function poses(o) {
+  const T = o.loop && o.loop > 0 ? o.loop : 0, want = o.hz === 0 ? 60 : Math.min(60, o.hz ?? 7.5);
+  const hz = stepRate(want, T), N = T > 0 ? Math.max(1, Math.round(T * hz)) : 0;
+  const pose = (/** @type {number} */ t) => Math.floor(loopT(t, T) * hz + 1e-6);
+  return { T, N, hz, pose, at: (/** @type {number} */ t) => pose(t) / hz };
+}
+
+const GLYPH_WAVE_OPTIONS = takes('font.glyphWave', 'amp period spread hz loop');
+
+/**
+ * The letters ride a wave that travels to the right.
+ * @param {{ amp?: number, period?: number, spread?: number, hz?: number, loop?: number }} [o] amp px of the font (2) ·
+ *   period s (1.2) · spread: share of a wave from one letter to the next (0.12) · hz, loop: see the head of this file
+ * @returns {GlyphFx}
+ */
+export function glyphWave(o = {}) {
+  GLYPH_WAVE_OPTIONS(o);
+  const c = poses(o), amp = o.amp ?? 2, spread = o.spread ?? 0.12, P = snapPeriod(o.period ?? 1.2, c.T);
+  return (i, t, out) => { out[1] += amp * Math.sin(Math.PI * 2 * (c.at(t) / P - i * spread)); };
+}
+
+const GLYPH_SHAKE_OPTIONS = takes('font.glyphShake', 'amp seed hz loop');
+
+/**
+ * Every letter jitters by itself, a new place at every pose: fear, cold, an engine running.
+ * @param {{ amp?: number, seed?: number, hz?: number, loop?: number }} [o] amp px of the font (1) · seed (1)
+ * @returns {GlyphFx}
+ */
+export function glyphShake(o = {}) {
+  GLYPH_SHAKE_OPTIONS(o);
+  const c = poses(o), amp = o.amp ?? 1, seed = o.seed ?? 1;
+  return (i, t, out) => {
+    const k = c.pose(t) * 2;
+    out[0] += (hash2(i, k, seed) * 2 - 1) * amp;
+    out[1] += (hash2(i, k + 1, seed) * 2 - 1) * amp;
+  };
+}
+
+const GLYPH_RAMP_OPTIONS = takes('font.glyphRamp', 'ramp period spread hz loop');
+
+/**
+ * The colours of `ramp` run through the word from left to right: a gleam (mostly the text's own colour, one bright
+ * step), a rainbow, embers.
+ * @param {{ ramp: ArrayLike<number>, period?: number, spread?: number, hz?: number, loop?: number }} o ramp: colours of
+ *   your palette, in the order a letter shows them · period s in which one letter shows them all (1.6) · spread: share
+ *   of the ramp from one letter to the next (0.06)
+ * @returns {GlyphFx}
+ */
+export function glyphRamp(o) {
+  GLYPH_RAMP_OPTIONS(o);
+  if (!o || !o.ramp || !o.ramp.length) throw new Error('glyphRamp: needs a ramp (the colours the letters go through)');
+  const c = poses(o), C = o.ramp, n = C.length, spread = o.spread ?? 0.06, P = snapPeriod(o.period ?? 1.6, c.T);
+  return (i, t, out) => { const u = c.at(t) / P - i * spread; out[2] = C[Math.min(n - 1, Math.floor((u - Math.floor(u)) * n))]; };
+}
+
+const GLYPH_POP_OPTIONS = takes('font.glyphPop', 'at every dur rise off hz loop');
+
+/**
+ * The letters arrive one after another, each coming up from below with a small overshoot, and may leave the same way.
+ * In a `loop` give `off`: letters that never leave would hop once a loop.
+ * @param {{ at?: number, every?: number, dur?: number, rise?: number, off?: number, hz?: number, loop?: number }} [o]
+ *   at: s the first letter arrives (0) · every: s from one letter to the next (0.05, taken to whole poses) · dur: s one
+ *   takes to settle (0.25) · rise: px of the font it comes up from below (4) · off: s the first letter is gone (never)
+ * @returns {GlyphFx}
+ */
+export function glyphPop(o = {}) {
+  GLYPH_POP_OPTIONS(o);
+  const c = poses({ hz: o.hz ?? 30, loop: o.loop }), rise = o.rise ?? 4;
+  // all in poses, so the letters come at an even pace (half a pose is rounded down)
+  const first = Math.round((o.at ?? 0) * c.hz), step = Math.round((o.every ?? 0.05) * c.hz - 1e-6), settle = Math.max(1, Math.round((o.dur ?? 0.25) * c.hz));
+  const stay = o.off === undefined ? Infinity : Math.round((o.off - (o.at ?? 0)) * c.hz);
+  return (i, t, out) => {
+    let a = c.pose(t) - first - i * step;
+    if (c.N) a = ((a % c.N) + c.N) % c.N;
+    if (a < 0 || a >= stay) { out[3] = 0; return; }
+    const u = Math.min(1, a / settle);
+    out[1] += rise * (1 - u) * (1 - u) * Math.cos(Math.PI * 1.5 * u);
+  };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -652,20 +821,24 @@ const STAMP = {
   },
 };
 
+const STAMP_TEXT_OPTIONS = takes('stampText', 'color font align:left|right|center mirror outline shadow lineHeight maxWidth glyph t');
+
 /**
  * Stamp text into a PixelBuf (anything with put(x, y, color)) with these fonts: signs, labels, numerals, plaques,
  * lettering on props, a dial or a window read from behind (mirror: true flips the whole block left↔right). The
  * PixelBuf's current brush applies (z / occ / emis), so lettering can glow. Scale with scaleFont(font, n).
  * @param {{ put: (x: number, y: number, c: number) => any }} pb @param {string} text @param {number} x @param {number} y
  * @param {{ color: number, font?: Font, align?: 'left' | 'center' | 'right', mirror?: boolean, outline?: number | null,
- *           shadow?: number | null, lineHeight?: number, maxWidth?: number }} o
+ *           shadow?: number | null, lineHeight?: number, maxWidth?: number, glyph?: GlyphFx, t?: number }} o
+ *   glyph: letters off their line (an arched sign, a crooked one), baked as they stand at `t`
  * @returns {number} the width in px of the widest line
  */
 export function stampText(pb, text, x, y, o) {
+  STAMP_TEXT_OPTIONS(o);
   const font = o.font || FONT_UI, w = measure(text, font), al = o.align || 'left';
   STAMP.pb = pb; STAMP.mirror = !!o.mirror; STAMP.aw = w;
   STAMP.ax = Math.round(al === 'center' ? x - (w >> 1) : al === 'right' ? x - w : x);
-  draw(/** @type {any} */ (STAMP), text, x, y, { font, color: o.color, align: al, outline: o.outline, shadow: o.shadow, lineHeight: o.lineHeight, maxWidth: o.maxWidth });
+  draw(/** @type {any} */ (STAMP), text, x, y, { font, color: o.color, align: al, outline: o.outline, shadow: o.shadow, lineHeight: o.lineHeight, maxWidth: o.maxWidth, glyph: o.glyph, t: o.t });
   STAMP.pb = null;
   return w;
 }
@@ -684,6 +857,8 @@ export function stampText(pb, text, x, y, o) {
  * @property {() => void} skip  reveal everything now
  */
 
+const TYPEWRITER_OPTIONS = takes('createTypewriter', 'cps onChar pauses');
+
 /**
  * Typewriter reveal with punctuation pauses.
  * `onChar(code, index)` fires for every revealed non-space character (hook for speaker blips).
@@ -691,6 +866,7 @@ export function stampText(pb, text, x, y, o) {
  * @returns {Typewriter}
  */
 export function createTypewriter(opts = {}) {
+  TYPEWRITER_OPTIONS(opts);
   const cps = opts.cps || 42;
   const pauses = opts.pauses !== false;
   let wait = 0;
