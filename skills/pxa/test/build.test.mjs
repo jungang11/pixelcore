@@ -6,7 +6,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { build } from '../scripts/lib/build.mjs';
 import { decodePNG, encodePNG } from '../../pixelcore/scripts/lib/png.mjs';
-import { EXIT } from '../scripts/lib/util.mjs';
+import { EXIT, PXA_VERSION, jsonHash } from '../scripts/lib/util.mjs';
 import { HERE, exampleWorkspace, hdWorkspace, readJSON, writeJSON } from './helpers.mjs';
 
 const GOLDEN = path.join(HERE, 'fixtures/golden.json');
@@ -35,8 +35,12 @@ test.before(async () => {
 test('golden: RGBA hashes of the example roster (hi, lo, legacy default-option biped, quadruped, createPlan)', () => {
   const got = Object.fromEntries(IDS.map((id) => {
     const m = readJSON(out(A, id, 'pxa.json'));
-    // integrity pins the manifest content and the hash algorithm (compact canonical JSON, 05 §1)
-    return [id, { pixels: m.texture.pixels, size: [m.texture.width, m.texture.height], sprites: m.sprites.length, integrity: m.integrity }];
+    const { integrity, ...manifest } = m;
+    assert.equal(manifest.generator.version, PXA_VERSION);
+    assert.equal(jsonHash(manifest), integrity, id);
+    // 최초 골든의 생성기 버전으로만 되돌려 나머지 모든 필드와 해시 알고리즘을 비교한다.
+    manifest.generator.version = '0.1.0';
+    return [id, { pixels: m.texture.pixels, size: [m.texture.width, m.texture.height], sprites: m.sprites.length, integrity: jsonHash(manifest) }];
   }));
   const engineHash = readJSON(out(A, 'hero', 'pxa.json')).generator.engineHash;
   if (process.env.PXA_UPDATE_GOLDEN === '1') {

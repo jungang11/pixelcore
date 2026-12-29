@@ -23,7 +23,7 @@ export function readGuide(dir, flags) {
     throw new PxaError('Use --sheet with --guide alone for layout, or omit --guide for manual settings.');
   let layouts;
   try { layouts = flags.guide.split(',').map(f=>JSON.parse(fs.readFileSync(path.resolve(dir,f),'utf8'))); }
-  catch (e) { throw new PxaError('Cannot read guide: '+e.message); }
+  catch (e) { throw new PxaError('Cannot read guide. Run pxa guide successfully first and check -C and --guide. '+e.message); }
   const {actions,columns,rows} = layouts[0] ?? {};
   for (const l of layouts) {
     if (!l || !Number.isInteger(columns) || !l.view || l.actions!==actions || l.columns!==columns || l.rows!==rows || plan(actions,l.view,columns).rows!==rows)
@@ -116,6 +116,7 @@ function pose(dot, {name,i,count}, view, radius, stout, shape) {
 }
 
 export function guide(dir,id,png,{actions='walk:4,tool:4',view='side',cols,ground='#ff00ff',proportion='normal',body='regular',character='an original gardener in a blue coat',tool='a steel shovel','tool-shape':shape}={}) {
+  if(body==='normal')body='regular';
   if(!['regular','stout'].includes(body))throw new PxaError('--body regular|stout');
   if(!isId(id)||!/^#[0-9a-f]{6}$/i.test(ground)||!['big','normal','small'].includes(proportion))
     throw new PxaError('Expected guide <id> --ground "#rrggbb" --proportion big|normal|small');

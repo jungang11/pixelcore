@@ -10,7 +10,7 @@ import { separate } from '../scripts/lib/separate.mjs';
 import { despill } from '../scripts/lib/despill.mjs';
 import { frameStats } from '../scripts/lib/frame-stats.mjs';
 import { guide } from '../guide/index.mjs';
-import { comfy } from '../extras/comfy.mjs';
+import { checkGpu, comfy } from '../extras/comfy.mjs';
 import * as png from '../../pixelcore/scripts/lib/png.mjs';
 import { trace, toRamps, sheetIssues } from '../scripts/lib/trace.mjs';
 
@@ -76,6 +76,8 @@ test('도구의 폭 또는 대표 색이 줄면 해당 프레임을 알린다',(
 test('밑그림의 아랫줄 모든 칸에 노란 도구와 양손을 넣고 체형을 따로 선택한다',()=>{
   const dir=tmpDir('grip'), options={actions:'walk:4,tool:4'};
   const draw=body=>guide(dir,'pose',png,{...options,body});
+  const bytesFor=body=>fs.readFileSync(path.join(dir,draw(body).image));
+  assert.deepEqual(bytesFor('normal'),bytesFor('regular'));
   const {image,prompt}=draw('regular');
   const read=()=>png.decodePNG(fs.readFileSync(path.join(dir,image)));
   const {width,data}=read();
@@ -116,14 +118,21 @@ test('가짜 ComfyUI에 밑그림 한 장을 보내고 직접 시작한 서버�
   await once(api,'listening');
   t.after(()=>api.close());
   const url='http://127.0.0.1:'+api.address().port, opts={C,prompt,out:'done.png',url};
-  const result=await comfy([image],{...opts,tries:2});
+  const idle={gpu:async()=>{}};
+  const result=await comfy([image],{...opts,tries:2},idle);
   assert.equal(result.attempts,2);
   assert.equal(result.seed,2);
   assert.equal(uploads,1);
   assert.match(result.lines[0],/yellow stick/);
-  await assert.rejects(comfy([image],{...opts,out:'bad.png'}),/another --seed/);
+  await assert.rejects(comfy([image],{...opts,out:'bad.png'},idle),/another --seed/);
   assert.ok(!fs.existsSync(path.join(C,'bad.png')));
   await assert.rejects(comfy([image],{...opts,tries:0}),/tries/);
+  let checks=0;
+  await assert.rejects(comfy([image],{...opts,out:'busy.png',tries:2},{gpu:async()=>{
+    if(++checks===2)throw new Error('busy');
+  }}),/busy/);
+  assert.equal(checks,2);
+  await assert.rejects(comfy(['missing.png'],{...opts,out:'missing.png'},idle),/pxa guide/);
   assert.ok(upload.includes(bytes));
   assert.equal(graph[20].inputs.image,'test.png');
   assert.equal(graph[8].inputs.width,1408);
@@ -135,11 +144,11 @@ test('가짜 ComfyUI에 밑그림 한 장을 보내고 직접 시작한 서버�
   const child=Object.assign(new EventEmitter(),{exitCode:null,signalCode:null,kill(){this.emit('exit');this.stopped=true;}});
   const start=async()=>({child,url});
   await assert.rejects(comfy([image],local,{free:()=>0,start}),/14 GiB/);
-  await comfy([image],local,{free:()=>16*2**30,start});
+  await comfy([image],local,{...idle,free:()=>16*2**30,start});
   assert.ok(child.stopped);
   child.stopped=false;
   let first=true;
-  await assert.rejects(comfy([image],{...local,out:'low.png'},{start,free:()=>first?(first=false,16*2**30):0}),/5 GiB/);
+  await assert.rejects(comfy([image],{...local,out:'low.png'},{...idle,start,free:()=>first?(first=false,16*2**30):0}),/5 GiB/);
   assert.ok(child.stopped);
 });
 
@@ -164,4 +173,15 @@ test('인물이 더 있거나 줄지은 글자가 보이면 다시 뽑도록 표
   assert.match(inspect(),/found 3/);
   for(let i=0;i<3;i++)box(25+i*10,4,6,9);
   assert.match(inspect(),/text/);
+});
+
+test('GPU 세 표본 평균, 건너뛰기와 메모리 하한',async()=>{
+  const samples=[10,30,50], sleep=async()=>{};
+  const run=()=>({status:0,stdout:samples.shift()+', 4000\n'});
+  await assert.rejects(checkGpu({run,sleep}),/30.0%.*ignore-gpu-busy/);
+  assert.equal(samples.length,0);
+  await checkGpu({run:()=>({error:{code:'ENOENT'}}),memory:true});
+  await checkGpu({run:()=>assert.fail(),ignore:true});
+  await checkGpu({run:()=>({status:0,stdout:'29, 4000'}),sleep,memory:true});
+  await assert.rejects(checkGpu({run:()=>({status:0,stdout:'88, 1200'}),ignore:true,memory:true}),/3500/);
 });

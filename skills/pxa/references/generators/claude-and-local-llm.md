@@ -1,7 +1,7 @@
 # Claude and local language models
 
 [tested] Sonnet 5.6 and GPT-6.2 Sol medium produced prototype-level hand-drawn results in one comparison.
-Sol with a pose sheet and trace was stronger. **Local language models have not been tested in this workflow.**
+Sol with a pose sheet and trace was stronger.
 
 ## With an existing image tool
 
@@ -28,8 +28,28 @@ node skills/pxa/scripts/pxa.mjs build hero -C work
 
 ## Small local models
 
-- [community] Give one command and one example per turn. Ask for a single JSON object like
-  `{"subject":"baker","tool":"paddle","seed":1}`. Validate accepted fields in the caller. Never execute arbitrary generated shell strings.
+[tested] In a separate model trial, [qwen3.5:4b](https://ollama.com/library/qwen3.5:4b) (3.3 GB, Apache-2.0)
+gave usable settings for five Korean requests. With a busy GPU the first took 102 seconds, then about one second each.
+The CLI integration below was tested against mock servers. Use a running local model with JSON schema support.
+PXA does not install or start the model. Run one example from the checkout after initializing work.
+
+```sh
+node skills/pxa/scripts/pxa.mjs ask "도끼 든 나무꾼 아저씨, 걷기랑 도끼질" --url http://127.0.0.1:11434 --model qwen3.5:4b -C work
+node skills/pxa/scripts/pxa.mjs ask "A bearded woodcutter walking and swinging an axe" --url http://127.0.0.1:1234/v1 --model local-model -C work
+```
+
+Use the Ollama base address or an OpenAI-compatible /v1 endpoint. Only loopback addresses without authentication
+are supported. Replace local-model with the served model ID. The model supplies a character, tool, tool shape,
+body, actions with counts and a safe ID. PXA caps the sheet at eight poses, separates held tools from the outfit
+and corrects fishing rods to long. It writes the guide, prompt and grid under work/build. Inspect them before
+sending the PNG and prompt to an image generator. Existing guide files are protected.
+
+Without a model, supply the same settings directly.
+
+```sh
+node skills/pxa/scripts/pxa.mjs guide woodcutter --character "a bearded woodcutter in a red shirt" --tool "an axe" --tool-shape head --body stout --actions walk:4,tool:4 -C work
+```
+
 - [community] With a small GPU, unload the language model before starting an image model.
   With no vision, read height, foot dx, torso, unique, spill and tool warnings. Flag ambiguous drawings for visual review.
 - [official] [Claude vision](https://docs.anthropic.com/en/docs/build-with-claude/vision) ·

@@ -2,6 +2,8 @@
 
 [한국어](README.ko.md) · [One-page instructions for agents](SKILL.md)
 
+![Fox courier with parcels, crop stages, inventory and three village views](gallery.png)
+
 | Your setup | Commands and copyable prompt |
 |---|---|
 | ChatGPT / Codex | [Edit a reference sheet](references/generators/chatgpt-codex.md) |
@@ -11,9 +13,23 @@
 | Local LLM | [Small tasks and numeric checks](references/generators/claude-and-local-llm.md#small-local-models) |
 | No AI | [Edit text frames or import native pixels](references/generators/hand-drawn.md) |
 
-## Ten-minute route with a ready-made character
+## Get the fork
 
-Start with Node 22+, this full repository and an existing Unity 6 project. The time is a target with tools installed.
+Install [Node.js 22 or newer](https://nodejs.org/) and Git. In the parent directory of your project, run:
+
+```sh
+git clone https://github.com/jungang11/pixelcore.git pixelcore
+node pixelcore/skills/pxa/scripts/pxa.mjs --version
+```
+
+Expect 0.2.0 for this guide. Keep the full checkout for examples, the engine and the Unity importer.
+No package install is required for the CLI. Optionally run `npx skills add ../pixelcore --skill pxa --skill pixelcore`
+from the project root to register both skills from this checkout. Use the CLI in the checkout for every example.
+The original project's install commands lower down in the repository README fetch the upstream skill only.
+
+## First character in Unity
+
+Use an existing Unity 6.3 (6000.3) or newer project. For PNG and JSON only, skip to [the standalone route](#original-artwork-without-unity).
 Keep the repository in a folder named `pixelcore` beside the Unity project.
 In Unity Package Manager, choose **Install package from disk** and select
 `pixelcore/unity/com.pixelcoreunity.pxa/package.json`. Run these commands from the **Unity project root**.
@@ -42,7 +58,7 @@ node skills/pxa/scripts/pxa.mjs guide scout --character "an original gardener in
 Send `work/build/scout.guide.png` and the generated English `scout.prompt.txt` together. Save the returned PNG as `work/result.png`.
 Ask your assistant to translate non-English character and tool descriptions into English for local models.
 
-With [ComfyUI and its weights](references/generators/comfyui.md) already installed, this optional command handles the exchange.
+Alternatively, before saving result.png, with [ComfyUI and its weights](references/generators/comfyui.md) already installed, use the command below. Replace ComfyUI with the installation folder relative to the shell.
 It checks counts, yellow sticks and possible labels, then tries successive seeds on the same server up to three times.
 
 ```sh
@@ -60,6 +76,12 @@ Find the PNG and JSON under `work/build/out/scout`. Review `work/build/scout.sam
 Edit the source letters in `work/assets/scout/frames` and rebuild. Use `trace scout --no-write -C work` before retracing.
 For Unity output use the Unity workspace above in place of work throughout.
 
+## What you can make
+
+- Top row — GPT-6.2 Sol medium drew the fox and three parcels directly as text frames.
+- Bottom row — FLUX.2 Klein 4B fp8 (Apache-2.0) generated the crops and items from text and the villager from one guide per view.
+  PXA traced the sheets. The crop and inventory examples include [manual corrections](references/generators/comfyui.md#objects-from-a-plain-sheet).
+
 ![Chef, pirate, robot, cat-eared mage and elderly farmer walking and holding tools](cast.png)
 
 Pose sheets generated with [FLUX.2 Klein 4B fp8](https://huggingface.co/Comfy-Org/Flux-2-Klein-4B) (model license Apache-2.0), traced by PXA.
@@ -67,8 +89,8 @@ Check every pose for changing handles or missing tool heads.
 
 ## Character trials
 
-One run per method. Round 1 used a farmer and crop, round 2 a fisher and fish. PM scores are subjective.
-Elapsed times are approximate from run logs. Input includes cache reads and writes. These totals do not measure cost or plan limits.
+One run per row. The tasks were a farmer and crop, a fisher and fish, then a bipedal fox courier and three parcels. PM scores are subjective.
+The PM timed each run. Input includes cache reads and writes. These totals do not measure cost or plan limits.
 
 | Round | Model (medium) | Method | Elapsed | Input tokens | PM / 10 |
 |---|---|---|---|---:|---:|
@@ -77,6 +99,16 @@ Elapsed times are approximate from run logs. Input includes cache reads and writ
 | 1 | GPT-6.2 Sol | Pose sheet → trace | 8 min 38 s | 2,027,381 | 8.5 |
 | 2 | Claude Sonnet 5.6 | Direct drawing | 4 min 2 s | 1,031,456 | 7 |
 | 2 | GPT-6.2 Sol | Native pixels in code → exact | 16 min 38 s | 4,950,486 | 8 |
+| 3 | GPT-6.2 Sol | Text frames without image generation | 11 min 43 s | 3,825,043 | 8.5 |
+
+A separate [local model trial](references/generators/claude-and-local-llm.md#small-local-models) used qwen3.5:4b
+(3.3 GB, Apache-2.0). Five Korean requests yielded five usable settings after normalization. The first took 102 s
+on a busy GPU, then about 1 s per request with the model loaded. These timings cover settings only.
+
+## Reports and contributions
+
+[Open an issue](https://github.com/jungang11/pixelcore/issues) with the CLI version, OS, shortest failing command and expected output.
+Remove private paths and data. For a pull request, include a focused test and run `node tools/check-public.mjs`.
 
 ## Limits and rights
 

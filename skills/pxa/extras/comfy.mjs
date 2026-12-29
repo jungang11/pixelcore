@@ -37,6 +37,26 @@ function graph(image,text,width,height,seed) {
   };
 }
 
+// Recent activity matters more than a single idle sample between kernels.
+export async function checkGpu({memory=false,ignore=false,run=spawnSync,sleep=wait}={}) {
+  if(ignore && !memory)return;
+  const samples=[];
+  for(let i=0;i<3;i++){
+    if(i)await sleep(1000);
+    const r=run('nvidia-smi',['--query-gpu=utilization.gpu,memory.free','--format=csv,noheader,nounits'],
+      {windowsHide:true,encoding:'utf8',timeout:5000});
+    if(r.error?.code==='ENOENT')return;
+    if(r.status!==0)fail('Cannot query nvidia-smi. Check the driver before starting ComfyUI.');
+    const [load,free]=r.stdout.split('\n')[0].split(',').map(Number);
+    if(memory && !(free>=3500))fail('Need 3500 MiB free NVIDIA VRAM before starting ComfyUI.');
+    if(ignore)return;
+    if(!Number.isFinite(load))fail('GPU utilization unavailable. Check other jobs or pass --ignore-gpu-busy.');
+    samples.push(load);
+  }
+  const avg=samples.reduce((a,b)=>a+b,0)/samples.length;
+  if(avg>=30)fail(`GPU busy (${avg.toFixed(1)}% average, threshold 30%). Retry when idle or pass --ignore-gpu-busy.`);
+}
+
 async function launch(folder,python) {
   const exe=process.platform==='win32'?'Scripts/python.exe':'bin/python';
   const bin=python || ['venv','.venv','../venv'].map(d=>path.resolve(folder,d,exe)).find(f=>fs.existsSync(f));
@@ -44,9 +64,6 @@ async function launch(folder,python) {
   for(const file of ['diffusion_models/'+model,'text_encoders/'+encoder,'vae/'+vae]){
     if(!fs.existsSync(path.join(folder,'models',file)))fail('Missing models/'+file+'. See references/generators/comfyui.md.');
   }
-  const r=spawnSync('nvidia-smi',['--query-gpu=memory.free','--format=csv,noheader,nounits'],{windowsHide:true,encoding:'utf8',timeout:5000});
-  if(r.status!==0 || !(Number(r.stdout.split('\n')[0])>=3500))
-    fail('Need 3500 MiB free NVIDIA VRAM. For another backend start ComfyUI yourself and use --url.');
   const probe=net.createServer().listen(0,'127.0.0.1');
   await once(probe,'listening');
   const port=probe.address().port;
@@ -67,7 +84,7 @@ async function stop(child) {
   } finally {clearTimeout(timer);}
 }
 
-export async function comfy(args,flags,{free=os.freemem,start=launch}={}) {
+export async function comfy(args,flags,{free=os.freemem,start=launch,gpu=checkGpu}={}) {
   const {folder,url,prompt,out,seed='1',C='.'}=flags;
   const tries=Number(flags.tries??1);
   if(!Number.isInteger(tries)||tries<1||tries>10||!Number.isSafeInteger(+seed+tries-1))throw new PxaError('--tries must be 1..10 with safe integer seeds.');
@@ -77,6 +94,8 @@ export async function comfy(args,flags,{free=os.freemem,start=launch}={}) {
   const output=path.resolve(C,out);
   if(fs.existsSync(output))throw new PxaError('Output exists: '+out,EXIT.CONFLICT);
   if(folder && free()<14*2**30)fail('Need 14 GiB free RAM before starting ComfyUI.');
+  for(const f of [args[0],prompt])if(!fs.existsSync(path.resolve(C,f)))
+    throw new PxaError('Missing '+f+'. Run pxa guide successfully first and check the workspace (-C).');
   const {png}=await loadEngine(path.resolve(C));
   const bytes=fs.readFileSync(path.resolve(C,args[0])), {width,height}=png.decodePNG(bytes);
   const text=fs.readFileSync(path.resolve(C,prompt),'utf8').trim();
@@ -84,6 +103,9 @@ export async function comfy(args,flags,{free=os.freemem,start=launch}={}) {
   const guide=flags.guide??args[0].replace(/\.png$/i,'.json');
   const layout=flags.guide || fs.existsSync(path.resolve(C,guide)) ? readGuide(C,{sheet:args[0],guide}) : null;
   if(!layout && tries>1)throw new PxaError('--tries requires matching guide JSON or --guide layout.json.');
+  const local=folder || ['localhost','127.0.0.1','[::1]'].includes(new URL(url).hostname);
+  const ignore=!!flags['ignore-gpu-busy'];
+  if(local)await gpu({memory:!!folder,ignore});
   const server=folder?await start(path.resolve(folder),flags.python && path.resolve(flags.python)):{url};
   const check=()=>{
     if(server.child && (server.child.exitCode!==null || server.child.signalCode!==null))fail('ComfyUI exited. Check your installation.');
@@ -111,6 +133,7 @@ export async function comfy(args,flags,{free=os.freemem,start=launch}={}) {
     if(!name)fail('ComfyUI upload did not return an image name.');
     const lines=[];
     attempts: for(let i=0;i<tries;i++){
+      if(i && local)await gpu({ignore});
       const current=+seed+i;
       const {prompt_id:id}=await (await request('/prompt',{prompt:graph(name,text,width,height,current)})).json();
       if(!id)fail('ComfyUI did not return a prompt id.');

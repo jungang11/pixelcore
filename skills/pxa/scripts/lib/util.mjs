@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 
-export const PXA_VERSION = '0.1.0';
+export const PXA_VERSION = '0.2.0';
 export const SCHEMA_VERSION = 1;
 
 /** exit codes, 05 §7 */

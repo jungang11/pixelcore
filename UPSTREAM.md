@@ -68,3 +68,8 @@ and with the patched ones: final, depth, albedo, normal, light, bloom, sun and g
 | `41057dd` upstream-patch: body.js hand and boot silhouettes (P22) | `skills/pixelcore/assets/engine/anim/body.js` | D-29 pixel density, tier hd (`Docs/Project/14_S3_CHARACTER_QUALITY.md` §15): createBiped options `handShape` ('mitt': a palm along the forearm, wider than a bare forearm that tapers to a wrist, and a thumb on its front edge) and `shoeShape` ('boot': heel, a lower toe and a flat sole with square corners; a flat sole across from the front and the back). All off by default ('ball', 'round'); defaults byte-identical (`defaults.test.mjs`) | as for P21 (apply after it); keep `mitt` / `boot` and the wrist taper behind `o.handShape === 'mitt'` / `o.shoeShape === 'boot'`; then `node --test skills/pxa/test` |
 | `201ebc9` upstream-patch: PXA quick-start links (P24) | `README.md` | expose the English and Korean PXA workflows | restore the single quoted quick-start line above the P23 fork note after sync |
 | `5e1c9db` upstream-patch: fork note (P23) | `README.md` | visitors of the fork must see what it is and that it is not the original project | keep upstream's README and put the quoted block back under the title |
+
+## 원작에 제안할 후보
+- 시트 분리 결과를 번호와 상자로 표시하고 격자로 보정하는 기능
+- 투명도 우선 배경 분리와 외곽선의 배경색 물듦 보정
+- 1배와 4배를 한 장에서 확인하는 PNG 미리보기

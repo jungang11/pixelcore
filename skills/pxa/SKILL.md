@@ -2,7 +2,7 @@
 name: pxa
 description: Create and review original 2D pixel art with Node. Trace a pose sheet into animated sprites, edit text frames, rig characters, or build effects, props and backgrounds. PNG sheets and JSON work with or without Unity. Independent project based on pixelcore (MIT).
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # PXA 인물 한 쪽 안내
@@ -20,6 +20,8 @@ Node 22 이상과 나란히 설치된 skills/pixelcore가 필요하다. 인물�
 ```sh
 node skills/pxa/scripts/pxa.mjs init work
 ```
+
+로컬 모델로 설정만 받으려면 `node skills/pxa/scripts/pxa.mjs ask "도끼 든 나무꾼, 걷기와 도끼질" --url http://127.0.0.1:11434 -C work`로 guide를 대신한다.
 
 ## 참조 그림을 받는 생성기
 쓰는 도구에 맞는 파일 하나만 읽는다. 요청문은 영어와 한국어 중 하나를 고른다.
@@ -91,6 +93,7 @@ node skills/pxa/scripts/pxa.mjs build scout -C work
 assets/scout/frames/*.txt에서 한 글자가 한 칸이다. 점은 투명, #은 외곽이다.
 @ 0 at -7 -32는 발 기준 왼쪽 7칸, 위 32칸에서 첫 줄을 시작한다. 아래로 한 줄씩 쓴다.
 모자 abc, 머리 def, 피부 ghi, 상의 jklm, 바지 nop, 장화와 자루 qrs, 쇠 tuv, 목도리 wxy.
+스타일의 `"steel":{"keys":["#223344","#ddeeff"],"steps":4}`는 두 기준색 사이를 4단계로 만든다. 에셋의 `"keys":{"a":"steel:3"}`은 마지막 색이다.
 styles/trail.json의 ramps에서 바꿀 색을 고른다. 공유 스타일은 복제한 뒤 id와 asset.json의 style을 함께 바꾼다.
 모든 프레임을 셀 안쪽에 한 칸 여유로 넣고 발바닥은 pivot[1] - 1에 맞춘다. durs 단위는 1/fps초다.
 

@@ -46,7 +46,11 @@ node skills/pxa/scripts/pxa.mjs extras comfy build/hero.guide.png --prompt build
 
 Folder and --python paths use the shell directory. Guide, prompt and result paths use work.
 The folder must contain main.py. Python is taken from venv, .venv or a sibling venv. Override with --python pointing to the executable.
-Folder mode needs 14 GiB free RAM and 3500 MiB free VRAM on the first NVIDIA device reported by nvidia-smi.
+For a folder or loopback server, PXA samples the first NVIDIA GPU three times one second apart before starting
+and again between attempts. At 30% average use or higher it stops. Wait for the other job or use
+`--ignore-gpu-busy` to bypass only that check. A remote URL skips local GPU checks.
+Folder mode needs 14 GiB free RAM and 3500 MiB free VRAM before launch. Without nvidia-smi both GPU checks
+are skipped, so check free VRAM yourself.
 It binds to loopback, hides the window, disables custom nodes, reserves 1.5 GB VRAM and checks for 5 GiB free RAM while polling.
 It stops its own process on completion or failure. Allow 3 minutes for startup and 15 minutes per job.
 Use a fresh output filename. --tries accepts 1 to 10 (default 1). Each rejection advances the seed by one on the same server.

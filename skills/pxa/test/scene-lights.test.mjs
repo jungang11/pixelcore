@@ -12,7 +12,7 @@ import { emissiveMask, trackLights, sceneLights, kindName, linearToHex, lightsIm
 import { makeSceneManifest, verifySceneIntegrity, sceneManifestProblems } from '../scripts/lib/scene-pack.mjs';
 import { loadScene } from '../scripts/lib/scene.mjs';
 import { STATIC_ENV, RUNTIME_HALO_ENV } from '../scripts/lib/scene-capture.mjs';
-import { spriteId, EXIT } from '../scripts/lib/util.mjs';
+import { spriteId, EXIT, PXA_VERSION, jsonHash, canonicalJSON } from '../scripts/lib/util.mjs';
 
 const W = 24, H = 12, N = 4;
 const A = [10, 20, 30], B = [200, 100, 50], C = [90, 90, 90], GL = [255, 230, 160], WIN = [250, 200, 120];
@@ -196,7 +196,14 @@ test('Unity fixture Fixtures~/scene_lit is what the decomposition writes (PXA_UP
   const png = await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/scripts/lib/png.mjs')).href);
   const p = await packLit((im, o) => png.encodePNG(im, o));
   const dir = path.join(REPO, 'unity/com.pixelcoreunity.pxa/Tests/Editor/Fixtures~/scene_lit');
-  const want = [...p.files.map((f) => [f.file, Buffer.from(f.bytes)]), ['yard.pxa.json', Buffer.from(p.text)]];
+  assert.equal(p.manifest.generator.version, PXA_VERSION);
+  assert.ok(verifySceneIntegrity(p.manifest));
+  assert.equal(p.text, canonicalJSON(p.manifest));
+  // 기존 Unity 견본을 유지하면서 생성기 버전 외에는 바이트 단위로 비교한다.
+  const { integrity, ...fixture } = JSON.parse(p.text);
+  fixture.generator.version = '0.1.0';
+  fixture.integrity = jsonHash(fixture);
+  const want = [...p.files.map((f) => [f.file, Buffer.from(f.bytes)]), ['yard.pxa.json', Buffer.from(canonicalJSON(fixture))]];
   if (process.env.PXA_UPDATE_FIXTURE === '1') {
     fs.rmSync(dir, { recursive: true, force: true });
     fs.mkdirSync(dir, { recursive: true });

@@ -1,5 +1,14 @@
 # Changelog — pxa (skills/pxa)
 
+## 0.2.0 — unreleased
+
+- Generate pose guides and English prompts with tool silhouettes and matching grids. Trace multiple views,
+  native pixels or objects. Inspect masks, frame metrics and 1×/4× samples before editing.
+- Start from human32 or human48 text frames, or turn a request into a guide with optional local structured chat.
+- Optional ComfyUI generation checks GPU load before launch and retries, with a separate busy override.
+- Shorter build and trace summaries support --verbose. Body normal aliases regular. Missing guide files include a recovery step.
+- The CLI and manifest generator version change. The schema, pinned engine and Unity package versions stay unchanged.
+
 ## 0.1.0 — unreleased (M0 + M1, S3 character quality)
 
 - Characters of game quality (opt-in; other examples byte-identical): drawings as text on the rig (`body.patches`), stance and

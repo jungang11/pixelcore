@@ -198,7 +198,7 @@ export async function startSheet(ws, id, png, opts) {
     try {
       const bytes = fs.readFileSync(path.resolve(ws.dir,name));
       storage.set(dest,bytes); return bytes;
-    } catch (e) { fail('Cannot read '+name+' relative to the workspace: '+e.message); }
+    } catch (e) { fail('Cannot read '+name+' relative to the workspace. Check -C and --sheet. If using a guide, finish pxa guide and save the generated result first. '+e.message); }
   };
   for (const [i,view] of views.entries()) {
     const suffix = views.length === 1 ? '' : '.'+view;
