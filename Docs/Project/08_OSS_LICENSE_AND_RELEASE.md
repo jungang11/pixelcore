@@ -11,7 +11,7 @@
 | 대상 | 라이선스 | 저작권자 | 위치 |
 |---|---|---|---|
 | upstream 전체 (`skills/pixelcore/`, README, CHANGELOG) | MIT | © 2026 Shikhar | 루트 `LICENSE` (**수정 금지**) |
-| 신규 스킬·CLI (`skills/pxa/`) | MIT (우선 검토안) | © 2026 <공개용 저작권자 표기> (D-08) | `skills/pxa/LICENSE` |
+| 신규 스킬·CLI (`skills/pxa/`) | MIT (우선 검토안) | © 2026 jungang11 (D-08) | `skills/pxa/LICENSE` |
 | Unity 패키지 (`unity/com.<scope>.pxa/`) | MIT | 같음 | `LICENSE.md` (UPM 관례) |
 | 예제 (`examples/`) | MIT (또는 CC0 검토) | 같음 | `examples/LICENSE` |
 | Unity 샘플 (`unity-sample/`) | MIT | 같음 | `unity-sample/LICENSE` |

@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 <copyright holder — to be decided before public release>
+Copyright (c) 2026 jungang11
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

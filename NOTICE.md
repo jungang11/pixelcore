@@ -2,20 +2,23 @@
 
 **Pixelcore for Unity** (working title; internal codename and CLI name `pxa`) is an independent project built on
 [pixelcore](https://github.com/xikhar/pixelcore), © 2026 Shikhar, MIT License. It is **not affiliated with, endorsed
-by, or an official product of the pixelcore authors.** The product name, the package ID and the copyright holder of
-the new code are provisional and will be decided before any public release.
+by, or an official product of the pixelcore authors.** The product name and the package ID are
+provisional. The new code is © 2026 jungang11.
 
-The pixelcore engine, scripts and references under `skills/pixelcore/` are included **unmodified** from upstream
-commit `8c77ab4` (pixelcore 0.3.0). See [UPSTREAM.md](UPSTREAM.md) for the sync history and procedure.
+The pixelcore engine, scripts and references under `skills/pixelcore/` come from upstream commit `8c77ab4`
+(pixelcore 0.3.0) **with local patches**: six engine files and `README.md` are modified. [UPSTREAM.md](UPSTREAM.md) lists
+every patch with its reason, the sync history and the procedure.
 
 ## Licence and ownership boundaries
 
 | Path | Origin | Licence | Copyright |
 |---|---|---|---|
-| `skills/pixelcore/**` | upstream, unmodified | MIT ([LICENSE](LICENSE)) | © 2026 Shikhar |
-| `LICENSE`, `README.md`, `CHANGELOG.md`, `.gitignore` | upstream, unmodified | MIT ([LICENSE](LICENSE)) | © 2026 Shikhar |
-| `skills/pxa/**` | new (CLI + agent skill) | MIT ([skills/pxa/LICENSE](skills/pxa/LICENSE)) | <copyright holder — to be decided before public release> |
+| `skills/pixelcore/**` | upstream; 6 engine files patched (see [UPSTREAM.md](UPSTREAM.md)) | MIT ([LICENSE](LICENSE)) | © 2026 Shikhar; patches © 2026 jungang11 |
+| `LICENSE`, `CHANGELOG.md`, `.gitignore` | upstream, unmodified | MIT ([LICENSE](LICENSE)) | © 2026 Shikhar |
+| `README.md` | upstream; fork note and quick-start links added | MIT ([LICENSE](LICENSE)) | © 2026 Shikhar; additions © 2026 jungang11 |
+| `skills/pxa/**` | new (CLI + agent skill) | MIT ([skills/pxa/LICENSE](skills/pxa/LICENSE)) | © 2026 jungang11 |
 | `unity/com.pixelcoreunity.pxa/**` | new (Unity Editor package, **provisional ID**, skeleton only) | MIT (`LICENSE.md` in the package) | same as above |
+| `unity-sample/**` | new (sample project written by `tools/unity-sample.mjs`) | MIT ([unity-sample/LICENSE](unity-sample/LICENSE)) | same as above |
 | `examples/**` | new | MIT ([examples/LICENSE](examples/LICENSE)) | same as above |
 | `tools/**`, `NOTICE.md`, `UPSTREAM.md`, `AGENTS.md`, `CLAUDE.md`, `Docs/**` | new | MIT (same terms as `skills/pxa/LICENSE`) | same as above |
 

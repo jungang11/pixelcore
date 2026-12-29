@@ -13,9 +13,10 @@ upstream 원본 문서는 `skills/pixelcore/`(SKILL.md, references/)에 있다. 
 | 예제 `examples/` | 주인공과 마을 사람 8명(손으로 놓은 도트), 이펙트 9묶음, 배경 6장 | `examples/README.md` |
 | Unity 패키지 `unity/` | 임포트, 이펙트 재생(`PxaVfx`), PXA Studio 창, 배치 편집기, Playground 샘플 | `07`, `references/unity.md` |
 | Unity 프로젝트 `unity-sample/` | 걸어 다닐 수 있는 마을 샘플 (점프, 구르기, 대시, 3연속 베기, 이펙트) | `unity-sample/README.md` |
-| 배포 | 도구를 넣은 패키지를 `tools/pack-upm.mjs`로 만든다. 공개는 아직 하지 않았다 | `18` |
+| 배포 | 도구를 넣은 패키지를 `tools/pack-upm.mjs`로 만든다. 태그와 Release는 아직 만들지 않았다 | `18` |
 
 - 엔진: pixelcore 0.3.0 + 로컬 패치 (`UPSTREAM.md`). 테스트: `node --test skills/pxa/test`, Unity EditMode.
+- 원작 0.4.0은 나란히 두는 방식으로 가져올 예정이다 (`09` D-40, 순서는 `WORK_LOG.md` (53)).
 - 지난 단계(M0–M6)의 요약은 `HISTORY.md`, 날짜별 기록은 `WORK_LOG.md`.
 - 다음: `WORK_LOG.md` 맨 위 항목의 "다음".
 
