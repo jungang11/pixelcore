@@ -25,6 +25,7 @@ node ../pixelcore/skills/pxa/scripts/pxa.mjs new --from human48 hero -C ArtSourc
 node ../pixelcore/skills/pxa/scripts/pxa.mjs build hero -C ArtSource/pxa
 ```
 
+`gates 13/13`과 `Assets/Art/PXA/hero/hero.png`를 확인한다. 견본의 S8(걷기 면적 변화)과 lone-px(외딴 픽셀)는 검토용 경고다.
 Unity로 돌아가 필요하면 **Assets > Refresh**를 누른다. `Assets/Art/PXA/hero` 아래 PNG를 펼쳐 스프라이트 하나를 장면에 끌어 놓는다.
 같은 폴더의 대기·걷기·도구 클립을 확인한다. 카메라의 PPU와 가져오기 설정은 [Unity 안내](references/unity.md)를 참고한다.
 편집 원본은 Assets 밖에 둔다. `ArtSource/pxa/build/hero.sample.png`에 1배와 4배가 함께 나온다.
@@ -64,6 +65,19 @@ Unity로 내보내려면 위에서 만든 Unity 작업공간 경로를 work 대�
 
 [FLUX.2 klein 4B fp8](https://huggingface.co/Comfy-Org/Flux-2-Klein-4B) 모델(Apache-2.0)로 생성한 자세를 PXA로 변환한 결과다.
 도구 끝과 손잡이가 자세마다 달라질 수 있어 각 자세를 확인한다.
+
+## 제작 시험
+
+각 방법은 한 번씩만 시험했다. 1차는 농부와 작물, 2차는 낚시꾼과 물고기다. 점수는 PM의 주관적 평가다.
+시간은 실행 기록 기준 근삿값이다. 입력 토큰은 캐시 조회와 기록을 포함하며 과금량이나 요금제 한도를 뜻하지 않는다.
+
+| 차수 | 모델 (medium) | 방법 | 시간 | 입력 토큰 | PM / 10 |
+|---|---|---|---|---:|---:|
+| 1 | Claude Sonnet 5.6 | 직접 그리기 | 4분 16초 | 1,842,765 | 6 |
+| 1 | GPT-6.2 Sol | 직접 그리기 | 6분 56초 | 1,121,299 | 7 |
+| 1 | GPT-6.2 Sol | 자세 그림 → trace | 8분 38초 | 2,027,381 | 8.5 |
+| 2 | Claude Sonnet 5.6 | 직접 그리기 | 4분 2초 | 1,031,456 | 7 |
+| 2 | GPT-6.2 Sol | 코드로 1배 도트 → exact | 16분 38초 | 4,950,486 | 8 |
 
 ## 한계와 권리
 

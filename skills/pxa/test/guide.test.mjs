@@ -59,6 +59,11 @@ test('결과 배경이 달라지고 막대가 옆 칸을 넘어도 원래 칸에
   const span=name=>Math.max(...frame(name).split('\n').slice(2).map(s=>s.replaceAll('.','').length));
   assert.ok(span('idle')>span('tool')+10);
   assert.equal(run('build','model').code,0);
+  const text=(...args)=>cli([...args,'-C',dir]);
+  assert.match(text('trace','fisher-boy','--sheet','result.png').err,/underscores.*fisher_boy/);
+  assert.match(text('trace','model','--no-write','--verbose').out,/foot dx/);
+  assert.doesNotMatch(text('build','model').out,/engine .*ms/);
+  assert.match(text('build','model','--verbose','--rebuild').out,/engine .*ms/);
 });
 
 test('밑그림의 두 자세가 이어지면 나누고 겹친 위치를 알린다',()=>{
@@ -68,4 +73,24 @@ test('밑그림의 두 자세가 이어지면 나누고 겹친 위치를 알린�
   assert.equal(list.length,2);
   assert.equal(list[0].x1,39);
   assert.match(notes[0],/Touching.*x=40/);
+});
+
+test('도구 끝의 자동 선택, 직접 지정과 여백',()=>{
+  const dir=tmpDir('tool-shapes');
+  for(const [tool,shape,override] of [['a sword','blade'],['검은 렌치','head'],['a fishing rod','long'],['hammer','rod','rod'],['a spoon','rod']]){
+    const r=guide(dir,'item',png,{tool,actions:'tool:4,slash:4','tool-shape':override});
+    const prompt=fs.readFileSync(path.join(dir,r.prompt),'utf8');
+    const {data,width}=png.decodePNG(fs.readFileSync(path.join(dir,r.image)));
+    const tips=new Set();
+    for(let p=0;p<data.length;p+=4){
+      const x=p/4%width,y=Math.floor(p/4/width);
+      if(data[p+1]===0)continue;
+      assert.ok(x%352>5 && x%352<347 && y%320>5 && y%320<315);
+      if(data[p+1]===119)tips.add(Math.floor(x/352)+4*Math.floor(y/320));
+    }
+    assert.equal(tips.size,shape==='rod'?0:8);
+    if(shape==='rod')assert.doesNotMatch(prompt,/orange/);
+    else assert.ok(prompt.includes('orange '+(shape==='long'?'tip':shape)));
+  }
+  assert.throws(()=>guide(dir,'bad',png,{'tool-shape':'none'}),/tool-shape/);
 });

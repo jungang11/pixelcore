@@ -17,7 +17,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PxaError, EXIT, PXA_VERSION, scrub, scrubDeep } from './lib/util.mjs';
+import { PxaError, EXIT, PXA_VERSION, isId, scrub, scrubDeep } from './lib/util.mjs';
 import { scrubRoots } from './lib/engine.mjs';
 
 /** Node major >= 22 (kept here, not in env.mjs, so the check runs before any heavier import) */
@@ -25,6 +25,7 @@ export const nodeOk = (v) => Number(String(v).split('.')[0]) >= 22;
 
 const HELP = `pxa ${PXA_VERSION} — procedural 2D game assets on the pixelcore engine (independent project, not affiliated with pixelcore)
 
+  --verbose on build / trace shows timing, quality and per-frame details. --json always includes full data.
   pxa doctor [--cpu] [--json]                     check Node, pixelcore, Chrome/Edge + GPU backend, ffmpeg
   pxa init [dir] [--unity <folder in Assets>] [--update-engine]
                                                   create a workspace and pin the engine (.pxa/engine);
@@ -43,7 +44,7 @@ const HELP = `pxa ${PXA_VERSION} — procedural 2D game assets on the pixelcore 
                                                   --rebuild renders them again
   pxa check [<id>…] | --all [--json]              render and run the gates, write nothing
   pxa preview <id> [--scale <n>] [--no-gif]       build/<id>.preview.png (1x + 4x), .preview.gif with ffmpeg
-  pxa guide <id> [--actions walk:4,tool:4] [--view side|front|back] [--proportion big|normal|small] [--body regular|stout] [--character "a baker"] [--tool "a paddle"] [--ground "#ff00ff"]
+  pxa guide <id> [--actions walk:4,tool:4] [--view side|front|back] [--proportion big|normal|small] [--body regular|stout] [--character "a baker"] [--tool "a paddle"] [--tool-shape rod|blade|head|long] [--ground "#ff00ff"]
   pxa trace <id> --sheet result.png --guide build/<id>.guide.json
   pxa trace <id> --sheet poses.png --actions idle:2,walk:6,tool:4 [--height 48] [--skin "#ffc398"]
                  [--view side,front,back] [--grid 2x4 | --boxes "x,y,w,h;..."] [--mask mask.png]
@@ -65,8 +66,8 @@ const HELP = `pxa ${PXA_VERSION} — procedural 2D game assets on the pixelcore 
 
 /** minimal flag parser: --flag, --key value, -C value; everything else positional */
 export function parseArgs(argv) {
-  const VALUE = new Set(['--character','--tool','--tries','--body', '--url', '--folder', '--python', '--prompt', '--seed', '--guide', '--ground', '--proportion', '--grid', '--boxes', '--kind', '--ppu', '--tier', '--mask', '--sheet', '--actions', '--height', '--skin', '--only', '--unity', '--style', '--from', '--scale', '--frames', '--out', '--cols', '--view', '--anchor', '-C']);
-  const BOOL = new Set(['--yes', '--exact', '--json', '--all', '--force', '--adopt', '--no-write', '--cpu', '--no-gif', '--no-gpu', '--update-engine', '--rebuild', '--accept', '--palette', '--help', '-h', '--version']);
+  const VALUE = new Set(['--character','--tool','--tool-shape','--tries','--body', '--url', '--folder', '--python', '--prompt', '--seed', '--guide', '--ground', '--proportion', '--grid', '--boxes', '--kind', '--ppu', '--tier', '--mask', '--sheet', '--actions', '--height', '--skin', '--only', '--unity', '--style', '--from', '--scale', '--frames', '--out', '--cols', '--view', '--anchor', '-C']);
+  const BOOL = new Set(['--verbose', '--yes', '--exact', '--json', '--all', '--force', '--adopt', '--no-write', '--cpu', '--no-gif', '--no-gpu', '--update-engine', '--rebuild', '--accept', '--palette', '--help', '-h', '--version']);
   const pos = [], flags = {};
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -102,6 +103,11 @@ async function main(argv) {
   // every command needs Node 22+ (built-ins only: node:test, fs.cpSync, …); help and version work anywhere
   if (!nodeOk(process.versions.node)) throw new PxaError(`Node ${process.versions.node} is too old: pxa needs Node 22 or newer`, EXIT.ENV, { hint: 'install Node 22 LTS or newer' });
 
+  const ids = cmd === 'new' ? pos.slice(-1) : ['trace','guide','build','check','look'].includes(cmd) ? pos : [];
+  for (const id of ids) {
+    const fixed = id.replaceAll('-', '_');
+    if (fixed !== id && isId(fixed)) throw new PxaError(`Invalid asset id "${id}": use underscores instead of hyphens. Try "${fixed}".`, EXIT.USAGE);
+  }
   if (cmd === 'extras') {
     if (pos[0] === 'comfy') {
       const { comfy } = await import('../extras/comfy.mjs');
@@ -192,14 +198,15 @@ async function main(argv) {
       if (x.size) {
         const passed = x.gates.filter((g) => g.ok).length;
         lines.push(`${x.ok ? 'ok  ' : 'FAIL'} ${x.id}  ${x.size[0]}x${x.size[1]}  ${x.rows} rows ${x.frames} frames  gates ${passed}/${x.gates.length}  ${x.status ?? ''}`);
-        lines.push(`     ${fmtMs(x.ms)} · total ${x.ms.total}ms`);
+        if (flags.verbose) lines.push(`     ${fmtMs(x.ms)} · total ${x.ms.total}ms`);
         if (x.quality) {
           const q = Object.entries(x.quality.q).sort(([a], [b]) => a.slice(1) - b.slice(1));
-          lines.push(`     quality (advisory, non-blocking · ${x.quality.tier}/${x.quality.proportion}): ${q.map(([k, v]) => `${k} ${v.ok ? 'ok' : 'MISS'}`).join(' · ')}`);
-          for (const w of x.warnings.filter(w => w.startsWith('quality '))) lines.push('     ' + w);
+          if (flags.verbose) lines.push(`     quality (advisory, non-blocking · ${x.quality.tier}/${x.quality.proportion}): ${q.map(([k, v]) => `${k} ${v.ok ? 'ok' : 'MISS'}`).join(' · ')}`);
+          const misses = x.warnings.filter(w => w.startsWith('quality '));
+          for (const w of misses) lines.push('     advisory: ' + w);
           const eyes = x.quality.q.S11;
           if (eyes?.firstMissed) lines.push(`     S11 eye candidates ${eyes.found}/${eyes.tested}, first missed ${eyes.firstMissed}`);
-          for (const [key, m] of q.filter(([, v]) => v.frame && (!v.ok || v.peak > 1.5)).slice(0, 3)) {
+          if (flags.verbose) for (const [key, m] of q.filter(([, v]) => v.frame && (!v.ok || v.peak > 1.5)).slice(0, 3)) {
             lines.push(`     ${key} ${m.frame} (${m.at.join(',')}) ${m.peak ?? m.value}  want ${m.want}`);
           }
         }
@@ -254,7 +261,10 @@ async function main(argv) {
     if (flags.sheet === undefined && [flags.actions, flags.height, flags.skin, flags.mask, flags.grid, flags.boxes, flags.view, flags.kind, flags.ppu, flags.tier, flags.exact].some(v => v !== undefined)) throw new PxaError('This option requires --sheet.', EXIT.USAGE);
     const r = flags.sheet !== undefined ? await startSheet(loadWorkspace(dir), pos[0], png, flags)
       : await traceAsset(loadWorkspace(dir), pos[0], png, { noWrite: !!flags['no-write'], accept: !!flags.accept, only: flags.only?.split(','), force: !!flags.force, palette: !!flags.palette });
-    out({ ok: true, ...r }, [...r.said, ...(r.stats ?? []).map(f => f.line), `cell ${r.cell.join('x')}, pivot ${r.pivot.join(',')}: pxa build ${pos[0]}`]);
+    const stats = (r.stats ?? []).map(f => f.line);
+    const detail = flags.verbose ? stats : stats.filter(line => line.includes(' → '));
+    if (detail.length < stats.length) detail.push(`${stats.length} frames checked. Use --verbose for all frame metrics.`);
+    out({ ok: true, ...r }, [...r.said, ...detail, `cell ${r.cell.join('x')}, pivot ${r.pivot.join(',')}: pxa build ${pos[0]}`]);
     return EXIT.OK;
   }
 

@@ -24,6 +24,7 @@ node ../pixelcore/skills/pxa/scripts/pxa.mjs new --from human48 hero -C ArtSourc
 node ../pixelcore/skills/pxa/scripts/pxa.mjs build hero -C ArtSource/pxa
 ```
 
+Check for `gates 13/13` and `Assets/Art/PXA/hero/hero.png`. The sample may flag S8 (walking silhouette area) and lone pixels. Both are advisory.
 Return to Unity and use **Assets > Refresh** if needed. Expand the PNG under `Assets/Art/PXA/hero`.
 Drag a sprite into the scene and find the idle, walk and tool clips beside it. Check the importer and PPU in the
 [Unity guide](references/unity.md). Keep the editable source outside Assets.
@@ -63,6 +64,19 @@ For Unity output use the Unity workspace above in place of work throughout.
 
 Pose sheets generated with [FLUX.2 Klein 4B fp8](https://huggingface.co/Comfy-Org/Flux-2-Klein-4B) (model license Apache-2.0), traced by PXA.
 Check every pose for changing handles or missing tool heads.
+
+## Character trials
+
+One run per method. Round 1 used a farmer and crop, round 2 a fisher and fish. PM scores are subjective.
+Elapsed times are approximate from run logs. Input includes cache reads and writes. These totals do not measure cost or plan limits.
+
+| Round | Model (medium) | Method | Elapsed | Input tokens | PM / 10 |
+|---|---|---|---|---:|---:|
+| 1 | Claude Sonnet 5.6 | Direct drawing | 4 min 16 s | 1,842,765 | 6 |
+| 1 | GPT-6.2 Sol | Direct drawing | 6 min 56 s | 1,121,299 | 7 |
+| 1 | GPT-6.2 Sol | Pose sheet → trace | 8 min 38 s | 2,027,381 | 8.5 |
+| 2 | Claude Sonnet 5.6 | Direct drawing | 4 min 2 s | 1,031,456 | 7 |
+| 2 | GPT-6.2 Sol | Native pixels in code → exact | 16 min 38 s | 4,950,486 | 8 |
 
 ## Limits and rights
 

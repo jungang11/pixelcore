@@ -60,6 +60,54 @@ node skills/pxa/scripts/pxa.mjs trace hero --sheet result.png --guide build/hero
 node skills/pxa/scripts/pxa.mjs build hero -C work
 ```
 
+## Three views of one villager
+
+[tested] Generate **one guide per view**, using the same description, seed (21) and action counts.
+Use the corresponding guide as the sole reference each time. Check the images before merging.
+The apron varied in a few side poses. Check feet too, since an idle pose can look like a step.
+
+```sh
+node skills/pxa/scripts/pxa.mjs guide side --view side --actions idle:2,walk:6 --character "a young village woman with red braided hair, a white blouse, a sky blue apron over a long green skirt and brown boots" -C work
+node skills/pxa/scripts/pxa.mjs extras comfy build/side.guide.png --prompt build/side.prompt.txt --out side.png --seed 21 --url http://127.0.0.1:8188 -C work
+```
+
+Repeat both commands with every `side` replaced by `front`, then `back`. Keep the same file order in both lists.
+
+```sh
+node skills/pxa/scripts/pxa.mjs trace villager --sheet side.png,front.png,back.png --guide build/side.guide.json,build/front.guide.json,build/back.guide.json -C work
+node skills/pxa/scripts/pxa.mjs build villager -C work
+```
+
+## Tool silhouettes
+
+`guide --tool "a large steel wrench"` infers a head. Override with `--tool-shape rod|blade|head|long`.
+Rod keeps the original yellow stick. A blade (cutlass), head (wrench, staff or hoe) or extended
+shaft (spear or fishing rod) adds an orange end. Inspect every lowered pose. A visible head can still
+have the wrong shape. Avoid a yellow or orange background.
+
+## Objects from a plain sheet
+
+[tested] Klein 4B, seed 21, text only in ComfyUI. Save the images under work.
+Append to both prompts: “Flat cel shading, clean dark outlines. Equal spacing with wide margins,
+isolated on solid magenta #ff00ff, no shadows, text, labels or borders.”
+
+- crop.png (1024×320) — “A game sprite sheet of exactly four stages of growing a turnip in one horizontal row
+  from left to right: a tiny sprout, a leafy seedling, a small white turnip, a large ripe white turnip with green leaves.”
+- items.png (960×640) — “A game inventory sheet with exactly six icons in two rows of three.
+  The upper row contains a red apple, a blue bottle and a bronze key.
+  The lower row contains a brown boot, a wood chest and an iron hammer.”
+
+```sh
+node skills/pxa/scripts/pxa.mjs trace harvest --sheet crop.png --kind object --actions grow:4 --height 32 --boxes "0,0,250,320;250,0,270,320;520,0,185,320;705,0,319,320" -C work
+node skills/pxa/scripts/pxa.mjs trace inventory --sheet items.png --kind object --actions apple:1,bottle:1,key:1,boot:1,chest:1,hammer:1 --grid 2x3 --height 32 -C work
+node skills/pxa/scripts/pxa.mjs build harvest inventory -C work
+```
+
+These boxes fit this crop sheet only. An equal 1×4 grid cut into the last plant.
+Check the full atlas. In our run we set the grow animation’s `"order":[0,2,1,3]` in asset.json
+for increasing height and used dots to clear trapped magenta between leaves and inside the key ring in the frame files.
+Rebuild after edits. The mask conservatively keeps round enclosed regions.
+
 ## Evidence and limits
 
 - [tested] Klein 4B fp8 on RTX 3070 8 GB, 1408×640, 11–15 s per sheet, peak about 7.6 GB VRAM and about 10 GB extra RAM.

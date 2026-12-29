@@ -33,7 +33,7 @@ export function readGuide(dir, flags) {
 }
 
 // 발바닥을 기준으로 한 48칸 인체. 뼈대의 장식과 머리카락은 생성기에 전달하지 않는다.
-function pose(dot, {name,i,count}, view, radius, stout) {
+function pose(dot, {name,i,count}, view, radius, stout, shape) {
   const side=view==='side', run=name==='run', walk=run||name==='walk', hurt=name==='hurt';
   const swing=['tool','hoe','attack','slash'].includes(name), slash=name==='slash'||name==='attack';
   const t=i/Math.max(1,count-1), phase=2*Math.PI*i/count, stride=walk?Math.cos(phase):0;
@@ -60,6 +60,23 @@ function pose(dot, {name,i,count}, view, radius, stout) {
   }
   const rod=swing?(slash?[[4,-21,-12,-34],[6,-26,15,-45],[9,-23,28,-23],[8,-20,24,-7]]:
     [[6,-18,24,-7],[8,-28,12,-48],[9,-16,25,-3],[8,-16,27,-8]])[k]:null;
+  function drawTool() {
+    const [x,y,u,v]=rod, dx=u-x, dy=v-y, yellow=0xffdf32, orange=0xff7722;
+    if(shape==='long'){
+      line(x-dx*.4,y-dy*.4,u,v,2,yellow);
+      line(u,v,u+dx*.18,v+dy*.18,2,orange);
+      return;
+    }
+    line(...rod,2,yellow);
+    if(shape==='blade'){
+      line(x+dx*.46,y+dy*.46,u,v,3,orange);
+      line(u,v,u+dx*.16,v+dy*.16,1,orange);
+    }
+    if(shape==='head'){
+      const scale=3/Math.hypot(dx,dy);
+      line(u-dy*scale,v+dx*scale,u+dy*scale,v-dx*scale,3,orange);
+    }
+  }
   function grip(x,y) {
     line(x,y,x,y,3,ink);
     line(x,y,x,y,2,0xfff4df);
@@ -79,7 +96,7 @@ function pose(dot, {name,i,count}, view, radius, stout) {
   }
   const first=side||stride>=0?-1:1;
   leg(first);leg(-first);
-  if(rod&&view==='back')line(...rod,2,0xffdf32);
+  if(rod&&view==='back')drawTool();
   arm(-1);
   if(view==='back')arm(1);
   line(0,hip,lean,shoulder,side?5:6,mid);
@@ -91,19 +108,24 @@ function pose(dot, {name,i,count}, view, radius, stout) {
   if(view!=='back'){
     for(const x of side?[hx+radius-2]:[-2,2])line(x,hy,x,hy+1,1,ink);
     if(rod){
-      line(...rod,2,0xffdf32);
+      drawTool();
       grip(rod[0]*.68+rod[2]*.32,rod[1]*.68+rod[3]*.32);
     }
     arm(1);
   }
 }
 
-export function guide(dir,id,png,{actions='walk:4,tool:4',view='side',cols,ground='#ff00ff',proportion='normal',body='regular',character='an original gardener in a blue coat',tool='a steel shovel'}={}) {
+export function guide(dir,id,png,{actions='walk:4,tool:4',view='side',cols,ground='#ff00ff',proportion='normal',body='regular',character='an original gardener in a blue coat',tool='a steel shovel','tool-shape':shape}={}) {
   if(!['regular','stout'].includes(body))throw new PxaError('--body regular|stout');
   if(!isId(id)||!/^#[0-9a-f]{6}$/i.test(ground)||!['big','normal','small'].includes(proportion))
     throw new PxaError('Expected guide <id> --ground "#rrggbb" --proportion big|normal|small');
   character=character.trim();tool=tool.trim();
   if(!character || !tool)throw new PxaError('Provide non-empty --character and --tool descriptions.');
+  shape ??= /\b(spear|lance|fishing rod)\b|낚싯대|창끝|장창|^창$/i.test(tool)?'long':
+    /\b(sword|cutlass|blade|knife|saber|sabre)\b|칼|검(?!은|정)/i.test(tool)?'blade':
+    /\b(hammer|axe|ax|wrench|spanner|staff|hoe|pickaxe)\b|망치|도끼|렌치|지팡이|괭이/i.test(tool)?'head':'rod';
+  if(!['rod','head','blade','long'].includes(shape))throw new PxaError('Expected --tool-shape rod|blade|head|long.');
+  const tip=shape==='long'?'tip':shape;
   const layout=plan(actions,view,cols), {columns,rows,cells}=layout;
   const width=352*columns,height=320*rows;
   const data=Buffer.alloc(width*height*4,Buffer.from(ground.slice(1)+'ff','hex'));
@@ -112,7 +134,7 @@ export function guide(dir,id,png,{actions='walk:4,tool:4',view='side',cols,groun
     pose((x,y,c)=>{
       const pixel=(c*256+255)>>>0;
       for(let v=0;v<5;v++)for(let u=0;u<5;u++)data.writeUInt32BE(pixel,4*((Y+5*y+v)*width+X+5*x+u));
-    },cell,view,{big:9,normal:7,small:5}[proportion],body==='stout');
+    },cell,view,{big:9,normal:7,small:5}[proportion],body==='stout',shape);
   });
   const facing={side:'in side view facing right',front:'facing the viewer',back:'facing away from the viewer'}[view];
   const word=n=>'zero one two three four five six seven eight nine ten eleven twelve'.split(' ')[n]??String(n);
@@ -133,7 +155,8 @@ export function guide(dir,id,png,{actions='walk:4,tool:4',view='side',cols,groun
       const where=rows>2?' in row '+(i+1):' in the '+row+' row';
       if(['tool','hoe','slash','attack'].includes(name)){
         lines.push((full && !single?'All '+word(columns)+' figures':who)+where+(single?' holds the tool':' hold the same tool')+(verbs[name]==='swing'?(single?' and swings it':' and swing it'):'')+
-          ': repaint every yellow stick as '+tool+' with a dark handle, at the same angle and length, no yellow left.');
+          (shape==='rod'?': repaint every yellow stick as '+tool+' with a dark handle, at the same angle and length, no yellow left.':
+          ': '+tool+'. Repaint every yellow stick as its dark handle and every orange '+tip+' as its finished '+tip+', at the same angle and length. Keep the entire tool visible in every pose, no yellow or orange left.'));
       } else lines.push(who+where+(standard?' have empty hands.':' '+(single?verbs[name].replace(/^(\w+)/,'$1s'):verbs[name])+' with empty hands.'));
       j=k;
     }

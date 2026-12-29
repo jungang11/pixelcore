@@ -3,6 +3,23 @@
 A build writes nothing unless every gate passes (exit 1). Warnings never fail a build. The report
 (`build/<id>.report.json`) lists each gate with `first` (the first failure) and `fix` (one line of advice).
 
+## Sprite quality (advisory)
+
+Use `build --verbose` to see every score. A miss never blocks output. Inspect the indicated frame first.
+
+| Score | Measurement |
+|---|---|
+| S1 | Opaque palette size |
+| S2 | Share of pixels without a same-colour neighbour in eight directions |
+| S3 | Thin tips as a share of the rim |
+| S4 | Lightness range between the 10th and 90th percentiles |
+| S5 | Edge contrast against light and dark backgrounds |
+| S6 / S7 | Share of lit / shaded edges |
+| S8 | Change in opaque area between adjacent poses |
+| S9 | Change in aligned head pixels |
+| S10 | Red pixels bleeding onto brown edges |
+| S11 | Dark pixel cluster around a suspected eye. Missing candidates need visual review. |
+
 ## Characters (CPU)
 
 | Tier | Gate | Fails when | Usual fix |
