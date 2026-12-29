@@ -55,7 +55,9 @@
     "layer": {
       "type": "object", "required": ["kind"],
       "properties": {
-        "kind": { "enum": ["arc", "star", "ring", "puff", "sparks", "shards", "bolt", "flame", "orb", "rune", "motes", "beam", "draw"] },
+        "kind": { "enum": ["arc", "star", "ring", "puff", "sparks", "shards", "bolt", "flame", "orb", "rune", "motes", "beam", "draw", "matter04"] },
+        "material": { "enum": ["fire", "smoke"] },
+        "radius": { "type": "integer", "minimum": 2, "maximum": 32 },
         "ramp": { "$ref": "#/$defs/id" },
         "tones": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 15 }, "minItems": 2, "maxItems": 2 },
         "from": { "type": "number", "minimum": 0, "maximum": 1 },

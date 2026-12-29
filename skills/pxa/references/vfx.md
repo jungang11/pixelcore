@@ -1,5 +1,7 @@
 # Effects (`"type": "vfx"`)
 
+[0.4.0 선택 기능으로 불·연기 시트 만들기](pixelcore-04.md)
+
 Slashes, hits, dust, fire, magic, debris as sprite sheets, drawn on the CPU in milliseconds. You describe shapes and how
 they change; no frame is painted. Examples to copy: `examples/vfx/assets/` (`fx_slash` `fx_hit` `fx_dust` `fx_fire`
 `fx_magic` `fx_fade` `fx_ground` `fx_pickup` `fx_tell`), style `examples/vfx/styles/effects.json`. Schema:
