@@ -25,7 +25,7 @@ node pixelcore/skills/pxa/scripts/pxa.mjs --version
 Expect 0.2.0 for this guide. Keep the full checkout for examples, the engine and the Unity importer.
 No package install is required for the CLI. Optionally run `npx skills add ../pixelcore --skill pxa --skill pixelcore`
 from the project root to register both skills from this checkout. Use the CLI in the checkout for every example.
-The original project's install commands lower down in the repository README fetch the upstream skill only.
+The install commands in the original README.md at the repository root fetch the upstream skill only.
 
 ## First character in Unity
 

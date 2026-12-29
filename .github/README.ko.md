@@ -1,0 +1,59 @@
+# PXA · Unity용 도트 제작 도구
+
+[English](README.md) · [시작 안내](../skills/pxa/README.ko.md) · [AI 에이전트용 안내](../skills/pxa/SKILL.md) · [플레이할 수 있는 Unity 샘플](../unity-sample/README.md) · [원작 pixelcore README](../README.md)
+
+게임에 바로 쓸 도트를 만들고 Unity에 넣는 도구입니다. 움직이는 캐릭터, 이펙트, 아이템, 여러 겹의 배경을 만들 수 있습니다.
+쓰던 AI로 만들어도 되고, 로컬 모델이나 AI 없이도 만들 수 있습니다.
+
+![PXA로 만든 마을을 Unity에서 실행한 화면](../Docs/Project/spikes/m6/previews/village_square_unity_start.png)
+
+![여우 우편배달부, 소포, 작물 성장, 아이템, 세 방향의 마을 아이](../skills/pxa/gallery.png)
+
+![걷고 도구를 든 요리사, 해적, 로봇, 고양이 귀 마법사, 할머니 농부](../skills/pxa/cast.png)
+
+> **PXA는 [xikhar/pixelcore](https://github.com/xikhar/pixelcore)(MIT, © 2026 Shikhar)를 바탕으로 한 독립 포크**이며 공식 제품이 아닙니다.
+> 원작 스킬과 엔진, [원작 README](../README.md)가 함께 들어 있습니다.
+
+## 이 포크에서 더한 것
+
+| 부분 | 하는 일 |
+|---|---|
+| [`skills/pxa`](../skills/pxa/README.ko.md) | 자세 그림이나 글자 프레임을 스프라이트 시트와 노멀 맵으로 바꾸고, 내보내기 전에 검사하는 명령줄 도구 |
+| [`unity`](../unity/com.pixelcoreunity.pxa) | 시트, 애니메이션 클립, 이펙트, 배경을 가져오는 Unity 6.3 패키지. 그림을 다시 만들어도 연결이 유지됨 |
+| [`unity-sample`](../unity-sample/README.md) | 걸어 다닐 수 있는 마을. 점프, 구르기, 대시, 3연속 베기, 이펙트 포함 |
+| [`examples`](../examples/README.md) | 복사해서 고쳐 쓰는 캐릭터, 마을 사람, 이펙트, 배경 |
+
+## 1분 만에 해 보기
+
+[Node.js 22 이상](https://nodejs.org/)과 Git만 있으면 됩니다.
+
+```sh
+git clone https://github.com/jungang11/pixelcore.git
+cd pixelcore
+node skills/pxa/scripts/pxa.mjs init work
+node skills/pxa/scripts/pxa.mjs new --from human48 hero -C work
+node skills/pxa/scripts/pxa.mjs build hero -C work
+```
+
+`work/build/hero.sample.png`를 열면 캐릭터가 보입니다. 스프라이트 시트와 JSON은 `work/build/out/hero`에 있습니다.
+Unity 프로젝트에 넣는 방법은 [시작 안내](../skills/pxa/README.ko.md#견본-인물로-시작하기)에 있습니다.
+
+## 가진 도구에 맞게 고르기
+
+| 사용 환경 | 안내 |
+|---|---|
+| ChatGPT·Codex | [밑그림에 인물 입히기](../skills/pxa/references/generators/chatgpt-codex.md) |
+| Claude | [그림 도구에 맡기거나 글자 프레임 그리기](../skills/pxa/references/generators/claude-and-local-llm.md) |
+| Gemini | [칸 배치를 지키며 생성하기](../skills/pxa/references/generators/gemini.md) |
+| ComfyUI | [내 컴퓨터에서 생성하기](../skills/pxa/references/generators/comfyui.md) |
+| 작은 로컬 LLM | [짧은 작업과 수치 확인](../skills/pxa/references/generators/claude-and-local-llm.md#small-local-models) |
+| AI 없이 | [글자 프레임 편집, 직접 그린 도트 가져오기](../skills/pxa/references/generators/hand-drawn.md) |
+
+## 알아둘 점
+
+- 직접 그린 그림이나 내 프로젝트용으로 생성한 자세 그림을 쓰세요. 남의 그림과 게임 캡처는 넣지 마세요.
+- AI가 만든 그림은 직접 봐야 합니다. 자세마다 도구 모양이 달라질 수 있고, 검사가 살펴볼 프레임을 알려줍니다.
+- 엔진은 pixelcore 0.3.0에 [기록된 수정](../UPSTREAM.md)을 더한 것입니다. 0.4.0은 가져올 예정입니다.
+- 새로 쓴 코드는 MIT, © 2026 jungang11입니다. 권리 구분은 [NOTICE](../NOTICE.md)에 있습니다.
+
+문제가 생기면 OS, 버전, 실패하는 가장 짧은 명령을 적어 [이슈](https://github.com/jungang11/pixelcore/issues)로 알려주세요.

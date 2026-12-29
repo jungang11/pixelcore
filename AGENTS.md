@@ -6,6 +6,7 @@ of an independent Unity 2D asset pipeline (working name **PXA**). It is not an o
 ## Read first
 - `Docs/Project/README.md` — document index and current status (design docs are in Korean)
 - `Docs/Project/WORK_LOG.md` — latest work, newest entry first
+- `.github/README.md` and `README.ko.md` — the front page GitHub shows for this fork; the root `README.md` stays the upstream one
 
 ## Hard rules
 1. **Upstream files may be improved, but every change is a tracked patch** (user decision D-19, 2026-12-07):
