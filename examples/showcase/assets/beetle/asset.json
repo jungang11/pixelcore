@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "id": "beetle",
+  "type": "sprite",
+  "style": "beetle",
+  "cell": [
+    306,
+    202
+  ],
+  "pivot": [
+    152,
+    200
+  ],
+  "keys": {
+    "a": "blue:0",
+    "b": "blue:1",
+    "c": "brown:0",
+    "d": "brown:1",
+    "e": "brown:2",
+    "f": "brown:3",
+    "g": "brown:4",
+    "h": "brown:5",
+    "i": "brown:6",
+    "j": "red:0",
+    "k": "red:1",
+    "l": "red:2",
+    "m": "red:3",
+    "n": "red:4",
+    "o": "red:5",
+    "p": "red:6",
+    "q": "violet:0",
+    "r": "violet:1",
+    "s": "violet:2",
+    "t": "violet:3",
+    "u": "violet:4",
+    "v": "yellow:0",
+    "w": "yellow:1",
+    "x": "yellow:2",
+    "y": "teal:0",
+    "z": "teal:1"
+  },
+  "animations": [
+    {
+      "name": "idle",
+      "view": "side",
+      "file": "frames/idle.side.txt",
+      "fps": 1,
+      "loop": true
+    },
+    {
+      "name": "charge",
+      "view": "side",
+      "file": "frames/charge.side.txt",
+      "fps": 5,
+      "loop": false
+    }
+  ]
+}

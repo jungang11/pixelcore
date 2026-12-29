@@ -1,0 +1,103 @@
+{
+  "schema": 1,
+  "id": "parts",
+  "type": "sprite",
+  "style": "parts",
+  "cell": [
+    40,
+    40
+  ],
+  "pivot": [
+    19,
+    37
+  ],
+  "keys": {
+    "a": "blue:0",
+    "b": "blue:1",
+    "c": "blue:2",
+    "d": "blue:3",
+    "e": "blue:4",
+    "f": "blue:5",
+    "g": "blue:6",
+    "h": "blue:7",
+    "i": "brown:0",
+    "j": "brown:1",
+    "k": "brown:2",
+    "l": "brown:3",
+    "m": "brown:4",
+    "n": "brown:5",
+    "o": "brown:6",
+    "p": "brown:7",
+    "q": "red:0",
+    "r": "red:1",
+    "s": "red:2",
+    "t": "red:3",
+    "u": "red:4",
+    "v": "teal:0",
+    "w": "teal:1",
+    "x": "teal:2",
+    "y": "violet:0",
+    "z": "violet:1",
+    "A": "violet:2",
+    "B": "yellow:0",
+    "C": "yellow:1"
+  },
+  "animations": [
+    {
+      "name": "gear",
+      "view": "side",
+      "file": "frames/gear.side.txt",
+      "fps": 12,
+      "loop": false
+    },
+    {
+      "name": "propeller",
+      "view": "side",
+      "file": "frames/propeller.side.txt",
+      "fps": 12,
+      "loop": false
+    },
+    {
+      "name": "battery",
+      "view": "side",
+      "file": "frames/battery.side.txt",
+      "fps": 12,
+      "loop": false
+    },
+    {
+      "name": "wrench",
+      "view": "side",
+      "file": "frames/wrench.side.txt",
+      "fps": 12,
+      "loop": false
+    },
+    {
+      "name": "oil",
+      "view": "side",
+      "file": "frames/oil.side.txt",
+      "fps": 12,
+      "loop": false
+    },
+    {
+      "name": "goggles",
+      "view": "side",
+      "file": "frames/goggles.side.txt",
+      "fps": 12,
+      "loop": false
+    },
+    {
+      "name": "plan",
+      "view": "side",
+      "file": "frames/plan.side.txt",
+      "fps": 12,
+      "loop": false
+    },
+    {
+      "name": "compass",
+      "view": "side",
+      "file": "frames/compass.side.txt",
+      "fps": 12,
+      "loop": false
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "id": "pilot",
+  "type": "sprite",
+  "style": "pilot",
+  "cell": [
+    54,
+    46
+  ],
+  "pivot": [
+    26,
+    44
+  ],
+  "keys": {
+    "a": "blue:0",
+    "b": "blue:1",
+    "c": "brown:0",
+    "d": "brown:1",
+    "e": "brown:2",
+    "f": "brown:3",
+    "g": "brown:4",
+    "h": "red:0",
+    "i": "red:1",
+    "j": "red:2",
+    "k": "red:3",
+    "l": "red:4",
+    "m": "red:5",
+    "n": "red:6",
+    "o": "red:7",
+    "p": "red:8",
+    "q": "red:9",
+    "r": "red:10",
+    "s": "red:11",
+    "t": "teal:0",
+    "u": "violet:0",
+    "v": "violet:1",
+    "w": "violet:2",
+    "x": "yellow:0",
+    "y": "yellow:1"
+  },
+  "animations": [
+    {
+      "name": "idle",
+      "view": "side",
+      "file": "frames/idle.side.txt",
+      "fps": 2,
+      "loop": true
+    },
+    {
+      "name": "fly",
+      "view": "side",
+      "file": "frames/fly.side.txt",
+      "fps": 7,
+      "loop": true
+    }
+  ]
+}

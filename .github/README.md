@@ -5,11 +5,11 @@
 Make game-ready pixel art and use it in Unity: characters with animation, effects, items and layered backgrounds.
 Work with the AI you have, with a local model, or without any AI.
 
-![A village scene made with PXA, running in Unity](../Docs/Project/spikes/m6/previews/village_square_unity_start.png)
+![An airship mechanic lands three wrench strikes on a clockwork beetle above the clouds](../skills/pxa/showcase.gif)
 
-![Fox courier, parcels, crop stages, items and a villager in three views](../skills/pxa/gallery.png)
+**Skyport** · We used a large model in Codex to generate pose sheets, then traced them with PXA, edited the text frames and built the sprites. [Build the four sprite sheets](../examples/showcase/README.md) or change a pose yourself.
 
-![Chef, pirate, robot, cat-eared mage and elderly farmer walking and holding tools](../skills/pxa/cast.png)
+![Mechanic, flying pilot, wind-up beetle and eight skyport items](../skills/pxa/showcase.png)
 
 > **PXA is an independent fork of [xikhar/pixelcore](https://github.com/xikhar/pixelcore)** (MIT, © 2026 Shikhar) and not an
 > official pixelcore product. The original skill, its engine and [its README](../README.md) are included.
@@ -50,6 +50,16 @@ To put it in a Unity project, follow the [quick start](../skills/pxa/README.md#f
 | No AI | [Edit text frames or import your own pixels](../skills/pxa/references/generators/hand-drawn.md) |
 
 Measured results with smaller models are in the [character trials](../skills/pxa/README.md#character-trials).
+
+## Results with smaller models
+
+![Fox courier, parcels, crop stages, items and a villager in three views](../skills/pxa/gallery.png)
+
+GPT-6.2 Sol medium drew the fox and parcels directly as text frames. FLUX.2 Klein 4B fp8 generated the crops, items and three views of the villager. PXA traced those images, and we corrected some crops and items by hand.
+
+![Chef, pirate, robot, cat-eared mage and elderly farmer walking and holding tools](../skills/pxa/cast.png)
+
+FLUX.2 Klein 4B fp8 generated these five pose sheets. PXA traced them into sprites.
 
 ## Good to know
 

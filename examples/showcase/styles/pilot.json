@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "id": "pilot",
+  "ppu": 32,
+  "tier": "hi",
+  "proportion": "normal",
+  "outline": "#14121c",
+  "light": [
+    -0.55,
+    -0.83
+  ],
+  "unit": 1,
+  "paletteBudget": 64,
+  "bloom": "off",
+  "ramps": {
+    "blue": {
+      "keys": [
+        "#3fa7f2",
+        "#70c9f4"
+      ],
+      "steps": 2
+    },
+    "brown": {
+      "keys": [
+        "#aa4b24",
+        "#cb6124",
+        "#ea781c",
+        "#f89623",
+        "#fcf0df"
+      ],
+      "steps": 5
+    },
+    "red": {
+      "keys": [
+        "#391017",
+        "#591b19",
+        "#78261c",
+        "#5a3d48",
+        "#913122",
+        "#7b5c63",
+        "#bf2238",
+        "#d83e49",
+        "#a37f86",
+        "#c39ea0",
+        "#dab7b5",
+        "#eacdc6"
+      ],
+      "steps": 12
+    },
+    "teal": {
+      "keys": [
+        "#a1e8fa",
+        "#a1e8fa"
+      ],
+      "steps": 2
+    },
+    "violet": {
+      "keys": [
+        "#1c1626",
+        "#38043d",
+        "#59085d"
+      ],
+      "steps": 3
+    },
+    "yellow": {
+      "keys": [
+        "#fbc039",
+        "#fce88d"
+      ],
+      "steps": 2
+    }
+  }
+}

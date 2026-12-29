@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "id": "parts",
+  "ppu": 32,
+  "tier": "hi",
+  "proportion": "normal",
+  "outline": "#14121c",
+  "light": [
+    -0.55,
+    -0.83
+  ],
+  "unit": 1,
+  "paletteBudget": 64,
+  "bloom": "off",
+  "ramps": {
+    "blue": {
+      "keys": [
+        "#2a2e4a",
+        "#053478",
+        "#364f6e",
+        "#0a58b4",
+        "#1678dc",
+        "#17a3d4",
+        "#a3a3c3",
+        "#c1c1d8"
+      ],
+      "steps": 8
+    },
+    "brown": {
+      "keys": [
+        "#a24321",
+        "#b65b2c",
+        "#cb743c",
+        "#f0621f",
+        "#ec8b31",
+        "#d59c6c",
+        "#f8af46",
+        "#f4d0a1"
+      ],
+      "steps": 8
+    },
+    "red": {
+      "keys": [
+        "#2f0f12",
+        "#4e1a15",
+        "#672718",
+        "#85341c",
+        "#ce3a19"
+      ],
+      "steps": 5
+    },
+    "teal": {
+      "keys": [
+        "#0f7e98",
+        "#33cbef",
+        "#87f0fc"
+      ],
+      "steps": 3
+    },
+    "violet": {
+      "keys": [
+        "#1c1626",
+        "#4b0553",
+        "#716b86"
+      ],
+      "steps": 3
+    },
+    "yellow": {
+      "keys": [
+        "#fcd768",
+        "#fcf0cd"
+      ],
+      "steps": 2
+    }
+  }
+}

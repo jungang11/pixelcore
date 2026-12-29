@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "id": "beetle",
+  "ppu": 32,
+  "tier": "hi",
+  "proportion": "normal",
+  "outline": "#14121c",
+  "light": [
+    -0.55,
+    -0.83
+  ],
+  "unit": 1,
+  "paletteBudget": 64,
+  "bloom": "off",
+  "ramps": {
+    "blue": {
+      "keys": [
+        "#221a45",
+        "#332b58"
+      ],
+      "steps": 2
+    },
+    "brown": {
+      "keys": [
+        "#9b4813",
+        "#bd6512",
+        "#d57b0e",
+        "#f87323",
+        "#eb931c",
+        "#f5ac20",
+        "#e9d6ca"
+      ],
+      "steps": 7
+    },
+    "red": {
+      "keys": [
+        "#4f1915",
+        "#6f2715",
+        "#8e2a15",
+        "#c63815",
+        "#e45222",
+        "#ac949e",
+        "#ceb6b4"
+      ],
+      "steps": 7
+    },
+    "violet": {
+      "keys": [
+        "#1c1626",
+        "#30224b",
+        "#4b3f6b",
+        "#6c597e",
+        "#8e788f"
+      ],
+      "steps": 5
+    },
+    "yellow": {
+      "keys": [
+        "#fac62e",
+        "#fce86b",
+        "#fbf4d2"
+      ],
+      "steps": 3
+    },
+    "teal": {
+      "steps": 2,
+      "keys": [
+        "#00beec",
+        "#89ffff"
+      ]
+    }
+  }
+}

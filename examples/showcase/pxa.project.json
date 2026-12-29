@@ -1,0 +1,4 @@
+{
+  "schema": 1,
+  "defaults": { "style": "mechanic", "ppu": 32, "padding": 1 }
+}

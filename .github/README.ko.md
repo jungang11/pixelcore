@@ -5,11 +5,11 @@
 게임에 바로 쓸 도트를 만들고 Unity에 넣는 도구입니다. 움직이는 캐릭터, 이펙트, 아이템, 여러 겹의 배경을 만들 수 있습니다.
 쓰던 AI로 만들어도 되고, 로컬 모델이나 AI 없이도 만들 수 있습니다.
 
-![PXA로 만든 마을을 Unity에서 실행한 화면](../Docs/Project/spikes/m6/previews/village_square_unity_start.png)
+![구름 위 부두에서 비행선 수리공이 태엽 딱정벌레에 렌치 3연타를 날리는 장면](../skills/pxa/showcase.gif)
 
-![여우 우편배달부, 소포, 작물 성장, 아이템, 세 방향의 마을 아이](../skills/pxa/gallery.png)
+**구름 위의 항구** · Codex에서 큰 모델의 이미지 생성으로 자세 시트를 만들고 PXA로 변환한 뒤 글자 프레임을 다듬어 빌드했습니다. [예제 폴더](../examples/showcase/README.md)를 복사해 자세를 바꾸거나 시트 네 장을 다시 만들 수 있습니다.
 
-![걷고 도구를 든 요리사, 해적, 로봇, 고양이 귀 마법사, 할머니 농부](../skills/pxa/cast.png)
+![수리공의 렌치 공격, 날아오르는 조종사, 태엽 딱정벌레와 항구의 아이템 여덟 개](../skills/pxa/showcase.png)
 
 > **PXA는 [xikhar/pixelcore](https://github.com/xikhar/pixelcore)(MIT, © 2026 Shikhar)를 바탕으로 한 독립 포크**이며 공식 제품이 아닙니다.
 > 원작 스킬과 엔진, [원작 README](../README.md)가 함께 들어 있습니다.
@@ -48,6 +48,16 @@ Unity 프로젝트에 넣는 방법은 [시작 안내](../skills/pxa/README.ko.m
 | ComfyUI | [내 컴퓨터에서 생성하기](../skills/pxa/references/generators/comfyui.md) |
 | 작은 로컬 LLM | [짧은 작업과 수치 확인](../skills/pxa/references/generators/claude-and-local-llm.md#small-local-models) |
 | AI 없이 | [글자 프레임 편집, 직접 그린 도트 가져오기](../skills/pxa/references/generators/hand-drawn.md) |
+
+## 작은 모델로 만든 결과
+
+![여우 우편배달부, 소포, 작물 성장, 아이템, 세 방향의 마을 아이](../skills/pxa/gallery.png)
+
+윗줄의 여우와 소포는 GPT-6.2 Sol medium이 글자 프레임으로 직접 그렸습니다. 아랫줄의 작물과 아이템, 마을 아이의 세 방향은 FLUX.2 Klein 4B fp8로 생성해 PXA로 변환했습니다. 작물과 아이템 일부는 손으로 고쳤습니다.
+
+![걷고 도구를 든 요리사, 해적, 로봇, 고양이 귀 마법사, 할머니 농부](../skills/pxa/cast.png)
+
+다섯 인물은 FLUX.2 Klein 4B fp8로 자세 시트를 생성해 PXA로 변환했습니다.
 
 ## 알아둘 점
 

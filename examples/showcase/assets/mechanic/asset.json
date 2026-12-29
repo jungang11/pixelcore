@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "id": "mechanic",
+  "type": "sprite",
+  "style": "mechanic",
+  "cell": [
+    152,
+    88
+  ],
+  "pivot": [
+    50,
+    83
+  ],
+  "keys": {
+    "a": "blue:0",
+    "b": "blue:1",
+    "c": "blue:2",
+    "d": "blue:3",
+    "e": "blue:4",
+    "f": "brown:0",
+    "g": "brown:1",
+    "h": "brown:2",
+    "i": "brown:3",
+    "j": "brown:4",
+    "k": "brown:5",
+    "l": "brown:6",
+    "m": "brown:7",
+    "n": "grey:0",
+    "o": "grey:1",
+    "p": "red:0",
+    "q": "red:1",
+    "r": "teal:0",
+    "s": "teal:1",
+    "t": "violet:0",
+    "u": "violet:1",
+    "v": "violet:2",
+    "w": "violet:3",
+    "x": "violet:4",
+    "y": "violet:5",
+    "z": "yellow:0",
+    "A": "yellow:1",
+    "B": "yellow:2"
+  },
+  "animations": [
+    {
+      "name": "idle",
+      "view": "side",
+      "file": "frames/idle.side.txt",
+      "fps": 2,
+      "loop": true
+    },
+    {
+      "name": "start",
+      "view": "side",
+      "file": "frames/start.side.txt",
+      "fps": 12,
+      "loop": false
+    },
+    {
+      "name": "run",
+      "view": "side",
+      "file": "frames/run.side.txt",
+      "fps": 15,
+      "loop": true
+    },
+    {
+      "name": "swing",
+      "view": "side",
+      "file": "frames/swing.side.txt",
+      "fps": 12,
+      "loop": false
+    },
+    {
+      "name": "lift",
+      "view": "side",
+      "file": "frames/lift.side.txt",
+      "fps": 12,
+      "loop": false
+    },
+    {
+      "name": "slam",
+      "view": "side",
+      "file": "frames/slam.side.txt",
+      "fps": 12,
+      "loop": false
+    }
+  ]
+}
