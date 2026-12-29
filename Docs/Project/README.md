@@ -32,6 +32,7 @@ upstream 원본 문서는 `skills/pixelcore/`(SKILL.md, references/)에 있다. 
 | 근거 | [02_VERIFICATION_LOG.md](02_VERIFICATION_LOG.md) | 실측 검증 V-01~V-15 | 참고 |
 | 근거 | [10_PLAN_REVIEW.md](10_PLAN_REVIEW.md) | Phase 3 독립 검토 결과와 반영 내역 | 참고 |
 | 8 | [18_DISTRIBUTION.md](18_DISTRIBUTION.md) | 배포 형태, 설치 흐름, 에이전트 중립 지침 | 사용자·구현자 |
+| 9 | [20_SPRITE_REVIEW.md](20_SPRITE_REVIEW.md) | 자세 시트의 공개 화면 비교와 도트 검토 기준 | 작화·구현자 |
 | 기록 | [WORK_LOG.md](WORK_LOG.md) | 작업 일지 (최신이 위) | 모두 |
 | PoC | [poc/](poc/) | 재현 스크립트: CPU 캐릭터, depth-key 알파, GPU 테스트 페이지 | 구현자 |
 
