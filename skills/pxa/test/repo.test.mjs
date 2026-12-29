@@ -71,9 +71,9 @@ test('check-public: UPSTREAM.md "Local patches" rows (hashes and files in backti
   ]);
   assert.deepEqual(localPatches('# no section'), []);
   // the repository's own table names the body.js patch
-  const md = fs.readFileSync(path.join(REPO, 'UPSTREAM.md'), 'utf8');
-  assert.deepEqual([...new Set(localPatches(md).flatMap(p => p.files))], ['README.md']);
-  const own = enginePatches(md);
+  const actual = fs.readFileSync(path.join(REPO, 'UPSTREAM.md'), 'utf8');
+  assert.deepEqual([...new Set(localPatches(actual).flatMap(p => p.files))], ['README.md']);
+  const own = enginePatches(actual);
   assert.ok(own.some((p) => p.files.includes('skills/pixelcore/assets/engine/anim/body.js')));
   // pxa's patch level (pinned version `<upstream>+pxa.<n>`) counts the same patches as the table
   const engine = own.filter((p) => p.files.some((f) => f.startsWith('skills/pixelcore/')));      // not a note in the README
