@@ -114,7 +114,7 @@ test('exact 사물 4단계는 빌드한 시트에서 입력 픽셀을 그대로 
   }
 });
 test('높이·발·몸통과 한 장 전용 색의 비율을 보고한다',()=>{
-  const f=frameStats({name:'tool',view:'side',frames:[{at:[0,-2],rows:['aa','aa']},{at:[2,-3],rows:['bb','bb','aa']}]},
+  const f=frameStats({name:'idle',view:'side',frames:[{at:[0,-2],rows:['aa','aa']},{at:[2,-3],rows:['bb','bb','aa']}]},
     {a:'ink:0',b:'ink:1'},{ink:{keys:['#110000','#ffffff']}},'human')[1];
   assert.deepEqual([f.delta,f.dx,f.rare,f.cloth],[1,2,66.7,100]);assert.match(f.line,/shift/);
 });

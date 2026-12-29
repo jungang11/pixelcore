@@ -35,16 +35,20 @@ Run from the **repository root**. Use a fresh workspace or skip init in an exist
 
 ```sh
 node skills/pxa/scripts/pxa.mjs init work
-node skills/pxa/scripts/pxa.mjs guide scout --actions walk:4,tool:4 -C work
+node skills/pxa/scripts/pxa.mjs guide scout --character "an original gardener in a blue coat" --tool "a steel shovel" -C work
 ```
 
-Give the generator `work/build/scout.guide.png` with the edited `scout.prompt.txt`, or paste this prompt.
+Send `work/build/scout.guide.png` and the generated English `scout.prompt.txt` together. Save the returned PNG as `work/result.png`.
+Ask your assistant to translate non-English character and tool descriptions into English for local models.
 
-> Replace the figures with an original gardener in a blue coat. Keep the two rows of four right-facing poses in place.
-> All four lower figures hold the same shovel in both hands. Replace every yellow rod. Keep the flat magenta ground.
-> Leave space around each figure. No labels, lines, shadows or imitation of any game or artist.
+With [ComfyUI and its weights](references/generators/comfyui.md) already installed, this optional command handles the exchange.
+It checks counts, yellow sticks and possible labels, then tries successive seeds on the same server up to three times.
 
-Save the returned sheet as `work/result.png`. Keep the guide JSON paired with the original layout.
+```sh
+node skills/pxa/scripts/pxa.mjs extras comfy build/scout.guide.png --prompt build/scout.prompt.txt --out result.png --folder ComfyUI --seed 21 --tries 3 -C work
+```
+
+Inspect the result and trace it.
 
 ```sh
 node skills/pxa/scripts/pxa.mjs trace scout --sheet result.png --guide build/scout.guide.json -C work
@@ -55,7 +59,10 @@ Find the PNG and JSON under `work/build/out/scout`. Review `work/build/scout.sam
 Edit the source letters in `work/assets/scout/frames` and rebuild. Use `trace scout --no-write -C work` before retracing.
 For Unity output use the Unity workspace above in place of work throughout.
 
-<!-- Reserved for reviewed chef, pirate and robot results. -->
+![Chef, pirate, robot, cat-eared mage and elderly farmer walking and holding tools](cast.png)
+
+Pose sheets generated with [FLUX.2 Klein 4B fp8](https://huggingface.co/Comfy-Org/Flux-2-Klein-4B) (model license Apache-2.0), traced by PXA.
+Check every pose for changing handles or missing tool heads.
 
 ## Limits and rights
 

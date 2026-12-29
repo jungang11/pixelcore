@@ -35,16 +35,21 @@ Unity로 돌아가 필요하면 **Assets > Refresh**를 누른다. `Assets/Art/P
 
 ```sh
 node skills/pxa/scripts/pxa.mjs init work
-node skills/pxa/scripts/pxa.mjs guide scout --actions walk:4,tool:4 -C work
+node skills/pxa/scripts/pxa.mjs guide scout --character "an original gardener in a blue coat" --tool "a steel shovel" -C work
 ```
 
-`work/build/scout.guide.png`를 생성기에 넣고 `scout.prompt.txt`를 고쳐 사용하거나 아래 요청문을 붙여 넣는다.
+`work/build/scout.guide.png`와 함께 생성된 영문 `scout.prompt.txt`를 그대로 전달하고 결과를 `work/result.png`로 저장한다.
+인물과 도구를 한국어로 설명해도 된다. 로컬 모델에는 AI가 두 설명을 영어로 옮겨 옵션에 넣도록 한다.
+[ChatGPT](references/generators/chatgpt-codex.md)·[Gemini](references/generators/gemini.md)용 한국어 요청문은 미시험이다.
 
-> 밑그림을 파란 외투를 입은 독창적인 정원사로 바꾸세요. 오른쪽을 보는 2행 4열 자세와 위치를 그대로 두세요.
-> 아랫줄 네 명 모두 같은 삽을 양손으로 듭니다. 모든 노란 막대를 삽으로 바꾸세요. 자홍색 단색 배경을 유지하세요.
-> 인물마다 여백을 남기고 글자·칸선·그림자를 빼세요. 특정 게임이나 작가를 모방하지 마세요.
+[ComfyUI 설치와 모델](references/generators/comfyui.md)이 준비돼 있으면 아래 명령 하나로 결과까지 받을 수 있다.
+칸별 인물 수, 노란 막대, 글자 후보를 검사하고 실패하면 같은 서버에서 다음 시드로 총 세 번까지 시도한다.
 
-결과를 `work/result.png`로 저장한다. 칸 정보는 원래 밑그림과 짝을 맞춘다.
+```sh
+node skills/pxa/scripts/pxa.mjs extras comfy build/scout.guide.png --prompt build/scout.prompt.txt --out result.png --folder ComfyUI --seed 21 --tries 3 -C work
+```
+
+결과를 확인한 뒤 도트로 변환한다.
 
 ```sh
 node skills/pxa/scripts/pxa.mjs trace scout --sheet result.png --guide build/scout.guide.json -C work
@@ -55,7 +60,10 @@ node skills/pxa/scripts/pxa.mjs build scout -C work
 수정은 `work/assets/scout/frames`에서 글자를 바꾼 뒤 다시 빌드한다. 재추출 전에는 `trace scout --no-write -C work`로 변경점을 확인한다.
 Unity로 내보내려면 위에서 만든 Unity 작업공간 경로를 work 대신 사용한다.
 
-<!-- 수정한 요리사·해적·로봇의 검토 완료 그림을 넣을 자리 -->
+![요리사, 해적, 로봇, 고양이 귀 마법사와 농부 할머니의 보행과 도구 사용](cast.png)
+
+[FLUX.2 klein 4B fp8](https://huggingface.co/Comfy-Org/Flux-2-Klein-4B) 모델(Apache-2.0)로 생성한 자세를 PXA로 변환한 결과다.
+도구 끝과 손잡이가 자세마다 달라질 수 있어 각 자세를 확인한다.
 
 ## 한계와 권리
 

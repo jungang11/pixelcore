@@ -1,3 +1,5 @@
+import {readGuide} from '../guide/index.mjs';
+import {sheetIssues} from '../scripts/lib/trace.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -67,6 +69,8 @@ async function stop(child) {
 
 export async function comfy(args,flags,{free=os.freemem,start=launch}={}) {
   const {folder,url,prompt,out,seed='1',C='.'}=flags;
+  const tries=Number(flags.tries??1);
+  if(!Number.isInteger(tries)||tries<1||tries>10||!Number.isSafeInteger(+seed+tries-1))throw new PxaError('--tries must be 1..10 with safe integer seeds.');
   if(args.length!==1 || !prompt || !out || !!url===!!folder || !Number.isSafeInteger(+seed) || +seed<0)
     throw new PxaError('extras comfy guide.png --prompt prompt.txt --out result.png (--folder ComfyUI | --url http://127.0.0.1:8188) [--seed 1]');
   if(url && !/^https?:$/.test(new URL(url).protocol))throw new PxaError('Expected HTTP or HTTPS.');
@@ -77,6 +81,9 @@ export async function comfy(args,flags,{free=os.freemem,start=launch}={}) {
   const bytes=fs.readFileSync(path.resolve(C,args[0])), {width,height}=png.decodePNG(bytes);
   const text=fs.readFileSync(path.resolve(C,prompt),'utf8').trim();
   if(!text || width%16 || height%16)throw new PxaError('Expected prompt text and guide dimensions divisible by 16.');
+  const guide=flags.guide??args[0].replace(/\.png$/i,'.json');
+  const layout=flags.guide || fs.existsSync(path.resolve(C,guide)) ? readGuide(C,{sheet:args[0],guide}) : null;
+  if(!layout && tries>1)throw new PxaError('--tries requires matching guide JSON or --guide layout.json.');
   const server=folder?await start(path.resolve(folder),flags.python && path.resolve(flags.python)):{url};
   const check=()=>{
     if(server.child && (server.child.exitCode!==null || server.child.signalCode!==null))fail('ComfyUI exited. Check your installation.');
@@ -102,21 +109,31 @@ export async function comfy(args,flags,{free=os.freemem,start=launch}={}) {
     form.append('image',new Blob([bytes],{type:'image/png'}),'pxa-'+randomUUID()+'.png');
     const {name}=await (await request('/upload/image',form)).json();
     if(!name)fail('ComfyUI upload did not return an image name.');
-    const {prompt_id:id}=await (await request('/prompt',{prompt:graph(name,text,width,height,+seed)})).json();
-    if(!id)fail('ComfyUI did not return a prompt id.');
-    const deadline=Date.now()+900000;
-    while(Date.now()<deadline){
-      const job=(await (await request('/history/'+encodeURIComponent(id))).json())[id];
-      if(!job){await wait(1000);continue;}
-      const image=job.outputs?.['13']?.images?.[0];
-      if(job.status?.status_str==='error' || !image?.filename)fail('ComfyUI job failed. Inspect its history: '+id);
-      const query=new URLSearchParams({filename:image.filename,subfolder:image.subfolder??'',type:'output'});
-      const result=Buffer.from(await (await request('/view?'+query)).arrayBuffer());
-      const decoded=png.decodePNG(result);
-      if(decoded.width!==width || decoded.height!==height)fail('Returned sheet dimensions differ from guide.');
-      fs.writeFileSync(output,result,{flag:'wx'});
-      return {lines:['Sheet written: '+out],file:out};
+    const lines=[];
+    attempts: for(let i=0;i<tries;i++){
+      const current=+seed+i;
+      const {prompt_id:id}=await (await request('/prompt',{prompt:graph(name,text,width,height,current)})).json();
+      if(!id)fail('ComfyUI did not return a prompt id.');
+      const deadline=Date.now()+900000;
+      while(Date.now()<deadline){
+        const job=(await (await request('/history/'+encodeURIComponent(id))).json())[id];
+        if(!job){await wait(1000);continue;}
+        const image=job.outputs?.['13']?.images?.[0];
+        if(job.status?.status_str==='error' || !image?.filename)fail('ComfyUI job failed. Inspect its history: '+id);
+        const query=new URLSearchParams({filename:image.filename,subfolder:image.subfolder??'',type:'output'});
+        const result=Buffer.from(await (await request('/view?'+query)).arrayBuffer());
+        const decoded=png.decodePNG(result);
+        if(decoded.width!==width || decoded.height!==height)fail('Returned sheet dimensions differ from guide.');
+        const issues=layout?sheetIssues(decoded,layout.grid,layout.actions):[];
+        if(issues.length){
+          lines.push('Seed '+current+': '+issues.join('. '));
+          continue attempts;
+        }
+        fs.writeFileSync(output,result,{flag:'wx'});
+        return {lines:[...lines,'Seed '+current+' passed on attempt '+(i+1)+'. Sheet written: '+out],file:out,seed:current,attempts:i+1};
+      }
+      fail('ComfyUI timed out after 15 minutes.');
     }
-    fail('ComfyUI timed out after 15 minutes.');
+    fail(lines.join(' | ')+'. Retry with another --seed.');
   } finally {await stop(server.child);}
 }

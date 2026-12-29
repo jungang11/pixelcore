@@ -98,10 +98,12 @@ function pose(dot, {name,i,count}, view, radius, stout) {
   }
 }
 
-export function guide(dir,id,png,{actions='idle:2,walk:6',view='side',cols,ground='#ff00ff',proportion='normal',body='regular'}={}) {
+export function guide(dir,id,png,{actions='walk:4,tool:4',view='side',cols,ground='#ff00ff',proportion='normal',body='regular',character='an original gardener in a blue coat',tool='a steel shovel'}={}) {
   if(!['regular','stout'].includes(body))throw new PxaError('--body regular|stout');
   if(!isId(id)||!/^#[0-9a-f]{6}$/i.test(ground)||!['big','normal','small'].includes(proportion))
     throw new PxaError('Expected guide <id> --ground "#rrggbb" --proportion big|normal|small');
+  character=character.trim();tool=tool.trim();
+  if(!character || !tool)throw new PxaError('Provide non-empty --character and --tool descriptions.');
   const layout=plan(actions,view,cols), {columns,rows,cells}=layout;
   const width=352*columns,height=320*rows;
   const data=Buffer.alloc(width*height*4,Buffer.from(ground.slice(1)+'ff','hex'));
@@ -112,17 +114,38 @@ export function guide(dir,id,png,{actions='idle:2,walk:6',view='side',cols,groun
       for(let v=0;v<5;v++)for(let u=0;u<5;u++)data.writeUInt32BE(pixel,4*((Y+5*y+v)*width+X+5*x+u));
     },cell,view,{big:9,normal:7,small:5}[proportion],body==='stout');
   });
-  const facing={side:'오른쪽을 보는 옆모습',front:'정면',back:'뒷모습'}[view];
-  const tools=cells.flatMap(({name},i)=>['tool','hoe','slash','attack'].includes(name)?[i+1]:[]);
-  const row=tools.length===columns && tools[0]===cells.length-columns+1?'아랫줄 모든 인물은':tools.join(', ')+'번 인물은 모두';
-  const text='참조 그림의 인체만 [새 인물·옷·도구]로 바꾸세요. 특정 게임이나 작가를 모방하지 마세요.\n'+
-    rows+'행 '+columns+'열, '+cells.length+'명, '+facing+', 왼쪽 위부터 '+actions+'. 위치·방향·팔다리 자세와 순서를 지키세요.\n'+
-    (tools.length?row+' 같은 도구를 두 손에 들고 있어야 합니다. 모든 노란 막대를 그 도구로 바꾸세요. 빈손은 금지합니다.\n':'')+
-    '같은 키와 비율, 같은 도구 길이. 전신과 도구를 각 칸 안에 여유 있게 그리세요. 배경은 단색 '+ground+'. 글자·격자·효과선·그림자 없음.\n';
+  const facing={side:'in side view facing right',front:'facing the viewer',back:'facing away from the viewer'}[view];
+  const word=n=>'zero one two three four five six seven eight nine ten eleven twelve'.split(' ')[n]??String(n);
+  const count=word(cells.length), one=cells.length===1;
+  const standard=actions==='walk:4,tool:4' && columns===4;
+  const verbs={walk:'walk',idle:'stand still',run:'run',talk:'talk',hurt:'recoil',tool:'use',hoe:'use',slash:'swing',attack:'swing'};
+  const lines=[];
+  for(let i=0;i<rows;i++){
+    const row=rows===2?(i?'lower':'upper'):rows===1?'only':'number '+(i+1);
+    const start=i*columns,end=start+columns;
+    for(let j=start;j<end;){
+      const {name}=cells[j];
+      let k=j+1;
+      while(k<end && cells[k].name===name)k++;
+      const full=k-j===columns;
+      const single=k===j+1;
+      const who=single?'The figure in column '+(j-start+1):full?'The '+word(columns)+' figures':'Figures '+(j-start+1)+' through '+(k-start);
+      const where=rows>2?' in row '+(i+1):' in the '+row+' row';
+      if(['tool','hoe','slash','attack'].includes(name)){
+        lines.push((full && !single?'All '+word(columns)+' figures':who)+where+(single?' holds the tool':' hold the same tool')+(verbs[name]==='swing'?(single?' and swings it':' and swing it'):'')+
+          ': repaint every yellow stick as '+tool+' with a dark handle, at the same angle and length, no yellow left.');
+      } else lines.push(who+where+(standard?' have empty hands.':' '+(single?verbs[name].replace(/^(\w+)/,'$1s'):verbs[name])+' with empty hands.'));
+      j=k;
+    }
+  }
+  const text='Turn the plain mannequin in this pose sheet into '+character+'. Keep exactly the same '+(one?'figure':count+' figures')+' in '+
+    rows+(rows===1?' row and ':' rows and ')+columns+(columns===1?' column':' columns')+', the same positions, sizes, body poses, arm and leg positions, '+(one?'':'all ')+facing+'. '+
+    lines.join(' ')+(one?'':' The same character, clothes and colors in all '+count+' figures.')+' Flat cel shading, thick clean dark outlines, big readable shapes, friendly game character. Plain solid '+
+    (ground.toLowerCase()==='#ff00ff'?'magenta ':'')+ground+' background, no text, no shadow, nothing else.\n';
   const base='build/'+id, image=base+'.guide.png', prompt=base+'.prompt.txt', file=base+'.guide.json';
   fs.mkdirSync(path.join(dir,'build'),{recursive:true});
   fs.writeFileSync(path.join(dir,image),png.encodePNG({width,height,data}));
   fs.writeFileSync(path.join(dir,prompt),text);
   fs.writeFileSync(path.join(dir,file),JSON.stringify(layout,null,2)+'\n');
-  return {image,prompt,layout:file};
+  return {image,prompt,layout:file,...(/[가-힣]/.test(character+tool) && {hint:'For local image models, ask your assistant to translate the character and tool into English before generating.'})};
 }

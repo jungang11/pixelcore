@@ -12,7 +12,7 @@ import { frameStats } from '../scripts/lib/frame-stats.mjs';
 import { guide } from '../guide/index.mjs';
 import { comfy } from '../extras/comfy.mjs';
 import * as png from '../../pixelcore/scripts/lib/png.mjs';
-import { trace, toRamps } from '../scripts/lib/trace.mjs';
+import { trace, toRamps, sheetIssues } from '../scripts/lib/trace.mjs';
 
 test('배경이 묻은 테두리만 안쪽 색을 되찾고 보라색 면은 보존한다',()=>{
   const width=32,height=32,ground=[255,0,255],data=Buffer.alloc(width*height*4,Buffer.from([...ground,255]));
@@ -66,6 +66,11 @@ test('도구의 폭 또는 대표 색이 줄면 해당 프레임을 알린다',(
   assert.match(stats('tool')[1].line,/missing tool/);
   assert.match(stats('tool')[2].line,/colour lost/);
   assert.doesNotMatch(stats('walk')[1].line,/missing tool/);
+  assert.match(stats('walk')[1].line,/stride/);
+  frames[1]={rows:['aabb','aabb'],at:[0,-2]};
+  const raised=stats('tool')[1].line;
+  assert.doesNotMatch(raised,/missing tool/);
+  assert.match(raised,/pose or raised foot/);
 });
 
 test('밑그림의 아랫줄 모든 칸에 노란 도구와 양손을 넣고 체형을 따로 선택한다',()=>{
@@ -74,7 +79,7 @@ test('밑그림의 아랫줄 모든 칸에 노란 도구와 양손을 넣고 체
   const {image,prompt}=draw('regular');
   const read=()=>png.decodePNG(fs.readFileSync(path.join(dir,image)));
   const {width,data}=read();
-  assert.match(fs.readFileSync(path.join(dir,prompt),'utf8'),/아랫줄 모든 인물/);
+  assert.match(fs.readFileSync(path.join(dir,prompt),'utf8'),/All four figures in the lower row/);
   for(let c=0;c<4;c++){
     let yellow=0,hands=0;
     for(let y=320;y<640;y++)for(let x=c*352;x<(c+1)*352;x++){
@@ -94,29 +99,39 @@ test('가짜 ComfyUI에 밑그림 한 장을 보내고 직접 시작한 서버�
   initWorkspace(C);
   const {image,prompt}=guide(C,'hero',png,{actions:'walk:4,tool:4'});
   const bytes=fs.readFileSync(path.join(C,image));
-  let graph, upload;
+  const clean=png.decodePNG(bytes);
+  for(let i=0;i<clean.data.length;i+=4)if(clean.data[i]===255 && clean.data[i+1]===223)clean.data[i]=60;
+  const accepted=png.encodePNG(clean);
+  let graph, upload, uploads=0;
   const api=http.createServer(async(req,res)=>{
     const parts=[];
     for await(const part of req)parts.push(part);
     const raw=Buffer.concat(parts), send=o=>res.end(JSON.stringify(o));
-    if(req.url==='/upload/image'){upload=raw;return send({name:'test.png'});}
+    if(req.url==='/upload/image'){uploads++;upload=raw;return send({name:'test.png'});}
     if(req.url==='/prompt'){graph=JSON.parse(raw).prompt;return send({prompt_id:'job'});}
     if(req.url==='/history/job')return send({job:{outputs:{13:{images:[{filename:'done.png'}]}}}});
-    if(req.url.startsWith('/view?'))return res.end(bytes);
+    if(req.url.startsWith('/view?'))return res.end(graph[9].inputs.noise_seed===1?bytes:accepted);
     send({});
   }).listen(0,'127.0.0.1');
   await once(api,'listening');
   t.after(()=>api.close());
   const url='http://127.0.0.1:'+api.address().port, opts={C,prompt,out:'done.png',url};
-  await comfy([image],opts);
+  const result=await comfy([image],{...opts,tries:2});
+  assert.equal(result.attempts,2);
+  assert.equal(result.seed,2);
+  assert.equal(uploads,1);
+  assert.match(result.lines[0],/yellow stick/);
+  await assert.rejects(comfy([image],{...opts,out:'bad.png'}),/another --seed/);
+  assert.ok(!fs.existsSync(path.join(C,'bad.png')));
+  await assert.rejects(comfy([image],{...opts,tries:0}),/tries/);
   assert.ok(upload.includes(bytes));
   assert.equal(graph[20].inputs.image,'test.png');
   assert.equal(graph[8].inputs.width,1408);
   assert.equal(graph[22].class_type,'ReferenceLatent');
   assert.equal(graph[4].inputs.text,fs.readFileSync(path.join(C,prompt),'utf8').trim());
-  assert.deepEqual(fs.readFileSync(path.join(C,opts.out)),bytes);
+  assert.deepEqual(fs.readFileSync(path.join(C,opts.out)),accepted);
   await assert.rejects(comfy([image],opts),/exists/);
-  const local={C,prompt,folder:'fake',out:'local.png'};
+  const local={C,prompt,seed:2,folder:'fake',out:'local.png'};
   const child=Object.assign(new EventEmitter(),{exitCode:null,signalCode:null,kill(){this.emit('exit');this.stopped=true;}});
   const start=async()=>({child,url});
   await assert.rejects(comfy([image],local,{free:()=>0,start}),/14 GiB/);
@@ -126,4 +141,27 @@ test('가짜 ComfyUI에 밑그림 한 장을 보내고 직접 시작한 서버�
   let first=true;
   await assert.rejects(comfy([image],{...local,out:'low.png'},{start,free:()=>first?(first=false,16*2**30):0}),/5 GiB/);
   assert.ok(child.stopped);
+});
+
+test('밑그림 시점, 배경, 도구 없는 행과 섞인 행에 맞춘 자연어',()=>{
+  const dir=tmpDir('words');
+  const prompt=opts=>fs.readFileSync(path.join(dir,guide(dir,'pose',png,opts).prompt),'utf8');
+  assert.match(prompt({}),/The four figures in the upper row have empty hands/);
+  assert.ok(guide(dir,'hint',png,{character:'요리사'}).hint);
+  const s=prompt({actions:'idle:2,run:2',view:'back',ground:'#00cc11',character:'a ranger'});
+  assert.match(s,/a ranger.*facing away.*stand still.*run.*#00cc11/s);
+  assert.doesNotMatch(s,/stick|tool|yellow|idle:/);
+  assert.match(prompt({view:'front',tool:'an axe',actions:'walk:4,tool:4'}),/facing the viewer.*an axe/);
+});
+
+test('인물이 더 있거나 줄지은 글자가 보이면 다시 뽑도록 표시한다',()=>{
+  const width=200,height=100,data=Buffer.alloc(width*height*4,Buffer.from([255,0,255,255]));
+  const box=(x,y,w,h)=>{for(let v=y;v<y+h;v++)for(let u=x;u<x+w;u++)data.set([25,25,25,255],(v*width+u)*4);};
+  const inspect=()=>sheetIssues({width,height,data},'1x2','walk:2').join(' ');
+  box(12,19,22,65);box(125,19,28,65);
+  assert.equal(inspect(),'');
+  box(60,19,20,65);
+  assert.match(inspect(),/found 3/);
+  for(let i=0;i<3;i++)box(25+i*10,4,6,9);
+  assert.match(inspect(),/text/);
 });

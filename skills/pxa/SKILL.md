@@ -29,9 +29,10 @@ node skills/pxa/scripts/pxa.mjs init work
 | 채팅·코딩 | [ChatGPT·Codex](references/generators/chatgpt-codex.md) · [Gemini](references/generators/gemini.md) · [Claude·로컬 LLM](references/generators/claude-and-local-llm.md) |
 | 직접 실행 | [ComfyUI](references/generators/comfyui.md) · [그림 도구](references/generators/hand-drawn.md) |
 ```sh
-node skills/pxa/scripts/pxa.mjs guide scout --actions idle:2,walk:6 -C work
+node skills/pxa/scripts/pxa.mjs guide scout --character "an original gardener" --tool "a steel shovel" -C work
 node skills/pxa/scripts/pxa.mjs trace scout --sheet result.png --guide build/scout.guide.json -C work
 ```
+한국어 인물·도구 설명은 AI가 영어로 옮겨 두 옵션에 넣는다. 로컬 모델에는 영어 요청문을 권한다.
 첫 명령의 PNG와 prompt.txt를 생성기에 넣고 결과를 work/result.png로 저장한 뒤 둘째 명령과 build를 실행한다.
 idle·walk·run·tool·slash·hurt·talk 중 6~8장을 권한다. --view side|front|back, --proportion big|normal|small,
 --body stout(배가 나온 체형), --ground "#ff00ff", --cols 4로 조절한다. 세 시점은 다른 이름으로 만들고 --sheet와 --guide에 같은 순서로 쉼표로 잇는다.

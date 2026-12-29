@@ -43,7 +43,7 @@ test('결과 배경이 달라지고 막대가 옆 칸을 넘어도 원래 칸에
   const g=run('guide','model','--actions','idle:1,tool:1');
   assert.equal(g.code,0,g.err);
   const {layout,prompt}=g.json();
-  assert.match(fs.readFileSync(path.join(dir,prompt),'utf8'),/idle:1,tool:1/);
+  assert.match(fs.readFileSync(path.join(dir,prompt),'utf8'),/stands still.*empty hands.*holds the tool/);
   const width=160,height=80,data=Buffer.alloc(width*height*4,Buffer.from([250,12,240,255]));
   const dot=(x,y)=>data.set([30,50,75,255],4*(y*width+x));
   for(let y=9;y<69;y++)for(let x=30;x<50;x++){dot(x,y);dot(x+83,y);}

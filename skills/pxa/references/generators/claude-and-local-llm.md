@@ -13,7 +13,7 @@ node skills/pxa/scripts/pxa.mjs init work
 node skills/pxa/scripts/pxa.mjs guide hero --actions walk:4,tool:4 -C work
 ```
 
-**EN** Use the guide PNG and edit only the character description in the prompt to read “an original baker with a long paddle”.
+**EN** Use the guide PNG and set --character "an original baker" --tool "a long paddle".
 Keep all eight poses. Have the image tool save work/result.png. Run the commands below, inspect missing tools and report failing frames.
 Do not overwrite edited text frames or generate a new workflow graph.
 

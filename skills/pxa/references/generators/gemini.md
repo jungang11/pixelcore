@@ -11,13 +11,13 @@ node skills/pxa/scripts/pxa.mjs guide hero --actions walk:4,tool:4 -C work
 
 Attach work/build/hero.guide.png. Save the returned PNG as work/result.png at the original aspect ratio.
 
-**EN** Replace the mannequin with an original gardener in a navy coat. Keep the two rows of four poses, all facing right.
-Match each pose, spacing and scale exactly. All four lower figures must grip the same shovel with both hands.
-Replace every yellow rod. Flat magenta background. No text, grid lines, shadows, game or artist imitation.
+**EN** Use the complete English prompt in work/build/hero.prompt.txt. Set --character and --tool to change the subject.
 
-**KO** 밑그림 인물을 남색 외투를 입은 독창적인 정원사로 바꾸세요. 오른쪽을 보는 2행 4열의 자세·간격·크기를 유지하세요.
-아랫줄 네 명 모두 같은 삽을 두 손으로 들고 있어야 합니다. 모든 노란 막대를 삽으로 바꾸세요.
-단색 자홍색 배경에 글자·칸선·그림자는 빼고 특정 게임이나 작가를 모방하지 마세요.
+**KO [untested]** 이 자세 시트의 단순한 인체를 파란 외투를 입은 독창적인 정원사로 바꾸세요.
+오른쪽을 보는 2행 4열 여덟 인물의 위치와 크기, 몸과 팔다리 자세를 그대로 유지하세요. 윗줄 네 명은 빈손입니다.
+아랫줄 네 명은 모두 같은 도구를 듭니다. 노란 막대 하나하나를 각도와 길이를 유지한 채 어두운 손잡이의 쇠삽으로 바꾸고 노란색은 남기지 마세요.
+여덟 인물은 생김새와 옷, 색이 같아야 합니다. 단순한 명암과 굵고 또렷한 어두운 외곽선, 읽기 쉬운 큰 형태의 친근한 게임 인물입니다.
+배경은 단색 자홍색 #ff00ff입니다. 글자나 그림자를 포함해 다른 것은 넣지 마세요.
 
 ```sh
 node skills/pxa/scripts/pxa.mjs trace hero --sheet result.png --guide build/hero.guide.json -C work

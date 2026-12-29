@@ -56,6 +56,7 @@ export function figures(cut, o = {}, notes = []) {
     found.push(b);
   }
   const big = found.reduce((n,b) => Math.max(n,b.area),0);
+  if (o.inspect) return found;
   if (o.clean) {
     // 칸을 살짝 넘는 도구와 모자도 연결된 몸의 칸으로 함께 옮긴다.
     const [rows,cols] = o.grid.split('x').map(Number);
@@ -113,7 +114,42 @@ export function figures(cut, o = {}, notes = []) {
 }
 
 // 새 설정만 경계 채움과 일반 색상 처리를 사용한다.
-function readSheet(png, bytes, s, conf, external, notes) {
+// 빈 칸과 두 명이 한 칸에 들어온 경우를 자르기 전에 확인한다. 문자는 OCR 대신 떨어진 글자 모양만 후보로 잡는다.
+export function sheetIssues(img, grid, actions, cut) {
+  const [rows,cols]=grid.split('x').map(Number);
+  const {width:W,height:H,data}=img, h=H/rows,w=W/cols;
+  const rgb=cornerColour(img);
+  cut??=separate(img,rgb,Math.max(...rgb)-Math.min(...rgb)>140 ? .12 : .055);
+  const parts=figures(cut,{inspect:true}), counts=Array(rows*cols).fill(0), issues=[];
+  const small=[];
+  for(const b of parts){
+    const height=b.y1-b.y0+1, width=b.x1-b.x0+1;
+    if(height>=h*.42 && b.area>=w*h*.035){
+      counts[Math.floor((b.y0+b.y1)/(2*h))*cols+Math.floor((b.x0+b.x1)/(2*w))]++;
+    }else if(height>h*.035 && height<h*.2 && width<height*1.6 && b.area>height*width*.12)small.push(b);
+  }
+  if(counts.some(n=>n!==1))issues.push('Expected '+counts.length+' figures, found '+counts.reduce((a,b)=>a+b,0)+' by cell ['+counts+']');
+  if(small.some(a=>small.filter(b=>Math.abs(a.y1-b.y1)<h*.025 && Math.abs(a.y0-b.y0)<h*.035).length>=3))
+    issues.push('Possible text or labels');
+  let cell=0;
+  for(const part of actions.split(',')){
+    const [name,n]=part.split(':');
+    if(!Number.isSafeInteger(+n) || +n<1 || +n>counts.length-cell)throw new PxaError('Invalid guide action count.');
+    for(let j=0;j<+n;j++,cell++){
+      if(!['tool','hoe','attack','slash'].includes(name))continue;
+      const x0=Math.round(cell%cols*w),y0=Math.round(Math.floor(cell/cols)*h);
+      let yellow=0;
+      for(let y=y0;y<Math.round(y0+h)&&y<H;y++)for(let x=x0;x<Math.round(x0+w)&&x<W;x++){
+        const i=y*W+x,k=i*4;
+        if(cut.mask[i] && data[k]>209 && data[k+1]>175 && data[k+2]<95 && data[k]>=data[k+1]-10)yellow++;
+      }
+      if(yellow>w*h*.006)issues.push('Possible yellow stick in cell '+(cell+1));
+    }
+  }
+  return issues;
+}
+
+function readSheet(png, bytes, s, conf, external, notes, inspect) {
   const img = png.decodePNG(bytes);
   if (Math.min(img.width, img.height) < 1) throw new PxaError('Empty sheet.', EXIT.USAGE);
   const ground = s.ground ?? conf.ground;
@@ -124,6 +160,10 @@ function readSheet(png, bytes, s, conf, external, notes) {
     : conf.background === 'flood' || external
       ? separate(img, rgb, tolerance, external && png.decodePNG(external), notes)
       : cutOut(img, ground ? rgb : undefined, s.tolerance ?? conf.tolerance, conf.pixelArt);
+  if (inspect) {
+    const issues=sheetIssues(img,s.grid,inspect,cut);
+    if(issues.length)throw new PxaError(issues.join('. ')+'. Retry with another --seed or check --grid and --actions manually.');
+  }
   if (conf.despill !== undefined && !conf.exact && !external && !cut.alpha) {
     const report=despill(cut,img.data,rgb,conf.despill);
     if(report)notes.push(report);
@@ -169,7 +209,7 @@ export async function startSheet(ws, id, png, opts) {
     if (opts.boxes) s.boxes=opts.boxes.split(';').map(t=>t.split(',').map(Number));
     if (exact && !s.boxes && !s.grid) s.grid='1x1';
     let input;
-    try { input=readSheet(png,read(files[i],s.file),s,conf,s.mask && read(masks[i],s.mask),[]); }
+    try { input=readSheet(png,read(files[i],s.file),s,conf,s.mask && read(masks[i],s.mask),[],opts.guide && actions); }
     catch (e) { fail(files[i]+': '+e.message); }
     const {f:{list},img,ground,tolerance}=input;
     const rows=[...Map.groupBy(list,b => b.row ?? b.floor).values()].map(row=>row.length);
