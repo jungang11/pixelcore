@@ -30,6 +30,7 @@ namespace PixelcoreUnity.Pxa.Editor
         void OnPreprocessTexture()
         {
             if (!PxaManifest.IsPngPath(assetPath)) return;
+            if (PxaNormalMap.SheetOf(assetPath) != null) { PxaNormalMap.Preprocess((TextureImporter)assetImporter); return; }
             string manifestPath = PxaManifest.ManifestPathFor(assetPath);
             if (!File.Exists(manifestPath))
             {
@@ -49,7 +50,7 @@ namespace PixelcoreUnity.Pxa.Editor
         }
 
         [Flags]
-        enum Touch { None = 0, Png = 1, Manifest = 2, Moved = 4 }
+        enum Touch { None = 0, Png = 1, Manifest = 2, Moved = 4, Normal = 8 }
 
         // Loop guard (07 §10 M-11): a forced reimport that still leaves the sheet unapplied is not repeated.
         static readonly Dictionary<string, string> s_Pending = new Dictionary<string, string>();   // png → key forced
@@ -81,6 +82,7 @@ namespace PixelcoreUnity.Pxa.Editor
             string png;
             Touch t;
             if (PxaManifest.IsManifestPath(path)) { png = PxaManifest.PngPathFor(path); t = Touch.Manifest; }
+            else if (PxaNormalMap.SheetOf(path) is { } sheet) { png = sheet; t = Touch.Normal; }
             else if (PxaManifest.IsPngPath(path))
             {
                 png = path;
@@ -162,6 +164,7 @@ namespace PixelcoreUnity.Pxa.Editor
                 PxaLog.WarnOnce("ppu|" + png + "|" + m.ContentKey,
                     $"{manifestPath}: no texture.ppu; using {PxaSettings.instance.defaultPixelsPerUnit} from the PXA project settings.", manifestPath);
 
+            if ((touch & (Touch.Png | Touch.Normal)) != 0 && PxaNormalMap.Link(ti, png)) return;      // comes back when that import is done
             if ((touch & Touch.Png) != 0) BuildClips(png, m);
             LightingHint(png, m);
         }

@@ -24,6 +24,8 @@ namespace PixelcoreUnity.Pxa
         public int order = 20000;
         [Tooltip("Scales the light of every effect (0 = off).")]
         [Range(0, 3)] public float lights = 1;
+        [Tooltip("Height of the lights over the picture (units) for sprites with a normal map; 0 = the lights only tint.")]
+        [Range(0, 6)] public float form = 1.1f;
 
         /// <summary>The player in the scene that was switched on last.</summary>
         public static PxaVfx Active { get; private set; }
@@ -138,6 +140,7 @@ namespace PixelcoreUnity.Pxa
                 go.transform.SetParent(s.r.transform, false);
                 s.light = go.AddComponent<Light2D>();
                 s.light.lightType = Light2D.LightType.Point;
+                if (form > 0) PxaForm.Use(s.light, form);
                 s.light.falloffIntensity = 0.65f;
             }
             s.light.enabled = true;
