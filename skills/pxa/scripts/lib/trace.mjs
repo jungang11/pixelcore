@@ -12,7 +12,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { toOklab } from './color.mjs';
 import { listAssets } from './spec.mjs';
-import { PxaError, EXIT, hex6 } from './util.mjs';
+import { separate } from './separate.mjs';
+import { cells, markBoxes, exactFrames } from './cells.mjs';
+import { frameStats } from './frame-stats.mjs';
+import { PxaError, EXIT, hex6, isId, sha256 } from './util.mjs';
 
 const lab = (r, g, b) => toOklab((r << 16) | (g << 8) | b);
 const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
@@ -33,12 +36,12 @@ export function cutOut(img, ground, tolerance = 0.075, pixelArt = false) {
   return { W, H, L, mask };
 }
 function cornerColour({ width: W, height: H, data }) {
-  const at = (x, y) => [0, 1, 2].map((k) => data[(y * W + x) * 4 + k]), c = [at(3, 3), at(W - 4, 3), at(3, H - 4), at(W - 4, H - 4)];
+  const at = (x, y) => [0, 1, 2].map((k) => data[(Math.max(0, Math.min(H-1,y)) * W + Math.max(0, Math.min(W-1,x))) * 4 + k]), c = [at(3, 3), at(W - 4, 3), at(3, H - 4), at(W - 4, H - 4)];
   return [0, 1, 2].map((k) => c.map((v) => v[k]).sort((a, b) => a - b)[1]);
 }
 
 /** the separate figures of a sheet, in reading order (rows from the top, then left to right); dust is dropped, near pieces are joined */
-export function figures(cut, o = {}) {
+export function figures(cut, o = {}, notes = []) {
   const { W, H, mask } = cut, id = new Int32Array(W * H), found = [], stack = [];
   for (let s = 0; s < W * H; s++) {
     if (!mask[s] || id[s]) continue;
@@ -51,7 +54,46 @@ export function figures(cut, o = {}) {
     }
     found.push(b);
   }
-  const big = Math.max(0, ...found.map((b) => b.area)), main = found.filter((b) => b.area >= big * (o.least ?? 0.25)).map((b) => ({ ...b, ids: [b.n] }));
+  const big = found.reduce((n,b) => Math.max(n,b.area),0);
+  if (o.clean) {
+    // 칸을 살짝 넘는 도구와 모자도 연결된 몸의 칸으로 함께 옮긴다.
+    const [rows,cols] = o.grid.split('x').map(Number);
+    if (!/^[1-9]\d*x[1-9]\d*$/.test(o.grid) || rows*cols>4096) throw new PxaError('Invalid guide grid.');
+    const list = Array.from({length:rows*cols},(_,k)=>({
+      row: Math.floor(k/cols), ids:[], x0:W, y0:H, x1:-1, y1:-1, floor:-1
+    }));
+    // 도구와 이웃이 붙어 한 칸보다 훨씬 넓으면 경계 부근에서 가장 가는 열을 나눈다.
+    const width = W/cols;
+    let next = found.length;
+    for (const b of found) {
+      if (b.area < big*0.002) continue;
+      if (b.x1-b.x0 > 1.3*width) {
+        const edge = (Math.floor(b.x0/width)+1)*width;
+        let best = Infinity, split;
+        for (let x=Math.ceil(edge-width*.12);x<=edge+width*.12;x++) {
+          let score=Math.abs(x-edge)/width;
+          for(let y=b.y0;y<=b.y1;y++) if(id[y*W+x]===b.n) score++;
+          if(score<best){split=x;best=score;}
+        }
+        if (split>b.x0 && split<b.x1) {
+          notes.push('Touching guide poses at x='+split+', y='+b.y0+'..'+b.y1+'. Check overlapping tools and feet. Use wider spacing or --mask.');
+          const right = {...b,n:++next,x0:split};
+          for(let y=b.y0;y<=b.y1;y++)for(let x=split;x<=b.x1;x++)if(id[y*W+x]===b.n)id[y*W+x]=right.n;
+          b.x1=split-1;
+          found.push(right);
+        }
+      }
+      const k = Math.floor((b.y0+b.y1)*rows/(2*H))*cols + Math.floor((b.x0+b.x1)*cols/(2*W));
+      const m = list[k];
+      m.ids.push(b.n);
+      m.x0=Math.min(m.x0,b.x0); m.y0=Math.min(m.y0,b.y0);
+      m.x1=Math.max(m.x1,b.x1); m.floor=m.y1=Math.max(m.y1,b.y1);
+    }
+    const empty = list.findIndex(b => !b.ids.length);
+    if (empty>=0) throw new PxaError('Empty guide cell '+(empty+1)+'. Try --grid '+o.grid+' with --actions for touching figures.');
+    return {id,list};
+  }
+  const main = found.filter((b) => b.area >= big * (o.least ?? 0.25)).map((b) => ({ ...b, ids: [b.n] }));
   // a sword or a tail of cloth that is cut off belongs to the nearest figure
   for (const b of found) {
     if (b.area >= big * (o.least ?? 0.25) || b.area < big * 0.002) continue;
@@ -68,6 +110,98 @@ export function figures(cut, o = {}) {
   rows.sort((a, b) => a.y0 - b.y0);
   return { id, list: rows.flatMap((r) => r.list.sort((a, b) => a.x0 - b.x0).map((m) => ({ ...m, floor: r.y1 }))) };
 }
+
+// 새 설정만 경계 채움과 일반 색상 처리를 사용한다.
+function readSheet(png, bytes, s, conf, external, notes) {
+  const img = png.decodePNG(bytes);
+  if (Math.min(img.width, img.height) < 1) throw new PxaError('Empty sheet.', EXIT.USAGE);
+  const ground = s.ground ?? conf.ground;
+  const rgb = ground ? [1,3,5].map(k => parseInt(ground.slice(k,k+2),16)) : cornerColour(img);
+  const tolerance = s.tolerance ?? conf.tolerance ?? (Math.max(...rgb)-Math.min(...rgb)>140 ? 0.12 : 0.055);
+  const cut = conf.exact
+    ? { W: img.width, H: img.height, mask: Uint8Array.from({ length: img.width*img.height }, (_,i) => +(img.data[i*4+3]>0)) }
+    : conf.background === 'flood' || external
+      ? separate(img, rgb, tolerance, external && png.decodePNG(external), notes)
+      : cutOut(img, ground ? rgb : undefined, s.tolerance ?? conf.tolerance, conf.pixelArt);
+  const f = s.clean && s.grid && !conf.exact ? figures(cut,s,notes)
+    : s.grid || s.boxes ? cells(cut, s, conf.exact) : figures(cut, s);
+  const legacy = conf.lockFeet ? cutOut(img, ground ? rgb : undefined, s.tolerance ?? conf.tolerance) : null;
+  return { s, img, cut, f, legacy, ground: hex6(rgb[0]<<16|rgb[1]<<8|rgb[2]), tolerance };
+}
+
+export async function startSheet(ws, id, png, opts) {
+  const { sheet, actions, height = 48, skin = '#ffc398', kind = 'human', exact = false, tier = 'hi', ppu = ws.defaults.ppu } = opts;
+  const fail = msg => { throw new PxaError(msg, EXIT.USAGE); };
+  if (!isId(id) || !actions || !sheet) fail('pxa trace <id> --sheet poses.png --actions idle:2,walk:6,tool:4');
+  if (!Number.isInteger(+height) || height < 8 || height > 256) fail('--height 8..256');
+  if (!Number.isInteger(+ppu) || ppu < 1 || ppu > 4096 || !['lo','hi','hd'].includes(tier)) fail('--ppu 1..4096, --tier lo|hi|hd');
+  if (!['object','human'].includes(kind)) fail('--kind human|object');
+  if (!/^#[0-9a-f]{6}$/i.test(skin)) fail('--skin #rrggbb');
+  if (exact && (opts.mask || opts.height || opts.skin)) fail('--exact keeps source pixels. Omit --mask, --height and --skin.');
+  const dir = path.join(ws.dir,'assets',id);
+  if (fs.existsSync(dir) || fs.existsSync(path.join(ws.dir,'styles',id+'.json'))) {
+    throw new PxaError('Asset or style already exists: '+id+'. Choose another name.', EXIT.CONFLICT);
+  }
+  const files = sheet.split(','), views = (opts.view ?? 'side').split(','), masks = opts.mask?.split(',');
+  if (new Set(views).size !== views.length || views.some(v => !['side','front','back'].includes(v)) ||
+      files.length !== views.length || masks && masks.length !== files.length)
+    fail('Use one PNG per view: --sheet s.png,f.png,b.png --view side,front,back. Mirror left-facing poses to face right first.');
+  const person = !exact && kind === 'human', storage = new Map(), grids = [], said = [];
+  const conf = { kind, ppu:+ppu, tier, background:'flood', exact, pixelArt: !exact, edges: !exact,
+    ...(!exact && {height:+height,colours:28,twin:0.04}), ...(person && { skin }), sheets:[] };
+  const read = (name, dest) => {
+    try {
+      const bytes = fs.readFileSync(path.resolve(ws.dir,name));
+      storage.set(dest,bytes); return bytes;
+    } catch (e) { fail('Cannot read '+name+' relative to the workspace: '+e.message); }
+  };
+  for (const [i,view] of views.entries()) {
+    const suffix = views.length === 1 ? '' : '.'+view;
+    const s = { file:'poses'+suffix+'.png',view,poses:[] };
+    if (masks) s.mask='mask'+suffix+'.png';
+    if (opts.grid) s.grid=opts.grid;
+    if (opts.guide) s.clean=true;
+    if (opts.boxes) s.boxes=opts.boxes.split(';').map(t=>t.split(',').map(Number));
+    if (exact && !s.boxes && !s.grid) s.grid='1x1';
+    let input;
+    try { input=readSheet(png,read(files[i],s.file),s,conf,s.mask && read(masks[i],s.mask),[]); }
+    catch (e) { fail(files[i]+': '+e.message); }
+    const {f:{list},img,ground,tolerance}=input;
+    const rows=[...Map.groupBy(list,b => b.row ?? b.floor).values()].map(row=>row.length);
+    const grid={ground,rows:rows.length,columns:Math.max(0,...rows),counts:rows,figures:list.length};
+    const summary=view+' '+ground+' '+grid.rows+' rows x up to '+grid.columns+' columns ['+rows+'], '+list.length+' figures';
+    const mismatch = message => {
+      const file=markBoxes(ws,id+'.'+view,png,img,list);
+      fail(summary+'. '+message+' Inspect '+file+' and set --grid rowsxcols or --boxes "x,y,w,h;...".');
+    };
+    const parts=actions.split(','), byRow=!actions.includes(':'), names=new Set();
+    if (!list.length || byRow && parts.length!==rows.length) mismatch('Supply one action per row or counts, e.g. idle:2,walk:6.');
+    let from=0;
+    for (const [j,part] of parts.entries()) {
+      const [name,n]=part.split(':'),count=byRow?rows[j]:Number(n);
+      if (!isId(name) || names.has(name) || !byRow && !/^[^:]+:[1-9]\d*$/.test(part)) fail('Invalid or repeated action: '+part);
+      names.add(name);
+      const loop=kind==='human' && ['idle','walk','run','talk'].includes(name);
+      s.poses.push({name,from,count,floor:'own',fps:name==='idle'?2:loop?10:12,loop,
+        ...(person && { steadyHead:['idle','walk','run'].includes(name), alignLegs:!loop })});
+      from+=count;
+    }
+    if (from!==list.length) mismatch('Expected '+from+' figures.');
+    const heights=list.slice(0,kind==='object'?list.length:s.poses[0].count).map(b=>b.y1-b.y0+1).sort((a,b)=>a-b);
+    s.standing=kind==='object'?heights.at(-1):Math.round((heights[(heights.length-1)>>1]+heights[heights.length>>1])/2);
+    Object.assign(s,{ground,tolerance});
+    grids.push(grid); said.push(summary); conf.sheets.push(s);
+  }
+  if (views.includes('side') && kind==='human') said.push('Side poses must face right. Mirror a left-facing sheet before tracing.');
+  if (exact) exactFrames(conf.sheets.map(s => readSheet(png,storage.get(s.file),s,conf,null,[])),null,[]);
+  fs.mkdirSync(dir);
+  for (const [name,bytes] of storage) fs.writeFileSync(path.join(dir,name),bytes);
+  fs.writeFileSync(path.join(dir,'trace.json'),JSON.stringify(conf,null,2)+'\n');
+  const result=await traceAsset(ws,id,png);
+  result.said.unshift(...said);
+  return { ...result, grid:grids[0], grids };
+}
+
 
 /** the colours of all figures: k-means in OKLab from a fixed start (no chance), then near twins joined */
 export function palette(samples, k, o = {}) {
@@ -172,7 +306,7 @@ export function edges(g, info, o = {}) {
   return { w, h, px };
 }
 
-function litEdges(g, info, dark) {
+function litEdges(g, info, dark, generic) {
   const { w, h, px } = g, out = px.slice();
   const at = (x, y) => x < 0 || x >= w || y < 0 || y >= h ? -1 : px[y * w + x];
   for (let i = 0; i < px.length; i++) {
@@ -192,7 +326,7 @@ function litEdges(g, info, dark) {
     const inner = top ? at(x, y + 1) : bottom ? at(x, y - 1) : at(x + (left ? 1 : -1), y);
     // 갈색 가죽·머리카락과 붉은 천이 닿는 곳은 안쪽 재질을 따라간다.
     const warm = [info[c].ramp, info[inner].ramp];
-    const base = info[c].L < 0.29 || (warm.includes('red') && warm.includes('brown')) ? inner : c;
+    const base = info[c].L < 0.29 || (!generic && warm.includes('red') && warm.includes('brown')) ? inner : c;
     const lit = top || (left && !bottom && at(x - 1, y - 1) < 0 && at(x + 2, y) >= 0);
     const target = lit ? info[base].L + (top ? 0.135 : 0.075) : Math.max(0.2, info[base].L - (bottom ? 0.4 : 0.29));
     let best = dark;
@@ -209,7 +343,7 @@ function litEdges(g, info, dark) {
   const result = tidyGrid(clean, 1);
   // 천에서 떨어져 갈색 면에 둘러싸인 작은 진홍 조각에는 비슷한 명도의 갈색을 쓴다.
   const red = new Set(info.flatMap((p, i) => p.ramp === 'red' && p.C >= 0.1 ? [i] : []));
-  if (red.size && info.some((p) => p.ramp === 'brown')) {
+  if (!generic && red.size && info.some((p) => p.ramp === 'brown')) {
     const seen = new Set();
     for (let i = 0; i < px.length; i++) {
       if (!red.has(result.px[i]) || seen.has(i)) continue;
@@ -412,18 +546,18 @@ const trimmed = (g, char) => {
  * @returns the style ramps, the keys and the frames of every animation
  */
 export function trace(png, dir, conf, file = (p) => path.resolve(dir, p), fixed = null) {
-  if (conf.pixelArt !== undefined && typeof conf.pixelArt !== 'boolean') throw new PxaError('trace.json: pixelArt는 불리언이어야 합니다', EXIT.USAGE);
-  if (conf.lockFeet !== undefined && (typeof conf.lockFeet !== 'boolean' || (conf.lockFeet && !conf.pixelArt))) throw new PxaError('trace.json: lockFeet는 pixelArt 전용 불리언입니다', EXIT.USAGE);
-  if (conf.freckles !== undefined && (typeof conf.freckles !== 'boolean' || (conf.freckles && !(conf.pixelArt && conf.skin)))) throw new PxaError('trace.json: freckles는 불리언이며 사용하려면 pixelArt와 skin이 필요합니다', EXIT.USAGE);
-  if (conf.pixelArt && conf.skin !== undefined && !/^#[0-9a-f]{6}$/i.test(conf.skin)) throw new PxaError('trace.json: skin은 #rrggbb 형식이어야 합니다', EXIT.USAGE);
+  if (conf.pixelArt !== undefined && typeof conf.pixelArt !== 'boolean') throw new PxaError('trace.json: pixelArt must be boolean', EXIT.USAGE);
+  if (conf.lockFeet !== undefined && (typeof conf.lockFeet !== 'boolean' || (conf.lockFeet && !conf.pixelArt))) throw new PxaError('trace.json: lockFeet must be boolean and requires pixelArt', EXIT.USAGE);
+  if (conf.freckles !== undefined && (typeof conf.freckles !== 'boolean' || (conf.freckles && !(conf.pixelArt && conf.skin)))) throw new PxaError('trace.json: freckles must be boolean and requires pixelArt and skin', EXIT.USAGE);
+  if (conf.pixelArt && conf.skin !== undefined && !/^#[0-9a-f]{6}$/i.test(conf.skin)) throw new PxaError('trace.json: skin must be #rrggbb', EXIT.USAGE);
+  const notes = [];
   const parse = (s) => (s ? [1, 3, 5].map((k) => parseInt(s.slice(k, k + 2), 16)) : null), sheets = conf.sheets.map((s) => {
-    if (conf.pixelArt && (!(conf.height > 0) || !(s.standing > 0) || !Number.isFinite(s.standing / conf.height))) throw new PxaError('trace.json: height와 standing은 양수여야 합니다', EXIT.USAGE);
-    let img; try { img = png.decodePNG(fs.readFileSync(file(s.file))); } catch (e) { throw new PxaError(`trace.json: ${s.file}: ${e.message}`, EXIT.USAGE); }
-    const ground = parse(s.ground ?? conf.ground), tolerance = s.tolerance ?? conf.tolerance;
-    const cut = cutOut(img, ground, tolerance, conf.pixelArt), f = figures(cut, s);
-    const legacy = conf.lockFeet ? cutOut(img, ground, tolerance) : null;
-    return { s, cut, f, legacy };
+    if (conf.pixelArt && (!(conf.height > 0) || !(s.standing > 0) || !Number.isFinite(s.standing / conf.height))) throw new PxaError('trace.json: height and standing must be positive', EXIT.USAGE);
+    try {
+      return readSheet(png, fs.readFileSync(file(s.file)), s, conf, s.mask && fs.readFileSync(file(s.mask)), notes);
+    } catch (e) { throw new PxaError('trace.json: ' + s.file + ': ' + e.message, EXIT.USAGE); }
   });
+  if (conf.exact) return exactFrames(sheets, fixed, notes);
   // the colours: an even sample of every figure of every sheet, so that a small sheet counts as much as a big one
   const samples = [], original = [];
   for (const { cut, f, legacy } of sheets) {
@@ -436,7 +570,7 @@ export function trace(png, dir, conf, file = (p) => path.resolve(dir, p), fixed 
       if (legacy) original.push([legacy.L[q], legacy.L[q + 1], legacy.L[q + 2]]);
     }
   }
-  if (!samples.length) throw new PxaError('trace.json: 배경과 분리된 그림이 없습니다', EXIT.USAGE);
+  if (!samples.length) throw new PxaError('trace.json: no foreground pixels', EXIT.USAGE);
   let named, colours;
   if (fixed) {
     const char = Object.keys(fixed.keys);
@@ -452,13 +586,13 @@ export function trace(png, dir, conf, file = (p) => path.resolve(dir, p), fixed 
       }
       for (let i = list.length - 1; i > 0; i--) if (list.findIndex((p) => d2(p.c, list[i].c) === 0) < i) list.splice(i, 1);
     }
-    if (!list.length) throw new PxaError('trace.json: 사용할 색이 없습니다', EXIT.USAGE);
-    named = toRamps(list, conf.pixelArt);
+    if (!list.length) throw new PxaError('trace.json: no colours found', EXIT.USAGE);
+    named = toRamps(list, conf.pixelArt && conf.background !== 'flood');
     // 재실행 시 저장된 keys 순서가 동률 투표의 우선순위가 된다.
     colours = conf.pixelArt ? Object.keys(named.keys).map((ch) => list[named.char.indexOf(ch)].c) : list.map((x) => x.c);
     if (conf.pixelArt) named.char = Object.keys(named.keys);
   }
-  const anims = [], notes = [], tone = conf.skin && lab(...parse(conf.skin));
+  const anims = [], tone = conf.kind !== 'object' && conf.skin && lab(...parse(conf.skin));
   const describe = (named, colours) => {
     const info = colours.map((c, i) => ({ ramp: named.keys[named.char[i]].split(':')[0], L: c[0], C: Math.hypot(c[1], c[2]) }));
     const darkest = info.reduce((b, c, i) => (c.L < info[b].L ? i : b), 0);
@@ -469,7 +603,7 @@ export function trace(png, dir, conf, file = (p) => path.resolve(dir, p), fixed 
   let body;
   if (conf.headRamp !== undefined) {
     const eligible = paint.info.flatMap(({ ramp }, i) => ramp !== conf.headRamp ? [i] : []);
-    if (!conf.pixelArt || !eligible.length || eligible.length === colours.length) throw new PxaError('trace.json: headRamp에는 pixelArt의 머리 전용 경사 이름이 필요합니다', EXIT.USAGE);
+    if (!conf.pixelArt || !eligible.length || eligible.length === colours.length) throw new PxaError('trace.json: headRamp needs a separate hair ramp and pixelArt', EXIT.USAGE);
     body = colours.map((c, i) => paint.info[i].ramp !== conf.headRamp ? i : eligible.reduce((j, k) => d2(colours[k], c) < d2(colours[j], c) ? k : j));
   }
   let reference;
@@ -479,12 +613,12 @@ export function trace(png, dir, conf, file = (p) => path.resolve(dir, p), fixed 
     reference.remap = reference.colours.map((c) => colours.reduce((j, q, k) => d2(q, c) < d2(colours[j], c) ? k : j, 0));
   }
   for (const { s, cut, f, legacy } of sheets) {
-    if (conf.pixelArt && s.view !== undefined && !['side', 'front', 'back'].includes(s.view)) throw new PxaError('trace.json: view는 side, front, back 중 하나입니다', EXIT.USAGE);
-    if (s.turnHair !== undefined && (!(conf.pixelArt && tone) || (s.view && s.view !== 'side') || !/^#[0-9a-f]{6}$/i.test(s.turnHair))) throw new PxaError('trace.json: turnHair는 옆모습의 머리색 #rrggbb이며 pixelArt와 skin이 필요합니다', EXIT.USAGE);
+    if (conf.pixelArt && s.view !== undefined && !['side', 'front', 'back'].includes(s.view)) throw new PxaError('trace.json: view must be side, front or back', EXIT.USAGE);
+    if (s.turnHair !== undefined && (!(conf.pixelArt && tone) || (s.view && s.view !== 'side') || !/^#[0-9a-f]{6}$/i.test(s.turnHair))) throw new PxaError('trace.json: turnHair needs side view, #rrggbb, pixelArt and skin', EXIT.USAGE);
     const scale = s.standing / conf.height;
     notes.push(`${s.file}: ${f.list.length} figures, 1 px = ${scale.toFixed(2)} px of the picture`);
     for (const p of s.poses) {
-      if (p.steadyHead !== undefined && (typeof p.steadyHead !== 'boolean' || (p.steadyHead && !(conf.pixelArt && tone)))) throw new PxaError('trace.json: steadyHead는 불리언이며 사용하려면 pixelArt와 skin이 필요합니다', EXIT.USAGE);
+      if (conf.kind !== 'object' && p.steadyHead !== undefined && (typeof p.steadyHead !== 'boolean' || (p.steadyHead && !(conf.pixelArt && tone)))) throw new PxaError('trace.json: steadyHead must be boolean and requires pixelArt and skin', EXIT.USAGE);
       // floor: 'row' (the line the figures of a row stand on), 'own' (each on its lowest px: jumps, the game lifts them), or a number
       // (px of the middle of the body over the feet line: a somersault turns about its middle)
       const list = f.list.slice(p.from ?? 0, (p.from ?? 0) + p.count).map((b) => (p.floor === undefined || p.floor === 'row' ? b : { ...b, floor: b.y1 }));
@@ -496,7 +630,7 @@ export function trace(png, dir, conf, file = (p) => path.resolve(dir, p), fixed 
         if (pixelArt && body) for (let j = Math.ceil(g.h / 3) * g.w; j < g.px.length; j++) if (g.px[j] >= 0) g.px[j] = body[g.px[j]];
         const keep = new Set(pixelArt ? [] : findEye(source, b.ids, f.id, b, scale, g, skin, darkest));
         g = mergeSmall(g, conf.least ?? (pixelArt ? 2 : 3), (i) => keep.has(i));
-        if (conf.edges !== false) g = pixelArt ? litEdges(g, info, darkest) : edges(g, info, { drop: conf.edge });
+        if (conf.edges !== false) g = pixelArt ? litEdges(g, info, darkest, conf.background === 'flood') : edges(g, info, { drop: conf.edge });
         return g;
       };
       const grids = list.map((b) => {
@@ -504,13 +638,13 @@ export function trace(png, dir, conf, file = (p) => path.resolve(dir, p), fixed 
         const eye = conf.pixelArt && tone && s.view !== 'back' && pinEye(cut, f.id, b, scale, g, tone, paint, s.phase ?? conf.phase, s, conf.freckles);
         return { b, g, eye };
       });
-      if (p.steadyHead) {
+      if (conf.kind !== 'object' && p.steadyHead) {
         steadyHead(grids, s.view);
         const missed = grids.flatMap(({ eye }, i) => eye ? [] : [i]);
-        if (missed.length) notes.push(`${p.name}: 눈 미검출 ${missed.join(', ')} (머리 보정 제외)`);
+        if (missed.length) notes.push(`${p.name}: eye not detected at ${missed.join(', ')} (head not stabilised)`);
       }
       const mark = p.anchor ?? s.anchor ?? conf.anchor, layout = reference ?? paint;
-      anims.push({ ...p, frames: grids.map(({ b, g }, i) => {
+      anims.push({ ...p, view: s.view ?? 'side', frames: grids.map(({ b, g }, i) => {
         const orig = reference ? draw(b, reference, false) : g;
         const bounds = trimmed(orig, layout.char);
         // 같은 원화로 기본 변환했을 때의 중심과 마지막 두 줄의 접지 마스크만 고정한다.
@@ -521,6 +655,14 @@ export function trace(png, dir, conf, file = (p) => path.resolve(dir, p), fixed 
         const t = reference ? trimmed(g, named.char) : bounds;
         let sum = 0, n = 0;
         if (mark) for (let j = 0; j < orig.px.length; j++) if (layout.info[orig.px[j]]?.ramp === mark) { sum += j % orig.w; n++; }
+        // 손에 든 도구가 좌우로 크게 움직여도 하체 중심을 유지한다.
+        if (conf.kind !== 'object' && p.alignLegs && !mark) {
+          const xs = [];
+          for (let y = Math.floor(orig.h * 0.7); y < Math.ceil(orig.h * 0.9); y++)
+            for (let x = 0; x < orig.w; x++) if (orig.px[y * orig.w + x] >= 0) xs.push(x);
+          xs.sort((a, b) => a - b);
+          if (xs.length) { sum = xs[xs.length >> 1]; n = 1; }
+        }
         const mid = n ? sum / n : (bounds.x0 + bounds.x1) / 2, up = Math.round((b.floor + 1 - b.y0) / scale), shift = p.shift?.[i] ?? [0, 0];
         const lift = typeof p.floor === 'number' ? Math.round(p.floor - (bounds.y1 - bounds.y0 + 1) / 2) : 0;
         return { at: [t.x0 - Math.round(mid) + shift[0], -g.h + t.y0 + shift[1] - lift], rows: t.rows, up };
@@ -535,15 +677,54 @@ export function trace(png, dir, conf, file = (p) => path.resolve(dir, p), fixed 
  * Frames that exist are kept (they may hold corrections by hand) unless they are named in `only` or `force` is set.
  */
 export async function traceAsset(ws, id, png, o = {}) {
+  if (!isId(id)) throw new PxaError('Invalid asset id', EXIT.USAGE);
   const dir = path.join(ws.dir, 'assets', id), at = (f) => path.join(dir, f), json = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { if (e.code === 'ENOENT') return null; throw new PxaError(`${path.basename(f)}: ${e.message}`, EXIT.USAGE); } };
   const conf = json(at('trace.json')); if (!conf) throw new PxaError(`assets/${id}/trace.json not found`, EXIT.USAGE, { hint: 'it names the pictures, the height in the game and which figure is which animation: references/drawing.md, "From a picture"' });
+  if (!isId(conf.style ?? id)) throw new PxaError('Invalid asset or style id', EXIT.USAGE);
   const styleId = conf.style ?? id, styleFile = path.join(ws.dir, 'styles', `${styleId}.json`), spec = json(at('asset.json'));
-  const style = !o.palette && spec?.keys ? json(styleFile) : null;
+  const current = json(styleFile), style = !o.palette && spec?.keys ? current : null;
   const fixed = style ? { ramps: style.ramps, keys: spec.keys } : null;
   if (!fixed && !o.palette && fs.existsSync(styleFile)) {
     throw new PxaError(`styles/${styleId}.json already exists`, EXIT.CONFLICT, { hint: 'choose another style name in trace.json or use --palette to replace the style' });
   }
   const t = trace(png, dir, conf, undefined, fixed), said = [...t.notes], out = spec ?? { schema: 1, id, type: 'sprite', style: styleId, cell: [96, 96], pivot: [48, 92], keys: t.keys, animations: [] };
+  const modern = conf.exact || conf.background === 'flood';
+  const basename = a => modern ? a.name + '.' + a.view : a.name;
+  const paths = new Set(), edited = [], stats = [];
+  for (const a of t.anims) {
+    const key = basename(a);
+    if (!isId(a.name) || !['side','front','back'].includes(a.view) || paths.has(key)) {
+      throw new PxaError('Invalid or duplicate action/view: ' + key + '. Use background: "flood" for multi-view sheets.', EXIT.USAGE);
+    }
+    paths.add(key);
+    a.file = 'frames/' + key + '.txt';
+    a.text = framesToText(a.name + ': ' + a.frames.length + ' drawn frame(s); one letter = one px (asset.json "keys")', a.frames);
+    if (modern) stats.push(...frameStats(a, t.keys, t.ramps, conf.kind));
+    a.exists = fs.existsSync(at(a.file));
+    a.selected = o.only?.includes(key) || o.only?.includes(a.name);
+    if (!a.exists) continue;
+    const prev = fs.readFileSync(at(a.file), 'utf8').replaceAll('\r\n','\n');
+    if (conf.hashes?.[key] ? sha256(prev) !== conf.hashes[key] : prev !== a.text) {
+      said.push('Edited or untracked: ' + a.file);
+      if (a.selected || (!o.only && o.force) || o.palette) edited.push(a.file);
+    }
+  }
+  for (const name of o.only ?? []) if (!paths.has(name) && !t.anims.some(a => a.name === name))
+    throw new PxaError('Unknown --only '+name+'. Available: '+[...paths].join(', '),EXIT.USAGE);
+  if (o.palette && current) {
+    const hex = (ramps, v) => { const [r,i] = v?.split(':') ?? []; return ramps[r]?.keys?.[i] ?? '-'; };
+    const changes = [];
+    for (const ch of new Set([...Object.keys(spec?.keys ?? {}), ...Object.keys(t.keys)])) {
+      const old = hex(current.ramps, spec?.keys?.[ch]), next = hex(t.ramps,t.keys[ch]);
+      if (old !== next) changes.push(ch+' '+old+' -> '+next);
+    }
+    if (changes.length) said.push('Palette changes: '+changes.join(', '));
+  }
+  if (o.noWrite) return { said, stats, cell:out.cell, pivot:out.pivot };
+  if (modern && !o.accept && (edited.length || (o.palette && current)))
+    throw new PxaError('Review changes with --no-write. Add --accept to overwrite.',EXIT.CONFLICT,{details:said});
+  if (modern && o.palette && current && (!o.force || o.only))
+    throw new PxaError('A new palette remaps all letters. Use --palette --force --accept for all frames.',EXIT.USAGE);
   if (o.palette) {
     const shared = [];
     for (const other of listAssets(ws)) {
@@ -557,24 +738,27 @@ export async function traceAsset(ws, id, png, o = {}) {
   }
   if (!fixed) {
     fs.mkdirSync(path.dirname(styleFile), { recursive: true });
-    fs.writeFileSync(styleFile, JSON.stringify({ schema: 1, id: styleId, ppu: 32, tier: 'hd', proportion: 'normal', outline: conf.outline ?? '#14121c', light: [-0.55, -0.83], unit: 1, paletteBudget: 64, bloom: 'off', ramps: t.ramps }, null, 2) + '\n');
+    fs.writeFileSync(styleFile, JSON.stringify({ schema: 1, id: styleId, ppu: conf.ppu ?? 32, tier: conf.tier ?? 'hd', proportion: 'normal', outline: conf.outline ?? '#14121c', light: [-0.55, -0.83], unit: 1, paletteBudget: conf.exact ? 256 : 64, bloom: 'off', ramps: t.ramps }, null, 2) + '\n');
     out.keys = t.keys; said.push(`styles/${styleId}.json: ${t.colours.length} colours`);
   }
   fs.mkdirSync(at('frames'), { recursive: true });
   for (const a of t.anims) {
-    const f = at(`frames/${a.name}.txt`), has = fs.existsSync(f);
-    if (has && !o.force && !o.only?.includes(a.name)) { said.push(`${a.name}: kept (corrected by hand? --only ${a.name} or --force takes it from the picture again)`); continue; }
-    if (o.only && !o.only.includes(a.name)) continue;
-    fs.writeFileSync(f, framesToText(`${a.name}: ${a.frames.length} drawn frame(s); one letter = one px (asset.json "keys")`, a.frames));
-    said.push(`${a.name}: ${a.frames.length} frame(s), ${Math.max(...a.frames.map((q) => q.rows.length))} px high${a.pool ? ' (pool: animations take frames from it by "file" and "order")' : ''}`);
+    if (o.only && !a.selected) continue;
+    if (a.exists && !o.force && !a.selected) { said.push(basename(a) + ': kept (use --only ' + basename(a) + ' to replace)'); continue; }
+    fs.writeFileSync(at(a.file), a.text);
+    if (modern) (conf.hashes ??= {})[basename(a)] = sha256(a.text);
+    said.push(basename(a) + ': ' + a.frames.length + ' frame(s), ' + Math.max(...a.frames.map(q => q.rows.length)) + ' px high' + (a.pool ? ' (pool)' : ''));
     if (a.pool) continue;
-    const old = out.animations.find((x) => x.name === a.name), mine = { name: a.name, fps: a.fps ?? 12, ...(a.order ? { order: a.order } : {}), ...(a.durs ? { durs: a.durs } : {}), loop: a.loop ?? false };
+    const old = out.animations.find(x => x.name === a.name && (!modern || (x.view ?? 'side') === a.view));
+    const mine = { name:a.name, ...(modern && {view:a.view, file:a.file}), fps:a.fps ?? 12, ...(a.order ? {order:a.order} : {}), ...(a.durs ? {durs:a.durs} : {}), loop:a.loop ?? false };
     if (old) Object.assign(old, { ...mine, ...(old.order || old.durs ? { order: old.order, durs: old.durs } : {}) }); else out.animations.push(mine);
   }
   // the cell holds every frame with a border of one px (even sizes; the pivot stays in the middle of the feet)
   let l = 0, r = 0, u = 0, d = 0;
-  for (const file of new Set([...out.animations.map((a) => a.file ?? `frames/${a.name}.txt`), ...t.anims.map((a) => `frames/${a.name}.txt`)])) { let list; try { list = textToFrames(fs.readFileSync(at(file), 'utf8')); } catch { continue; } for (const f of list) { l = Math.max(l, -f.at[0]); r = Math.max(r, f.at[0] + Math.max(...f.rows.map((q) => q.length))); u = Math.max(u, -f.at[1]); d = Math.max(d, f.at[1] + f.rows.length); } }
+  for (const file of new Set([...out.animations.map((a) => a.file ?? `frames/${a.name}.txt`), ...t.anims.map(a => a.file)])) { let list; try { list = textToFrames(fs.readFileSync(at(file), 'utf8')); } catch { continue; } for (const f of list) { l = Math.max(l, -f.at[0]); r = Math.max(r, f.at[0] + Math.max(...f.rows.map((q) => q.length))); u = Math.max(u, -f.at[1]); d = Math.max(d, f.at[1] + f.rows.length); } }
   const even = (n) => n + (n & 1); out.pivot = [l + 2, u + 2]; out.cell = [even(l + r + 4), even(u + Math.max(0, d) + 4)];
+  if (modern) out.cell = out.cell.map(n => Math.max(8, n));
   fs.writeFileSync(at('asset.json'), JSON.stringify(out, null, 2) + '\n');
-  return { said, cell: out.cell, pivot: out.pivot };
+  if (modern) fs.writeFileSync(at('trace.json'), JSON.stringify(conf, null, 2) + '\n');
+  return { said, stats, cell: out.cell, pivot: out.pivot };
 }

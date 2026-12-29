@@ -125,8 +125,7 @@ $P look <id> --frames walk.side.*      # see frames big: build/<id>.look.png. Lo
 $P rig <id> --view side --anchor head  # the bare figure as text, to place drawings by
 \`\`\`
 
-Read before the first asset of a kind (in \`${o.skill}\`): \`SKILL.md\` (workflow, rules), then \`references/drawing.md\` +
-\`spec.md\` (characters), \`references/vfx.md\` (effects), \`references/scenes-props.md\` (backgrounds, props),
+새 인물은 \`${o.skill}/SKILL.md\` 한 쪽부터 읽으세요. 직접 그리거나 이번 작업용으로 만든 자세 시트는 \`trace --sheet\`, 그림이 없으면 \`new --from human48\`로 시작합니다. 추가 참고 문서로는 \`references/vfx.md\` (effects), \`references/scenes-props.md\` (backgrounds, props),
 \`references/unity.md\` (what Unity makes of it).
 
 - Ids, animation names and views are references: do not rename what a scene uses.

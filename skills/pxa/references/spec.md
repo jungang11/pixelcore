@@ -233,6 +233,9 @@ What makes a sprite read like one from a good game is, in this order: silhouette
 shading. More frames come last (free run cycles that look smooth have 8). Look at `examples/sd-hero/assets/adventurer`
 (style `adventure_hd`: `proportion` normal, `outlineMode` material) and copy from it.
 
+**biped + tier hd 전용**이다. `show: "carry"`는 목록이 아닌 문자열 한 개다.
+여러 소품을 함께 보이려면 각 패치에 `when: "carry"`를 쓴다. `unless: ["carry"]`는 숨길 이름 목록이다.
+
 **Drawings as text (`body.patches`).** The rig moves; you place the px that matter (a head, a cape, a scabbard) as rows of
 characters. Each character is a step of a style ramp, so colours follow the style. All rows of a view are equally long.
 

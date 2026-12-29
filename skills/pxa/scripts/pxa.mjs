@@ -30,6 +30,7 @@ const HELP = `pxa ${PXA_VERSION} — procedural 2D game assets on the pixelcore 
                                                   create a workspace and pin the engine (.pxa/engine);
                                                   --update-engine re-pins it from the current pixelcore skill
   pxa status [--json]                             every asset: type, up to date / changed / not built / failed
+  pxa extras list | status | install matte [--yes] | remove matte [--yes] | run matte input.png mask.png
   pxa examples [--json]                           what comes with pxa and can be copied
   pxa new --from <example> <id> [--style <id>]    a new asset as a copy of an example
   pxa new character <id> [--style <id>]           write assets/<id>/asset.json from the template
@@ -41,7 +42,12 @@ const HELP = `pxa ${PXA_VERSION} — procedural 2D game assets on the pixelcore 
                                                   --rebuild renders them again
   pxa check [<id>…] | --all [--json]              render and run the gates, write nothing
   pxa preview <id> [--scale <n>] [--no-gif]       build/<id>.preview.png (1x + 4x), .preview.gif with ffmpeg
-  pxa trace <id> [--only <name,…>] [--force] [--palette]
+  pxa guide <id> [--actions idle:2,walk:6] [--view side|front|back] [--proportion big|normal|small] [--ground "#ff00ff"]
+  pxa trace <id> --sheet result.png --guide build/<id>.guide.json
+  pxa trace <id> --sheet poses.png --actions idle:2,walk:6,tool:4 [--height 48] [--skin "#ffc398"]
+                 [--view side,front,back] [--grid 2x4 | --boxes "x,y,w,h;..."] [--mask mask.png]
+                 [--kind human|object] [--exact] [--ppu 16] [--tier lo|hi|hd]
+  pxa trace <id> [--only <name.view,…>] [--force] [--palette] [--no-write] [--accept]
                                                   a pose picture → true pixels as text frames (assets/<id>/trace.json)
                                                   --palette replaces the style even when shared
   pxa look <id>… [--frames <list>] [--scale <n>] [--out <png>]
@@ -58,8 +64,8 @@ const HELP = `pxa ${PXA_VERSION} — procedural 2D game assets on the pixelcore 
 
 /** minimal flag parser: --flag, --key value, -C value; everything else positional */
 export function parseArgs(argv) {
-  const VALUE = new Set(['--only', '--unity', '--style', '--from', '--scale', '--frames', '--out', '--cols', '--view', '--anchor', '-C']);
-  const BOOL = new Set(['--json', '--all', '--force', '--adopt', '--no-write', '--cpu', '--no-gif', '--no-gpu', '--update-engine', '--rebuild', '--accept', '--palette', '--help', '-h', '--version']);
+  const VALUE = new Set(['--guide', '--ground', '--proportion', '--grid', '--boxes', '--kind', '--ppu', '--tier', '--mask', '--sheet', '--actions', '--height', '--skin', '--only', '--unity', '--style', '--from', '--scale', '--frames', '--out', '--cols', '--view', '--anchor', '-C']);
+  const BOOL = new Set(['--yes', '--exact', '--json', '--all', '--force', '--adopt', '--no-write', '--cpu', '--no-gif', '--no-gpu', '--update-engine', '--rebuild', '--accept', '--palette', '--help', '-h', '--version']);
   const pos = [], flags = {};
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -94,6 +100,13 @@ async function main(argv) {
   }
   // every command needs Node 22+ (built-ins only: node:test, fs.cpSync, …); help and version work anywhere
   if (!nodeOk(process.versions.node)) throw new PxaError(`Node ${process.versions.node} is too old: pxa needs Node 22 or newer`, EXIT.ENV, { hint: 'install Node 22 LTS or newer' });
+
+  if (cmd === 'extras') {
+    const { extras } = await import('../extras/index.mjs');
+    const r = await extras(pos, flags);
+    out({ ok: true, ...r }, r.lines);
+    return EXIT.OK;
+  }
 
   if (cmd === 'doctor') {
     const { doctor } = await import('./lib/env.mjs');
@@ -162,6 +175,12 @@ async function main(argv) {
     const r = await build(await wsDir(), pos, { all: !!flags.all, force: !!flags.force, adopt: !!flags.adopt, rebuild: !!flags.rebuild, write: check || flags['no-write'] ? false : true, report: true });
     const lines = [];
     for (const x of r.results) {
+      if (!check && !flags['no-write'] && x.ok && x.type !== 'scene') {
+        try {
+          x.sample = await (await import('./lib/preview.mjs')).quickView(r.ws, x);
+          if (x.sample) lines.push(`     ${x.id}  1× + 4× → ${x.sample}`);
+        } catch (e) { lines.push(`     warn: ${x.id} sample unavailable (${e.code ?? 'png'}). pxa preview ${x.id} --no-gif`); }
+      }
       if (x.status === 'up to date') { lines.push(`ok   ${x.id}  up to date`); continue; }
       if (x.size) {
         const passed = x.gates.filter((g) => g.ok).length;
@@ -169,11 +188,12 @@ async function main(argv) {
         lines.push(`     ${fmtMs(x.ms)} · total ${x.ms.total}ms`);
         if (x.quality) {
           const q = Object.entries(x.quality.q).sort(([a], [b]) => a.slice(1) - b.slice(1));
-          lines.push(`     quality (${x.quality.tier}/${x.quality.proportion}): ${q.map(([k, v]) => `${k} ${v.ok ? 'ok' : 'MISS'}`).join(' · ')}`);
+          lines.push(`     quality (advisory, non-blocking · ${x.quality.tier}/${x.quality.proportion}): ${q.map(([k, v]) => `${k} ${v.ok ? 'ok' : 'MISS'}`).join(' · ')}`);
+          for (const w of x.warnings.filter(w => w.startsWith('quality '))) lines.push('     ' + w);
           const eyes = x.quality.q.S11;
-          if (eyes?.firstMissed) lines.push(`     S11 눈 후보 ${eyes.found}/${eyes.tested}장, 첫 미검출 ${eyes.firstMissed}`);
+          if (eyes?.firstMissed) lines.push(`     S11 eye candidates ${eyes.found}/${eyes.tested}, first missed ${eyes.firstMissed}`);
           for (const [key, m] of q.filter(([, v]) => v.frame && (!v.ok || v.peak > 1.5)).slice(0, 3)) {
-            lines.push(`     ${key} ${m.frame} (${m.at.join(',')}) ${m.peak ?? m.value}  목표 ${m.want}`);
+            lines.push(`     ${key} ${m.frame} (${m.at.join(',')}) ${m.peak ?? m.value}  want ${m.want}`);
           }
         }
         if (x.scene) {   // M3 scenes: elements, recompose error vs the full render, texture memory
@@ -207,12 +227,27 @@ async function main(argv) {
     return EXIT.OK;
   }
 
+  if (cmd === 'guide') {
+    if (pos.length !== 1) throw new PxaError('pxa guide <id> --actions idle:2,walk:6');
+    const { guide } = await import('../guide/index.mjs');
+    const dir = await wsDir(), { png } = await (await import('./lib/engine.mjs')).loadEngine(dir);
+    const result = guide(dir, pos[0], png, flags);
+    out({ ok: true, ...result }, [result.image, result.prompt, result.layout]);
+    return EXIT.OK;
+  }
   if (cmd === 'trace') {
     if (pos.length !== 1) throw new PxaError('usage: pxa trace <id> [--only <name,…>] [--force] [--palette]', EXIT.USAGE);
-    const dir = await wsDir(), { traceAsset } = await import('./lib/trace.mjs'), { loadWorkspace } = await import('./lib/spec.mjs');
+    const dir = await wsDir(), { traceAsset, startSheet } = await import('./lib/trace.mjs'), { loadWorkspace } = await import('./lib/spec.mjs');
     const { png } = await (await import('./lib/engine.mjs')).loadEngine(dir);
-    const r = await traceAsset(loadWorkspace(dir), pos[0], png, { only: flags.only?.split(','), force: !!flags.force, palette: !!flags.palette });
-    out({ ok: true, ...r }, [...r.said, `cell ${r.cell.join('x')}, pivot ${r.pivot.join(',')}: pxa check ${pos[0]} → pxa look ${pos[0]} --frames <동작.방향.번호>`]);
+    if (flags.guide !== undefined) {
+      const { readGuide } = await import('../guide/index.mjs');
+      Object.assign(flags, readGuide(dir, flags));
+    }
+    if (flags.sheet !== undefined && (flags.force || flags.only || flags.palette || flags['no-write'])) throw new PxaError('--sheet creates a new asset. Use --only, --palette, --no-write or --force only on an existing trace.', EXIT.USAGE);
+    if (flags.sheet === undefined && [flags.actions, flags.height, flags.skin, flags.mask, flags.grid, flags.boxes, flags.view, flags.kind, flags.ppu, flags.tier, flags.exact].some(v => v !== undefined)) throw new PxaError('This option requires --sheet.', EXIT.USAGE);
+    const r = flags.sheet !== undefined ? await startSheet(loadWorkspace(dir), pos[0], png, flags)
+      : await traceAsset(loadWorkspace(dir), pos[0], png, { noWrite: !!flags['no-write'], accept: !!flags.accept, only: flags.only?.split(','), force: !!flags.force, palette: !!flags.palette });
+    out({ ok: true, ...r }, [...r.said, ...(r.stats ?? []).map(f => f.line), `cell ${r.cell.join('x')}, pivot ${r.pivot.join(',')}: pxa build ${pos[0]}`]);
     return EXIT.OK;
   }
 

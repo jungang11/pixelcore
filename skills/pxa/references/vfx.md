@@ -49,9 +49,12 @@ falls on them, the pivot is the middle of the base. One animation per state (`cl
 
 ```json
 { "schema": 1, "id": "obj_lever", "type": "object", "style": "adventure_hd", "cell": [24, 32], "pivot": [12, 30],
-  "animations": [ { "name": "up", "fps": 1, "frames": 1, "layers": [ { "kind": "draw", "at": [-6, -20], "keys": { "a": "iron:0", "b": "iron:2" }, "frames": [["..aa", ".abb"]] } ] } ] }
+  "animations": [ { "name": "up", "fps": 1, "frames": 1, "layers": [ { "kind": "draw", "at": [-2, 2], "keys": { "a": "iron:0", "b": "iron:2" }, "frames": [["..aa", ".abb"]] } ] } ] }
 ```
-`at` of a drawing is its top left px from the pivot with **y down** (as in `body.patches`).
+`draw.at`은 피벗에서 첫 줄 왼쪽 칸까지의 거리다. **오른쪽과 위가 양수**다. 줄은 아래로 쓴다.
+높이 2칸을 발 위에 놓으려면 `at: [-2, 2]`로 시작한다. `sprite`의 @와 `body.patches`는 아래가 양수다.
+기본 정리(`tidy`)는 8방향에 같은 색이 없는 1px을 주변 다수 색으로 바꾸거나 공중이면 지운다.
+눈이나 씨앗 한 칸을 살리려면 `asset.json` 최상위에 `"tidy": false`를 둔다. 모든 레이어에 적용된다.
 
 ## What makes an effect feel right
 

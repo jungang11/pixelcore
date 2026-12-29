@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "defaults": {
+    "style": "trail",
+    "ppu": 32,
+    "padding": 1
+  }
+}

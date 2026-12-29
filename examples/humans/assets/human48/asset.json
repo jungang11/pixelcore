@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "id": "human48",
+  "type": "sprite",
+  "style": "trail",
+  "cell": [
+    60,
+    54
+  ],
+  "pivot": [
+    20,
+    52
+  ],
+  "keys": {
+    "a": "cap:0",
+    "b": "cap:1",
+    "c": "cap:2",
+    "d": "hair:0",
+    "e": "hair:1",
+    "f": "hair:2",
+    "g": "skin:0",
+    "h": "skin:1",
+    "i": "skin:2",
+    "j": "coat:0",
+    "k": "coat:1",
+    "l": "coat:2",
+    "m": "coat:3",
+    "n": "cloth:0",
+    "o": "cloth:1",
+    "p": "cloth:2",
+    "q": "boot:0",
+    "r": "boot:1",
+    "s": "boot:2",
+    "t": "metal:0",
+    "u": "metal:1",
+    "v": "metal:2",
+    "w": "scarf:0",
+    "x": "scarf:1",
+    "y": "scarf:2"
+  },
+  "animations": [
+    {
+      "name": "idle",
+      "fps": 12,
+      "loop": true,
+      "durs": [
+        9,
+        7
+      ]
+    },
+    {
+      "name": "walk",
+      "fps": 12,
+      "loop": true
+    },
+    {
+      "name": "tool",
+      "fps": 16,
+      "loop": false,
+      "durs": [
+        4,
+        3,
+        2,
+        3,
+        5
+      ]
+    }
+  ],
+  "notes": "모자 abc, 머리 def, 피부 ghi, 상의 jklm, 바지 nop, 장화와 자루 qrs, 쇠 tuv, 목도리 wxy. tool 0 준비, 1 들기, 2 휘두르기, 3 타격, 4 여운."
+}

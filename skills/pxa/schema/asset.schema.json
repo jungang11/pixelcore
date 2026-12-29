@@ -131,7 +131,7 @@
       "description": "one held pose; every field not given is reset to its default",
       "properties": {
         "dur": { "type": "integer", "minimum": 1, "maximum": 64, "default": 1, "description": "length in 1/fps units" },
-        "show": { "$ref": "#/$defs/id", "description": "biped: names the drawings (body.patches when / unless) this key uses" },
+        "show": { "$ref": "#/$defs/id", "description": "문자열 하나. 같은 when을 가진 패치가 모두 보이며 unless 목록에 있으면 숨긴다" },
         "sweep": { "enum": ["over", "short"], "default": "over", "description": "which way round a smear goes: over the top, or the short way" },
         "feetUp": { "type": "array", "items": { "type": "number", "minimum": 0, "maximum": 0.6 }, "minItems": 2, "maxItems": 2, "description": "biped, with feet: [near, far] sole above the ground, share of H (a figure in the air)" },
         "spin": { "type": "number", "minimum": -4, "maximum": 4, "description": "biped: the whole drawn figure turned, in turns (+ = forward), set down on the ground row: a roll, a flip" },

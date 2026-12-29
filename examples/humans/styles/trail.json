@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "id": "trail",
+  "ppu": 32,
+  "tier": "hd",
+  "proportion": "normal",
+  "unit": 1,
+  "light": [
+    -0.55,
+    -0.83
+  ],
+  "outline": "#20192c",
+  "paletteBudget": 32,
+  "bloom": "off",
+  "ramps": {
+    "cap": {
+      "keys": [
+        "#723147",
+        "#b94547",
+        "#f0754d"
+      ],
+      "steps": 3
+    },
+    "hair": {
+      "keys": [
+        "#402337",
+        "#733c32",
+        "#af6241"
+      ],
+      "steps": 3
+    },
+    "skin": {
+      "keys": [
+        "#bc644b",
+        "#f39b63",
+        "#ffce91"
+      ],
+      "steps": 3
+    },
+    "coat": {
+      "keys": [
+        "#16394e",
+        "#176061",
+        "#309080",
+        "#7dc69a"
+      ],
+      "steps": 4
+    },
+    "cloth": {
+      "keys": [
+        "#26273f",
+        "#3f455b",
+        "#616a80"
+      ],
+      "steps": 3
+    },
+    "boot": {
+      "keys": [
+        "#472635",
+        "#844338",
+        "#c97743"
+      ],
+      "steps": 3
+    },
+    "metal": {
+      "keys": [
+        "#464359",
+        "#8693a8",
+        "#cde6df"
+      ],
+      "steps": 3
+    },
+    "scarf": {
+      "keys": [
+        "#9e4c2e",
+        "#ef913d",
+        "#ffdd79"
+      ],
+      "steps": 3
+    }
+  }
+}

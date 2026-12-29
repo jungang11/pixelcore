@@ -3,7 +3,9 @@
 pixelcore(upstream, MIT)를 외부 생성기로 써서 **Unity 6 URP 2D 게임 에셋**을 만드는 독립 파이프라인의 설계 문서다.
 upstream 원본 문서는 `skills/pixelcore/`(SKILL.md, references/)에 있다. 이 폴더는 신규 개발 부분만 다룬다.
 
-## 현재 상태 (2026-12-24)
+## 현재 상태 (2026-12-29)
+
+인물은 [한 쪽 안내](../../skills/pxa/SKILL.md)에서 시작한다. 밑그림 생성과 자세 변환에는 Unity가 필요 없다. [선택 설치](../../skills/pxa/references/extras.md)는 외부 마스크가 필요할 때만 본다.
 
 | 부분 | 지금 되는 것 | 문서 |
 |---|---|---|

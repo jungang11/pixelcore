@@ -196,13 +196,13 @@ export function spriteQuality(model, rows, colours) {
       }
       pixels += values.length; lone += isolated;
       worst('S2', 100 * isolated / values.length, 1.5, '% lone px', dot);
-      worst('S3', 100 * tips / rim, 6, '% 외곽 돌기', tip);
+      worst('S3', 100 * tips / rim, 6, '% rim tips', tip);
       values.sort((a, b) => a - b);
       worst('S4', values[Math.floor(values.length * 0.9)] - values[Math.floor(values.length * 0.1)], 25, 'L* P90-P10', center, true);
-      worst('S5', 100 * Math.min(dark, bright) / rim, 30, '% 배경 대비', dark <= bright ? dim : pale, true);
-      worst('S6', 100 * lit / rim, 5, '% 밝은 외곽', edge, true);
-      worst('S7', 100 * shade / rim, 15, '% 어두운 외곽', highlight, true);
-      worst('S10', bleed, 0, 'px 갈색 외곽의 진홍', stain);
+      worst('S5', 100 * Math.min(dark, bright) / rim, 30, '% background contrast', dark <= bright ? dim : pale, true);
+      worst('S6', 100 * lit / rim, 5, '% lit edges', edge, true);
+      worst('S7', 100 * shade / rim, 15, '% shaded edges', highlight, true);
+      worst('S10', bleed, 0, 'px red on brown rim', stain);
       if (view !== 'back') {
         tested++;
         // 오른쪽을 보는 옆모습에서는 앞쪽 눈을 고른다. 회전 후보는 상단에 얼굴이 없거나 근거가 약할 때만 쓴다.
@@ -212,13 +212,13 @@ export function spriteQuality(model, rows, colours) {
         if (turned && (!line.length || (!moving && line[0].same < 12 && turned.same >= 12 && turned.same > line[0].same + 4))) line.unshift(turned);
         if (line.length) found++;
         else firstMissed ??= frame;
-        for (const e of line.slice(0, view === 'front' ? 2 : 1)) worst('S11', e.size, 2, 'px 눈 주위 먹색', [e.x, e.y]);
+        for (const e of line.slice(0, view === 'front' ? 2 : 1)) worst('S11', e.size, 2, 'px ink around eye', [e.x, e.y]);
       }
       if (moving && head.length) {
         const current = { at, top, cx, band, area: values.length, count: head.length };
         first ??= current;
         const compare = (other) => {
-          worst('S8', 100 * Math.abs(current.area - other.area) / other.area, 20, '% 면적 변화');
+          worst('S8', 100 * Math.abs(current.area - other.area) / other.area, 20, '% area change');
           // 바운스와 좌우 이동을 빼고 상단 1/5의 색과 모양을 비교한다.
           let best = 0;
           for (let dx = -3; dx <= 3; dx++) {
@@ -226,7 +226,7 @@ export function spriteQuality(model, rows, colours) {
             for (const [x, y, c] of head) if (y < other.band && Math.abs(x - cx + dx) <= other.band && c === other.at(x - cx + other.cx + dx, y + other.top)) same++;
             best = Math.max(best, same);
           }
-          worst('S9', 100 * (1 - 2 * best / (head.length + other.count)), 35, '% 상단 변화', [cx, top + Math.floor(band / 2)]);
+          worst('S9', 100 * (1 - 2 * best / (head.length + other.count)), 35, '% head change', [cx, top + Math.floor(band / 2)]);
         };
         if (previous) compare(previous);
         if (anim.loop && fi === frames.length - 1 && previous) compare(first);

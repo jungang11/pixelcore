@@ -7,6 +7,7 @@
   "additionalProperties": false,
   "properties": {
     "schema": { "const": 1 },
+    "tidy": { "type": "boolean", "default": true, "description": "외딴 픽셀 정리. 손으로 찍은 한 칸을 보존하려면 false" },
     "id": { "$ref": "#/$defs/id" },
     "type": { "enum": ["vfx", "object"], "description": "object: a thing drawn by hand (layers of kind draw), lit by its place" },
     "style": { "$ref": "#/$defs/id" },

@@ -178,6 +178,7 @@ const readJSON = (file, what, rel) => {
 
 function check(name, value, file, rel) {
   const errors = validate(loadSchema(name), value);
+  for (const e of errors) if (e.path.endsWith('.show')) e.message += ' — show takes one string. Use the same when on multiple patches.';
   if (errors.length) throw new PxaError(`${rel}: ${errors.length} schema error(s)`, EXIT.USAGE, { details: formatErrors(rel, errors) });
 }
 
@@ -450,9 +451,27 @@ export function loadAsset(ws, id) {
     if (!style.ramps[weapon.ramp]) E('body.weapon.ramp', `style "${style.id}" has no ramp "${weapon.ramp}"`);
     if (weapon.hilt && !style.ramps[weapon.hilt]) E('body.weapon.hilt', `style "${style.id}" has no ramp "${weapon.hilt}"`);
   }
+  // show는 키 한 개의 상태 이름이고 여러 패치에서 그 상태를 함께 쓸 수 있다.
+  const shown = new Set(a.animations.flatMap(an => an.motion.keys?.map(k => k.show) ?? []).filter(Boolean));
+  const used = new Set((a.body.patches ?? []).flatMap(p => [p.when, ...(p.unless ?? [])]).filter(Boolean));
+  const suggest = (word, names) => {
+    const distance = (s) => {
+      let prev = Array.from({ length: word.length + 1 }, (_, i) => i);
+      for (const ch of s) {
+        const row = [prev[0] + 1];
+        for (let i = 0; i < word.length; i++) row.push(Math.min(row[i] + 1, prev[i + 1] + 1, prev[i] + (word[i] !== ch)));
+        prev = row;
+      }
+      return prev.at(-1);
+    };
+    const best = [...names].sort((a, b) => distance(a) - distance(b))[0];
+    return best ? 'Did you mean "' + best + '"?' : 'Add a matching name.';
+  };
+  for (const s of shown) if (!used.has(s)) W('show "' + s + '" has no matching when/unless. ' + suggest(s, used));
+  for (const s of used) if (s !== 'sheathed' && !shown.has(s)) W('when/unless "' + s + '" has no matching show. ' + suggest(s, shown));
   const patches = a.body.patches ?? null;
   if (patches) {
-    if (plan !== 'biped' || style.tier !== 'hd') E('body.patches', 'is supported on a biped with a tier hd style only');
+    if (plan !== 'biped' || style.tier !== 'hd') E('body.patches', 'is supported on a biped with a tier hd style only. Use tier hd or draw sprite text frames.');
     else for (const [at, msg] of checkPatches(patches, style, (n) => style.ramps[n].colors?.length ?? style.ramps[n].steps)) E(`body.patches${at}`, msg);
   }
 

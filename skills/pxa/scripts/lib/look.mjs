@@ -76,7 +76,7 @@ export async function look(wsDir, ids, o = {}) {
       for (let v = 0; v < k; v++) for (let u = 0; u < k; u++) { const t = (((oy + y) * k + v) * W + (ox + x) * k + u) * 4; for (let q = 0; q < 3; q++) data[t + q] = Math.round(c.d[s + q] * a + BG[q] * (1 - a)); }
     }
   });
-  const file = o.out ? path.resolve(o.out) : path.join(ws.dir, 'build', `${ids[0]}.look.png`);
+  const file = o.out ? path.resolve(ws.dir, o.out) : path.join(ws.dir, 'build', `${ids[0]}.look.png`);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   writeAtomic(file, png.encodePNG({ width: W, height: H, data }));
   return { file, width: W, height: H, cols, cell: [cw * k, ch * k], frames: cells.map((c) => (ids.length > 1 ? `${c.id}:` : '') + c.name) };

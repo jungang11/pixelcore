@@ -182,4 +182,18 @@ export function iou(a, b) {
 }
 
 /** warnings for the misses of one report */
-export const qualityWarnings = (rep) => Object.entries(rep.q).filter(([, v]) => !v.ok).map(([k, v]) => `quality ${k}: ${v.value} (want ${v.want})`);
+const fixes = {
+  S1: 'Merge colours or lower trace.json colours.', S2: 'Join stray dots to nearby clusters.',
+  S3: 'Trim isolated tips.', S4: 'Separate shadows and highlights.',
+  S5: 'Contrast edges against light and dark backgrounds.', S6: 'Lighten upper edges.',
+  S7: 'Darken lower edges.', S8: 'Check scale across adjacent frames.',
+  S9: 'Align the head or enable steadyHead.', S10: 'Inspect red pixels along brown edges.',
+  S11: 'Leave skin around a 1-2 px eye.',
+  Q1: 'Lengthen legs.', Q2: 'Reduce head size.', Q3: 'Check eye size and glints.',
+  Q4: 'Enlarge the hand skin area.', Q5: 'Merge isolated dots.', Q6: 'Add ramp steps for large surfaces.',
+  Q7: 'Merge similar colours.', Q8: 'Use coloured outlines instead of black.', Q9: 'Distinguish silhouettes with hats or gear.',
+  Q10: 'Apply the first failed gate fix.', Q11: 'Adjust stride, lift and fps.',
+  Q12: 'Increase strike smear.', Q13: 'Adjust head tilt during walk.',
+  V1: 'Move peak impact earlier.', V2: 'Shrink the final frame.', V3: 'Reduce palette size.', V4: 'Increase fps or shorten durs.',
+};
+export const qualityWarnings = (rep) => Object.entries(rep.q).filter(([, v]) => !v.ok).map(([k, v]) => `quality ${k}: ${v.value} (want ${v.want}) → ${fixes[k]}`);

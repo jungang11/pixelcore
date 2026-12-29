@@ -2,6 +2,8 @@
 // an optional animated GIF (only when ffmpeg is on PATH; ffmpeg is never bundled, 08 §5).
 import fs from 'node:fs';
 import os from 'node:os';
+import { writeAtomic } from './io.mjs';
+import { loadEngine } from './engine.mjs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
@@ -30,6 +32,29 @@ export function contactSheet(sheet, scale = 4) {
   blitScaled(data, W, sheet, G, G, 1);
   blitScaled(data, W, sheet, G, 2 * G + sheet.height, scale);
   return { width: W, height: H, data };
+}
+
+// 빌드된 시트에서 처음 여섯 클립을 한 칸씩 뽑는다. 증분 빌드는 기존 판을 그대로 쓴다.
+export async function quickView(ws, result) {
+  const name = 'build/' + result.id + '.sample.png', file = path.join(ws.dir, name);
+  if (result.status === 'up to date' && fs.existsSync(file)) return name;
+  const base = path.join(ws.outRoot, result.id, result.id);
+  const m = JSON.parse(fs.readFileSync(base + '.pxa.json', 'utf8'));
+  if (m.format !== 'pxa-sheet') return;
+  const { png } = await loadEngine(ws.dir);
+  const src = png.decodePNG(fs.readFileSync(base + '.png'));
+  const { w, h } = m.cell, cols = Math.min(m.animations.length, 6, Math.max(1, Math.floor(480 / w)));
+  const width = cols * (w + 2), data = new Uint8Array(width * h * 4);
+  for (const [i, clip] of m.animations.slice(0, cols).entries()) {
+    const frame = clip.frames[clip.name === 'idle' ? 0 : Math.floor(clip.frames.length / 2)];
+    const [x, y] = m.sprites.find(s => s.name === frame.sprite).rect;
+    for (let j = 0; j < h; j++) {
+      const start = ((y + j) * src.width + x) * 4;
+      data.set(src.data.subarray(start, start + w * 4), (j * width + i * (w + 2) + 1) * 4);
+    }
+  }
+  writeAtomic(file, png.encodePNG(contactSheet({ width, height: h, data }), { alpha: false }));
+  return name;
 }
 
 let ffmpegOk = null;

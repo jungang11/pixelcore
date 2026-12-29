@@ -203,7 +203,7 @@ export function roster(results, masks, whole = true, wsDir = null) {
     }
     if (!best) continue;
     res.quality.q.Q9 = { value: `${best.value} (${best.with})`, want: `<= ${want} vs every asset of the same tier built with it`, ok: best.value <= want };
-    if (best.value > want) res.warnings.push(`quality Q9: ${best.value} with ${best.with} (want <= ${want})`);
+    if (best.value > want) res.warnings.push(...qualityWarnings({ q: { Q9: res.quality.q.Q9 } }));
   }
 }
 

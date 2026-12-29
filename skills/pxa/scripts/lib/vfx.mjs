@@ -272,7 +272,10 @@ function drawFrame(E, model, RA, anim, i) {
       f.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] !== '.') put(Math.round(px + ax) + x, Math.round(py - ay) + y, row[x] === '#' ? parseInt(model.style.outline.slice(1), 16) : lut[row[x]]); });
     }
   });
-  tidy(buf, W, H);
+  if (model.spec.tidy !== false && tidy(buf, W, H) && anim.layers.some(l => l.kind === 'draw')) {
+    const note = anim.name + ' draw: tidy changed isolated pixels. Set "tidy": false at the top of asset.json to keep them.';
+    if (!model.warnings.includes(note)) model.warnings.push(note);
+  }
   const data = new Uint8Array(W * H * 4);
   let opaque = 0, border = 0, lowest = -1;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -288,6 +291,7 @@ function drawFrame(E, model, RA, anim, i) {
 /** single px: one that sits inside other colours joins the most common neighbour, one alone in the air goes */
 function tidy(buf, W, H) {
   const src = Int32Array.from(buf);
+  let changed = false;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, c = src[i];
     if (c < 0) continue;
@@ -299,8 +303,10 @@ function tidy(buf, W, H) {
       if (o === c) { same = true; break; }
       if (o >= 0) n.set(o, (n.get(o) ?? 0) + 1);
     }
+    if (!same) changed = true;
     if (!same) buf[i] = n.size ? [...n].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0] : -1;
   }
+  return changed;
 }
 
 /** what the game needs beside the frames (manifest `effects`): the light an effect gives, and whether the place lights it */

@@ -49,7 +49,7 @@ test('steadyHead는 작은 눈을 중심으로 같은 머리를 고르고 동작
   const loose = run(opts).anims[0].frames;
   opts.sheets[0].poses[0].steadyHead = true;
   const result = run(opts);
-  assert.ok(!result.notes.some((s) => s.includes('미검출')));
+  assert.ok(!result.notes.some((s) => s.includes('eye not detected')));
   const [a, b, c] = result.anims[0].frames;
   assert.notDeepEqual(loose[0], loose[1]);
   assert.deepEqual(a, b);
@@ -110,7 +110,7 @@ test('정면의 두 눈과 주근깨를 남기고 뒷모습과 몸에는 머리 
   sheet.poses[0].steadyHead = true;
   sheet.view = 'front';
   const result = run(opts, fixed, 'front');
-  assert.ok(!result.notes.some((x) => x.includes('미검출')));
+  assert.ok(!result.notes.some((x) => x.includes('eye not detected')));
   const { rows } = result.anims[0].frames[0];
   assert.equal(rows[7].slice(7, 12), 'abbba');
   assert.equal(rows[8].slice(7, 12), 'bcbcb');
@@ -118,7 +118,7 @@ test('정면의 두 눈과 주근깨를 남기고 뒷모습과 몸에는 머리 
   sheet.view = 'back';
   const back = run(opts, fixed, 'front');
   assert.deepEqual(back.anims, run({ ...opts, freckles: false }, fixed, 'front').anims);
-  assert.ok(!back.notes.some((x) => x.includes('미검출')));
+  assert.ok(!back.notes.some((x) => x.includes('eye not detected')));
   assert.throws(() => run({ ...opts, headRamp: 'missing' }, fixed), /headRamp/);
   assert.throws(() => run({ ...opts, freckles: 1 }, fixed), /freckles/);
   sheet.view = 'unknown';

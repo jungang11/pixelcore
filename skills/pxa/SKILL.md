@@ -1,95 +1,92 @@
 ---
 name: pxa
-description: Make game-ready 2D pixel-art assets for Unity from declarative specs with the pixelcore engine — animated characters (idle / walk / run / attack / hurt, side / front / back views) on the CPU, effects (slashes, hits, dust, fire, magic) and hand-drawn objects as sheets, and on the GPU props (lit objects, optional loops and contact shadows) and scenes (living or static parallax backgrounds decomposed into layers). Outputs are sprite sheets or scene textures plus JSON manifests that the Unity package imports with stable references. Use when someone asks for game sprites, characters, props or backgrounds for a Unity 2D project. Independent project based on pixelcore (MIT); not affiliated with the pixelcore authors.
+description: Create and review original 2D pixel art with Node. Trace a pose sheet into animated sprites, edit text frames, rig characters, or build effects, props and backgrounds. PNG sheets and JSON work with or without Unity. Independent project based on pixelcore (MIT).
 metadata:
   version: "0.1.0"
-  codename: "Pixelcore for Unity (working title), CLI pxa"
 ---
 
-# pxa — asset pipeline mode
+# PXA 인물 한 쪽 안내
 
-You turn a request ("a knight with a sword, side view, idle and attack"; "a harbour at dusk"; "a barrel for that
-harbour") plus any references into JSON specs, build them with `pxa`, read the gates, look at the preview once, iterate,
-and leave the outputs in the Unity project. You never paint pixels and never edit outputs: you change specs and small
-drawing modules, the engine draws.
+| 지금 할 수 있는 일 | 먼저 쓸 방법 |
+|---|---|
+| 직접 그리거나 이번 작업을 위해 그림을 생성할 수 있다 | **한 장에 자세를 모아 trace --sheet**. 인물마다 실루엣과 장비를 살리는 기본 경로다. |
+| 그림을 만들 수 없다 | **sprite**. 아래 human32 또는 human48 글자 프레임을 복사해 수정한다. |
+| 여러 인물에 같은 관절 동작을 적용하거나 장비를 관절에 붙인다 | **character**. 아래 뼈대 절차를 따른다. |
 
-Requires Node 22+ and the sibling `skills/pixelcore` skill (or `PXA_PIXELCORE=<folder>`). Props and scenes also need
-Chrome or Edge with WebGL2 — on Windows set `PX_GPU=vulkan` (and `CHROME=<chrome.exe>` if it is not in the default
-folder); see `references/troubleshooting.md`.
+남의 그림과 게임 캡처는 입력 금지다. 직접 그리거나 이번 작업용으로 생성한 자세 그림만 trace로 받는다.
+입력 그림은 붙이지 않고 생성한 PNG와 manifest는 수정하지 않는다.
 
-## Commands
-
+Node 22 이상과 나란히 설치된 skills/pixelcore가 필요하다. 인물에는 브라우저와 Unity가 필요 없다. 저장소 루트에서 아래 명령을 실행한다. 이미 작업공간이 있으면 init을 건너뛰고 work를 그 경로로 바꾼다.
 ```sh
-P="node <skills>/pxa/scripts/pxa.mjs"
-$P doctor [--cpu]                         # environment; --cpu skips the browser / GPU probe
-$P init ArtSource/pxa --unity Art/PXA     # in the Unity project root: workspace + pinned engine (.pxa/engine)
-$P status                                 # every asset: up to date / changed / not built / failed
-$P examples                               # what can be copied: characters, effects, props, scenes
-$P new --from <example> <id>              # a new asset as a copy of an example (its style comes along)
-$P new character <id> [--style <style>]   # or from the plain template
-$P build <id>… | --all                    # render → gates → PNG + manifest; unchanged assets: "up to date"
-$P check <id>…                            # gates only, writes nothing but build/<id>.report.json
-$P watch [--no-gpu]                       # build each asset when its files are saved
-$P look <id>… [--frames idle.side.0,walk.side.*] [--scale 6]   # chosen frames, big, feet on one line: build/<id>.look.png
-$P rig <id> --view side --anchor head     # the bare figure as text with a ruler: where a drawing goes
-$P preview <id> [--scale 4] [--no-gif]    # build/<id>.preview.png (+ .gif with ffmpeg)
-$P engine status                          # pinned engine vs the pixelcore skill, outputs built with another engine
-$P engine update [<id>…] [--accept]       # pixel compare with the skill's engine in a temp copy; --accept re-pins
+node skills/pxa/scripts/pxa.mjs init work
 ```
 
-`build` flags: `--rebuild` (render although up to date), `--force` (ignore every overwrite protection), `--adopt` (take
-over files pxa did not write), `--no-write` (dry run). Every command takes `-C <workspace>` and `--json` (one JSON
-object on stdout). Exit codes: 0 ok · 1 gate / render failure · 2 usage / schema · 3 environment · 4 output conflict.
+## 참조 그림을 받는 생성기
+쓰는 도구에 맞는 파일 하나만 읽는다. 준비 중인 도구는 아래 공통 명령만 쓴다.
 
-## Workflow
+| 도구 | 안내 |
+|---|---|
+| ComfyUI · ChatGPT · Gemini | [도구별 안내 자리](references/generators/README.md) |
+```sh
+node skills/pxa/scripts/pxa.mjs guide scout --actions idle:2,walk:6 -C work
+node skills/pxa/scripts/pxa.mjs trace scout --sheet result.png --guide build/scout.guide.json -C work
+```
+첫 명령의 PNG와 prompt.txt를 생성기에 넣고 결과를 work/result.png로 저장한 뒤 둘째 명령과 build를 실행한다.
+idle·walk·run·tool·slash·hurt·talk 중 6~8장을 권한다. --view side|front|back, --proportion big|normal|small,
+--ground "#ff00ff", --cols 4로 조절한다. 세 시점은 다른 이름으로 만들고 --sheet와 --guide에 같은 순서로 쉼표로 잇는다.
 
-1. **Read the request and the references.** Decide per asset: `character` (CPU: bipeds, quadrupeds, `plan` creatures,
-   `tiny`), `vfx` (an effect: shapes in numbers), `object` (a thing placed px by px), `prop` (GPU object with a drawing module) or `scene` (GPU page, decomposed). References are for *you* to
-   read: never feed a downloaded or painted image into a spec (input bitmaps stay banned; see Rules).
-2. **Style first.** One style per look: `tier` (`hi` 48–56 px, `hd` about 64 px with the detail pass, `lo` 28–32 px), `proportion` (`chibi` / `stylized` /
-   `normal`), hue-shifted `base` ramps per material, `outline`, `light`. Copy one from `examples/sd-hero/styles/`
-   (`seaside` hi, `farm` lo) or `examples/scenes/styles/harbour.json`. `references/spec.md`.
-3. **Asset specs.** Character: `pxa new character <id>`, then `body.plan`, `body.ramps` (the template names the
-   `starter` style's ramps: with `--style` map each part to a ramp of that style), `body.options` (build,
-   hair, outfit, hat …), `cell` large enough for the whole motion incl. weapon reach, `animations` with motions
-   (`stand` `walk` `run` `climb` `states` `keys` `custom`). Copy a roster asset from `examples/sd-hero/assets/`.
-   Prop / scene: copy the nearest folder from `examples/scenes/assets/` and change its module
-   (`references/scenes-props.md`). A prop meant for one scene: `light.from` that scene, `light.at` its place,
-   `height`, `shadow`.
-4. **Build and read the gates.** `pxa build <id>`. On exit 1 fix only the *first* failing gate (the report's `fix`
-   line, `references/gates.md`); read the character `quality` line (Q1–Q13) and fix misses. Exit 2 names the JSON
-   path of the spec error.
-5. **Preview once.** `pxa preview <id>`, look at `build/<id>.preview.png` (and the GIF) once, add a short opinion.
-   A person signs it off; never approve your own result.
-6. **Iterate.** Change the spec / style / module, `pxa build` again. Builds are incremental: an asset whose spec,
-   style, module files, pinned engine and outputs did not change since its last successful build is skipped
-   (`up to date`, milliseconds), so `pxa build --all` is the normal command. A prop in a scene's light rebuilds when that
-   scene changes. Use `--rebuild` to render anyway.
-7. **Unity.** With the Editor open, outputs import on focus: sprites with stable IDs, one clip per animation, a prefab
-   + loop clip per scene. Rebuilding keeps every reference (`references/unity.md`).
 
-## Rules
+## 참조 그림 없이 자세 요청하기
+> [인물·체격·옷·대표색]의 독창적인 도트 게임용 자세 시트 한 장. 특정 게임이나 작가를 따라 하지 마세요.
+> 모두 오른쪽을 보는 전신 옆모습, 같은 머리와 키·도구 길이·광원. 배경은 옷에 없는 단색 한 가지.
+> 3행 4열, 왼쪽 위부터 가로 순서. 같은 크기 칸 안에 한 자세씩, 머리·발·도구 사이와 외곽에 넉넉한 빈 공간.
+> 대기 2장(호흡 전후), 걷기 6장(왼발 착지·통과·밀기, 오른발 착지·통과·밀기),
+> 도구 사용 4장(예비·들기·타격·여운). 글자·칸선·효과선·바닥 그림자 없음.
 
-1. **Upstream law 2 ("no sprite sheets") is redefined, not dropped.** It forbids *input-side* bitmaps: the engine never
-   composes from ready-made images. pxa sheets are *output-side*: procedurally drawn frames exported for a game engine.
-2. Finish on gates, not on time. Do not run upstream `scripts/round.mjs` (it starts a budget clock).
-3. At most two attempts per visual issue, then report it as a gap. A person signs off the preview.
-4. The pivot is an **edge** coordinate: feet / base stand on row `pivot[1] - 1`. The cell keeps 1 px of empty border.
-5. Never edit generated PNGs or manifests: the next build refuses (exit 4). Change the spec.
-6. Names are references: an asset id, animation name, scene element id, adding `views` later or switching
-   `facing.flip` renames sprites, and Unity references to the old names go Missing. Settle them before scenes use them.
-7. Specs and modules are deterministic: no `Math.random`, `Date`, `performance.now`, `crypto` randomness (rejected).
-8. Engine updates are deliberate: `pxa engine status`, then `pxa engine update` to see which sprites change, then
-   `--accept` (or `pxa init --update-engine`, the same re-pin without the compare).
+공격 4장(당기기·진입·타격·회수), 대화 2장(입 닫기·말하기)으로 바꿔도 된다. 칸 수와 명령을 함께 바꾼다. 그림을 work/poses.png에 놓고 다음을 실행한다. --sheet와 look --out 상대 경로는 작업공간 기준이다.
+```sh
+node skills/pxa/scripts/pxa.mjs trace scout --sheet poses.png --actions idle:2,walk:6,tool:4 -C work
+node skills/pxa/scripts/pxa.mjs build scout -C work
+```
+한 동작이 한 행이면 --actions idle,walk,attack,talk처럼 쓴다. 첫 동작은 직립이다. 기본 키 48px, 등급 hi, 피부 기준색 #ffc398이다. 필요하면 --height 32 --skin "#ad6749"를 붙인다.
+assets/scout/trace.json에 배경·크기·순서가, asset.json에 클립과 셀이, frames/에 실제 픽셀이 생긴다. 새 시트는 `frames/walk.side.txt`처럼 동작과 시점을 함께 쓴다. 예전 `walk.txt`는 side로 읽는다.
+재추출은 먼저 `trace scout --no-write -C work`로 손본 파일을 본다. 팔레트 교체 전에는 --palette도 붙인다. 기존 파일은 보존된다. --only walk.side로 한 동작을 다시 뽑고, 수동 변경을 덮어쓸 때만 --accept를 추가한다.
 
-## References
+- 시점별 PNG는 같은 순서로 준비한다. 왼쪽을 향하면 먼저 좌우 반전한다. 대각선은 지원하지 않는다.
+- 수가 다르면 build/scout.side.boxes.png에서 번호와 경계를 본다. --grid 3x4는 3행 4열이다.
+  붙은 자세나 떨어진 도구는 --boxes "0,0,64,80;64,0,64,80"처럼 왼쪽·위·폭·높이를 순서대로 지정한다.
+- 알파가 있으면 알파, 없으면 바깥에서 이어진 배경을 쓴다. 마스크가 있으면 --mask mask.png로 우선한다.
+- 사물은 --kind object를 쓴다. 원본 1배 도트의 색과 칸을 보존하려면 --exact를 붙이고 격자를 지정한다.
+- 숫자 출력의 height는 키, foot dx는 첫 장 대비 발 중심 이동, torso는 몸통 색 분포 차이, unique는 해당 동작 한 장에만 나온 색의 면적 비율이다. 걷는 발과 숙이는 몸의 의도한 변화는 남긴다.
+```sh
+node skills/pxa/scripts/pxa.mjs trace guard --sheet s.png,f.png,b.png --view side,front,back --actions idle:2,walk:6 -C work
+node skills/pxa/scripts/pxa.mjs trace crop --sheet crop.png --kind object --exact --grid 1x4 --actions grow:4 --ppu 16 --tier lo -C work
+```
 
-- `references/drawing.md` — how to draw a character of game quality, step by step; read it before your first character
-- `references/vfx.md` — effects and hand-drawn objects
-- `references/spec.md` — workspace, styles, character spec, motions, quality report, output names, incremental builds
-- `references/scenes-props.md` — scene and prop specs, page / module contract, scene light for props, shadows
-- `references/gates.md` — every gate, what it means, what to change; build statuses
-- `references/unity.md` — package setup, what Unity creates, what regeneration keeps, the regression runner
-- `references/troubleshooting.md` — environment (Windows GPU), exit codes, conflicts, Unity symptoms
-- Contracts (normative, Korean): `Docs/Project/05_DATA_CONTRACTS.md` in the source repository
-- Body plans and poses: upstream `skills/pixelcore/references/characters.md` (read only the section you need)
+## 그림이 없을 때
+```sh
+node skills/pxa/scripts/pxa.mjs new --from human48 scout -C work
+node skills/pxa/scripts/pxa.mjs build scout -C work
+```
+32px이면 human32로 바꾼다. 대기 2장, 보행 8장, 도구 5장 중 4번째가 타격이다.
+assets/scout/frames/*.txt에서 한 글자가 한 칸이다. 점은 투명, #은 외곽이다.
+@ 0 at -7 -32는 발 기준 왼쪽 7칸, 위 32칸에서 첫 줄을 시작한다. 아래로 한 줄씩 쓴다.
+모자 abc, 머리 def, 피부 ghi, 상의 jklm, 바지 nop, 장화와 자루 qrs, 쇠 tuv, 목도리 wxy.
+styles/trail.json의 ramps에서 바꿀 색을 고른다. 공유 스타일은 복제한 뒤 id와 asset.json의 style을 함께 바꾼다.
+모든 프레임을 셀 안쪽에 한 칸 여유로 넣고 발바닥은 pivot[1] - 1에 맞춘다. durs 단위는 1/fps초다.
+
+뼈대를 쓸 때는 new character scout 또는 new --from knight scout로 시작한다. rig scout --anchor head로 관절을 본다.
+body.patches는 biped + tier hd에서만 된다. show는 문자열 하나다. 함께 보일 패치마다 같은 when을 쓴다.
+
+## 결과 확인
+- build가 출력하는 build/scout.sample.png 한 장에서 1배·4배를 본다. 일반 출력은 build/out/scout/이다.
+- 게이트 실패는 출력을 막는다. 첫 실패의 fix부터 고친다. quality MISS는 권장 사항으로 출력을 막지 않는다.
+- check는 검사 보고서만 쓴다. 같은 문제는 두 번까지 수정한 뒤 남은 약점을 알리고 사용자에게 최종 판단을 맡긴다.
+- 출력 이름과 시점은 참조가 생긴 뒤 바꾸지 않는다. 충돌 시 원본을 확인하고 무작정 --force를 쓰지 않는다.
+- 임의 난수·시간 의존 코드와 upstream round.mjs를 쓰지 않는다. 엔진 변경 전에는 engine update로 비교한다.
+```sh
+node skills/pxa/scripts/pxa.mjs look scout --frames walk.side.2,tool.side.2 --scale 4 --out build/detail.png -C work
+```
+[그림 세부 조정](references/drawing.md) · [규격과 뼈대](references/spec.md) · [게이트](references/gates.md)
+[이펙트·물건](references/vfx.md) · [배경·소품과 GPU](references/scenes-props.md) · [Unity 연결](references/unity.md)
+[선택 설치·외부 마스크](references/extras.md) · [환경·종료 코드](references/troubleshooting.md) · 명령 전체는 node skills/pxa/scripts/pxa.mjs --help
