@@ -4,85 +4,192 @@
   "type": "sprite",
   "style": "mechanic",
   "cell": [
-    152,
-    88
+    180,
+    122
   ],
   "pivot": [
-    50,
-    83
+    60,
+    117
   ],
   "keys": {
-    "a": "blue:0",
-    "b": "blue:1",
-    "c": "blue:2",
-    "d": "blue:3",
-    "e": "blue:4",
-    "f": "brown:0",
-    "g": "brown:1",
-    "h": "brown:2",
-    "i": "brown:3",
-    "j": "brown:4",
-    "k": "brown:5",
-    "l": "brown:6",
-    "m": "brown:7",
-    "n": "grey:0",
-    "o": "grey:1",
-    "p": "red:0",
-    "q": "red:1",
-    "r": "teal:0",
-    "s": "teal:1",
-    "t": "violet:0",
-    "u": "violet:1",
-    "v": "violet:2",
-    "w": "violet:3",
-    "x": "violet:4",
-    "y": "violet:5",
-    "z": "yellow:0",
-    "A": "yellow:1",
-    "B": "yellow:2"
+    "a": "ink0:0",
+    "b": "ink0:1",
+    "c": "ink0:2",
+    "d": "ink0:3",
+    "e": "ink0:4",
+    "f": "ink0:5",
+    "g": "ink0:6",
+    "h": "ink0:7",
+    "i": "ink0:8",
+    "j": "ink0:9",
+    "k": "ink0:10",
+    "l": "ink0:11",
+    "m": "ink1:0",
+    "n": "ink1:1",
+    "o": "ink1:2",
+    "p": "ink1:3",
+    "q": "ink1:4",
+    "r": "ink1:5",
+    "s": "ink1:6",
+    "t": "ink1:7",
+    "u": "ink1:8",
+    "v": "ink1:9",
+    "w": "ink1:10",
+    "x": "ink1:11",
+    "y": "ink2:0",
+    "z": "ink2:1",
+    "A": "ink2:2",
+    "B": "ink2:3"
   },
   "animations": [
     {
       "name": "idle",
       "view": "side",
       "file": "frames/idle.side.txt",
-      "fps": 2,
-      "loop": true
+      "fps": 33,
+      "loop": true,
+      "durs": [
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ]
     },
     {
       "name": "start",
       "view": "side",
       "file": "frames/start.side.txt",
-      "fps": 12,
-      "loop": false
+      "fps": 33,
+      "loop": false,
+      "durs": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
     },
     {
       "name": "run",
       "view": "side",
       "file": "frames/run.side.txt",
-      "fps": 15,
-      "loop": true
+      "fps": 33,
+      "loop": true,
+      "durs": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ]
+    },
+    {
+      "name": "stride",
+      "view": "side",
+      "file": "frames/stride.side.txt",
+      "fps": 33,
+      "loop": true,
+      "durs": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ]
     },
     {
       "name": "swing",
       "view": "side",
       "file": "frames/swing.side.txt",
-      "fps": 12,
-      "loop": false
+      "fps": 33,
+      "loop": false,
+      "durs": [
+        2,
+        3,
+        2,
+        1,
+        1,
+        5,
+        3,
+        2
+      ]
     },
     {
       "name": "lift",
       "view": "side",
       "file": "frames/lift.side.txt",
-      "fps": 12,
-      "loop": false
+      "fps": 33,
+      "loop": false,
+      "durs": [
+        2,
+        2,
+        1,
+        1,
+        2,
+        5,
+        3,
+        3
+      ]
     },
     {
       "name": "slam",
       "view": "side",
       "file": "frames/slam.side.txt",
-      "fps": 12,
-      "loop": false
+      "fps": 33,
+      "loop": false,
+      "durs": [
+        3,
+        3,
+        4,
+        2,
+        1,
+        5,
+        3,
+        4
+      ]
+    },
+    {
+      "name": "recover",
+      "view": "side",
+      "file": "frames/recover.side.txt",
+      "fps": 33,
+      "loop": false,
+      "durs": [
+        2,
+        2,
+        2,
+        1
+      ]
+    },
+    {
+      "name": "dodge",
+      "view": "side",
+      "file": "frames/dodge.side.txt",
+      "fps": 33,
+      "loop": false,
+      "durs": [
+        3,
+        3,
+        4,
+        5,
+        4,
+        3,
+        3,
+        6
+      ]
     }
   ]
 }

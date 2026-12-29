@@ -7,7 +7,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { scanText, pngTexts, localRule, RULES, localPatches, checkUpstream } from '../../../tools/check-public.mjs';
+import { scanText, pngTexts, localRule, RULES, localPatches, checkUpstream, sizeLimit } from '../../../tools/check-public.mjs';
 import { LOCAL_PATCHES } from '../scripts/lib/engine.mjs';
 import { expected, guidOf } from '../../../tools/unity-meta.mjs';
 import { REPO, tmpDir } from './helpers.mjs';
@@ -15,6 +15,14 @@ import { REPO, tmpDir } from './helpers.mjs';
 // test inputs are assembled from parts so this file itself holds no path the checker would report
 const D = 'C' + ':', BS = '\\', MNT = '/m' + 'nt', USERS = '/Us' + 'ers', HOME = '/ho' + 'me', AT = '@';
 const flagged = (line) => scanText(line).findings.map((f) => f.text);
+
+test('check-public: 대표 GIF 한 파일에만 기본 8 MiB 허용', () => {
+  const gif = 'skills/pxa/showcase.gif';
+  assert.equal(sizeLimit(gif), 8 * 1024 * 1024);
+  assert.equal(sizeLimit('examples/showcase.gif'), 1024 * 1024);
+  assert.equal(sizeLimit('skills/pxa/other.gif'), 1024 * 1024);
+  assert.equal(sizeLimit(gif, 1024), 1024);
+});
 
 test('check-public: placeholders only for literal <…> or "…" after the drive / Users folder', () => {
   assert.deepEqual(flagged(`see ${D}${BS}Users${BS}<name>${BS}x`), []);

@@ -7,7 +7,7 @@ Work with the AI you have, with a local model, or without any AI.
 
 ![An airship mechanic lands three wrench strikes on a clockwork beetle above the clouds](../skills/pxa/showcase.gif)
 
-**Skyport** · We used a large model in Codex to generate pose sheets, then traced them with PXA, edited the text frames and built the sprites. [Build the four sprite sheets](../examples/showcase/README.md) or change a pose yourself.
+**Skyport** · An airship mechanic lands three wrench strikes and dodges a clockwork beetle. We generated full poses in Codex, cleaned up the pixels and used PXA’s `trace` and `build` to turn them into sprites. [Build the four sprite sheets](../examples/showcase/README.md) or edit a pose in the text frames.
 
 ![Mechanic, flying pilot, wind-up beetle and eight skyport items](../skills/pxa/showcase.png)
 

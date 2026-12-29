@@ -4,12 +4,12 @@
   "type": "sprite",
   "style": "pilot",
   "cell": [
-    54,
-    46
+    76,
+    68
   ],
   "pivot": [
-    26,
-    44
+    41,
+    62
   ],
   "keys": {
     "a": "blue:0",
@@ -43,15 +43,66 @@
       "name": "idle",
       "view": "side",
       "file": "frames/idle.side.txt",
-      "fps": 2,
-      "loop": true
+      "fps": 33,
+      "loop": true,
+      "durs": [
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ]
+    },
+    {
+      "name": "takeoff",
+      "view": "side",
+      "file": "frames/takeoff.side.txt",
+      "fps": 33,
+      "loop": false,
+      "durs": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ]
     },
     {
       "name": "fly",
       "view": "side",
       "file": "frames/fly.side.txt",
-      "fps": 7,
-      "loop": true
+      "fps": 33,
+      "loop": true,
+      "durs": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ]
+    },
+    {
+      "name": "land",
+      "view": "side",
+      "file": "frames/land.side.txt",
+      "fps": 33,
+      "loop": false,
+      "durs": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ]
     }
   ]
 }

@@ -8,7 +8,7 @@
 //   email      e-mail addresses
 //   secret     token / key patterns (assignments of api keys, tokens, secrets; well-known key prefixes; private keys)
 //   local-id   the current OS user name and host name
-//   large      new files larger than --max-mb (default 1 MiB)
+//   large      files larger than --max-mb (default 1 MiB, 8 MiB for skills/pxa/showcase.gif)
 // Text chunks of PNG files (tEXt, zTXt, iTXt) are scanned with the same rules. It also checks that the upstream paths
 // are byte-identical to the commit recorded in UPSTREAM.md ("Synced commit"), except files listed under "Local patches"
 // whose every change since then is a committed, listed `upstream-patch:` commit that touches upstream paths and
@@ -198,11 +198,15 @@ export function checkUpstream(git, upstreamText) {
 }
 
 // --- run ------------------------------------------------------------------------------------------------------------
+export function sizeLimit(file, maxBytes) {
+  return maxBytes ?? (file === 'skills/pxa/showcase.gif' ? 8 : 1) * 1024 * 1024;
+}
+
 function run() {
   const args = process.argv.slice(2);
   const JSON_OUT = args.includes('--json');
   const mbArg = args.indexOf('--max-mb');
-  const MAX_BYTES = Math.round((mbArg >= 0 ? Number(args[mbArg + 1]) : 1) * 1024 * 1024);
+  const maxBytes = mbArg >= 0 ? Math.round(Number(args[mbArg + 1]) * 1024 * 1024) : undefined;
   const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
   const fail = (msg) => { console.error(`check-public: ${msg}`); process.exit(2); };
 
@@ -227,7 +231,7 @@ function run() {
     let st;
     try { st = fs.statSync(abs); } catch { continue; }   // deleted in the work tree
     if (!st.isFile()) continue;
-    if (st.size > MAX_BYTES) add('large', f, 0, `${(st.size / 1048576).toFixed(2)} MiB`);
+    if (st.size > sizeLimit(f, maxBytes)) add('large', f, 0, `${(st.size / 1048576).toFixed(2)} MiB`);
     if (/\.png$/i.test(f)) {
       pngs++;
       for (const c of pngTexts(fs.readFileSync(abs))) {
