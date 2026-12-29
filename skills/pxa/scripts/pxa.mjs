@@ -30,6 +30,7 @@ const HELP = `pxa ${PXA_VERSION} — procedural 2D game assets on the pixelcore 
                                                   create a workspace and pin the engine (.pxa/engine);
                                                   --update-engine re-pins it from the current pixelcore skill
   pxa status [--json]                             every asset: type, up to date / changed / not built / failed
+  pxa extras comfy guide.png --prompt prompt.txt --out result.png (--url http://127.0.0.1:8188 | --folder ComfyUI [--python python]) [--seed 1]
   pxa extras list | status | install matte [--yes] | remove matte [--yes] | run matte input.png mask.png
   pxa examples [--json]                           what comes with pxa and can be copied
   pxa new --from <example> <id> [--style <id>]    a new asset as a copy of an example
@@ -42,7 +43,7 @@ const HELP = `pxa ${PXA_VERSION} — procedural 2D game assets on the pixelcore 
                                                   --rebuild renders them again
   pxa check [<id>…] | --all [--json]              render and run the gates, write nothing
   pxa preview <id> [--scale <n>] [--no-gif]       build/<id>.preview.png (1x + 4x), .preview.gif with ffmpeg
-  pxa guide <id> [--actions idle:2,walk:6] [--view side|front|back] [--proportion big|normal|small] [--ground "#ff00ff"]
+  pxa guide <id> [--actions idle:2,walk:6] [--view side|front|back] [--proportion big|normal|small] [--body regular|stout] [--ground "#ff00ff"]
   pxa trace <id> --sheet result.png --guide build/<id>.guide.json
   pxa trace <id> --sheet poses.png --actions idle:2,walk:6,tool:4 [--height 48] [--skin "#ffc398"]
                  [--view side,front,back] [--grid 2x4 | --boxes "x,y,w,h;..."] [--mask mask.png]
@@ -64,7 +65,7 @@ const HELP = `pxa ${PXA_VERSION} — procedural 2D game assets on the pixelcore 
 
 /** minimal flag parser: --flag, --key value, -C value; everything else positional */
 export function parseArgs(argv) {
-  const VALUE = new Set(['--guide', '--ground', '--proportion', '--grid', '--boxes', '--kind', '--ppu', '--tier', '--mask', '--sheet', '--actions', '--height', '--skin', '--only', '--unity', '--style', '--from', '--scale', '--frames', '--out', '--cols', '--view', '--anchor', '-C']);
+  const VALUE = new Set(['--body', '--url', '--folder', '--python', '--prompt', '--seed', '--guide', '--ground', '--proportion', '--grid', '--boxes', '--kind', '--ppu', '--tier', '--mask', '--sheet', '--actions', '--height', '--skin', '--only', '--unity', '--style', '--from', '--scale', '--frames', '--out', '--cols', '--view', '--anchor', '-C']);
   const BOOL = new Set(['--yes', '--exact', '--json', '--all', '--force', '--adopt', '--no-write', '--cpu', '--no-gif', '--no-gpu', '--update-engine', '--rebuild', '--accept', '--palette', '--help', '-h', '--version']);
   const pos = [], flags = {};
   for (let i = 0; i < argv.length; i++) {
@@ -102,6 +103,12 @@ async function main(argv) {
   if (!nodeOk(process.versions.node)) throw new PxaError(`Node ${process.versions.node} is too old: pxa needs Node 22 or newer`, EXIT.ENV, { hint: 'install Node 22 LTS or newer' });
 
   if (cmd === 'extras') {
+    if (pos[0] === 'comfy') {
+      const { comfy } = await import('../extras/comfy.mjs');
+      const result = await comfy(pos.slice(1), flags);
+      out({ok:true,...result},result.lines);
+      return EXIT.OK;
+    }
     const { extras } = await import('../extras/index.mjs');
     const r = await extras(pos, flags);
     out({ ok: true, ...r }, r.lines);

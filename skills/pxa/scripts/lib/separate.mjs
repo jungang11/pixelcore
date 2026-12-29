@@ -17,6 +17,7 @@ export function separate(img, ground, tolerance, external, notes = []) {
   }
   const cut = { W, H, L, mask };
   if (external || alpha) {
+    cut.alpha=alpha;
     notes.push(external ? 'External mask used.' : 'Background from alpha only.');
     return cut;
   }

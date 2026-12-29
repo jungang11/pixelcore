@@ -22,18 +22,19 @@ node skills/pxa/scripts/pxa.mjs init work
 ```
 
 ## 참조 그림을 받는 생성기
-쓰는 도구에 맞는 파일 하나만 읽는다. 준비 중인 도구는 아래 공통 명령만 쓴다.
+쓰는 도구에 맞는 파일 하나만 읽는다. 요청문은 영어와 한국어 중 하나를 고른다.
 
 | 도구 | 안내 |
 |---|---|
-| ComfyUI · ChatGPT · Gemini | [도구별 안내 자리](references/generators/README.md) |
+| 채팅·코딩 | [ChatGPT·Codex](references/generators/chatgpt-codex.md) · [Gemini](references/generators/gemini.md) · [Claude·로컬 LLM](references/generators/claude-and-local-llm.md) |
+| 직접 실행 | [ComfyUI](references/generators/comfyui.md) · [그림 도구](references/generators/hand-drawn.md) |
 ```sh
 node skills/pxa/scripts/pxa.mjs guide scout --actions idle:2,walk:6 -C work
 node skills/pxa/scripts/pxa.mjs trace scout --sheet result.png --guide build/scout.guide.json -C work
 ```
 첫 명령의 PNG와 prompt.txt를 생성기에 넣고 결과를 work/result.png로 저장한 뒤 둘째 명령과 build를 실행한다.
 idle·walk·run·tool·slash·hurt·talk 중 6~8장을 권한다. --view side|front|back, --proportion big|normal|small,
---ground "#ff00ff", --cols 4로 조절한다. 세 시점은 다른 이름으로 만들고 --sheet와 --guide에 같은 순서로 쉼표로 잇는다.
+--body stout(배가 나온 체형), --ground "#ff00ff", --cols 4로 조절한다. 세 시점은 다른 이름으로 만들고 --sheet와 --guide에 같은 순서로 쉼표로 잇는다.
 
 
 ## 참조 그림 없이 자세 요청하기
@@ -57,6 +58,7 @@ assets/scout/trace.json에 배경·크기·순서가, asset.json에 클립과 �
   붙은 자세나 떨어진 도구는 --boxes "0,0,64,80;64,0,64,80"처럼 왼쪽·위·폭·높이를 순서대로 지정한다.
 - 알파가 있으면 알파, 없으면 바깥에서 이어진 배경을 쓴다. 마스크가 있으면 --mask mask.png로 우선한다.
 - 사물은 --kind object를 쓴다. 원본 1배 도트의 색과 칸을 보존하려면 --exact를 붙이고 격자를 지정한다.
+- Edge spill은 테두리의 배경 혼합 후보, missing tool은 폭이나 색이 줄어든 자세다. 아랫줄의 손과 도구를 확인한다.
 - 숫자 출력의 height는 키, foot dx는 첫 장 대비 발 중심 이동, torso는 몸통 색 분포 차이, unique는 해당 동작 한 장에만 나온 색의 면적 비율이다. 걷는 발과 숙이는 몸의 의도한 변화는 남긴다.
 ```sh
 node skills/pxa/scripts/pxa.mjs trace guard --sheet s.png,f.png,b.png --view side,front,back --actions idle:2,walk:6 -C work

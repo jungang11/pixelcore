@@ -37,6 +37,8 @@ export function extras(pos, flags = {}, { home = os.homedir(), run = execute } =
   const ready = owned && fs.existsSync(path.join(dir,'.ready')) && fs.existsSync(py) && fs.existsSync(model);
   const status = ready ? 'installed' : exists ? 'incomplete' : 'absent';
   const lines = [summary, 'matte '+status+' · '+dir];
+  if (action === 'list' || action === 'status')
+    lines.push('comfy — bring a ComfyUI URL or NVIDIA + installed Python environment. FLUX.2 Klein 4B (Apache-2.0), manual weights ~8.26 GB. See references/generators/comfyui.md.');
   if (action === 'run') {
     if (!ready) throw new PxaError('Run pxa extras install matte --yes first.',EXIT.ENV);
     if (!input || !output) throw new PxaError('pxa extras run matte input.png mask.png');

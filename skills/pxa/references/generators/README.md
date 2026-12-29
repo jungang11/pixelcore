@@ -1,4 +1,13 @@
-# 생성기별 참고 문서
+# Pick one workflow
 
-ComfyUI, ChatGPT, Gemini의 개별 설정은 준비 중이다. 지금은 [밑그림 사용법](../../SKILL.md#참조-그림을-받는-생성기)을 따른다.
-각 생성기에 같은 자세 시트와 요청문을 함께 넣고 대괄호의 인물 설명만 바꾼다. 세부 설정은 사용하는 도구의 문서 한 곳에만 둔다.
+Start with [PXA](../../README.md). Open only the guide for the tool you use.
+
+- [ChatGPT / Codex](chatgpt-codex.md)
+- [Claude / local language models](claude-and-local-llm.md)
+- [Gemini](gemini.md)
+- [ComfyUI](comfyui.md)
+- [Hand-drawn or editable text frames](hand-drawn.md)
+- [Release and license checklist](licenses.md)
+
+**[tested]** means observed in a specific trial. **[official]** points to provider documentation or a model card.
+**[community]** marks suggestions and alternatives that have not been validated in this workflow.

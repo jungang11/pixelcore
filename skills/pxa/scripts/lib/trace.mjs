@@ -13,6 +13,7 @@ import path from 'node:path';
 import { toOklab } from './color.mjs';
 import { listAssets } from './spec.mjs';
 import { separate } from './separate.mjs';
+import { despill } from './despill.mjs';
 import { cells, markBoxes, exactFrames } from './cells.mjs';
 import { frameStats } from './frame-stats.mjs';
 import { PxaError, EXIT, hex6, isId, sha256 } from './util.mjs';
@@ -123,6 +124,10 @@ function readSheet(png, bytes, s, conf, external, notes) {
     : conf.background === 'flood' || external
       ? separate(img, rgb, tolerance, external && png.decodePNG(external), notes)
       : cutOut(img, ground ? rgb : undefined, s.tolerance ?? conf.tolerance, conf.pixelArt);
+  if (conf.despill !== undefined && !conf.exact && !external && !cut.alpha) {
+    const report=despill(cut,img.data,rgb,conf.despill);
+    if(report)notes.push(report);
+  }
   const f = s.clean && s.grid && !conf.exact ? figures(cut,s,notes)
     : s.grid || s.boxes ? cells(cut, s, conf.exact) : figures(cut, s);
   const legacy = conf.lockFeet ? cutOut(img, ground ? rgb : undefined, s.tolerance ?? conf.tolerance) : null;
@@ -148,7 +153,7 @@ export async function startSheet(ws, id, png, opts) {
     fail('Use one PNG per view: --sheet s.png,f.png,b.png --view side,front,back. Mirror left-facing poses to face right first.');
   const person = !exact && kind === 'human', storage = new Map(), grids = [], said = [];
   const conf = { kind, ppu:+ppu, tier, background:'flood', exact, pixelArt: !exact, edges: !exact,
-    ...(!exact && {height:+height,colours:28,twin:0.04}), ...(person && { skin }), sheets:[] };
+    ...(!exact && {height:+height,colours:32,twin:0.032,despill:true,natural:true}), ...(person && { skin }), sheets:[] };
   const read = (name, dest) => {
     try {
       const bytes = fs.readFileSync(path.resolve(ws.dir,name));
@@ -306,7 +311,8 @@ export function edges(g, info, o = {}) {
   return { w, h, px };
 }
 
-function litEdges(g, info, dark, generic) {
+function litEdges(g, info, dark, generic, natural) {
+  const same = (a,b) => a.ramp === b.ramp && (!natural || Math.abs(a.C-b.C)<.055);
   const { w, h, px } = g, out = px.slice();
   const at = (x, y) => x < 0 || x >= w || y < 0 || y >= h ? -1 : px[y * w + x];
   for (let i = 0; i < px.length; i++) {
@@ -330,14 +336,14 @@ function litEdges(g, info, dark, generic) {
     const lit = top || (left && !bottom && at(x - 1, y - 1) < 0 && at(x + 2, y) >= 0);
     const target = lit ? info[base].L + (top ? 0.135 : 0.075) : Math.max(0.2, info[base].L - (bottom ? 0.4 : 0.29));
     let best = dark;
-    for (let j = 0; j < info.length; j++) if (info[j].ramp === info[base].ramp && Math.abs(info[j].L - target) < Math.abs(info[best].L - target)) best = j;
+    for (let j = 0; j < info.length; j++) if (same(info[j],info[base]) && Math.abs(info[j].L - target) < Math.abs(info[best].L - target)) best = j;
     out[i] = lit || info[best].L < info[c].L ? best : c;
   }
   const clean = tidyGrid({ w, h, px: out }, 1), shaded = clean.px.slice();
   for (let i = 0; i < px.length; i++) {
     const c = shaded[i];
     if (c < 0 || i < w || px[i - w] >= 0 || !(px[i + w] >= 0) || i % w === w - 1 || shaded[i + 1] < 0 || info[shaded[i + 1]].ramp !== info[c].ramp) continue;
-    const next = info.findIndex((q) => q.ramp === info[c].ramp && q.L > info[c].L + 0.055 && q.L < info[c].L + 0.22);
+    const next = info.findIndex((q) => same(q,info[c]) && q.L > info[c].L + 0.055 && q.L < info[c].L + 0.22);
     if (next >= 0) clean.px[i] = clean.px[i + 1] = next;
   }
   const result = tidyGrid(clean, 1);
@@ -509,11 +515,16 @@ export function toRamps(list, separate = false) {
     for (const p of items) if (p.group === 'red' && p.C < 0.09 && p.h >= 8 && p.h < 38) p.group = 'brown';
   }
   const ramps = {}, keys = {}, char = new Array(list.length); let next = 0;
-  for (const name of [...new Set(items.map((x) => x.group))].sort()) {
-    const g = items.filter((x) => x.group === name).sort((a, b) => a.c[0] - b.c[0]);
-    const hex = g.map((x) => hex6((([r, gg, b]) => (r << 16) | (gg << 8) | b)(labToRgb(x.c))));
-    ramps[name] = { keys: hex.length > 1 ? hex : [hex[0], hex[0]], steps: Math.max(2, hex.length) };
-    g.forEach((x, k) => { const ch = LETTERS[next++]; keys[ch] = `${name}:${k}`; char[x.i] = ch; });
+  for (const group of [...new Set(items.map((x) => x.group))].sort()) {
+    const sorted = items.filter(x => x.group === group).sort((a,b) => a.c[0]-b.c[0]);
+    // 한 경사에 담을 수 있는 색은 규격상 12개까지다.
+    for (let start=0;start<sorted.length;start+=12) {
+      const name=start ? group+'_'+(start/12+1) : group;
+      const g=sorted.slice(start,start+12);
+      const hex = g.map((x) => hex6((([r, gg, b]) => (r << 16) | (gg << 8) | b)(labToRgb(x.c))));
+      ramps[name] = { keys: hex.length > 1 ? hex : [hex[0], hex[0]], steps: Math.max(2, hex.length) };
+      g.forEach((x, k) => { const ch = LETTERS[next++]; keys[ch] = `${name}:${k}`; char[x.i] = ch; });
+    }
   }
   return { ramps, keys, char };
 }
@@ -560,9 +571,22 @@ export function trace(png, dir, conf, file = (p) => path.resolve(dir, p), fixed 
   if (conf.exact) return exactFrames(sheets, fixed, notes);
   // the colours: an even sample of every figure of every sheet, so that a small sheet counts as much as a big one
   const samples = [], original = [];
-  for (const { cut, f, legacy } of sheets) {
-    const all = [];
+  for (const { cut, f, legacy, s, ground } of sheets) {
+    let all = [];
     for (let i = 0; i < cut.mask.length; i++) if (cut.mask[i] && f.id[i]) all.push(i);
+    // 원화 테두리 한 줄의 잔색이 독립 경사가 되지 않게 한다. 같은 색의 내부 면은 그대로 표본에 남는다.
+    if (conf.despill && !cut.alpha && !s.mask) {
+      const [,a,b]=toOklab(parseInt(ground.slice(1),16)), C=Math.hypot(a,b);
+      if(C>.08){
+        const {W,L,mask}=cut;
+        const clean=all.filter(i=>{
+          if(mask[i-1] && mask[i+1] && mask[i-W] && mask[i+W])return true;
+          const u=L[3*i+1], v=L[3*i+2];
+          return u*a+v*b < .93*C*Math.hypot(u,v);
+        });
+        if(clean.length>all.length*.5)all=clean;
+      }
+    }
     const step = Math.max(1, Math.floor(all.length / (24000 / sheets.length)));
     for (let k = 0; k < all.length; k += step) {
       const q = all[k] * 3;
@@ -582,6 +606,12 @@ export function trace(png, dir, conf, file = (p) => path.resolve(dir, p), fixed 
       // 검정에 가까운 단계는 한 잉크로 모으고 그림자는 차갑게, 빛은 따뜻하게 둔다.
       for (const item of list) {
         const [L, a, b] = item.c;
+        if (conf.natural) {
+          // 채도가 높은 색을 더 밀어 올리면 밝은 단계가 RGB 범위를 벗어난다.
+          const gain = Math.min(1, .19 / Math.hypot(a,b));
+          item.c = L < .22 ? lab(28,22,38) : lab(...labToRgb([L,a*gain,b*gain]));
+          continue;
+        }
         item.c = L < 0.26 ? lab(28, 22, 38) : lab(...labToRgb([L + Math.max(-0.02, (L - 0.47) * 0.11), a * 1.13, b * 1.05 + Math.min(0, L - 0.55) * 0.08]));
       }
       for (let i = list.length - 1; i > 0; i--) if (list.findIndex((p) => d2(p.c, list[i].c) === 0) < i) list.splice(i, 1);
@@ -630,7 +660,7 @@ export function trace(png, dir, conf, file = (p) => path.resolve(dir, p), fixed 
         if (pixelArt && body) for (let j = Math.ceil(g.h / 3) * g.w; j < g.px.length; j++) if (g.px[j] >= 0) g.px[j] = body[g.px[j]];
         const keep = new Set(pixelArt ? [] : findEye(source, b.ids, f.id, b, scale, g, skin, darkest));
         g = mergeSmall(g, conf.least ?? (pixelArt ? 2 : 3), (i) => keep.has(i));
-        if (conf.edges !== false) g = pixelArt ? litEdges(g, info, darkest, conf.background === 'flood') : edges(g, info, { drop: conf.edge });
+        if (conf.edges !== false) g = pixelArt ? litEdges(g, info, darkest, conf.background === 'flood', conf.natural) : edges(g, info, { drop: conf.edge });
         return g;
       };
       const grids = list.map((b) => {
