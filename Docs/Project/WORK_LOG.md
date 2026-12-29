@@ -13,7 +13,8 @@
 - 자산 종류 `sprite`(`sprite.schema.json`): 글자 프레임이 원본. `view`(side, front, back), 한 장으로 숨 쉬는 `breathe`.
 - 빌드가 `__normal.png`를 함께 내고 Unity 임포터가 `_NormalMap`으로 잇는다. 조명은 `PxaForm.Use`.
 - 확인: 82프레임 인물 하나를 조립해 게이트 13/13, Unity 컴파일 오류 없음.
-- 남음: EditMode 전체 실행, 참고 문서 갱신(`drawing.md`의 "From a picture" 포함). 테스트와 증분 빌드 출력 목록은 (47)에서 처리.
+- EditMode 전체 159/159 통과 (2026-12-29).
+- 남음: 참고 문서 갱신(`drawing.md`의 "From a picture" 포함). 테스트와 증분 빌드 출력 목록은 (47)에서 처리.
 - 공개 범위 결정: D-43.
 
 ## 2026-12-24 (45) — 플레이 테스트 버그: 공중 베기 연타로 내려오지 않음
