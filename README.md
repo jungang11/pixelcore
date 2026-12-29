@@ -1,5 +1,6 @@
 # pixelcore
 
+> [PXA quick start](skills/pxa/README.md) · [한국어 시작 안내](skills/pxa/README.ko.md)
 > **This is a fork: Pixelcore for Unity (working name PXA).** It adds a pipeline that turns written specs into sprite sheets,
 > effects and layered backgrounds for Unity 6, made to be driven by an AI agent. Start here:
 > [`skills/pxa/SKILL.md`](skills/pxa/SKILL.md) (the tool), [`unity-sample/`](unity-sample/README.md) (a playable
