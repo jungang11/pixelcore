@@ -6,11 +6,13 @@
 //   globalThis.__PX_NODE_RUN__ = true   // or: createApp() picks it by itself when no renderer / canvas can exist
 //
 // Known members behave (begin/end keep camera and time, stats is an object with drawCalls, lights and the spread
-// record, off; lightPending is false, capture returns null, environment and frameLights() answer as the real renderer's do); any other member or chained call (r.batch.style(S).capsule(...), r.fx.veil(...), r.ui.rect(...)) is a no-op
+// record, off; lightPending is false, capture returns null, environment and frameLights() answer as the real renderer's do, an env and a light with
+// an option there is not are refused as there); any other member or chained call (r.batch.style(S).capsule(...), r.fx.veil(...), r.ui.rect(...)) is a no-op
 // that returns a chainable stub, so drawing code needs no `if (headless)` branches. Reads of unknown numeric fields
 // give 0 when used as numbers.
 
 import { frameScale } from '../core/scale.js';
+import { checkEnv, checkLight } from '../gfx/lightenv.js';
 
 /** A no-op that returns itself for any property or call, and 0 as a number / '' as a string. */
 function makeChain() {
@@ -45,10 +47,12 @@ export function createNullRenderer(width = frameScale().w, height = frameScale()
     // (stats.spread: the fields the real renderer reports for an ordered spread, off: a page that reads
     // r.stats.spread.on, as light.md shows, runs here too; setEnvironmentSpread itself is a no-op)
     stats: { drawCalls: 0, lights: 0, spread: { on: false, level: 1, cell: 2, frames: 0 } },
-    lightPending: false, skyPending: false, layersPending: false, contextLost: false,
+    lightPending: false, skyPending: false, layersPending: false, contextLost: false, loop: 0,
     debugView: 'final',
     /** @type {any[]} */
     layers: [],
+    /** the scene's darkness map as setDarkMap got it (scripts/preview.mjs reads it) */
+    darkMap: /** @type {{ cols: number, rows: number, data: ArrayLike<number>, x: number, y: number, tile: number } | null} */ (null),
     env: /** @type {any} */ (null),
     batch: chain, fx: chain, ui: chain,
     /** @param {{ x: number, y: number }} cam @param {number} [t] */
@@ -57,11 +61,14 @@ export function createNullRenderer(width = frameScale().w, height = frameScale()
     /** @param {any[]} layers */
     setLayers(layers) { known.layers = layers; },
     /** @param {any} env */
-    setEnvironment(env) { known.env = env; },
+    setEnvironment(env) { checkEnv(env); known.env = env; },
     get environment() { return known.env; },
     preloadPalette() {},
+    /** @param {number} cols @param {number} rows @param {ArrayLike<number>} data @param {{ x?: number, y?: number, tile?: number }} [o] */
+    setDarkMap(cols, rows, data, o = {}) { known.darkMap = { cols, rows, data, x: o.x ?? 0, y: o.y ?? 0, tile: o.tile ?? 8 }; },
+    clearDarkMap() { known.darkMap = null; },
     /** @param {any} l */
-    addLight(l) { if (l && lights.length < 64) lights.push(l); },
+    addLight(l) { checkLight(l); if (l && lights.length < 64) lights.push(l); },
     frameLights() {
       return lights.map((l) => ({ name: typeof l.name === 'string' ? l.name : '', x: l.x, y: l.y, radius: l.radius, kind: typeof l.kind === 'string' ? l.kind : 'pool', intensity: l.intensity ?? 1,
         color: l.color ? [l.color[0], l.color[1], l.color[2]] : [1, 1, 1] }));

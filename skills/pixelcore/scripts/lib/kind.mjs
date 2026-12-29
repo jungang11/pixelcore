@@ -2,7 +2,7 @@
 // kind — what DECISIONS.md says the deliverable is. round.mjs, shot.mjs and record.mjs pick their defaults from it;
 // round.mjs re-exports every name. Text in, a word out: nothing is read from disk.
 
-import { kindFor } from './routes.mjs';
+import { kindFor, viewOf } from './routes.mjs';
 
 /** @typedef {'ui' | 'game' | 'film' | 'loop' | 'still' | 'character'} Kind */
 
@@ -22,19 +22,19 @@ const OTHER = /game|platformer|playable|level|film|video|mp4|clip|loop|gif|anima
 
 /**
  * The kind and where it came from. 'word': the FIRST WORD of the Deliverable line names it (still, loop, film, game,
- * character, ui, or poster and sheet; an article before it is skipped), read even while the rest of the page is the
- * template. 'line': the line describes it, a GUESS from its wording: a turnaround, a model sheet or a walk cycle is a
- * character; so is a line that says "character" before any word of another deliverable ("one character, four views,
+ * character, ui, or poster, sheet and toy; an article before it is skipped), read even while the rest of the page is the
+ * template; `view: 'toy'` when that word is toy (routeFor takes it). 'line': the line describes it, a GUESS from its
+ * wording: a turnaround, a model sheet or a walk cycle is a character; so is a line that says "character" before any word of another deliverable ("one character, four views,
  * idle.gif"), while "a platformer level with one playable character" or "a loop of a street, a character walking
  * past" is the game or the loop it names first; then the format words. 'flags': the command's own flags. 'default':
  * nothing said, a still.
  * @param {{ decisions?: string, hud?: boolean, input?: boolean }} o decisions: the text of DECISIONS.md
- * @returns {{ kind: Kind, from: 'word' | 'line' | 'flags' | 'default' }}
+ * @returns {{ kind: Kind, from: 'word' | 'line' | 'flags' | 'default', view?: 'toy' }}
  */
 export function kindFrom(o) {
   const first = (/[a-z]+/.exec(deliverableValue(o.decisions).replace(/^[\s`'"*_([]*((an?|the|one)\s+)?/, '')) || [''])[0];
   const named = kindFor(first);
-  if (named) return { kind: named, from: 'word' };
+  if (named) return { kind: named, from: 'word', ...(viewOf(first) ? { view: 'toy' } : {}) };
   const d = deliverableLine(o.decisions);
   if (/turnaround|(model|design|pose|sprite|character) sheet|walk cycle|character (design|animation)|animated character/.test(d)) return { kind: 'character', from: 'line' };
   // "3 screens wide", "two screens tall", "full screen", "screenshot" measure or name a frame: they are not a UI brief
@@ -76,7 +76,7 @@ export function defaultBudget(kind) {
 /** True when the Deliverable line names only silent formats (GIF, PNG) and no video, game or sound. @param {string} [decisions] */
 export function noSoundOf(decisions) {
   const d = deliverableLine(decisions);
-  return /\bgif|\bpng|sheet|still|poster/.test(d) && !/mp4|video|film|game|sound|audio|music|score/.test(d);
+  return /\bgif|\bpng|sheet|still|poster/.test(d) && !/mp4|video|film|game|^\W*toy|sound|audio|music|score/.test(d);
 }
 
 /** True when DECISIONS.md is still the starter's template (two or more of its prompts left in). @param {string} text */

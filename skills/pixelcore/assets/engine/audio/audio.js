@@ -9,14 +9,16 @@
 //   audio.sfxLoop({ id, key, on, x, y });        // the same by key (handy from an event: { id, key, on })
 //   audio.stinger('cue_found');                  // one-shot music cue, ducks the music under it
 //   audio.note('pluck', 'E4', { len: 0.2, delay }); // a synth note on the music bus (sequencer.js plays loops of them)
-//   audio.setLowpass('pause');                   // 'off' | 'pause' | 'underwater' | Hz
+//   audio.setLowpass('pause');                   // 'off' | 'pause' | 'underwater' | Hz | { hz: 1200, q: 3 }
+//   audio.setReverb('cave', 1.5);                // the room everything sounds in (option `reverb`; reverb.js)
 //   audio.setVolume('music', 0.6);               // master | music | ambience | sfx | ui (persisted)
 //
 // Graph:   music tracks ─▶ duck ─▶ [music] ─┐
 //          stingers ───────────────▶ [music] ├▶ low-pass ─┐
 //          ambience ─────────────▶ [ambience]┘            ├▶ [master] ─▶ limiter ─▶ out
 //          sfx voices (gain ▶ pan) ─▶ [sfx] ───────────────┤
-//          ui voices ───────────────▶ [ui] ────────────────┘
+//          ui voices ───────────────▶ [ui] ────────────────┤
+//          each bus ─▶ its send ─▶ reverb (only with one) ─┘
 //
 // - The AudioContext is created lazily and resumed on the first user gesture (pointer/key/touch),
 //   so there are no autoplay warnings. Whatever was requested before that starts when it unlocks.
@@ -52,20 +54,25 @@
 // Manifest (see parseManifest): { meta?, music:{id:{file,duration,loop,loopXfade,loopStart?,loopEnd?,gain,duckAmbience?}},
 //   ambience:{...}, sfx:{id:{files:[...],gain,gains?,pitchVar,loop, max?,cooldown?,rate?,burst?,maxLoops?,loopXfade?,
 //   category?,durations?,hz?,stream?,bus?}}, sets:{core:[...],common:[...],<name>:[...]},
-//   scenes:{id:{music,ambience,sfx:[...]}}, aliases:{name:id} }
+//   scenes:{id:{music,ambience,sfx:[...],reverb?}}, aliases:{name:id} }
 //   files are relative to the manifest; set entries are ids, `prefix*`, `category:<name>` or `set:<name>`.
 
 import { makeRng } from '../core/rng.js';
+import { often, takes } from '../core/options.js';
 import { playSynth, startSynthLoop, playVoice, noteFreq } from './synth.js';
 import { plug } from './mix.js';
 import { createLooper } from './looper.js';
 import { createStreamLooper, deckStats } from './stream.js';
+import { createReverb, resolveReverb } from './reverb.js';
 // the offline render of a trace (record.mjs --audio) is part of this module's public API
 export { renderAudioTrace, renderScore, encodeWav, audioLevels } from './offline.js';
 export { createScore } from './score.js';
 export { plug, isOfflineContext } from './mix.js';
 // music loops without files: the step sequencer plays audio.note() from the sim clock
 export { createSequencer } from './sequencer.js';
+// movement on the beat: channels that follow the events of a score or a sequencer
+export { scoreMotion } from './scoremotion.js';
+export { createReverb, REVERB_ROOMS } from './reverb.js';
 
 export const BUSES = Object.freeze(['master', 'music', 'ambience', 'sfx', 'ui']);
 
@@ -91,7 +98,7 @@ export const BUSES = Object.freeze(['master', 'music', 'ambience', 'sfx', 'ui'])
  * @property {Record<string, TrackDef>} music
  * @property {Record<string, TrackDef>} ambience
  * @property {Record<string, SfxDef>} sfx
- * @property {Record<string, { music?: string, ambience?: string, sfx?: string[] }>} scenes
+ * @property {Record<string, { music?: string, ambience?: string, sfx?: string[], reverb?: string | import('./reverb.js').ReverbOptions | null }>} scenes
  * @property {Record<string, string[]>} [sets] core, common, and on-demand sets by name
  * @property {Record<string, string>} [aliases] other names for a sound id
  */
@@ -117,7 +124,7 @@ export const BUSES = Object.freeze(['master', 'music', 'ambience', 'sfx', 'ui'])
 /**
  * @typedef {object} AudioEvent   one call recorded by audio.trace() (record.mjs --audio renders these offline)
  * @property {number} t           seconds on the trace clock (createApp: app.tick / 60)
- * @property {string} op          play stopv loop hstop hgain hpos music amb scene stinger duck lowpass volume muted listener note
+ * @property {string} op          play stopv loop hstop hgain hpos music amb scene stinger duck lowpass reverb volume muted listener note
  * @property {string|null} [id]
  * @property {Record<string, any>} [o]   copied options
  * @property {number} [h]         handle / voice serial
@@ -136,6 +143,7 @@ export const BUSES = Object.freeze(['master', 'music', 'ambience', 'sfx', 'ui'])
  * @property {boolean} [stream]               stream music / ambience / stingers through media elements (default true; `?audiostream=0`)
  * @property {number} [sfxCapMB]              LRU cap on decoded sound effects (default 16)
  * @property {number} [seed]                  variation RNG seed
+ * @property {string | import('./reverb.js').ReverbOptions | null} [reverb]   the room the mix sounds in: a name or options (reverb.js); default none
  * @property {boolean} [trace]                record every call for an offline render (also `?audiotrace=1`)
  */
 
@@ -147,7 +155,8 @@ const YIELD = 0.5;            // with under two tokens left, a request quieter t
 const PAN_RANGE = 340;        // px from the listener for full left/right
 const REF_DIST = 150;         // px: no attenuation inside
 const MAX_DIST = 780;         // px: silent beyond
-const LOWPASS = Object.freeze({ off: 20000, pause: 900, underwater: 520 });
+/** What setLowpass knows by name: a cut-off in Hz and its resonance q (0.7 is plain; from about 2 on it rings at the cut-off). */
+export const LOWPASS_MODES = Object.freeze({ off: { hz: 20000, q: 0.7 }, pause: { hz: 900, q: 0.7 }, underwater: { hz: 520, q: 1.6 } });
 const MAX_DECODED = Object.freeze({ music: 2, ambience: 2 });   // decoded-track fallback only (no streaming)
 const SFX_CAP_MB = 16;
 const DEFER_MAX = 0.15;       // s: a one-shot whose file is still on its way may start this late, not later
@@ -167,10 +176,20 @@ export const NOTE_VOICES = 32;
 /** Option fields a trace keeps (copied, so reused option objects are safe). */
 const TRACE_KEYS = Object.freeze(['x', 'y', 'gain', 'pitch', 'pan', 'delay', 'bus', 'fadeIn', 'fade', 'duck', 'len']);
 
+const OPTIONS = takes('createAudio', 'manifestUrl manifest context storageKey pauseWhenHidden preloadSfx voiceBudgets muted stream sfxCapMB seed reverb trace');
+const LOWPASS_OPTIONS = often(takes('audio.setLowpass', 'hz q'));
+const NOTE_OPTIONS = often(takes('audio.note', 'len gain delay'));
+const STINGER_OPTIONS = takes('audio.stinger', 'duck gain');
+const FADE_OPTIONS = often(takes('audio.playMusic, playAmbience, setScene', 'fade'));
+const SFX_LOOP_OPTIONS = often(takes('audio.sfxLoop', 'id key on x y gain pitch fade'));
+const LOOP_OPTIONS = often(takes('audio.loop', 'x y gain pitch pan bus:sfx|ui fadeIn'));
+const PLAY_OPTIONS = often(takes('audio.play', 'x y gain pitch pan delay bus:sfx|ui'));
+
 /**
  * @param {AudioOptions} [opts]
  */
 export function createAudio(opts = {}) {
+  OPTIONS(opts);
   const win = typeof window !== 'undefined' ? window : null;
   const external = !!opts.context;
   const AC = /** @type {typeof AudioContext|undefined} */ (win ? (win.AudioContext || /** @type {any} */ (win).webkitAudioContext) : undefined);
@@ -226,6 +245,12 @@ export function createAudio(opts = {}) {
   let ambDuckNode = null;
   let ambDuck = 1;
   /** @type {BiquadFilterNode|null} */ let filter = null;
+  /** what the low-pass is on its way to (setLowpass) */
+  let lowHz = LOWPASS_MODES.off.hz, lowQ = LOWPASS_MODES.off.q;
+  /** the room asked for (every value of it, or null), its nodes, and the rooms still fading out */
+  let room = resolveReverb(opts.reverb);
+  /** @type {ReturnType<typeof createReverb>|null} */ let reverb = null;
+  /** @type {{ reverb: ReturnType<typeof createReverb>, end: number }[]} */ const oldRooms = [];
   let unlocked = false;
   /** @type {ReturnType<typeof setInterval>|null} */ let timer = null;
   let lx = 0, ly = 0;
@@ -255,6 +280,8 @@ export function createAudio(opts = {}) {
     if (d !== undefined) e.d = d;
     traceLog.push(e);
   }
+  // a trace holds the room it starts in, so its render needs no options of the page
+  if (tracing && room) log('reverb', null, null, undefined, room, 0);
   /** A silent handle that still records its calls (muted page under a trace). @param {number} serial @param {string} id */
   function tracedNoop(serial, id) {
     return {
@@ -479,7 +506,7 @@ export function createAudio(opts = {}) {
     for (const b of BUSES) bus[b] = c.createGain();
     plug(bus.master, limiter);
     filter = c.createBiquadFilter();
-    filter.type = 'lowpass'; filter.frequency.value = LOWPASS.off; filter.Q.value = 0.7;
+    filter.type = 'lowpass'; filter.frequency.value = lowHz; filter.Q.value = lowQ;
     plug(filter, bus.master);
     plug(bus.music, filter);
     plug(bus.ambience, filter);
@@ -491,7 +518,33 @@ export function createAudio(opts = {}) {
     plug(ambDuckNode, bus.ambience);
     makeVoices(c, bus.sfx, SFX_VOICES, sfxVoices);
     makeVoices(c, bus.ui, UI_VOICES, uiVoices);
+    openRoom(0);
     applyVolumes(0);
+  }
+
+  /** Make the nodes of `room` and let every bus send into it; it fades in over `fade` s. @param {number} fade */
+  function openRoom(fade) {
+    if (!ctx || !room) { reverb = null; return; }
+    const now = ctx.currentTime, r = reverb = createReverb(ctx, room);
+    for (const b of Object.keys(r.inputs)) plug(bus[b], r.inputs[b]);
+    plug(r.out, bus.master);
+    if (filter) { r.lowpass.frequency.value = lowHz; r.lowpass.Q.value = lowQ; }
+    if (fade > 0) { r.fade(false, now, 0); r.fade(true, now, fade); }
+  }
+  /** Nodes of a room that has faded out. @param {ReturnType<typeof createReverb>} r */
+  function closeRoom(r) {
+    for (const b of Object.keys(r.inputs)) { try { bus[b].disconnect(r.inputs[b]); } catch { /* the graph is gone */ } }
+    r.dispose();
+  }
+  /** Change the room (traced by its callers). @param {string | import('./reverb.js').ReverbOptions | null | undefined} o @param {number} fade */
+  function changeRoom(o, fade) {
+    const next = resolveReverb(o);
+    if (JSON.stringify(next) === JSON.stringify(room)) return;
+    room = next;
+    if (!ctx) return;                                     // buildGraph opens it
+    const now = ctx.currentTime;
+    if (reverb) { reverb.fade(false, now, fade); oldRooms.push({ reverb, end: now + fade + 0.1 }); }
+    openRoom(fade);
   }
 
   /** @param {number} tc */
@@ -928,6 +981,7 @@ export function createAudio(opts = {}) {
    * @param {string} id @param {PlayOpts} [o]
    */
   function play(id, o) {
+    PLAY_OPTIONS(o);
     const serial = ++handleSerial;
     if (tracing && !quiet) log('play', id, o, serial);
     const token = playNow(id, o);
@@ -1048,7 +1102,7 @@ export function createAudio(opts = {}) {
   }
 
   /**
-   * @typedef {LoopHandle & { _x: number, _y: number, _pos: boolean, _gain: number, _base: number,
+   * @typedef {LoopHandle & { _x: number, _y: number, _pos: boolean, _side: number, _bus: string | undefined, _gain: number, _base: number,
    *   _node: GainNode|null, _pan: StereoPannerNode|null, _looper: import('./looper.js').Looper|null,
    *   _synth: { stop: (f?: number) => void }|null, _stopAt: number, _pitch: number, _fadeIn: number, _serial: number }} LoopImpl
    */
@@ -1065,7 +1119,7 @@ export function createAudio(opts = {}) {
   /** @param {LoopImpl} h @param {number} tc */
   function placeLoop(h, tc) {
     if (!h._node || !ctx) return;
-    let pan = 0, att = 1;
+    let pan = h._side, att = 1;
     if (h._pos) { spatial(h._x, h._y); pan = _pan; att = _att; }
     const now = ctx.currentTime;
     h._node.gain.setTargetAtTime(h._base * h._gain * att * crowd(h.id), now, tc);
@@ -1082,10 +1136,11 @@ export function createAudio(opts = {}) {
    * Before the first user gesture the handle is PENDING (`playing: true, pending: true`): it remembers stop /
    * setGain / setPosition and starts by itself when the audio unlocks. Only `?mute=1` / no Web Audio give a
    * silent handle (`playing: false`).
-   * @param {string} id @param {PlayOpts & { fadeIn?: number }} [o]
+   * @param {string} id @param {Omit<PlayOpts, 'delay'> & { fadeIn?: number }} [o]
    * @returns {LoopHandle}
    */
   function loop(id, o) {
+    LOOP_OPTIONS(o);
     const serial = ++handleSerial;
     if (tracing && !quiet) log('loop', id, o, serial);
     if (!enabled) return tracing ? tracedNoop(serial, id) : NOOP_LOOP;
@@ -1098,7 +1153,7 @@ export function createAudio(opts = {}) {
     const h = {
       id, playing: true, pending: true,
       _x: o && o.x !== undefined ? o.x : 0, _y: o && o.y !== undefined ? o.y : 0,
-      _pos: !!(o && o.x !== undefined && o.y !== undefined),
+      _pos: !!(o && o.x !== undefined && o.y !== undefined), _side: o && o.pan !== undefined ? o.pan : 0, _bus: o ? o.bus : undefined,
       _gain: o && o.gain !== undefined ? o.gain : 1, _base: 1,
       _pitch: o && o.pitch !== undefined ? o.pitch : 1, _fadeIn: o && o.fadeIn !== undefined ? o.fadeIn : 0.08,
       _node: null, _pan: null, _looper: null, _synth: null, _stopAt: Infinity, _serial: serial,
@@ -1131,7 +1186,8 @@ export function createAudio(opts = {}) {
     const node = c.createGain();
     /** @type {StereoPannerNode|null} */
     const pan = typeof c.createStereoPanner === 'function' ? c.createStereoPanner() : null;
-    if (pan) { plug(node, pan); plug(pan, bus.sfx); } else plug(node, bus.sfx);
+    if (pan) plug(node, pan);
+    plug(pan ?? node, (h._bus ?? (d && d.bus)) === 'ui' ? bus.ui : bus.sfx);
     h._node = node; h._pan = pan;
     node.gain.value = 0;
     placeLoop(h, 0.005);
@@ -1149,7 +1205,7 @@ export function createAudio(opts = {}) {
       } else {
         if (!d) note(missingIds, id);
         fallbacks++; note(fallbackIds, id);
-        h._synth = startSynthLoop(ctx, h._node, id, { gain: 1 });
+        h._synth = startSynthLoop(ctx, h._node, id, { gain: 1, pitch: h._pitch });
       }
     };
     if (urls) {
@@ -1220,6 +1276,7 @@ export function createAudio(opts = {}) {
     for (let i = oneShots.length - 1; i >= 0; i--) {
       if (oneShots[i].done(now)) { oneShots[i].dispose(); oneShots.splice(i, 1); }
     }
+    for (let i = oldRooms.length - 1; i >= 0; i--) if (now > oldRooms[i].end) { closeRoom(oldRooms[i].reverb); oldRooms.splice(i, 1); }
   }
 
   /** @type {import('./looper.js').Looper[]} decoded stingers in flight */
@@ -1240,7 +1297,10 @@ export function createAudio(opts = {}) {
     if (!manifestLoaded) return;
     if (wantScene !== null) {
       const r = manifest.scenes[wantScene];
-      if (r) { music.set(r.music || null, sceneFade); ambience.set(r.ambience || null, sceneFade); }
+      if (r) {
+        music.set(r.music || null, sceneFade); ambience.set(r.ambience || null, sceneFade);
+        if (r.reverb !== undefined) changeRoom(r.reverb, sceneFade);
+      }
       wantScene = null;
       warmStingers();
     }
@@ -1343,7 +1403,7 @@ export function createAudio(opts = {}) {
      * `?audiotrace=1` (record.mjs --audio adds it) starts it at creation, before the first scene enters.
      * @param {boolean} [on]
      */
-    trace(on = true) { tracing = !!on; if (on) traceLog = []; },
+    trace(on = true) { tracing = !!on; if (on) { traceLog = []; if (room) log('reverb', null, null, undefined, room, 0); } },
     get tracing() { return tracing; },
     /** The recorded calls (the live array: copy it if you keep it). @returns {AudioEvent[]} */
     traceEvents() { return traceLog; },
@@ -1398,6 +1458,7 @@ export function createAudio(opts = {}) {
      * @returns {LoopHandle|null}
      */
     sfxLoop(e) {
+      SFX_LOOP_OPTIONS(e);
       if (!e || typeof e.id !== 'string') return null;
       const key = e.key === undefined ? e.id : String(e.key);
       const h = keyed.get(key);
@@ -1411,7 +1472,7 @@ export function createAudio(opts = {}) {
         return h;
       }
       if (h) { h.stop(0.1); keyed.delete(key); }
-      const n = loop(e.id, e);
+      const n = loop(e.id, { x: e.x, y: e.y, gain: e.gain, pitch: e.pitch });
       if (n.playing) keyed.set(key, n);
       return n;
     },
@@ -1423,17 +1484,18 @@ export function createAudio(opts = {}) {
     ui(id, gain = 1) { _uiOpts.gain = gain; return play(id, _uiOpts); },
 
     /** Cross-fade the music to `id` (null = silence). @param {string|null} id @param {{ fade?: number }} [o] */
-    playMusic(id, o) { const f = o && o.fade !== undefined ? o.fade : 1.5; if (tracing && !quiet) log('music', id, null, undefined, f); music.set(id, f); },
+    playMusic(id, o) { FADE_OPTIONS(o); const f = o && o.fade !== undefined ? o.fade : 1.5; if (tracing && !quiet) log('music', id, null, undefined, f); music.set(id, f); },
     /** @param {number} [fade] */
     stopMusic(fade = 1.5) { if (tracing && !quiet) log('music', null, null, undefined, fade); music.set(null, fade); },
     /** @param {string|null} id @param {{ fade?: number }} [o] */
-    playAmbience(id, o) { const f = o && o.fade !== undefined ? o.fade : 2; if (tracing && !quiet) log('amb', id, null, undefined, f); ambience.set(id, f); },
+    playAmbience(id, o) { FADE_OPTIONS(o); const f = o && o.fade !== undefined ? o.fade : 2; if (tracing && !quiet) log('amb', id, null, undefined, f); ambience.set(id, f); },
     /**
      * Switch to a scene of the manifest: cross-fade its music + ambience and make its sounds the decoded set
      * (`sets.common` + `scenes[id].sfx`; what the previous scene alone used is evicted as the cap requires).
      * @param {string} id @param {{ fade?: number }} [o]
      */
     setScene(id, o) {
+      FADE_OPTIONS(o);
       sceneFade = o && o.fade !== undefined ? o.fade : 2;
       if (tracing && !quiet) log('scene', id, null, undefined, sceneFade);
       wantScene = id;
@@ -1471,6 +1533,7 @@ export function createAudio(opts = {}) {
      * @param {string} id @param {{ duck?: number, gain?: number }} [o]
      */
     stinger(id, o) {
+      STINGER_OPTIONS(o);
       if (tracing && !quiet) log('stinger', id, o);
       if (!running()) return;
       quiet++;
@@ -1527,19 +1590,36 @@ export function createAudio(opts = {}) {
       p.setTargetAtTime(1, now + attack + hold, release / 3);
     },
     /**
-     * Low-pass on music + ambience: 'off', 'pause', 'underwater' or a cutoff in Hz.
-     * @param {'off'|'pause'|'underwater'|number|boolean} mode @param {number} [time]
+     * Low-pass on music + ambience: a name of LOWPASS_MODES ('off', 'pause', 'underwater'), a cutoff in Hz, or a row of your
+     * own, { hz, q }: behind a wall { hz: 400 }, a small speaker { hz: 1800, q: 4 }. true = 'pause', false = 'off'.
+     * @param {'off'|'pause'|'underwater'|number|boolean|{ hz: number, q?: number }} mode @param {number} [time] s
      */
     setLowpass(mode, time = 0.25) {
-      if (tracing && !quiet) log('lowpass', null, null, undefined, mode, time);
-      if (!ctx || !filter) return;
-      const hz = typeof mode === 'number' ? mode : mode === true ? LOWPASS.pause : mode === false ? LOWPASS.off
-        : /** @type {Record<string, number>} */ (LOWPASS)[mode] || LOWPASS.off;
+      LOWPASS_OPTIONS(mode);
+      const M = LOWPASS_MODES;
+      const row = typeof mode === 'number' ? { hz: mode } : mode && typeof mode === 'object' ? { hz: mode.hz, q: mode.q }
+        : mode === true ? M.pause : /** @type {Record<string, { hz: number, q?: number }>} */ (M)[/** @type {string} */ (mode)] ?? M.off;
+      if (tracing && !quiet) log('lowpass', null, null, undefined, typeof mode === 'object' ? row : mode, time);
+      lowHz = row.hz; lowQ = row.q ?? 0.7;
+      if (!ctx || !filter) return;                                          // asked for before the audio unlocks: it starts there
       const now = ctx.currentTime;
-      filter.frequency.cancelScheduledValues(now);
-      filter.frequency.setTargetAtTime(hz, now, Math.max(0.005, time / 3));
-      filter.Q.setTargetAtTime(mode === 'underwater' ? 1.6 : 0.7, now, 0.05);
+      for (const f of reverb ? [filter, reverb.lowpass] : [filter]) {      // the music's share of the room is as dull as the music
+        f.frequency.cancelScheduledValues(now);
+        f.frequency.setTargetAtTime(lowHz, now, Math.max(0.005, time / 3));
+        f.Q.setTargetAtTime(lowQ, now, 0.05);
+      }
     },
+    /**
+     * Change the room the mix sounds in: a name ('room' | 'hall' | 'cave' | 'canyon'), options (reverb.js) or null for
+     * the open air. The old room fades out while the new one fades in. Traced, so a recording changes room too.
+     * @param {string | import('./reverb.js').ReverbOptions | null} o @param {number} [fade] s
+     */
+    setReverb(o, fade = 1) {
+      if (tracing && !quiet) log('reverb', null, null, undefined, resolveReverb(o), fade);
+      changeRoom(o, fade);
+    },
+    /** The room in use, every value of it, or null. */
+    get reverb() { return room; },
 
     /** Register an already decoded buffer under a file path (tests, generated sounds). @param {string} file @param {AudioBuffer} buffer @param {'music'|'ambience'|'sfx'} [kind] */
     registerBuffer(file, buffer, kind = 'sfx') {
@@ -1572,7 +1652,7 @@ export function createAudio(opts = {}) {
         sfxStreams: sfxStreams.size, streamFallbacks,
         // media elements ever made for tracks (they are pooled and reused: this must stay flat over scene changes)
         decks: ctx ? deckStats(ctx).made : 0,
-        scene: sceneId, ambienceDuck: ambDuck,
+        scene: sceneId, ambienceDuck: ambDuck, reverb: room ? room.room : null,
         // lateness: one-shots that had to wait for their file, the longest wait, and synth stand-ins
         deferred, lateMaxMs: Math.round(lateMaxMs * 10) / 10, lateIds: lateIds.slice(), dropped,
         fallbacks, fallbackIds: fallbackIds.slice(), missing: missingIds.slice(),
@@ -1584,7 +1664,7 @@ export function createAudio(opts = {}) {
     },
     /**
      * One pitched synth note on the MUSIC bus (ducked like music; music volume applies): `voice` is one of
-     * SYNTH_VOICES (pluck bass lead pad bell organ bowed kick snare clap hat), `n` a note name ('C#4') or MIDI number (69 = A4;
+     * SYNTH_VOICES (pluck bass lead saw pad bell organ bowed kick snare clap hat crash riser, or your own: defineVoice), `n` a note name ('C#4') or MIDI number (69 = A4;
      * drums: 0 = their own tuning). o.len = seconds held (default per voice), o.gain, o.delay = seconds from now (a sequencer
      * schedules one tick ahead with it). At most NOTE_VOICES notes sound at once (more are dropped and counted in
      * stats().notesDropped). Traced like play(), so record.mjs --audio renders it. Returns the seconds it lasts (0 = not
@@ -1592,6 +1672,7 @@ export function createAudio(opts = {}) {
      * @param {string} voice @param {string | number} n @param {{ len?: number, gain?: number, delay?: number }} [o]
      */
     note(voice, n, o) {
+      NOTE_OPTIONS(o);
       if (tracing && !quiet) log('note', voice, o, undefined, n);
       if (!running()) return 0;
       const c = /** @type {BaseAudioContext} */ (ctx);
@@ -1693,6 +1774,9 @@ export function parseManifest(m) {
     const list = Array.isArray(r.sfx) ? r.sfx.filter((/** @type {any} */ p) => typeof p === 'string') : [];
     for (const p of list) if (!patternMatches(out, p, m.sets)) warnings.push(`scenes.${id}.sfx: "${p}" matches no sfx`);
     out.scenes[id] = { music: r.music, ambience: r.ambience, sfx: list };
+    if (r.reverb !== undefined) {
+      try { resolveReverb(r.reverb); out.scenes[id].reverb = r.reverb; } catch (e) { errors.push(`scenes.${id}.reverb: ${/** @type {Error} */ (e).message}`); }
+    }
   }
   if (m.aliases && typeof m.aliases === 'object') {
     /** @type {Record<string, string>} */ const al = {};

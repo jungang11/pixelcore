@@ -1,5 +1,5 @@
 // The fork's local patches to upstream body.js are opt-in (UPSTREAM.md "Local patches"): with none of the new options
-// createBiped / createStates draw exactly what the synced upstream commit drew. The fixture holds sha256 digests of a
+// createBiped / createStates draw exactly what the 0.3.0 upstream commit drew. The fixture holds sha256 digests of a
 // matrix of default-option renders (option sets × views × poses, plus createStates poses) made with the ORIGINAL
 // engine of the synced commit; this test renders the same matrix with the patched engine of this checkout.
 //
@@ -15,10 +15,10 @@ import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { HERE, REPO, tmpDir, readJSON, writeJSON } from './helpers.mjs';
-import { localPatches } from '../../../tools/check-public.mjs';
+import { enginePatches } from '../../../tools/check-public.mjs';
 
 const FIXTURE = path.join(HERE, 'fixtures/defaults-upstream.json');
-const ENGINE = path.join(REPO, 'skills/pixelcore/assets/engine');
+const ENGINE = path.join(REPO, 'skills/pxa/engine-0.3/assets/engine');
 
 const OPTS = [
   {}, { H: 28, head: 0.5, build: 1.3, hem: 0.3, sleeve: 'short', hairLen: 0, folds: 1, face: true },
@@ -82,15 +82,15 @@ function matrix(E) {
 
 const importEngine = (dir) => import(pathToFileURL(path.join(dir, 'pixelcore.js')).href);
 
-test('default options draw as the synced upstream engine (patches are opt-in)', async () => {
+test('default options draw as the 0.3.0 upstream engine (patches are opt-in)', async () => {
   const upstreamText = fs.readFileSync(path.join(REPO, 'UPSTREAM.md'), 'utf8');
-  const synced = /Synced commit:\s*`([0-9a-f]{7,40})`/.exec(upstreamText)[1];
+  const synced = /Engine base:\s*`([0-9a-f]{7,40})`/.exec(upstreamText)[1];
   if (process.env.PXA_UPDATE_DEFAULTS === '1') {
     // the original engine: this checkout's engine with every patched file as it is at the synced commit
     const base = path.join(tmpDir('defaults'), 'engine');
     fs.cpSync(ENGINE, base, { recursive: true });
     const prefix = 'skills/pixelcore/assets/engine/';
-    for (const f of new Set(localPatches(upstreamText).flatMap((p) => p.files))) {
+    for (const f of new Set(enginePatches(upstreamText).flatMap((p) => p.files))) {
       if (!f.startsWith(prefix)) continue;
       const text = execFileSync('git', ['show', `${synced}:${f}`], { cwd: REPO, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
       fs.writeFileSync(path.join(base, f.slice(prefix.length)), text);

@@ -17,6 +17,7 @@
 // An actor behind the play plane is drawn per frame, so it is not part of the rigid background: give it flat, unlit
 // styles in the tones of its layer (stack.tone) and draw it at that layer's z so fog and nearer layers treat it alike.
 
+import { takes } from '../core/options.js';
 import { DEPTH, zToByte } from '../gfx/depth.js';
 import { liveFromLayer, liveToLayer } from './camera.js';
 
@@ -32,6 +33,8 @@ export const laneScale = (s) => (s >= 0.875 ? 1 : s >= 0.625 ? 0.75 : 0.5);
 
 const P2 = new Float32Array(2);
 
+const OPTIONS = takes('createLane', 'z parallax scale layer');
+
 /**
  * @param {{ z?: number, parallax?: number | ArrayLike<number>, scale?: number,
  *   layer?: { z: number, parallax?: number | ArrayLike<number>, x?: number, y?: number } | null }} [o]
@@ -41,6 +44,7 @@ const P2 = new Float32Array(2);
  * @returns {Lane}
  */
 export function createLane(o = {}, depth = DEPTH) {
+  OPTIONS(o);
   const L = o.layer || null, z = o.z ?? (L ? L.z : depth.Z.ACTOR), p = o.parallax ?? (L && L.parallax != null ? L.parallax : depth.parallaxOf(z));
   const px = typeof p === 'number' ? p : p[0], py = typeof p === 'number' ? p : p[1], behind = z > depth.behind;
   return { z, zb: zToByte(z), px, py, scale: laneScale(o.scale ?? (behind ? px : 1)), ox: (L && L.x) || 0, oy: (L && L.y) || 0, behind, side: 0 };

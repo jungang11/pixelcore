@@ -12,6 +12,7 @@
 //   wallOpenings(w, h, o)                    a seeded layout of doors and windows for buildWall
 //   buildRoof(pb, o)                         'slope' (one plane) | 'pitched' (two) | 'hip' (three), shingle / plank rows
 //   buildDeck(pb, x, y, w, h, o)             plank deck seen from the side: lit top boards over a fascia
+//   buildBeam(pb, x0, y0, x1, y1, w, o)      a beam, post, rafter or brace at any angle: grain along it, worked edges, cut or split ends
 //   buildTruss(pb, x0, y0, x1, y1, w0, o)    lattice between two points: chords, posts, diagonals (masts, jibs, piers)
 //   buildHull(pb, o)                         a hull side-on: sheer, raked ends, strakes that converge, belly normals
 //   buildCanvas(pb, x, y, w, h, o)           cloth: an 'envelope' (gores round a ball that narrows to a neck) or a
@@ -28,13 +29,16 @@
 //   buildTruss(L, 300, 150, 300, 60, 12, { ramp: IRON, bay: 12, pattern: 'x' });        // a lattice mast
 //   buildCanvas(L, 80, 20, 70, 84, { ramp: CLOTH, gores: 9, patches: 4, bands: [{ at: 0.5, h: 7, ramp: TRIM }] });
 
+import { seedOf } from '../core/style.js';
+import { rangeOf } from '../core/math.js';
 import { hash2 } from '../core/rng.js';
 import { rampAt } from './tone.js';
 import { quantNormal, SHAPE_N, bandIndex } from './surface.js';
 import { scaleOf } from '../core/scale.js';
-import { shapePoly, shapeRect, shapeOp } from './form-shape.js';
-import { formPlane, formRidged, formFlat, formBevel } from './form-frame.js';
-import { patternOf } from './form-material.js';
+import { takes } from '../core/options.js';
+import { shapeBar, shapePoly, shapeRect, shapeOp } from './form-shape.js';
+import { formPlane, formRidged, formFlat, formBevel, formSweep } from './form-frame.js';
+import { PAT, patternOf } from './form-material.js';
 import { paintSurface } from './form-surface.js';
 
 /** @typedef {import('../gfx/pixelbuf.js').PixelBuf} PixelBuf */
@@ -92,6 +96,8 @@ function course(kind, lx, ly, pitch, seed, vary) {
  *   emis?: number, sill?: boolean, ramp?: ArrayLike<number>, color?: number, recess?: number, leaf?: number }} WallOpening
  */
 
+const WALL_OPENINGS_OPTIONS = takes('wallOpenings', 'doors windows lit shuttered door window leaf color emis seed unit');
+
 /**
  * A seeded LAYOUT OF OPENINGS for a wall front of w × h px: `doors` door voids standing on the floor, a row of windows
  * at head height between and beside them, of which a share is `lit` and a share `shuttered`; sizes vary a little, none
@@ -106,7 +112,8 @@ function course(kind, lx, ly, pitch, seed, vary) {
  * @returns {WallOpening[]}
  */
 export function wallOpenings(w, h, o = {}) {
-  const seed = o.seed ?? 0, nd = Math.max(0, Math.round(o.doors ?? 1));
+  WALL_OPENINGS_OPTIONS(o);
+  const seed = seedOf(o.seed, 0), nd = Math.max(0, Math.round(o.doors ?? 1));
   const SC = scaleOf(o.unit);
   const dw = Math.round(o.door ? o.door[0] : Math.max(4, Math.min(SC.px(14), w * 0.28))), dh = Math.round(o.door ? o.door[1] : Math.max(5, h * 0.62));
   const ww = Math.round(o.window ? o.window[0] : SC.px(5, 3)), wh = Math.round(o.window ? o.window[1] : SC.px(6, 3));
@@ -132,6 +139,9 @@ export function wallOpenings(w, h, o = {}) {
   }
   return out;
 }
+
+const BUILD_WALL_OPTIONS = takes('buildWall', 'ramp body courses:none|plank|board|block pitch vary side sideOn:left|right skew tilt sideStep face plinth trim seed shadow eave deep keyShade openings surface unit wear detail '
+  + 'props turn');
 
 /**
  * A WALL as two planes: the FRONT (flat to the viewer, or `face`) and, with `side` > 0, a SIDE face beside it whose
@@ -176,9 +186,10 @@ export function wallOpenings(w, h, o = {}) {
  * @returns {number} px written
  */
 export function buildWall(pb, x, y, w, h, o) {
+  BUILD_WALL_OPTIONS(o);
   x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
   if (/** @type {any} */ (o).surface) return wallSurface(pb, x, y, w, h, /** @type {any} */ (o));
-  const ramp = o.ramp, body = o.body ?? (ramp.length >> 1), seed = o.seed ?? 0, kind = o.courses ?? 'plank';
+  const ramp = o.ramp, body = o.body ?? (ramp.length >> 1), seed = seedOf(o.seed, 0), kind = o.courses ?? 'plank';
   const SC = scaleOf(/** @type {any} */ (o).unit ?? pb);                    // px defaults scale with the frame (core/scale.js)
   const pitch = Math.max(2, Math.round(o.pitch ?? SC.px(4, 2))), vary = o.vary ?? 0.3, tilt = o.tilt ?? 0.75;
   const side = Math.max(0, Math.round(o.side ?? 0)), sgn = (o.sideOn ?? 'right') === 'left' ? -1 : 1, skew = Math.round(o.skew ?? 0);
@@ -264,6 +275,9 @@ export function buildWall(pb, x, y, w, h, o) {
   return n;
 }
 
+const BUILD_ROOF_OPTIONS = takes('buildRoof', 'x y w h ramp body kind:hip|slope|pitched top ridge flat split side rows:none|plank|shingle pitch tab vary worn tilt sideTilt face eave cap lift seed deep keyShade surface unit '
+  + 'angle turn detail props');
+
 /**
  * A ROOF as planes with courses. The box is the roof's: (x, y) its top-left, w the EAVE width, h its height.
  *   'slope'    one plane that looks up at the viewer (the eave side of a pitched roof, a lean-to); `top` = [a, b] px the
@@ -299,11 +313,10 @@ export function buildWall(pb, x, y, w, h, o) {
  * @returns {number} px written
  */
 export function buildRoof(pb, o) {
+  BUILD_ROOF_OPTIONS(o);
   if (/** @type {any} */ (o).surface) return roofSurface(pb, /** @type {any} */ (o));
   const x = Math.round(o.x), y = Math.round(o.y), w = Math.max(1, Math.round(o.w)), h = Math.max(1, Math.round(o.h));
-  const kind = o.kind ?? 'slope', rows = o.rows ?? 'shingle', ramp = o.ramp, body = o.body ?? (ramp.length >> 1), seed = o.seed ?? 0;
-  if (kind !== 'slope' && kind !== 'pitched' && kind !== 'hip') throw new Error(`buildRoof: unknown kind '${kind}' (slope, pitched, hip)`);
-  if (rows !== 'shingle' && rows !== 'plank' && rows !== 'none') throw new Error(`buildRoof: unknown rows '${rows}' (shingle, plank, none)`);
+  const kind = o.kind ?? 'slope', rows = o.rows ?? 'shingle', ramp = o.ramp, body = o.body ?? (ramp.length >> 1), seed = seedOf(o.seed, 0);
   const pitch = Math.max(2, Math.round(o.pitch ?? scaleOf(/** @type {any} */ (o).unit ?? pb).px(4, 2))), tab = Math.max(2, Math.round(o.tab ?? pitch * 1.5 + 1));
   const vary = o.vary ?? 0.3, worn = o.worn ?? 0.05, tilt = o.tilt ?? 0.6, st = o.sideTilt ?? 0.8;
   const eave = o.eave ?? 1, cap = o.cap ?? 1, zb0 = pb.zb, occR = pb.occ, dk = o.deep ? -2 : -1;
@@ -354,6 +367,8 @@ export function buildRoof(pb, o) {
   return n;
 }
 
+const BUILD_DECK_OPTIONS = takes('buildDeck', 'ramp body top pitch fpitch joist vary tilt seed surface unit wear detail props');
+
 /**
  * A PLANK DECK seen from the side: `top` rows of boards that face UP (the walk surface: board ends as seams along x,
  * a clean worn first row, drawn 1 depth byte nearer as a lip) over a FASCIA that faces the viewer a step darker, with
@@ -371,9 +386,10 @@ export function buildRoof(pb, o) {
  * @returns {number} px written
  */
 export function buildDeck(pb, x, y, w, h, o) {
+  BUILD_DECK_OPTIONS(o);
   x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
   if (/** @type {any} */ (o).surface) return deckSurface(pb, x, y, w, h, /** @type {any} */ (o));
-  const ramp = o.ramp, body = o.body ?? (ramp.length >> 1), seed = o.seed ?? 0, vary = o.vary ?? 0.3, tilt = o.tilt ?? 0.75;
+  const ramp = o.ramp, body = o.body ?? (ramp.length >> 1), seed = seedOf(o.seed, 0), vary = o.vary ?? 0.3, tilt = o.tilt ?? 0.75;
   const SC = scaleOf(/** @type {any} */ (o).unit ?? pb);                    // px defaults scale with the frame (core/scale.js)
   const top = Math.max(1, Math.min(h, Math.round(o.top ?? SC.px(3, 2)))), pitch = Math.max(3, Math.round(o.pitch ?? SC.px(9, 3)));
   const fp = Math.round(o.fpitch ?? SC.px(4, 2)), joist = Math.round(o.joist ?? 0), jh = Math.min(3, h - top - 2), zb0 = pb.zb;
@@ -422,6 +438,8 @@ function member(/** @type {PixelBuf} */ pb, /** @type {number} */ ax, /** @type 
   }
 }
 
+const BUILD_TRUSS_OPTIONS = takes('buildTruss', 'ramp body w1 bay pattern posts chord web webStep nodes tilt face');
+
 /**
  * A LATTICE / TRUSS between two points: two chords `w0` px apart at the start (→ `w1` at the end: a taper), posts
  * across at every bay and diagonals by `pattern`: 'z' one per bay, alternating (a zigzag), 'n' all the same way,
@@ -439,6 +457,7 @@ function member(/** @type {PixelBuf} */ pb, /** @type {number} */ ax, /** @type 
  * @returns {number} members drawn
  */
 export function buildTruss(pb, x0, y0, x1, y1, w0, o) {
+  BUILD_TRUSS_OPTIONS(o);
   const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy);
   if (len < 1) return 0;
   const ax = -dy / len, ay = dx / len, w1 = o.w1 ?? w0, bay = Math.max(3, o.bay ?? w0), nbay = Math.max(1, Math.round(len / bay));
@@ -467,6 +486,8 @@ export function buildTruss(pb, x0, y0, x1, y1, w0, o) {
   return n;
 }
 
+const BUILD_HULL_OPTIONS = takes('buildHull', 'x y w h ramp body flip bow stern bowRise sternRise sheer strakes wale keel vary tilt seed unit');
+
 /**
  * A HULL seen side-on. The box is the hull's: its deck line sags `sheer` px amidships, the keel line rises toward the
  * bow (over the last `bow` share of the length, by `bowRise` of the height: 1 = a stem that meets the deck) and
@@ -486,8 +507,9 @@ export function buildTruss(pb, x0, y0, x1, y1, w0, o) {
  * @returns {number} px written
  */
 export function buildHull(pb, o) {
+  BUILD_HULL_OPTIONS(o);
   const x = Math.round(o.x), y = Math.round(o.y), w = Math.max(1, Math.round(o.w)), h = Math.max(2, Math.round(o.h));
-  const ramp = o.ramp, body = o.body ?? (ramp.length >> 1), seed = o.seed ?? 0, flip = !!o.flip;
+  const ramp = o.ramp, body = o.body ?? (ramp.length >> 1), seed = seedOf(o.seed, 0), flip = !!o.flip;
   const bowS = Math.max(0.01, o.bow ?? 0.24), sternS = Math.max(0.01, o.stern ?? 0.12), bowRise = o.bowRise ?? 1, sternRise = o.sternRise ?? 0.6;
   const sheer = o.sheer ?? Math.max(1, Math.round(h * 0.12)), pitch = Math.max(2, Math.round(o.strakes ?? scaleOf(/** @type {any} */ (o).unit ?? pb).px(4, 2)));
   const wale = o.wale ?? 2, keel = o.keel ?? 1, vary = o.vary ?? 0.3, tilt = o.tilt ?? 1;
@@ -525,6 +547,9 @@ const ENV_TILT = Object.freeze([
   Object.freeze([0.82, 0.58, 0.3, 0.05, -0.4, -0.7]),
 ]);
 
+const BUILD_CANVAS_OPTIONS = takes('buildCanvas', 'ramp body shape equator neck taper under gores rows top bottom sag scallop scallopW belly bellyY slope seams:x|y pitch irregular vary ramp2 '
+  + 'patches patchRamp bands net hem tilt facets seed shade:bands|facets steps seam seamStep seamRamp patchSize ragged crown unit', '', { net: 'color every from to' });
+
 /**
  * CANVAS: sewn cloth as a lit form.
  *   shape 'envelope'  a ball of cloth in the box that narrows to a neck at the bottom (`equator` = the widest row as a
@@ -546,7 +571,7 @@ const ENV_TILT = Object.freeze([
  * Both: seams are `seam` px wide, `seamStep` steps darker (1 px, −1; a rope-seamed envelope: seam 2, seamStep −2, or
  * `seamRamp` = the rope's own ramp) and wander (`irregular`), a share of cloths sits a step up / down (`vary`: faded
  * and newer cloth), `ramp2` colours every other cloth (stripes), `patches` stitched patches (a step off, a dashed
- * darker border; `patchSize` [min, max] as a share of the box's short side, `ragged` 0..1 = uneven four-sided patches
+ * darker border; `patchSize` [min, max] or one number, a share of the box's short side, `ragged` 0..1 = uneven four-sided patches
  * with torn edges instead of squares), `bands` [{ at 0..1 down the box, h px, ramp, body, curve px }] a band of another cloth across
  * (curve: its ends droop that many px), `net` { color, every, from, to } a rope net: dashed lines down the middle of
  * every `every`-th cloth between the shares `from`..`to` of the height and a ring at `from`; the hem is a step darker.
@@ -559,7 +584,7 @@ const ENV_TILT = Object.freeze([
  *   bands?: ReadonlyArray<{ at: number, h: number, ramp: ArrayLike<number>, body?: number, curve?: number }>,
  *   net?: { color: number, every?: number, from?: number, to?: number } | null, hem?: boolean,
  *   tilt?: ReadonlyArray<number>, facets?: number, seed?: number, shade?: 'bands' | 'facets', steps?: number, seam?: number,
- *   seamStep?: number, seamRamp?: ArrayLike<number> | null, patchSize?: ArrayLike<number>, ragged?: number, crown?: number }} o
+ *   seamStep?: number, seamRamp?: ArrayLike<number> | null, patchSize?: number | ArrayLike<number>, ragged?: number, crown?: number }} o
  *   equator 0.42 · neck 0.18 · taper 1.6 · under 0.8 · gores 8 (panel: w / pitch) · rows 4 (panel: h / (pitch × 1.6)) ·
  *   pitch 12 · belly 0.6 · irregular 0.35 · vary 0.3 · patches 3 · hem true · tilt [0.35, 0.75] · facets 8 · shade
  *   ('bands' for an envelope over 40 px unless facets / tilt are given, else 'facets') · steps 5 · seam 1 px · seamStep −1 ·
@@ -567,10 +592,11 @@ const ENV_TILT = Object.freeze([
  * @returns {number} px written
  */
 export function buildCanvas(pb, x, y, w, h, o) {
+  BUILD_CANVAS_OPTIONS(o);
   x = Math.round(x); y = Math.round(y); w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
   const shape = o.shape ?? 'envelope', env = shape === 'envelope';
   if (!env && shape !== 'panel') throw new Error(`buildCanvas: unknown shape '${shape}' (envelope, panel)`);
-  const ramp = o.ramp, ramp2 = o.ramp2 ?? null, body = o.body ?? (ramp.length >> 1), seed = o.seed ?? 0;
+  const ramp = o.ramp, ramp2 = o.ramp2 ?? null, body = o.body ?? (ramp.length >> 1), seed = seedOf(o.seed, 0);
   const irr = o.irregular ?? 0.35, vary = o.vary ?? 0.3, tiltL = o.tilt ?? CANVAS_TILT, facets = o.facets ?? 8, hem = o.hem ?? true;
   const eq = Math.min(0.9, Math.max(0.1, o.equator ?? 0.42)), neck = o.neck ?? 0.18, tq = (o.taper ?? 1.6) / 2, under = o.under ?? 0.8;
   const tp = o.top ?? ZERO2, bt = o.bottom ?? ZERO2, belly = o.belly ?? 0.6, bellyY = o.bellyY ?? 0, slope = o.slope ?? 0;
@@ -580,7 +606,7 @@ export function buildCanvas(pb, x, y, w, h, o) {
   const banded = env && (o.shade ?? (Math.min(w, h) > 40 && o.facets === undefined && o.tilt === undefined ? 'bands' : 'facets')) === 'bands';
   const bsteps = Math.max(3, Math.min(6, Math.round(o.steps ?? 5))), btilt = ENV_TILT[bsteps - 3];
   const seamW = Math.max(1, Math.round(o.seam ?? 1)), seamStep = Math.round(o.seamStep ?? -1), seamRamp = o.seamRamp ?? null;
-  const pSize = o.patchSize ?? PATCH_SIZE, ragged = Math.min(1, Math.max(0, o.ragged ?? 0)), crown = Math.max(0, Math.round(o.crown ?? 0));
+  const pSize = rangeOf(o.patchSize, PATCH_SIZE), ragged = Math.min(1, Math.max(0, o.ragged ?? 0)), crown = Math.max(0, Math.round(o.crown ?? 0));
   const cx = x + w / 2, hw = w / 2, net = o.net ?? null, nEvery = Math.max(1, Math.round(net ? net.every ?? 1 : 1));
   const nFrom = net ? net.from ?? 0.45 : 0, nTo = net ? net.to ?? 1 : 0, bands = o.bands ?? null;
   /** half width of the envelope (share of w / 2) at the row share v */
@@ -707,7 +733,7 @@ export function buildCanvas(pb, x, y, w, h, o) {
  */
 function roofSurface(pb, o) {
   const S = scaleOf(o.unit ?? pb), x = Math.round(o.x), y = Math.round(o.y), w = Math.max(1, Math.round(o.w)), h = Math.max(1, Math.round(o.h));
-  const kind = o.kind ?? 'slope', rows = o.rows ?? 'shingle', seed = o.seed ?? 0, angle = o.angle ?? 38, turn = o.turn ?? 48;
+  const kind = o.kind ?? 'slope', rows = o.rows ?? 'shingle', seed = seedOf(o.seed, 0), angle = o.angle ?? 38, turn = o.turn ?? 48;
   const pitch = Math.max(3, Math.round(o.pitch ?? S.px(7))), tab = Math.max(3, Math.round(o.tab ?? pitch * 1.5 + 1));
   let a = 0, b = 0, tL = 0, eL = 0, tR = w, eR = w;
   if (kind === 'pitched') { const rx = (o.ridge ?? 0.5) * w, fl = o.flat ?? 0; a = Math.max(0, rx - fl / 2); b = Math.max(0, w - rx - fl / 2); tL = rx; eL = (o.split ?? o.ridge ?? 0.5) * w; }
@@ -746,7 +772,7 @@ function roofSurface(pb, o) {
  * @param {PixelBuf} pb @param {number} x @param {number} y @param {number} w @param {number} h @param {any} o @returns {number}
  */
 function wallSurface(pb, x, y, w, h, o) {
-  const S = scaleOf(o.unit ?? pb), ramp = o.ramp, body = o.body ?? (ramp.length >> 1), seed = o.seed ?? 0, kind = o.courses ?? 'plank';
+  const S = scaleOf(o.unit ?? pb), ramp = o.ramp, body = o.body ?? (ramp.length >> 1), seed = seedOf(o.seed, 0), kind = o.courses ?? 'plank';
   const pitch = Math.max(2, Math.round(o.pitch ?? S.px(4, 2))), step = o.deep ? -2 : -1, ops = o.openings || [], zb = pb.zb;
   const pattern = kind === 'none' ? null : kind === 'block' ? patternOf('courses', { cell: [pitch * 2.2, pitch], seed, step, unit: S })
     : patternOf('boards', { cell: [pitch * 8, pitch], along: kind === 'board' ? 'v' : 'u', seed, step, unit: S });
@@ -775,12 +801,80 @@ function wallSurface(pb, x, y, w, h, o) {
   return n;
 }
 
+/** What a member is made of, for buildBeam: rows of its options. Copy one and change it, or write your own. */
+export const BEAM_ROWS = /** @type {Record<string, Readonly<Record<string, any>>>} */ (Object.freeze({
+  timber: Object.freeze({ ends: 'split', edge: 1, wobble: 0.5, grain: 0.55, run: 2.6, cracks: 0.6, wear: 0.3 }),
+  sawn: Object.freeze({ ends: 'square', edge: 1, wobble: 0, grain: 0.35, run: 4, cracks: 0.15, wear: 0.1 }),
+  log: Object.freeze({ ends: 'square', edge: 0, wobble: 0.6, round: true, grain: 0.5, run: 2, cracks: 0.5, wear: 0.3 }),
+  iron: Object.freeze({ ends: 'square', edge: 1, wobble: 0, grain: 0, cracks: 0, flange: 2, studs: 8, wear: 0.35 }),
+  stone: Object.freeze({ ends: 'square', edge: 1, wobble: 0.4, grain: 0.5, run: 0.55, lane: 0.3, cracks: 0.15, joints: 2.4, wear: 0.4 }),
+  pipe: Object.freeze({ ends: 'square', edge: 0, wobble: 0, round: true, grain: 0, cracks: 0, joints: 6, wear: 0.15 }),
+}));
+
+const BUILD_BEAM_OPTIONS = takes('buildBeam', 'ramp of body z occ light seed ends edge wobble round grain run lane cracks joints flange studs wear detail pattern unit');
+
+/**
+ * A SQUARED MEMBER AT ANY ANGLE, from (x0, y0) to (x1, y1), `w` px across: a beam, a lintel, a post, a rafter, a brace, a sleeper, a mast,
+ * a girder, a pipe. Its grain, cracks, joints and studs run along it whatever its angle, its long edges and its ends are worked and catch the
+ * light, and what is painted later at the same z lies on it.
+ *   buildBeam(L, 40, 120, 180, 40, 9, { ramp: OAK, ends: 'plumb' });                                  // a rafter cut to its wall
+ *   const girder = buildBeam(L, 0, 60, 320, 60, 12, { ramp: IRON, of: 'iron' }), p = girder.at(80, 0);   // p: the px 80 along it, on its middle
+ * @param {PixelBuf} pb @param {number} x0 @param {number} y0 @param {number} x1 @param {number} y1 @param {number} w
+ * @param {{ ramp: ArrayLike<number>, of?: string | Record<string, any>, body?: number, z?: number, occ?: number, light?: any, seed?: number, ends?: string | ArrayLike<string>, edge?: number,
+ *   wobble?: number, round?: boolean, grain?: number, run?: number, lane?: number, cracks?: number, joints?: number, flange?: number, studs?: number, wear?: number, detail?: number,
+ *   pattern?: ((F: any, M: any) => number) | null }} o  z, occ: the brush's · body: its tone, a step of the ramp (the middle) · light: its light props
+ *   of      'timber' (default) · 'sawn' · 'log' · 'iron' · 'stone' · 'pipe' (BEAM_ROWS), or a row of your own. Any field below goes over it:
+ *   ends    'square' · 'plumb' · 'split' · 'round', one or [start, end] (shapeBar) · edge px of worked edge (1; 0: none) · wobble px · round: a round section
+ *   grain   0..1: how much of it is a step off its tone, in runs along it · run: their length, in widths · lane: their breadth, in widths (none: 1 px, 2
+ *           from 9 px on) · cracks 0..1: long dark checks, and at the ends
+ *   joints  a seam across it every so many widths (0: none) · flange px: a line that far inside each long edge (0) · studs px apart along the flanges, or down the middle (0)
+ *   pattern (F, M) => step in F.u along, F.v across from the middle: in place of grain, cracks, joints, flange and studs
+ * @returns {{ px: number, len: number, angle: number, at: (u: number, v?: number) => [number, number] }} px written, its length, its angle in degrees, and where a place on it is
+ */
+export function buildBeam(pb, x0, y0, x1, y1, w, o) {
+  BUILD_BEAM_OPTIONS(o);
+  const row = typeof o.of === 'object' ? o.of : BEAM_ROWS[o.of ?? 'timber'];
+  if (!row) throw new Error(`buildBeam: no row '${o.of}' (have: ${Object.keys(BEAM_ROWS).join(', ')})`);
+  if (!(w >= 1) || !Number.isFinite(x0 + y0 + x1 + y1)) throw new RangeError(`buildBeam(pb, x0, y0, x1, y1, w, o): from ${x0}, ${y0} to ${x1}, ${y1}, ${w} px wide`);
+  const q = /** @type {any} */ ({ ...row, ...Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) }), seed = q.seed ?? hash2(Math.round(x0 + x1 * 3), Math.round(y0 + y1 * 5), 17) * 1e4 | 0;
+  const len = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / len, uy = (y1 - y0) / len, angle = (Math.atan2(uy, ux) * 180) / Math.PI, h = w / 2;
+  const shape = shapeBar(x0, y0, x1, y1, w, { ends: q.ends, wobble: w >= 5 ? q.wobble : 0, seed });
+  // u along it, v across from its middle: the axes given outright, so that they turn with it at any angle
+  const plane = formPlane({ origin: [x0, y0], axes: [ux, uy, -uy, ux], normal: [0, 0] });
+  const face = q.round && w >= 3 ? formSweep([[x0, y0], [x1, y1]], { width: w }) : plane;
+  const form = q.edge > 0 && w >= 3 ? formBevel(shape, { width: Math.min(q.edge, Math.floor(w / 3)), depth: 1, base: face }) : face;
+  const run = Math.max(6, w * (q.run ?? 3)), lane = q.lane ? Math.max(1, Math.round(q.lane * w)) : w >= 9 ? 2 : 1, fl = q.flange > 0 && w >= 6 ? q.flange : 0, seam = (q.joints ?? 0) * w, checks = Math.round((len / (w * 7)) * (q.cracks ?? 0) * 2);
+  /** long dark checks: [from, to, across] */
+  const cr = Array.from({ length: checks }, (_, k) => { const a = hash2(k, 21, seed) * len, l = w * (1 + 2.5 * hash2(k, 22, seed)); return [a, a + l, Math.floor((hash2(k, 23, seed) - 0.5) * (w - 3))]; });
+  const own = (/** @type {any} */ F) => {
+    const u = plane2(F, 0), v = plane2(F, 1), row2 = Math.floor(v / lane), end = Math.min(u, len - u);
+    if (seam > 0 && u > 2 && u < len - 2 && ((u % seam) + seam) % seam < 1) { PAT.dz = 1; return -1; }
+    if (fl > 0) {
+      const inset = h - Math.abs(v + 0.01);
+      if (inset >= fl && inset < fl + 1) { PAT.dz = 1; return -1; }
+      if (q.studs > 0 && inset >= fl + 2 && inset < fl + 4 && w >= 12) { const s = ((u % q.studs) + q.studs) % q.studs; if (s < 2) return s < 1 && inset < fl + 3 ? 1 : -1; }
+    } else if (q.studs > 0 && Math.abs(v) < 1) { const s = ((u % q.studs) + q.studs) % q.studs; if (s < 2) return s < 1 ? 1 : -1; }
+    if (q.cracks > 0) {
+      for (const c of cr) if (u >= c[0] && u < c[1] && Math.floor(v) === c[2]) { PAT.dz = 1; return -2; }
+      if (w >= 6 && end < w * 0.9 * hash2(row2, 31, seed) * q.cracks && (row2 & 1)) return -1;
+    }
+    if (!(q.grain > 0)) return 0;
+    const off = hash2(row2, 41, seed) * run, cell = Math.floor((u + off) / (run * (0.6 + 0.8 * hash2(row2, 42, seed)))), g = hash2(cell, row2, seed + 43);
+    return g < q.grain * 0.5 ? -1 : g > 1 - q.grain * 0.16 ? 1 : 0;
+  };
+  /** the px in the beam's own axes (a round section counts v round itself) */
+  function plane2(/** @type {any} */ F, /** @type {number} */ a) { const ax = F.x + 0.5 - x0, ay = F.y + 0.5 - y0; return a ? ay * ux - ax * uy : ax * ux + ay * uy; }
+  const px = paintSurface(pb, shape, form, { ramp: o.ramp, body: q.body ?? (o.ramp.length >> 1), pattern: o.pattern !== undefined ? o.pattern : own, wear: q.wear ?? 0, detail: q.detail ?? 1, seed, vary: 0,
+    light: q.light ?? pb.matId, occ: q.occ ?? pb.occ, unit: scaleOf(q.unit ?? pb) }, { z: q.z });
+  return { px, len, angle, at: (u, v = 0) => [Math.round(x0 + ux * u - uy * v), Math.round(y0 + uy * u + ux * v)] };
+}
+
 /**
  * buildDeck({ surface: true }): the slab as three surfaces (see buildDeck).
  * @param {PixelBuf} pb @param {number} x @param {number} y @param {number} w @param {number} h @param {any} o @returns {number}
  */
 function deckSurface(pb, x, y, w, h, o) {
-  const S = scaleOf(o.unit ?? pb), ramp = o.ramp, body = o.body ?? (ramp.length >> 1), seed = o.seed ?? 0;
+  const S = scaleOf(o.unit ?? pb), ramp = o.ramp, body = o.body ?? (ramp.length >> 1), seed = seedOf(o.seed, 0);
   const top = Math.max(1, Math.min(h, Math.round(o.top ?? S.px(3, 2)))), pitch = Math.max(3, Math.round(o.pitch ?? S.px(9, 3))), fp = Math.round(o.fpitch ?? S.px(4, 2));
   const mat = { ramp, body, vary: o.vary ?? 0.3, wear: o.wear ?? 0, detail: o.detail ?? 1, seed, unit: S, light: o.props ?? pb.matId, occ: pb.occ }, z = pb.zb / 255;
   // the walk surface faces up (a lip 1 byte nearer); its boards run away from the viewer, so their ends are seams along x

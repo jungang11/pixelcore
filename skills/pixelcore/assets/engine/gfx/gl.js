@@ -6,6 +6,8 @@
 // that compileShader() inserts right after the `#version` line of every shader compiled for that context — so any
 // pass, built-in or user-written, can use Z_FRONT, PLAY_Z_MIN, PARALLAX_OF(z), VIEW_W … (see depth.js, renderer.js).
 
+import { takes } from '../core/options.js';
+
 /**
  * @typedef {Object} GLCaps
  * @property {boolean} floatTargets   RGBA16F renderable (EXT_color_buffer_float or half_float)
@@ -273,6 +275,8 @@ function makeSetter(gl, type, size, l) {
  * @property {ArrayBufferView|null} [data]
  */
 
+const TEXTURE_OPTIONS = takes('createTexture', 'width height depth internalFormat format type filter wrap data');
+
 /**
  * Create a 2D (or 3D) texture with immutable-ish storage via texImage.
  * @param {WebGL2RenderingContext} gl
@@ -280,6 +284,7 @@ function makeSetter(gl, type, size, l) {
  * @returns {WebGLTexture}
  */
 export function createTexture(gl, o) {
+  TEXTURE_OPTIONS(o);
   const tex = /** @type {WebGLTexture} */ (gl.createTexture());
   const target = o.depth ? gl.TEXTURE_3D : gl.TEXTURE_2D;
   const internalFormat = o.internalFormat ?? gl.RGBA8;
@@ -314,6 +319,8 @@ export function createTexture(gl, o) {
  * @property {() => void} dispose
  */
 
+const TARGET_OPTIONS = takes('createTarget', 'width height depth attachments');
+
 /**
  * Create a render target with 1..N colour attachments and optional depth.
  * @param {WebGL2RenderingContext} gl
@@ -322,6 +329,7 @@ export function createTexture(gl, o) {
  * @returns {Target}
  */
 export function createTarget(gl, o) {
+  TARGET_OPTIONS(o);
   const attachments = o.attachments ?? [{}];
   const fbo = /** @type {WebGLFramebuffer} */ (gl.createFramebuffer());
   gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);

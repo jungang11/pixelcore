@@ -193,7 +193,7 @@ test('spec: lights true / object, halo values, off by default (source hash of a 
 });
 
 test('Unity fixture Fixtures~/scene_lit is what the decomposition writes (PXA_UPDATE_FIXTURE=1 rewrites it)', async () => {
-  const png = await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/scripts/lib/png.mjs')).href);
+  const png = await import(pathToFileURL(path.join(REPO, 'skills/pxa/engine-0.3/scripts/lib/png.mjs')).href);
   const p = await packLit((im, o) => png.encodePNG(im, o));
   const dir = path.join(REPO, 'unity/com.pixelcoreunity.pxa/Tests/Editor/Fixtures~/scene_lit');
   assert.equal(p.manifest.generator.version, PXA_VERSION);

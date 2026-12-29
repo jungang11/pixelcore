@@ -9,8 +9,8 @@ Light is a set of OPERATORS, each a separate cause with its own switch and its o
 and air (§2–§3, §6–§8), the rigid rule (§5), every env field (§11), forms and palette under light (§12–§16), and
 the operators that read a px's material (§18–§22). §4 holds worked settings for a few moods. Px numbers are as at a
 360 px short side unless they say otherwise; the engine scales its own defaults with the frame, and a number you
-pass is px of your frame (`S.px(n)`). Field table source of truth: `assets/engine/gfx/lightenv.js`
-(`LIGHT_ENV_FIELDS`). Commands assume `S=<skill folder>` (absolute path) and run from your project folder.
+pass is px of your frame (`S.px(n)`). The field table: `ref.mjs env`. Commands assume `S=<skill folder>` (absolute
+path) and run from your project folder.
 
 - [1. The model on one page](#1-the-model-on-one-page)
 - [2. Light kinds](#2-light-kinds)
@@ -34,6 +34,7 @@ pass is px of your frame (`S.px(n)`). Field table source of truth: `assets/engin
 - [20. Contact and crevice occlusion](#20-contact-and-crevice-occlusion)
 - [21. The key in one call; spills from emitters](#21-the-key-in-one-call-spills-from-emitters)
 - [22. Cast shadow baked into a plane; shading a buffer without a browser](#22-cast-shadow-baked-into-a-plane-shading-a-buffer-without-a-browser)
+- [23. Paint the colour that shows](#23-paint-the-colour-that-shows)
 
 ## 1. The model on one page
 
@@ -48,7 +49,7 @@ The frame splits at the back wall of the play band (`WALL` z .56; "behind" start
 |---|---|---|
 | key light | sun pass: depth-offset shadows + world-space cast shadows | everywhere; `sun.farWell` + shafts: only in the haze's well; baked key shade (`sun.farShadow`, §12) |
 | bounce, emitters | GI per frame (radiance cascades) + world-space sky map | constant `gi.sky × gi.far` |
-| point lights (`addLight`) | analytic surface term + GI | never |
+| lamps (`addLight`) | analytic surface term + GI | `env.lamps`, worked out once per layer |
 | haze / god rays | – | frozen `shafts`, per layer, in layer px |
 | fog | never | depth fog (+ optional mist) |
 | darkness | `env.dark` × darkness map (world px) | constant `env.darkFar` |
@@ -81,40 +82,79 @@ WALL gets 42 % of `far`.
 | emissive pixels | bake `emis` (PixelBuf `brush({ emis })`, Batch style `emis`) | itself + bloom + GI (play band z .25–.56; background × `gi.bgGain`) | yes | flames, screens, crystals, lit windows |
 | `addLight` `'plain'` | `r.addLight({ … })` per frame | GI only; a pool on surfaces once the scene is dark | yes | soft bounce from an emitter |
 | `addLight` `'point'` | `kind: 'point'` | analytic falloff, occluded by solids, + GI, + `bloom.glow` | yes | lamps, fires, the hero lights (≤ 12 shown in full) |
-| landing light | `kind: 'point', soft: true, aspect, gi` | a coreless pool where light from out of view lands (§7) | yes | a patch under a roof opening, a window's pool on a floor or bench |
+| `addLight` `'spot'` | `kind: 'spot', dir, angle, width, cookie` | a `'point'` light in a cone, from a glass `width` px across, through blinds, a lattice, leaves or a bitmap of your own | yes | a lighthouse, a searchlight, a headlamp, light through a window |
+| `addLight` `'tube'` | `kind: 'tube', x0, y0, x1, y1` | a line as bright beside its middle as a `'point'` light; one budget slot | yes | neon, a strip light, a lava edge |
+| a lamp's beam or glow in the air | `env.air: 'dust'`, once for the scene; `scatter: 0..1` for one lamp | light one sees through, in fainter steps outward, before wall, far layers and sky; solids cut wedges into it | moves with the play plane | a lamp in dust, fog, rain, water, a street lamp at night |
+| a lamp on a far plane | `env.lamps: [{ plane: 'bg1', x, y, radius: 60, color }]`, in the layer's px | that ONE layer, with the shadows its solids throw | yes | lamps that stand far off; one glow over every plane behind: `env.areas` |
+| light through an opening | `addAreaLight` with `floor` (kind `'pane'`) | the opening's own picture on the floor, the wall and who stands in it, one strength, softer the farther (§7) | yes | bars, a door ajar, a grate, leaves, spokes that turn |
+| landing light | `kind: 'point', soft: true, aspect, gi` | a coreless pool where light with no picture lands (§7) | yes | a glow from round a corner |
 | `addLight` `'spark'` | `kind: 'spark'` | 3 flat levels, weak only on the HERO band (draw the carrier at `Z.HERO`, or its own light floods it) | yes | a light an actor carries |
 | `addLight` `'glow'` | `kind: 'glow'` | smooth patch in its own colour, lit scenes too | yes | magic, screens lighting a face |
-| area light | `addAreaLight(r, {…})` | SOFT `'point'` samples on an outline, spaced so they merge (§7) | yes | windows, discs, screens, fire pits |
+| area light | `addAreaLight(r, {…})` | even light round its outline (§7) | yes | windows, discs, screens, fire pits |
 | haze / god rays | `env.shafts` | background + sky, frozen per scene | yes | light wells, sun through openings, rays from a surface above |
 | fog | `env.fog` | background only | yes | depth separation |
 | area glow | `env.areas[]` + `env.areaGlow` | background, columns and pools in each layer's own px (§11 across layers) | yes | glow rising from a pit, fire, opening; a lamp's spill |
 | bloom | `env.bloom` | bright and emissive px; `bloom.glow` round `'point'` emitters | world-anchored | the presence of a flame in the air |
 | additive fx | `r.fx.style({ blend: 'add' })` + `fx.band/poly/glow` | drawn per frame over anything | NOT when the camera scrolls | interior beams, motes, flashes (locked camera) |
+| glow of an effect | `r.emit(x, y, 0xff9040, 0.8)`, `r.emitPoints(buf, n)` | the play plane within 128 px, through the GI; walls stop it, no lamp pays for it (§8) | yes | what glows steadily: embers, motes, wisps, a spell's core |
+| flash pool | `createFlashPools()` | a few `'glow'` lights with `gi: 0` under the marks of a burst, in the places the lamps leave (§8) | yes | what bursts: sparks, hits, shells, muzzles |
 | darkness map | `r.setDarkMap(…)` | dims key/fill per world px | yes | dark zones, gobos (lattice, foliage, blinds) |
 
-`addLight` takes world px and linear colour: `{ x, y, color, intensity = 1, radius = 64, kind, soft, aspect, gi,
-important, name }`. Fluence ≈ `intensity` at radius/9 with a 1/d tail; the analytic term reaches `cutoff · radius`
-(2 × radius). A `'plain'` light makes a pool only with radius ≥ 24 and intensity ≥ `lights.pool.min` (.2). Call it
-every frame between `begin` and `end` (up to 256 per frame).
+`addLight` takes world px and linear colour, every frame between `begin` and `end` (every option: `ref.mjs api addLight`).
+Fluence ≈ `intensity` at radius/9 with a 1/d tail; a lamp reaches 2 × `radius`. A `'plain'` light makes a pool only with
+radius ≥ 24 and intensity ≥ .2.
 
-**Budget.** 12 analytic lights are shown in full (`lights.budget`, max 16). Past that, lights rank by distance from
-the view centre minus radius (sparks first, then `'point'`, `'glow'`, pools last) and the last ones fade out;
-area-light samples count one each. Mark the scene's key lamp `important:
-true` (it sorts ahead of all others) and give lights a `name`. When the budget fades a light, the renderer writes one
-console line naming it, and `__px.stats().lightBudget` holds `{ candidates, used, dropped, droppedIdx }`.
+- **No core**: `soft: true` for any light with no fixture to hide it: light that lands from out of view, a fill, area samples.
+  `aspect` shapes its pool: .3–.5 on a floor or a bench, 2–3 a column on a wall.
+- **`gi`**, its share of the bounce: 0 for a flash and for what sweeps, .2–.5 for a landing patch.
+- **`on: [z0, z1]`** lands light and beam on that depth range only: a lamp that spares the figure under it. Its bounce goes everywhere
+  (strict: `gi: 0`). A ground made with `formHeight` or `formRelief` moves its depth by up to 6 bytes: paint it with `depth: 0` before a
+  range can name it.
+- **The depth it stands at**: `z: Z.SURFACE`. What is nearer than that has the lamp at its back: a dark face and a lit edge toward it,
+  with normals or without. People before a fire, a trunk before a street lamp, bottles before a neon sign.
+- **On the body that carries it** (a helmet, a car, a tower): `front: 40`, the px round the lamp that are its own housing. There its
+  beam lies over what is drawn and nothing stops its light. Past them the beam is behind the body again: go as far as the body does.
+- **On a floor seen from above** (`env.lights.floor`): `lift`, the px the lamp hangs over it. Its bounce goes where its own light
+  goes, so a lantern carried behind a house needs no `gi: 0`.
+- **What it shines through**: a spot's `cookie: { kind: 'bars' | 'grid' | 'rings' | 'leaves' | 'slots' }`, or a bitmap,
+  `cookie: { rows: ['.##.', '####', '.##.'], span: [120, 180] }`, thrown on the wall 120 to 180 px from the lamp: a sign, a
+  keyhole, a bird. `phase` 0 … 1 moves it across the beam and closes a loop (the blades of a fan).
+- **Light in the air.** Say once what the air holds: `env.air: 'dust' | 'smoke' | 'mist' | 'rain' | 'snow' | 'spray' | 'water'`; weather and
+  mist kits say it for you. Every point, spot and tube then shows in it, a `soft` one only with a `scatter` of its own. **A spot is a beam
+  one sees through**, longer with `radius` and `intensity`: a heart in a fainter mantle, straight sides, the same light in fainter steps
+  outward (`edge: 2` crisp sides, `edge: 12` sides that break up). **Round a point
+  or a tube is a glow**, a third of it, in the same fainter steps; what floats there bends their borders. What stands behind shows
+  through both. One lamp is enough: no second light, no
+  drawn halo. Clean air (the default) shows none. It stands behind props and figures; those take the lamp's light itself. A lamp that
+  travels (a train, a helmet) needs `front`: what breaks its light then rides with it, or the beam boils.
+- `scatter: 0..1` says it for one lamp (`0`: not this one); `land: false` is a light for the air alone. `lights.scatter: { levels: 0, hue: 0 }`
+  is a smooth beam, `{ levels: n }` n even tones: both only ADD light to what is there (without `hue: 0` amber over blue is grey half way).
+- **A beam that is the picture itself** (a lighthouse, a diver's lamp, a stage) is best made of parts from ONE place: a light that lands
+  (`scatter: 0`) and two for the air (`land: false`, smooth as above), a wide faint one (`angle: 8, scatter: 0.16`) and its heart
+  (`angle: 4`, half as long, `scatter: 0.28`), `edge: 2`. Then let what floats there light up inside it: marks with `level: WIDE, glow: [its light
+  tones]`, rain, snow, dust or bubbles. Those lit drops say "light" more than any tone of the cone. Look at 1:1, not at a small copy: a beam
+  too dense to see through is a flame there.
+- A low sun, a moon, a lamp on a far layer: `airGlow(layer, x, y, r, { color, disc })` paints the same there, once.
+- Palette: `tone.mjs fit`, or `airRamps` (§14).
+
+**Budget.** 12 lights are shown in full (`lights.budget`, max 16). Past that `'plain'` pools fade out first, then `'glow'`, then the
+lamps farthest from the view centre, counted from the rim of their `radius`; the renderer names them once (`__px.stats().lightBudget`).
+An area light takes several places (§7). Mark the key lamp `important: true` and give lights a `name`. Queue flashes last, `r.lightsFree`
+at most (`createFlashPools` does both).
 
 **Never inside a solid.** A light whose position sits on a play-plane occluder px (occ ≥ 128 at z ≤ .58) is blocked
 in every direction: a hard star-shaped core, the wall round it dark. The renderer names such lights once on the
 console (`stats.lightsInSolid` counts them). The usual cause: a back wall left at a parallax-1 layer's `occ 255`
-(§15).
+(§15). A lamp carried behind columns or trunks that still cast the key's shadow: `lights.shadowMin` 1.
 
-| option | default | what it does | use |
-|---|---|---|---|
-| `soft` | false | NO CORE: a flat-topped pool (the light of a lamp standing a little in front of the surface) that peaks at the second step, no `bloom.glow` halo, a GI disc spread over ~30 % of the radius that fades to its rim | any light with no fixture to hide its core: area-light samples, landing light, a fill |
-| `aspect` | 1 | the pool's height / width (analytic term) | .3–.5 a patch on a floor or bench; 2–3 a column on a wall |
-| `gi` | 1 | the light's share of the GI (0 = analytic term only) | 0 for a flash; .2–.5 for a landing patch |
-| `important` | false | ahead of every other light in the budget: never the one that fades | the key lamp, the window that lights the room |
-| `name` | – | label in the renderer's budget and occluder warnings | any light you would want to find |
+```js
+// in render: a lighthouse that turns once a loop, and a neon tube. t = scene time, T = the loop, s. What sweeps takes gi: 0
+r.addLight({ kind: 'spot', x: 320, y: 90, dir: 2 * Math.PI * t / T, angle: 12, radius: 240, intensity: 1.6, scatter: 0.6,
+  color: hexToLinear(0xfff0c8), gi: 0, width: 12, front: 40 });  // dir: 0 right, PI / 2 down; angle: half the cone, degrees
+r.addLight({ kind: 'tube', x0: 80, y0: 60, x1: 150, y1: 60, radius: 90, color: hexToLinear(0xff5a8a) });
+```
+
+All of them light the play plane and the foreground. Paint the tube's own px emissive, and the glass of a lamp.
 
 ## 3. Lighting a scene from scratch
 
@@ -201,10 +241,6 @@ const env = {
 };
 ```
 
-*Test* (stepped masses at BG1 / BG2 / BG3, at the default `litClamp`): the light view's p90 − p10 over a BG1 mass
-0 → 28 and over a BG2 mass 0 → 45 (the 0: without `sun.face`, `fog.form` and ledge normals); a BG2 mass in the
-final frame 15 → 20 with `fog.form` 0 → 0.6.
-
 ### High-key daylight — OPEN
 Bright open air over warm far masses (rock, brick, fired clay): the far planes get lighter with distance but keep
 their own hue and their ledges. The plain noon fog turns such masses into pale grey boxes (it mixes every far px toward
@@ -224,8 +260,7 @@ const env = {
 };
 ```
 
-Build the far ramps with `litRamp(…, { fog, fogAmount })` per band (§14) so the hued haze has its entries (*test*,
-against a dense pale fog: far bands' mean chroma 9 → 62).
+Build the far ramps with `litRamp(…, { fog, fogAmount })` per band (§14) so the hued haze has its entries.
 
 ### Golden hour — OPEN
 Low warm key from one side, long shadows, violet shade, warm haze pouring through the gap in the sky.
@@ -249,7 +284,9 @@ const env = {
 ```
 
 `farWell: 1` keeps the key inside the shafts' well (the far planes beside the gap stay in shade); `sky: 0` and
-`glowWeight: 0` keep the haze's disc and arcs off a PAINTED sky. Both have their row in §10.
+`glowWeight: 0` keep the haze's disc and arcs off a PAINTED sky. Both have their row in §10. **The sun stands IN the picture:**
+`env.sun.at: { x, y, reach }`: behind the play plane every px takes the key from that place, so masses left and right of it
+are lit from their own side (a sunset between headlands, a moonlit valley); the play plane keeps `sun.dir`.
 
 **Daylight over a layer stack: keep the darks, bake the far light, move the key.** A bright haze lifts every plane's
 black to `share × haze colour` (`stack.planes[i].floor`); the default shares are a dusk fog and wash a day scene out
@@ -268,14 +305,14 @@ const env = stack.apply({  // + fog.hue / form .5, keepShade, shadows, cloud sha
 // the env ASKS of the key (cloud 1, rim 3 here). Whether it is SEEN to move: round.mjs, the `key motion` row.
 ```
 
-- **Darks.** `haze: 'day'` fits the shares to value floors (`haze.floor: { near, far }` for your own); a stack warns
+- **Darks.** `haze: 'day'` fits the shares to value floors (`haze.floor: { near, far }` for your own; the whole row is
+  `HAZE_DAY`: `{ ...HAZE_DAY, color }`, or one of yours for air under water, a dust storm, a smoky hall); a stack warns
   when a floor passes `haze.limit` under a bright sky. Framing ink near `0x0c0e19`; shade sides and undersides by
   normals (`scenes.md` §6), and count on about 8 % of the frame under L 0.2 when the reference has it.
 - **The key moves, and is SEEN to.** `light: 'day'` (it comes with the preset; `{ cookie, shafts, shadows }` for
   your numbers) sets CLOUD SHADOW on the play plane: `sun.cookie { kind: 'cloud', contrast: .34, scale: 240, speed:
-  6 }`, a few large masses in flat levels that slide by whole px, plus shafts at .6 between bg1 and bg3 and cast
-  shadows. A dapple at contrast .22 changes 1.4 % of the picture in 12 s: it moves in `stats.key` only. A
-  dapple (`kind: 'dapple'`) is leaf light under trees; a sky is cloud. Lamps alone are not "animated light" by day.
+  6 }`, a few large masses in flat levels that slide by whole px, plus shafts and cast shadows. A dapple is leaf light under
+  trees and hardly seen to move. Lamps alone are not "animated light" by day.
 - **Cloud shadow on the planes behind.** `layerStack({ haze: 'day', light: { cookie: { far: 0.6 } } })` (or
   `sun.cookie.far` .5–.8 in your env): every background plane shows its own field, evaluated at the px's OWN LAYER
   POSITION, smaller and slower by its parallax and squashed by `farAspect` (3: shadows lying on a sea or a plain).
@@ -293,18 +330,17 @@ const env = stack.apply({  // + fog.hue / form .5, keepShade, shadows, cloud sha
   `casterDist` of itself. `casterDist` is ONE cap for every form caster (12–64); under it cast length follows the
   caster, and a cover (`occ: OCC_COVER`, 192: an awning, a porch roof) shades the whole cap however thin (§21, §22). Keep ground and ledges at 255; `sun.cast.self: false` makes every
   solid a form caster that sweeps the whole cap. With slabs under a low sun, also raise
-  `cast.floor` to .35–.45 and cut `cast.dist` to about 100. Test: `--view shadow`. A body that should be lit is
-  white there; more than half the play plane dark means a mass is shading itself.
+  `cast.floor` to .35–.45 and cut `cast.dist` to about 100. Look at `--view shadow`: more than half the play plane dark
+  means a mass is shading itself.
 - **Rim: a lit plane, not an outline.** `rim: { plane: true }`: an edge that faces the key along x is `round(width ×
   |dir.x|)` px wide, a top `round(width × |dir.y|)` (`width` 2, max 4), and only a mass at least `minThick` px (10)
   thick, into the mass and along the edge, takes it. Posts, poles, crate lips, ropes, nets and grass keep their own
-  colour, and the foreground takes none unless you pass `fg`. Far planes: `bakeRim({ plane: true, minThick: 8 })`.
+  colour (what moves before a mass changes nothing in its rim), and the foreground takes none unless you pass `fg`. Far
+  planes: `bakeRim({ plane: true, minThick: 8 })`.
   The line modes stroke EVERY silhouette that faces the light: `rim.line: true` (one solid line, `solid` .5) and the
   plain edge (albedo × colour: dotted on ink) put a cream outline round crates, lattices and the framing ink. Use
   them only for a subject that is drawn outlined. The world's end is not an edge: in every mode a neighbour beyond
   the play layers' own extent is never open, so a mass that runs off the end of the level takes no rim on that cut.
-  Nor is it mass: the rim plane counts thickness inside the world only (a post in the world's last column, a thin
-  strip on its last row take none), and a top edge keeps its rim up to the last column.
 - **Darks under the day haze.** The preset sets `fog.keepShade` .5 (haze × (1 − k × shade)) and `sun.farShadowAir`
   .35 (the share of shafts and `env.areas` pools that still lands on full shade). Both act ONLY on a background px
   that carries baked key shade, with `sun.farShadow` set: mark door voids, deep undersides and the lee of a mass
@@ -317,11 +353,8 @@ const env = stack.apply({  // + fog.hue / form .5, keepShade, shadows, cloud sha
 ### Interior lamplight — CLOSED
 Warm lamps inside, cool daylight through one window (an area light along its sides and sill).
 
-**Back walls are `occ 0`.** A parallax-1 layer starts at `occ 255`, so a back wall painted on it without
-`brush({ z: Z.WALL, occ: 0 })` is one big occluder: every lamp in front of it shows a hard star-shaped core and the
-wall stays dark, whatever `soft`, GI or bloom do. Back walls, panels, shelves, fixtures and anything the actors
-stand in front of: `occ 0`; only the floor and solids that must cast a shadow keep 255. Check `--view occluder`:
-the back wall must be black (§2, §15).
+**Back walls are `occ 0`.** So are panels, shelves, fixtures and all the actors stand in front of (§2, §15); only the floor and
+solids that must cast a shadow keep a play layer's 255. Check `--view occluder`: the back wall must be black.
 
 ```js
 // run: interior-walls — inside a bake stage (ctx): the back wall first, at occ 0; then the floor, a real occluder
@@ -339,7 +372,7 @@ const env = {
   sky: { top: hexToLinear(0x9ab8e0), bottom: hexToLinear(0xe0ecff) },  // daylight seen through the window
   ambient: { near: [0.05, 0.045, 0.055], far: [0.12, 0.13, 0.16] },
   fog: { near: [0.35, 0.4, 0.5], far: [0.55, 0.62, 0.75], start: 0.5, density: 1.2 },
-  sun: { intensity: 0 },
+  sun: { intensity: 0 },  // nor outdoors. A sunny day out there: leave the sun on, with dark: 1, darkFar: 0, darkAmbient: 0
   gi: { sky: [0, 0, 0], emissiveGain: 2.2 },
   dark: 0.4, darkFar: 0,
   lights: { wobble: 0.3, soak: 40, shadow: 2 },
@@ -347,28 +380,24 @@ const env = {
   toe: [0.006, 0.0055, 0.0065, 5], actorLight: [0.12, 0.11, 0.12],
   litClamp: 0.65, emissiveGain: 0.5,
 };
-// per frame (render): the key lamp is `important` (never faded by the budget when fills are added later)
+// per frame (render): the key lamp is `important` (never faded by the budget when fills are added later). 1.4 is for one lamp:
+// three or more, or `soft` ones past radius 100, flood a wall with their own colour. Start those at .3
 for (const l of lamps) r.addLight({ x: l.x, y: l.y, color: hexToLinear(0xffb36b), intensity: 1.4, radius: 100, kind: 'point',
   important: l.key, name: l.name });
+// its panes lie on the floor (§7)
 addAreaLight(r, { shape: 'rect', x: win.x, y: win.y, w: win.w, h: win.h, edges: 'lrb', offset: 2,
-  color: [0.55, 0.7, 1], intensity: 0.35, radius: 120 });  // soft samples on the frame (§7)
-// the window's daylight where it lands on the floor (out of the opening's view): a coreless, wide, low-GI pool
-r.addLight({ x: win.x + win.w, y: floorY - 10, color: [0.55, 0.7, 1], intensity: 0.6, radius: 90, kind: 'point',
-  soft: true, aspect: 0.45, gi: 0.25 });
+  color: [0.55, 0.7, 1], intensity: 0.35, radius: 120, floor: floorY, through: [2, 3] });
 ```
 
-**The dark and shadow knobs in plain words** (every dark recipe uses them):
+**The dark and shadow knobs** (what each does: `ref.mjs env lights`, `env dark`):
 
-| knob | what it does | typical |
-|---|---|---|
-| `dark` | how dark the PLAY PLANE and foreground are where the darkness map says 255 (no map = everywhere): the key, the skylight and part of the fill dim by it; lamps, emitters and pools do not | 0.4 interiors, 0.5 night, 0.85 caves |
-| `darkFar` | the same for everything BEHIND the play plane, as one constant (layers there never read the map). Unset = `dark` | 0 = a lit view through a window or a lit far town; 0.2–0.3 night; 1 cave |
-| `darkAmbient` | share of the fill that dims with `dark` — the rest is a floor that keeps forms readable | 0.6–0.85 |
-| `lights.soak` | how deep a lamp's light reaches INTO the solid a lit px belongs to (the body of a ground or a wall behind its lit edge) | 28; 40 against speckle |
-| `lights.shadow` | px over which a lamp fades THROUGH any other solid on the way: small = hard, black shadows; larger = lighter, shorter ones | 6; 2 against speckle on thin parts; 12–16 with figures or props by a lamp |
-| `lights.shadowMin` | the least share of a lamp that gets past any solid: the floor of every occluder shadow | 0; 0.25–0.45 when an `occ 255` thing stands near a lamp |
-| `lights.penumbra` | a lamp's size for shadows: two more rays to its edges (± penumbra × distance), so an `occ 255` shelf, beam or prop throws a shadow with a half-tone edge that widens away from it, not a stepped hard wedge (3× the march cost) | 0; 0.15–0.25 by any solid a lamp lights past |
-| `lights.normal` | how much a surface that faces the lamp gains over one that faces away (bevels, bumps, tilted blocks) | 0.3; 0.4–0.6 on structured walls (§13) |
+- `dark` darkens the play plane where the darkness map says 255 (no map = everywhere); lamps and emitters do not dim: 0.4 an
+  interior, 0.5 night, 0.85 a cave. `darkFar` is the same for everything behind it: 0 = a lit view through a window, 0.2–0.3
+  night, 1 a cave. `darkAmbient` 0.6–0.85: what stays of the fill keeps forms readable.
+- `lights.soak` 28 (how deep light reaches into the solid it falls on; 40 against speckle), `lights.shadow` 6 (px a lamp fades over
+  through other solids; 12–16 with figures or props by a lamp).
+- Something `occ 255` beside a lamp: `lights.shadowMin` 0.25–0.45 (no black cone), `lights.penumbra` 0.15–0.25 (a half-tone edge
+  that widens, not a stepped wedge). `lights.normal` 0.4–0.6 on structured walls (§13).
 
 ### Other moods as operator settings
 
@@ -381,7 +410,7 @@ shares are plain numbers; lengths are shares of the frame.
 | dark and open: pools carry the picture | cool, 0.3; `cast { floor: 0.3, floorFar: 0.6 }` | 0.05 / 0.1, cool | `fog.start` 0.55, near black | warm `point` lamps, intensity 1.6, radius about a third of the short side; far emissive px at `emis` ≤ ~60 (§15) | `dark` 0.5, `darkFar` 0.2; a `toe`; `litClamp` 0.55; `emissiveGain` 0.6; `bloom { threshold: 0.9, halo: 0 }` |
 | dark and closed: emitters only | `sun.enabled: false` | 0.04 / 0.05; `gi.sky` 0 | none | a plain light at each emitter, intensity 0.5; `gi.emissiveGain` 1.2; `lights.pool { k: 2.4, reach: 1.8 }` | `dark` 0.85, `darkAmbient` 0.85, `darkFar` 1; `toe`, `toeAlbedo`; `litClamp` 0.45 |
 | a dense medium lit from above | from above, 0.9, `wrap` 0.7, dapples by `sun.cookie` | 0.1 / 0.2, in the medium's hue | `fog.start` 0.5, `density` 1.6; `shafts` from above the view, `levels` 3, with `streak` | none | the sky band lighter at the top |
-| a flash in a dark open frame | 0.25, and + 2.2 for two frames | 0.07 / 0.13 | `fog.start` 0.48, `density` 1.2 | none | `pulse(t, loop, n, …)` drives `sky.gain`, `sun.intensity` and `gi.sky` together (edit the env object in place); `grade.saturation` 0.75 |
+| a flash in a dark open frame | 0.25, and + 2.2 for two frames | 0.07 / 0.13 | `fog.start` 0.48, `density` 1.2 | none | a storm: `createLightning` (`life.md` §3) does all of it; by hand: `pulse(t, loop, n, …)` drives `sky.gain`, `sun.intensity` and `gi.sky` together (edit the env object in place); `grade.saturation` 0.75 |
 
 
 ## 5. Rigid background light
@@ -397,7 +426,7 @@ re-forms: patches wobble, beams crawl over hills, contour bands swim through the
 all reads as flat cardboard.
 
 **How the engine keeps it:** shafts are frozen once per scene (`setLayers` with fresh layers); sky glow and the
-well are evaluated at the pixel's home camera; GI behind is the constant `gi.sky × gi.far`; fog height uses the
+well are evaluated at the pixel's home camera; the lamps of a layer (`env.lamps`) are worked out once, in its own px; GI behind is the constant `gi.sky × gi.far`; fog height uses the
 home world y; dither is anchored per layer; the play plane uses world-space caster, sky and darkness maps.
 
 **What breaks it (your code):**
@@ -425,18 +454,14 @@ for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) dark[y * cols + x]
 r.setDarkMap(cols, rows, dark, { x: 0, y: 0, tile: 8 });
 ```
 
-- Read bilinearly at each play-plane / foreground pixel's WORLD position; the background uses `env.darkFar` only
-  (eased at `darkFarRate` 3.5 / s; 0.5–1 in dark scenes).
-- With dk = `dark × map`: the key dims by dk, the skylight share of the GI by dk, the fill by `darkAmbient × dk`
-  (default .6: 40 % of the fill survives, form stays). Point lights and emitter GI are not dimmed: they make pools.
-  Set `darkFar` explicitly, or the background takes `env.dark` in full.
+- The key and the fill dim (40 % of the fill survives by default, so form stays); lamps and emitters do not: they make pools. Set
+  `darkFar` explicitly, or the background takes `env.dark` in full.
 - The array is NOT copied: mutate it (feather borders over 2–8 tiles; ease a zone over ~1 s) and call
-  `setDarkMap` again. `clearDarkMap()` when the scene changes. The map's mean also scales the GI skylight.
-- Lit fx (`fx.style({ lit: true })`) dim with the map too.
+  `setDarkMap` again. `clearDarkMap()` when the scene changes. `preview.mjs` draws the map too.
 
-**Gobo** (lattice, blinds, leaves) — the shadow model cannot cast a lattice (cast shadows march a solid 2D mask: a
-band of ribs is solid; depth-offset shadows extrude, they do not project; `sun.cookie` is noise). Use the darkness
-map at 1 px per texel with a transmission function, and reuse that function for beams, motes and mist:
+**Gobo** (lattice, blinds, leaves). For a lamp use a spot's `cookie` (§2), for a few bars over the sky `shafts.bars` (§7): this
+recipe is for the key light on the play plane, whose cast shadow cannot be a lattice (a band of ribs is solid to it). Use the
+darkness map at 1 px per texel with a transmission function, and reuse that function for motes and mist, so everything agrees:
 
 ```js
 // recipe: gobo
@@ -448,29 +473,19 @@ const sunAt = (x, y) => {  // 0..1: how much sun reaches world px (x, y)
   const pane = Math.floor(u / 34) % 5;  // a few whitewashed / dusty panes
   return pane === 1 ? 0.35 : pane === 3 ? 0.65 : 1;
 };
-const env = {
-  palette: 'scene',
-  sky: { top: hexToLinear(0x9ab8e0), bottom: hexToLinear(0xe0ecff) },
-  ambient: { near: [0.1, 0.1, 0.11], far: [0.36, 0.34, 0.3] },
+const env = { palette: 'scene', ambient: { near: [0.1, 0.1, 0.11], far: [0.36, 0.34, 0.3] },
   sun: { dir: DIR, color: [1, 0.82, 0.55], intensity: 1.6, wrap: 0.5 },
-  gi: { sky: [0.1, 0.1, 0.11], skyBelow: 0.2 },
-  fog: { near: [0.4, 0.38, 0.32], far: [0.6, 0.56, 0.46], start: 0.55 },
   dark: 0.9, darkAmbient: 0.1, darkFar: 0,  // dark kills the key where the map says shade, keeps 90 % fill
 };
 // once, after setLayers: 1 byte per world px (tile 1) over the whole scene
 const SW = 960, SH = 360, map = new Uint8Array(SW * SH);
 for (let y = 0; y < SH; y++) for (let x = 0; x < SW; x++) map[y * SW + x] = Math.round(255 * (1 - sunAt(x, y)));
 r.setDarkMap(SW, SH, map, { x: 0, y: 0, tile: 1 });
-// per frame (render): motes only where the sun reaches (same function: everything agrees)
-r.fx.style({ blend: 'add', lit: false, z: 0 });
-for (let i = 0; i < 60; i++) {
-  const age = cycle(t, 6, 1, i * 0.618), x = 120 + ((i * 97) % 560) + 10 * Math.sin(6.283 * age), y = 80 + ((i * 53) % 220) - 20 * age;
-  r.fx.pixel(x, y, 0xfff0c8, 0.55 * sunAt(x, y) * Math.sin(Math.PI * age));
-}
 ```
 
-Caveats: tile > 1 blurs thin bars (bilinear); only the play plane and foreground read it; make the lattice itself
-`occ 0`.
+A tile > 1 blurs thin bars; only the play plane and foreground read the map; make the lattice itself `occ 0`. Shade that moves over
+every plane alike (leaves over water and what floats on it): rows of `fx.rect` in one dark tone, alpha .2–.4, under
+`fx.style({ on: [0, 1] })`, a nearer `on` limit sparing what is nearer; put the shaded tones in the palette.
 
 **Caster rects** — static solids that objects own (a gate, a hatch) go into the world-space shadow mask so they
 shade the play plane on or off screen. Values are copied; call again when the set changes; max 64; movers (lifts)
@@ -496,18 +511,11 @@ r.setEnvironment(mergeEnv(env, keyLight({ azimuth: 120, elevation: 35, caster: 9
 - The layers then cast as the same art on one layer does, on the ground and on each other, on screen or off.
   Paint what casts with `occ: OCC_CAST` (a crown, a hull, a wall), the ground `occ: 255` (a slab) or 0 (a floor
   seen from above: it receives everywhere).
-- Direction is the key's azimuth; length is the caster's own body along the light × cot(elevation), `caster` px
-  at most from the receiver (48 by default, less under a high key). A crown whose underside is h px over the
-  ground needs `caster` above h / sin(azimuth), the px between them along the light (azimuth 90: h). The march
-  stops at `sun.cast.dist` (`keyLight`: 160 × cot(elevation), 192 px at most): under a high key (60°) merge
-  `{ sun: { cast: { dist: 192 } } }` after it, and a shade needing over 192 px does not land. `throw: 0`: every
-  form caster sweeps the whole cap (§22).
-- Only parallax-1 layers can be in the mask: a plane behind
-  keeps baked shade (`bakeCast`, §22). After painting on a member, `r.updateLayerRect(name, x, y, w, h)` moves
-  its shadow by rect. A Batch figure with `occ: OCC_CAST` still shades from the frame, within `actor` px.
-- `r.casterLayers` → `{ mask, merged, left }`: `left` names the parallax-1 layers that hold casters and are not
-  in the mask; it should be empty. The option
-  costs a few ms when the scene is set; a member repainted every frame costs about 2 ms a frame.
+- Length is the caster's own body along the light × cot(elevation), `caster` px at most (48 by default, less under a high key).
+  A crown whose underside is h px over the ground needs `caster` above h / sin(azimuth). The march stops at `sun.cast.dist`:
+  under a high key (60°) merge `{ sun: { cast: { dist: 192 } } }` after it; a shade needing over 192 px does not land.
+- Only parallax-1 layers can be in the mask: a plane behind keeps baked shade (`bakeCast`, §22). `r.casterLayers.left` names the
+  parallax-1 layers that hold casters and are not in it: it should be empty. A member repainted every frame costs about 2 ms.
 
 **A lit pane on a casting wall** (a window, a hatch, a panel painted `occ: 0` on an `OCC_CAST` body at its
 depth) is part of that body whatever its size while the body encloses it: the wall does not shade it, nor itself
@@ -516,10 +524,8 @@ across it. A mark that reaches the body's edge is an opening: keep 1 px of wall 
 ## 7. Area lights, landing light and light in the air
 
 **Area light.** One point light at the centre of a big emitter sits inside the emitter's own occluders, is soaked,
-and lights nothing. `addAreaLight` spreads point lights round the outline. They are SOFT by default (`addLight`
-`soft`): a flat-topped pool with no core, no `bloom.glow` halo and a wide GI disc that fades to its rim. Leave
-`samples` out: `autoSamples` puts one per radius × .3 px of lit outline (3–12), so the flat tops overlap into one even
-light instead of a row of pools. Put the samples ON the frame (`offset` 0–2, frame `occ 0`).
+and lights nothing. `addAreaLight` lights from its outline: a line of light along every edge of a rect, a ring of soft
+samples round a disc, so that no round pool shows beside a window. Put the outline ON the frame (`offset` 0–2, frame `occ 0`).
 
 ```js
 // run: interior — a round window or backlit disc: soft samples on its frame
@@ -528,53 +534,40 @@ addAreaLight(r, { shape: 'disc', x: win.x + win.w / 2, y: win.y + win.h / 2, r: 
   color: [0.55, 0.7, 1], intensity: 0.5, radius: 150 });
 ```
 
-Intensity is PER SAMPLE: start at ≈ .55 × a single light's. Every sample counts against the light budget (§2;
-`important: true` on the area light keeps all its samples). Bake the emitter's frame / bars `occ 0`. `shape: 'disc'`
-takes `r`, `ry`, `arc: [a0, a1]`, `angle`; `weights` scales single samples; `gi` scales each sample's GI share;
-`soft: false` gives plain point lights (they need twice the samples).
-Arcs on a flat wall are the edges of the pools: give the samples a radius well past the wall's height (the pool's
-edge then falls off the wall) and texture the wall (§13). *Test* (samples on the lower edge of a roof opening):
-the GI row under it varied by 0.19 of its mean with 3 cored samples, 0.04 with soft ones.
+Start at an intensity of ≈ .55 × a single light's (it is that of one sample per radius × .3 px of lit outline: a longer window sheds
+more). Places of the budget (§2): a rect one an edge; a disc, or a rect with `weights` or a `kind` of its own, 3 to 12, or its `samples`; what falls
+through it (below) one for the floor, one for the wall, one a body. Bake the emitter's frame / bars `occ 0`.
 
-**Landing light** — daylight from an opening that lands on a floor, a bench or a wall, the opening itself out of view
-or far from the patch. Place a SOFT light where it lands: it has no core, so its own position is no brighter than the
-plateau round it; `aspect` shapes the pool (.3–.5 flat on a floor, 2–3 a column on a wall), a low `gi` keeps its
-bounce from making a hot disc in the GI. Put it a few px above the floor line (in the air in front of the surface).
+**What falls through it** is never a round pool: sunlight draws the opening, its bars and what stands on its sill. Give the row of the floor:
 
 ```js
-// run: interior — the light of a roof opening where it lands on the floor, round a figure standing in it
+// run: interior — a grate overhead; an opening in a side wall, over the wall behind and down to the floor
 // per frame (render):
-r.addLight({ x: 214, y: floorY - 12, color: [1, 0.96, 0.86], intensity: 0.7, radius: 90, kind: 'point',
-  soft: true, aspect: 0.45, gi: 0.25 });
+addAreaLight(r, { shape: 'rect', x: 190, y: 0, w: 48, h: 40, from: 'top', through: [6, 1, 3], floor: floorY, color: [1, 0.96, 0.86] });
+addAreaLight(r, { shape: 'rect', x: 0, y: 60, w: 50, h: 64, from: 'left', through: [2, 2], floor: floorY, color: [1, 0.9, 0.7] });
 ```
+
+- **It falls** as the scene's shadows do (`env.sun`), softer the longer its way; `fall: [down, sideways]` px per px of height for a light of
+  its own (a low sun: [.6, 1.4]). `sunlight` (1.5): its strength; `intensity: 0`: no light on the wall round it.
+- **`through`**, what is open: the baked layer (px that are empty or shine: bars, a jug on the sill) · `[across, down, bar]` panes ·
+  `(x, y) => 0..1` · rows, a set a state for what moves (spokes).
+- **`from`**: `'back'` (the wall behind) · `'left'` / `'right'` (a side wall, `w` px deep) · `'front'` (before the viewer) · `'top'`.
+- **Who stands in it**: `bodies: [{ y: feet, on: [z0, z1] }]`.
+
+**Landing light**, a glow with no picture: a SOFT light (no core) a few px over the floor; `aspect` .3–.5 there, 2–3 on a wall, `gi` .25.
 
 **Which air-light tool where:**
 
 | where the beam must show | tool | rigid when scrolling |
 |---|---|---|
 | sky, background layers, through gaps | `env.shafts` (frozen) | yes |
-| on a back wall ON the play plane (interior) | a soft fx volume (`fx.plume`, `turn: 'axis'`, `scenes.md` §8.18) or nested `fx.band` levels (below), drawn behind the actors, PLUS a landing light where it lands | no — locked camera only |
+| the beam of a lamp | `env.air` (§2) | it moves with the play plane |
+| light through a window on a back wall ON the play plane | a soft fx volume (`fx.plume`, `turn: 'axis'`, `scenes.md` §8.18), drawn behind the actors, PLUS its picture where it lands (`floor`, above) | no — locked camera only |
 | glow round a flame | `bloom.glow` (gain ≤ 2, radius 7–10); small lamps: the table below | yes (world-anchored) |
 | a few slanted bars over the sky and the planes behind (a sun shaft with a shape) | `env.shafts.bars` (below) | yes: each plane in its own px |
 
 Shafts composite as haze × smoothstep(zNear .5, zFar .95, z): a back wall at .56 gets ~5 %. Moving the wall to BG1
-shows beams but lamps stop lighting it. For interiors with a locked camera draw beams per frame, at a z just in
-front of the back wall so actors and props stand IN FRONT of the beam:
-
-```js
-// run: interior — window beams on the back wall (locked camera): nested lengths = flat levels that fade along the beam
-// per frame (render):
-r.fx.style({ blend: 'add', lit: false, gain: 1, z: Z.WALL - 0.005 });
-const bx = win.x + win.w / 2, by = win.y + win.h / 2, dx = -0.6, dy = 0.8;  // beam axis (unit) away from the window
-for (const [len, a] of [[300, 0.014], [230, 0.016], [160, 0.02], [90, 0.024]])
-  r.fx.band(bx, by, bx + dx * len, by + dy * len, win.w * 0.7, win.w * 0.7 + len * 0.25, 0xffe6c0, a);
-```
-
-Four nested lengths give four flat levels with binary edges, brightest at the opening. Hard edges read as an
-overlay over a textured wall: there the streaky plume of `scenes.md` §8.18 is the better air. Pair the beam with a
-landing light where it meets the floor: the beam is the air, the landing light the computed light on surfaces and
-actors. `fx.line` with width is a capsule (round ends): use `fx.band`. A window NEAR the viewer throws a fan, not
-parallel bands: `shaftFan` gives one plume per gap between the bars (`scenes.md` §8.27).
+shows beams but lamps stop lighting it. A window NEAR the viewer throws a fan, not parallel bands: `shaftFan` (`scenes.md` §8.27).
 
 **A sun shaft with a shape: `env.shafts.bars`.** Plain `env.shafts` is a haze for a well in a ceiling: over an open
 or painted sky it gives a blot at the gap, or an even veil when pushed. For a few slanted bars of light add `bars`:
@@ -586,40 +579,24 @@ env.shafts = { intensity: 0.6, color: [1, 0.95, 0.8], levels: 3,
 registerPalette('scene', buildPalette({ ramps: [SKY, FAR, ...airRamps([...SKY, ...FAR], env)] }));
 ```
 
-- `x`, `y`: where the middle of the group starts, in layer px. The bars
-  travel along `sun.dir`, or `shafts.dir` when set (the cut follows these, not `bars.dir`). `width` (14) and
-  `pitch` (2.5 × width) are px ACROSS the light; `count` 3 (16 at most); `vary` .3 per bar, fixed by `seed`;
-  `widen` makes a wedge; `length` steps the level down to nothing; `edge: 3`: an ordered edge, not a
-  hard one; `z` (`zNear`) is their plane.
-- They are whole levels of light, not paint: put their tones in the palette (`airRamps(behind, env)`), or
-  they snap to the nearest entry.
 - Everything behind the play plane receives them (a back wall at WALL depth too). On the play plane,
   what is 2 px thick or more cuts a bar along the light and takes none. Where a bar should land, add a pool
-  (`env.areas`, `shape: 'pool'`).
-- Rigid: each plane carries the bars in its own px. In a scrolling scene a bar
-  across two planes breaks by the difference of their scrolls: keep a shaft on one plane or the sky.
-- Through a crown or roof ON the play plane: `shafts.zNear: 0.3` (under its depth); the play plane then
-  receives the bars and cuts none.
-- Look with `--view haze`. Moving `x`, `width` or `length` is free (fade a shaft by walking `length` to 1, then
-  `bars` off: 0 = no end); `bars` on or off, a new `intensity`, colour or direction rebuilds the frozen light.
-  The bars do not sway or drift.
+  (`env.areas`, `shape: 'pool'`). Through a crown or roof ON the play plane: `shafts.zNear: 0.3`.
+- In a scrolling scene a bar across two planes breaks by the difference of their scrolls: keep a shaft on one plane or the sky.
+- Look with `--view haze`. Moving `x`, `width` or `length` is free (fade a shaft by walking `length` to 1); a new `intensity`,
+  colour or direction rebuilds the frozen light. The bars do not sway or drift.
 
-**Glow round emitters lands on the wall.** Added as a veil, the bloom round an emitter is one flat colour that
-hides the wall's texture, and a warm glow over a cool wall sums to a grey the palette snaps to a grey or violet
-ramp: a "soap-bubble" disc round every small lamp, a grey-violet ring round a bright window. So 85 % of the glow
-on a surface px LANDS as light on its material (`bloom.land` .85: glow × albedo × `landGain` 4, at most 1.5 × the
-plain add): the bricks round a lamp brighten in their own hue, the joints stay dark. Sky px and emissive px keep
-the plain add; `land: 0` brings the veil back.
+**Glow round emitters lands on the wall.** 85 % of the bloom on a surface px LANDS as light on its material (`bloom.land` .85:
+glow × albedo × `landGain` 4, at most 1.5 × the plain add): the bricks round a lamp brighten in their own hue, the joints stay
+dark. Sky px and emissive px take the plain add. `land: 0` is a veil: one flat colour over the wall's texture, and a grey or violet
+"soap bubble" where a warm glow lies on a cool wall.
 
 | small emitters (lamps 3–6 px, a string of lights, lit windows) | value |
 |---|---|
 | `bloom.halo` | 0 (halo .5, radius 10 draws a ~20 px disc round each lamp, *test*) |
 | `bloom.radius` | 5–8 |
-| emissive byte of the lamp body | 90–130 (230 blooms a 3 × 5 lamp into a pale ~12 px disc, *test*). `round.mjs` checks it only where the page's `__px.lights()` row carries `emis` (the pages of `assets/pages/`: the plan shape that is the lamp's body; the starter: `LAMP_EMIS`), so not on a kit lamp or a body painted without that row. The kits: `createHanger` 110, `createSpan` `'bulbs'` 120; `createLamp`'s fixture glass steps 90 / 150 / 210 (× .65 by day) unless `fixture.emissive` sets its top step |
-| each lamp's light | `soft: true`, radius 30–40, `gi` 0–.2, intensity .3–.5: the pool on the wall is the glow (a soft light gets no `bloom.glow` halo, so that gain does not matter here). The pages of `assets/pages/` do this for a plan lamp whose place lies on a shape with role `light` or `opening` that lies on another shape of its plane: `soft: true, intensity: 0.3`, the plan's own radius |
-
-*Test* (a dark brick wall, a window, nine 3 × 5 lamps; `land` 0 → .85): the joints in the glow ring round a lamp
-keep 0.68 of the bare wall's contrast, 0.26 under the veil; the ring round the window became lit bricks.
+| emissive byte of the lamp body | 90–130 (230 blooms a 3 × 5 lamp into a pale ~12 px disc, *test*). `round.mjs` checks it only where a `__px.lights()` row carries `emis` (the pages and the starter do, a kit lamp does not). The kits: a lit weight on a thread (`swung`) 110, the row `BULBS` 120, `createLamp`'s fixture glass steps 90 / 150 / 210 (× .65 by day) unless `fixture.emissive` sets the top step |
+| each lamp's light | `soft: true`, radius 30–40, `gi` 0–.2, intensity .3–.5: the pool on the wall is the glow (a soft light has no `bloom.glow` halo). The pages of `assets/pages/` do this for a plan lamp whose place lies on a shape with role `light` or `opening` that lies on another shape of its plane: `soft: true, intensity: 0.3` |
 
 **Lit fx in the dark.** `fx.style({ lit: true })` multiplies the fx colour by the scene light at that px: ambient +
 key + GI, NOT the analytic term of `'point'` lights. A lit veil, plume or mark goes invisible where the scene is
@@ -634,47 +611,28 @@ dark, and a `'plain'` light's small GI disc shows inside a lit veil as a bright 
 
 ## 8. Loops and time-driven light
 
-Time-driven light: `lights.breath` (± .02 over 4.2 s), `shafts.streak.swayPeriod` (24 s) and `breathePeriod`
-(6.5 s), drifts `fog.mistSpeed`, `sun.cookie.speed`, `shafts.streak.speed`, shaft noise. A 6 s loop with the
-default breath does not close. Set `env.loop` to the loop length: every period snaps to a divisor of it and every
-drift stops.
+Light has periods of its own: `lights.breath` (± .02 over 4.2 s), the sway and breath of shafts, drifting cookies. A scene that
+states its loop (`inspect().loop`, what `record.mjs` reads) closes with no setting here: every period snaps to a divisor of it,
+every drift stops and lamps are there at once. `env.loop` is for a page without `createApp`, or for light that repeats faster
+than the page. Checks: `shot.mjs --t 0` and `--t T` byte-identical; `record.mjs --motion` (a flickering lamp over a wall shows
+as a solid hot area).
+
+A lit thing that rides with the camera (a train in a pan, a boat) slides under light that hangs on places of the world, and the
+borders between its tones crawl: `lights: { wobble: 0, breath: 0 }` (`scenes.md` §8.20).
+
+**Light from effects.** The fx pass is bright to the eye and lights nothing. Steady glow lights through `r.emit`: it ends
+128 px off, so far walls hold still. A burst goes to flash pools: in the GI its swing would make far px flip.
+`createMarks` (`drawn`, `staged`), `createShots` and `createLightning` light by themselves. Where many bursts feed the sun or the
+sky, let each fade smoothly (`steps: 0`), or whole flat areas turn on one frame. A flash of your own: `gi: 0`,
+beside a steady light that carries the GI; bursting px of a drawn emitter glow without feeding the light with the Batch
+style `emisGI: 0`.
 
 ```js
-// run: night — a 6 s seamless loop with flickering lamps
-periodicEnv(env, 6);  // = env.loop 6: breath / sway / breathe periods snap to 6 / n, drifts stop
-// per frame (render): keep the big pool steady (a flickering pool boils a whole wall) and flicker a small light at
-// the flame: whole cycles per loop (7, 13, 29), ±8 %
-for (const [i, l] of lamps.entries()) {
-  const k = 1 + 0.04 * wave(t, 6, 7, i * 0.3) + 0.025 * wave(t, 6, 13, i * 0.7) + 0.015 * wave(t, 6, 29, i * 0.1);
-  r.addLight({ x: l.x, y: l.y - 2, color: hexToLinear(0xffc890), intensity: 0.4 * k, radius: 60, kind: 'point' });
-}
+// run: interior — embers and hammer sparks (ps: a particle pool)
+const pools = createFlashPools();   // once
+ps.drawInto(r.batch, r.fx, { add: { blend: 'add' }, emit: r, flash: pools });   // steady types, bursts
+pools.commit(r);                    // last, after the lamps
 ```
-
-Checks: `shot.mjs --t 0` and `--t 6` byte-identical; `record.mjs --twice`; `record.mjs --motion` (seam = last→first
-change, close to the per-frame changes; a flickering lamp over a wall shows as a solid hot area; with the default
-breath a 6 s seam was 20 × the mean change, *test*). For films, every motion is a pure function of `r.time`
-(`core/period.js`: `cycle`, `wave`, `pulse`, `loopWind`, `loopParticles`).
-
-**A flash that stays local** (a muzzle, a spell, a forge burst, a lightning strike on the play plane). A light whose
-intensity swings feeds the GI, and every far px near a palette boundary flips with its bounce: speckle and boil far
-from the source. Split it: a STEADY light carries the GI, the FLASH part has `gi: 0` (analytic term only,
-local by construction: it reaches 2 × radius), and the bursting pixels of the emitter glow without feeding the light
-(Batch style `emisGI: 0`) while a steady core of it keeps its GI footprint:
-
-```js
-// run: interior — a burst that flashes twice a second (t = scene time)
-const S_CORE = makeStyle({ z: Z.PROP - 0.01, occ: 0, emis: 255, emisGI: 30, outline: null, shade: 'flat' });
-const S_BURST = makeStyle({ z: Z.PROP - 0.012, occ: 0, emis: 255, emisGI: 0, outline: null, shade: 'flat' });
-// per frame (render):
-const flash = 0.5 + 0.5 * wave(t, 2, 1);
-r.batch.style(S_BURST); r.batch.ellipse(src.x, src.y, 14, 4 + 4 * flash, 0, 0xffe0a0);  // the bursting part: no GI
-r.batch.style(S_CORE); r.batch.ellipse(src.x, src.y + 1, 12, 3, 0, 0xffa040);  // a steady core: steady GI
-r.addLight({ x: src.x, y: src.y - 6, color: hexToLinear(0xff8a3a), intensity: 0.7, radius: 150, kind: 'point' });
-r.addLight({ x: src.x, y: src.y - 6, color: hexToLinear(0xff8a3a), intensity: 0.9 * flash, radius: 150, kind: 'point', gi: 0 });
-```
-
-Check with `record --motion`: the far wall must stay out of the motion map (*test*: px changed on the far side of
-the room 0.31 % → 0).
 
 ## 9. Quality tiers and cost
 
@@ -682,7 +640,7 @@ the room 0.31 % → 0).
 |---|---|---|
 | `high` (default) | radiance cascades, 1 px probes, 5 cascades | the reference look; captures |
 | `med` | the same on 2 px cells (≈ ¼ of the GI cost) | weaker GPUs |
-| `low` | analytic: ≤ 32 lights with soft shadows + a blur of emissive px | integrated / software GPUs |
+| `low` | analytic: ≤ 32 lights with soft shadows + a blur of emissive px and of `r.emit` marks | integrated / software GPUs |
 
 Frozen shafts (marched once per scene) and bloom do not change with the GI tier, so the tiers read as one picture.
 Switch with `?q=high|med|low|auto`, `r.setQuality(q)`, `r.setAutoQuality({ floor: 'low' })` (AUTO steps down after
@@ -700,25 +658,25 @@ frames. Captures call `r.settle()` first (GI history); scripts do this for you.
 
 ## 10. Pitfalls, with numbers
 
-Numbers marked *test* were measured on the recipes above (640 × 360); the others were measured on other scenes.
+Numbers marked *test* were measured on the recipes above (640 × 360).
 
 | problem | cause | fix |
 |---|---|---|
+| **lit px turn grey, brown or another ramp's hue; rings or stripes in a glow**: which paint? | the palette lacks the tones the light makes | `tone.mjs report main.js` names each paint by its ramp, the share of it that changes hue and the widest flat step; then `tone.mjs fit … --out palette.js` (§14) |
 | **contour rings** round lights, sky glow, haze | a smooth falloff through the palette snap draws closed contours | on big walls: material texture first (§13); then `lights.wobble` .1–.4 + `lights.dither` ≤ .02 (defaults .4 / .02; 0 / 0 = rings); standing lights `levels 0` (`levels 3` = hard concentric discs, *test*); moving (spark) lights 3 flat levels; `sky.glow.levels 3` (`0` = a stack of contour rings, *test*); `shafts.levels 3` |
 | **camouflage blotches** on a big lit wall | a flat wall + wobble: the bent contours are the only shapes on it; or tone patches from a free noise threshold (`valueNoise(x, y) > t`): round blobs whatever the wall is made of | texture that follows the structure: patterns with joints, `textureStep` (aligned by default, `{ block }` on a pattern), `patchStep`, `blockNormal`; `wobble` .12, mix ramps (§13) |
 | **a mass reads as a flat cut-out** in daylight | one albedo, flat normals: the key light has nothing to model | `reliefNormals` + `sun.wrap` .9–1 (§12) |
 | **noon flattens everything** | a high key adds the same light to every camera-facing px (N·L ≈ 0 for a vertical face), and the fog washes what is left | the noon recipe (§4): `sun.face` .35–.5, `fog.form` .6, relief with `ledges`, `shadeNormals`, albedo mid-ramp (dark bodies lighter, pale ones lower: §14) |
-| **bright dots round an area light** | plain point samples on a bare wall: each one's hot core and `bloom.glow` halo; too few samples for the outline (a row of pools, arcs on the wall) | soft samples (the default) on the frame, `samples` left to `autoSamples`, radius past the wall height (§7) |
-| **a hot dot or disc where light lands** | a plain point light placed on a floor or a wall to stand for light from an opening: its core (and its GI disc) sits on the surface | `soft: true` (no core), `aspect` for the pool's shape, `gi` .2–.5 (§7 landing light) |
+| **a hot dot or disc where light lands** | a plain point light placed on a floor or a wall to stand for light from an opening: its core (and its GI disc) sits on the surface | the opening's own picture: `addAreaLight` with `floor` (§7); a glow without one: `soft: true`, `aspect`, `gi` .2–.5 |
 | **a flash speckles the whole room** | an emitter whose intensity swings feeds the GI: its bounce reaches every wall, which flips at palette boundaries | steady light for the GI + the flash part with `gi: 0`, bursting px `emisGI: 0` (§8) |
-| **a black cone** or a **stepped hard wedge** behind a figure, shelf or prop by a lamp | `occ 255` near a point light: the light fades over `lights.shadow` (6) px of solid, so ~20 px of body stops it; one ray per px gives a 1 px stair edge | `occ 0` for figures, with `contactShadow` / `wallShadow` for their shadow (characters.md §4, §18); for solids that must block: `lights.shadow` 12–16 + `lights.shadowMin` .3–.45 + `lights.penumbra` .15–.25 (a half-tone edge that widens away from the solid) |
+| **a black cone** or a **stepped hard wedge** behind a figure, shelf or prop by a lamp | `occ 255` near a point light: the light fades over `lights.shadow` (6) px of solid, so ~20 px of body stops it; one ray per px gives a 1 px stair edge | `occ 0` for figures, with `contactShadow` / `wallShadow` for their shadow (characters.md §3, §18); for solids that must block: `lights.shadow` 12–16 + `lights.shadowMin` .3–.45 + `lights.penumbra` .15–.25 (a half-tone edge that widens away from the solid) |
 | **a translucent fx shadow or darkening vanishes** | below ~.35 alpha a dark fx over a lit wall moves the colour less than the gap to the next palette entry: the snap puts it back | alpha ≥ .5 for shadows (`wallShadow` default .55); a time change by `createToneClock` / `blendEnv`, not a dark rect (§17) |
-| **things just behind the play plane go dark** | past z .58 (`behind`) a px gets no point light and only the constant background GI | z .565–.575 (the gap band: lamps and GI reach it, it neither occludes nor emits into the light) or a little `emis`; §15 |
+| **things just behind the play plane go dark** | past z .58 (`behind`) a px gets no `addLight` lamp (`env.lamps` lights a layer there) and only the constant background GI | z .565–.575 (the gap band: lamps and GI reach it, it neither occludes nor emits into the light) or a little `emis`; §15 |
 | **a silhouette in a lit window turns orange** | painted in a mid tone at the pane's depth: the lamps and the pane's own GI light it | paint it in the darkest step of its ramp (light × near-black stays near-black); §15 (*test*: chroma 142 → 50) |
 | **the palette passes 256** / lit areas snap to strange hues | too many mix steps, or the mix ramps miss the steps a plane really paints | `paletteBudget(spec)` before the page runs; slice each ramp to body ± 2 OF THE STEPS YOU PAINT (§14) |
-| **air over a saturated sky snaps to grey / lilac / mauve** | shaft haze, fog or a glow over a deep sky or water makes in-between colours the palette lacks | `airRamps(behind, env, o)` (§14); `veilTones` for fx volumes |
+| **air over a saturated sky snaps to grey / lilac / mauve** | shaft haze, fog or a glow over a deep sky or water makes in-between colours the palette lacks | `airRamps(behind, env, o)` (§14); `fx.style({ ramp })` or `veilTones` for fx volumes |
 | **hue-jumping bands** in a sky | the env sky is a linear-rgb lerp top → bottom; in-between colours missing from the palette snap to unrelated ramps (violet or brown stripes in a dusk sky) | a sky that shows: paint it on a z 1.0 layer (`skyGradient`, 6–8 tones, `scenes.md` §8.9); a sliver seen through an opening: the lerp's own colours in the palette (snippet below) |
-| **hue shift under coloured light** | additive warm light / haze over cool material snaps to unrelated tan / khaki entries | a palette ramp per light colour × material mix that covers big areas (5–7 steps): `mixRamps` / `litRamp` (§14) |
+| **hue shift under coloured light** | additive warm light / haze over cool material snaps to unrelated tan / khaki entries | the material keeps to its ramp, `light: { ramp: true }` (`surfaces.md` §7): it cannot happen; or a palette ramp per light colour × material mix that covers big areas (5–7 steps): `mixRamps` / `litRamp` (§14) |
 | **painted sky fogged** to the fog colour | a sky layer at z < 0.97 is a lit, fogged far layer | paint skies at z ≥ 0.97: such px are written as byte 255 = sky (§15) |
 | **lamps light nothing** past a wall / counter; **hard star-shaped cores** round every lamp or fill in a room | parallax-1 layers paint `occ 255` by default: a back wall painted there blocks every light in front of it | `occ 0` on back walls, counters, decks behind actors (§4 interior; §15 has the two guards) |
 | **tiny far lights bloom into discs** | a 1–2 px emitter over `bloom.threshold` gets a ~11 px halo | §15: emis ≤ ~60, or plain albedo on the sky layer |
@@ -726,16 +684,16 @@ Numbers marked *test* were measured on the recipes above (640 × 360); the other
 | **a shaded part of a far mass is one flat value** | normals hand-set to face away from the key: the key goes, and so does every facet the relief had | `castKeyShade` / `paintKeyShade` + `sun.farShadow`, and `ambient.form` (§12) |
 | **discs and arcs in the haze over a painted sky** | the haze is added over sky px too, and the well's round source plus the levels draw its edges there | `shafts.sky: 0`, `glowWeight: 0` (even beams), levels 2 (§4 golden; *test* sky px changed 64 % → 2 %) |
 | **far masses go to pale grey boxes in bright daylight** | dense pale fog mixes every far px toward one colour: hue and value structure go | the high-key recipe (§4): density ≤ .8, `fog.hue` .4–.6, `fog.form` .6–.7, ledges (*test*: far chroma 9 → 62) |
-| **sky glow levels over a painted sky** | a `sky.glow` block (levels default 3 with it) rebuilds only the px that still hold the sky pass's OWN gradient: a painted sky layer and anything drawn on the sky plane keep their albedo | over a fully painted sky the block does nothing useful: drop it or set `levels: 0`; where the painted sky leaves gradient px open, the levels show there |
+| **sky glow levels over a painted sky** | a `sky.glow` block rebuilds the px that still hold the env's own gradient | drop it or set `levels: 0`: the painted sky brings its own glow |
 | **boil** (still frame flickers) | time-varying light re-snaps every frame: flickering or flashing emitters feeding the GI (§8 flash), a DAPPLE `sun.cookie` with speed > 0 (it morphs), lamp flicker over big walls | flicker ≤ ±5 % smooth, or ≤ ±10 % in a few steps per second; `emisGI` constant for flickering emitters (flicker in composite / bloom only); a dapple's speed 0 (a moving key is `cookie.kind: 'cloud'`, which translates by whole px: §4); target ≤ 1 % of the play plane per 0.25 s at rest; find it with `record --motion` |
-| **soap-bubble halos**, a **grey / violet ring** round a lamp or a window over a dark wall | the glow added as a flat veil (`bloom.land` 0): it hides the wall and sums to a grey the snap sends to a grey ramp | keep `bloom.land` .85 (the default: the glow lands on the surface, §7). Still a disc: `bloom.halo` 0, radius 5–8, lamp emissive 90–130 |
+| **soap-bubble halos**, a **grey / violet ring** round a lamp or a window over a dark wall | the glow added as a flat veil (`bloom.land` 0): it hides the wall and sums to a grey the snap sends to a grey ramp | keep `bloom.land` .85 (the default: the glow lands on the surface, §7). Still a disc: `bloom.halo` 0, radius 5–8, lamp emissive 90–130. A wide glow at night: lit air, `land: false` (§2) |
 | **a lit fx vanishes** in the dark (smoke over a night sky, a symbol floating in a dark corner) | `lit: true` multiplies by ambient + key + GI there — not by point lights' analytic term | `lit: false` for marks; lamps with `gi` > 0 for a veil that should glow near them (§7) |
-| **bloom sliding over a dark background** | bloom halos of play-plane lamps and of background emitters (lit windows) are world-anchored, not layer-anchored | night *test*, background px changed per 64 px pan: 8–12 % at intensity 1.8 / radius 10 (rigid FAIL), 5–7 % at intensity 1.2, radius 6, halo 0, `emissive .3`, glow gain 1.4 / radius 6 (PASS) |
+| **bloom sliding over a dark background** | bloom halos of play-plane lamps and of background emitters (lit windows) are world-anchored, not layer-anchored | at night `bloom` intensity 1.2, radius 6, halo 0, `emissive .3`, glow gain 1.4 / radius 6 (passes `rigid.mjs`; intensity 1.8 / radius 10 does not) |
 | **murk** (crushed darks) | no toe in a dark scene | add `toe` ≈ the LINEAR value of the second-darkest step of your dark ramp (≈ .004–.01) with K 5, `toeAlbedo [.3, .014, 0]`, `darkAmbient` .6–.85, `actorLight` |
 | **one flat slate** instead of darks | toe too high | toe .016 at K 5 took a cave's flat share 2 % → 56 % (*test*). Add the toe last, small |
 | **checker / stipple** | wide ordered dither at 1× (fires in dark mid-tones) | `grade.dither` 0–.06 (.4 = stipple on every wall, *test*), `ditherFar` 0, `lights.dither` ≤ .02 (.08 about doubles a frame's lone px); past either limit with a palette set the renderer warns once (`[renderer] dither: …`; `ditherNotice(env)`, limits `DITHER_MAX`). Steps round a lamp are cured by ramps that hold the lamp-lit tones (§14) and `lights.wobble` .1–.4; shadows are flat levels, never dithered |
 | **flat light** | light painted into albedo, fill too high | lit : shadow 1.2–1.4 : 1 reads flat; aim 1.7–2 : 1 (sunlit interior: ambient .25 / sun 1.15 → flat; .09–.12 / 1.6 → right) |
-| **flat light, by the numbers** | the fill carries the picture: lit and shaded sides sit under a stop apart, pools do not read | `round.mjs` measures the `light` view over the play band: `light range` = log2(p90 / p10) in stops. Under 0.9 (a floor over 54 % of the key) the light lever moves first; lamp-lit rooms measure 2.5–5.4, exteriors 1.3–2.9, flat-lit pages 0–0.5. Lower `ambient.near`, raise the key, keep form in the shade with `ambient.form` and the toe. With `CAUTION: … at light 2+` there the view clips: the key is NOT weak (the pale-mass row). From a tenth of the play band at light 2+ the range is a lower bound: the row prints `CAUTION` (over 0.9: it does not read flat) or `NOT READ` (under 0.9: no "reads flat" is said of it), and the warning, still the open item `flat-light`, reads `flat light at the top of the view: N % of the play band at light 2+, floor F …: … The key is not weak: do not raise it. Lower what lights the band (sun.intensity × sun.face, a pool's intensity, then the ambient) until its lit side sits under the top of the view, and paint pale bodies mid-ramp …`. "Lower the ambient, raise the key" answers only the unclipped line (`…: the ambient does the key's job. …`) |
+| **flat light, by the numbers** | the fill carries the picture: lit and shaded sides sit under a stop apart, pools do not read | `round.mjs`, row `light range` = log2(p90 / p10) of the play band in stops: under 0.9 it reads flat (lamp-lit rooms measure 2.5–5.4, exteriors 1.3–2.9). Lower `ambient.near`, raise the key, keep form in the shade with `ambient.form` and the toe. **Where it says `CAUTION` or `NOT READ` the view clips at light 2+: the key is NOT weak.** Do not raise it: lower what lights the band (the sun × its face, a pool's intensity, then the ambient) and paint pale bodies mid-ramp |
 | **the fill is over the ceiling** | `ambient.near` past half of the key (the sun + the strongest light of the frame) | `stats.ambientCeiling` holds fill / key while it is past 0.5 (0 = fine; the round prints it). `ambient.ceiling: true` adds one console line per scene while you light; fill 0.05–0.3 of the key |
 | **a light that lights nothing** | the light sits inside its own emitter's occluders (one point light in a 190 px backlit disc) or its fixture (a lamp cap with `occ 255` throws dark wedges, *test*) | area-light samples outside the outline; fixtures / frames / bars `occ 0` |
 | **speckle** (lone px) | point-light occlusion marching through teeth, rails, rungs | thin parts `occ 0` (over a solid: that solid's occ, the next row), `lights: { shadow: 2, soak: 40, dither: 0 }`, `grade.dither 0`: isolated px 3.6 % → 2.3 %; find them with `look.mjs --maps` |
@@ -744,12 +702,12 @@ Numbers marked *test* were measured on the recipes above (640 × 360); the other
 | **lit surfaces snap to the flame colour** | non-emissive light above the hot palette entries; deep saturated lamp colour (55–70 % of lit px became one entry) | `litClamp` .42–.7; pale warm lamp colour `[1, .72, .4]` so each material climbs its own ramp; `warmCap` |
 | **a warm SUN on white goes grey or lavender** (plaster, a sail, pale stone) | `litClamp` .7 stops white at a light grey (hue kept, value capped); a cool-tinted white albedo; no palette entries for white × the key, so the snap takes the nearest pale sky or haze entry | `litClamp` 1–1.1, a NEUTRAL white ramp, `litRamp(white, key, { litClamp })` in the palette (§14; *test*: R − B of a lit white peak −2.6 → +5.0). White under a warm LAMP is the lamp case of the row above: .6–.8 |
 | **a pale mass is one flat colour on its lit side**, its pattern in `--view albedo` but not in `final` | albedo × light reaches `litClamp` over the whole side, where every tone step lands on one colour; a stronger key makes it flatter | the clamp rule (§14): the body mid-ramp, the key near 1–1.2 or `sun.face` under 1, `litClamp` 1 for sunlit white; `round.mjs`: `headroom` |
-| **a warm pool on a pale surface goes cold grey** under a coloured key (`prelut` is warm) | the palette holds lamp × material and key × material, not the two together; or the lamp ramp stops short of the pool's core, has too few steps, or is built at another share of the key than the surface shows | the key folded into the lamp ramp's `fill` (§14); `round.mjs`: `lamp-ramps` (`an area of N px … loses the pool's hue at the palette snap: prelut is about #a there, the frame #b`). *Test* (a neutral white painted at luma .35, a pale lamp `[1, .72, .4]` whose core lands on it, a cool key it takes at share 1.27, `litClamp` .7): with the ramps of §14, 92 % of the pool's px keep half their chroma or more through the snap; with the lamp ramp at half the core's strength in 6 steps, 43 %. Ramps at shares .5 and 1.4 held surfaces at .4–.5 and 1.27–1.6, not at .65–1.1 (a third ramp at 1 did) nor at 1.75. A pale body painted high (luma .55 or more) sits at the clamp under the key alone, and the rim of its pool loses its hue whatever the ramp: the clamp rule first. Other near-neutral surfaces at the faint end of a pale lamp can still land on a neighbour family: `lamp-ramps` names each area |
+| **a warm pool on a pale surface goes cold grey** under a coloured key (`prelut` is warm) | the palette holds lamp × material and key × material, not the two together; or the lamp ramp stops short of the pool's core, has too few steps, or is built at another share of the key than the surface shows | the key folded into the lamp ramp's `fill` (§14); `round.mjs`: `lamp-ramps` names each area. A pale body painted high (luma .55 or more) sits at the clamp under the key alone, and the rim of its pool loses its hue whatever the ramp: the clamp rule first |
 | **dim warm-lit darks snap to a cool hue** | a dark material under a small warm light has no lit-dark entries; the snap takes the nearest dark of a sky or night ramp | a `litRamp` per emitter colour × dark material from its darkest steps (`from: 0, to: .5`) |
 | **silhouettes turn brown** near strong lights | thin dark bars receive the rim light | bake them in steps 0–1 of their ramp |
 | **back wall ignores `ambient.near`** | fill is blended by z: WALL gets 42 % of `far` | move `near` and `far` together, or set `ambient.bg1..3` for bands |
 | **background darkens with a darkness map** | without `darkFar` the background follows `env.dark` in full | set `darkFar` explicitly (0 = lit background, *test*) |
-| **lights fade out**, the key lamp goes out when a fill is added | more than `lights.budget` (12) analytic lights per view: the last in rank (distance from the view centre − radius) fade | `important: true` on the key light; count area samples; ≤ 8 pool-sized lights per screen; `budget` ≤ 16 (§2) |
+| **lights fade out**, the key lamp goes out when a fill is added | more than `lights.budget` (12) analytic lights per view: the last in rank fade (§2) | `important: true` on the key light; count area lights (§7); ≤ 8 pool-sized lights per screen; `budget` ≤ 16 (§2) |
 | **tint everywhere** | tinted fill / `grade.tint` shifts every material (a green fill turned rust green-brown) | keep fill and tint near neutral; take hue from albedo, fog, sky, emitters |
 
 ```js
@@ -761,140 +719,34 @@ registerPalette('scene', [...getPalette('scene'), ...skyRamp(env.sky.top, env.sk
 
 ## 11. LightEnv field reference
 
-All optional; colours LINEAR. **For**: E open/exterior · I closed/interior · N night/dark · L loops · **bg** = shapes
-light behind the play plane: keep it constant (never animate it). Ranges are where good frames have landed.
+The field table is data in the engine (`LIGHT_ENV_FIELDS`). Print the rows you need; `setEnvironment` throws at a name that is no field:
 
-**Palette + grade**
+```sh
+node $S/scripts/ref.mjs env               # every field with its default, one line each
+node $S/scripts/ref.mjs env sun.cast      # the rows under a prefix in full: default, usual range, what it does
+node $S/scripts/ref.mjs env casterThrow   # a field by its last name
+```
 
-| field | default | meaning | range · for |
-|---|---|---|---|
-| `palette` / `paletteB` / `paletteMix` | null / null / 0 | registered palette (or a stable colour array; null = no snap); second palette and cross-fade 0..1 (a blend: its in-between colours are in neither palette; a swap that stays on both: §17) | 24–96 colours |
-| `grade.exposure` / `contrast` / `saturation` | 1 / 1 / 1 | before the shoulder / about 0.5 sRGB / 0 = grey | .8–1.2 / .9–1.1 / .75–1.1 |
-| `grade.tint` | [1,1,1] | multiplies the image (shifts every material) | ~neutral |
-| `grade.shoulder` | .6 | identity below, soft roll-off to 1 above | .5–.8 |
-| `grade.dither` / `ditherFar` | .03 / 0 | dithered seam between two palette entries; behind the play plane (bg) | 0–.06 / 0 |
-| `grade.bands` | 0 | > 0: light quantised to that many bands | 0 |
+Every field is optional. Colours of light are LINEAR `[r, g, b]`; palettes, `cycles` and a vignette take `0xRRGGBB`. **[bg]** in a row: it shapes light behind the play plane, so keep it
+constant, never animate it (§5). How an operator computes its term is in its module's header:
+`ref.mjs api gfx/passes/sun` (key, shadows, cookies), and so for `gfx/passes/shafts`, `gfx/passes/gi`,
+`gfx/passes/bloom` and `gfx/shaders/composite.glsl` (fill, fog, lamps, areas, rim, materials).
 
-**Sky + well** (all bg)
+What the rows leave to you (open = an exterior, closed = an interior):
 
-| field | default | meaning | range · for |
-|---|---|---|---|
-| `sky.top` / `sky.bottom` | [.03]×3 / [.05]×3 | sky gradient, unlit, linear lerp | in the palette · E |
-| `sky.gain` | 1 | sky brightness (flashes) | .5–1.5 |
-| `sky.glow {x, y, radius, color}` | .5, .1, .6, black | glow blob: x, y view fractions, radius of view height; colour > 1 = HDR (bloom eats thin bars in front of it) | radius .45–.6 · E |
-| `sky.glow {levels, dither, radiusY, ramp}` | 3 with a glow block else 0; .2; = radius; – | glow as 1–4 flat levels, layer-anchored dither seam, ellipse, colour per level; levels > 0 REBUILDS the sky pass's own gradient px (painted sky px and kits on the sky plane keep their albedo) | levels 3 · E |
-| `well {x, y?, parallax}` | –, –, .25 | anchors the glow / shaft source in FAR-LAYER px (y for vertical scrolling) | one per sky gap · E |
-
-**Fill + key**
-
-| field | default | meaning | range · for |
-|---|---|---|---|
-| `ambient.near` / `ambient.far` | [.3]×3 / [.4]×3 | fill at z FRONT → at the last background band | near .05–.3, far .1–.45 |
-| `ambient.bg1` / `bg2` / `bg3` | – | a background band's own constant fill (bg) | |
-| `ambient.form` | 0 | the fill models normals: a facet facing up gets (1 + form) of it, facing down (1 − form); the form a mass keeps where no key reaches (rigid) | .4–.7 with relief |
-| `fgLight` | .1 | share of key / GI the foreground nearer than .18 gets (rising to full at .28) | 0–.2 |
-| `sun.enabled` / `sun.dir` | true / [.35, .94] | key on; direction the light TRAVELS (x right, y down) | E: mostly down; I / N: off or weak |
-| `sun.color` / `sun.intensity` | white / 1 (.6 without a sun block) | key light | 0–1.6 |
-| `sun.wrap` | .6 | normal wrap of the key (face + wrap·N·L); with relief normals (§12) it is how much the key models a mass | .3–.9; relief: .9–1 |
-| `sun.face` | 1 | share of the key a CAMERA-FACING px gets; a facet tilted away gets face × its own nz (rolls into shade). < 1: tops, ledges and lit flanks carry the key, faces sit in half light | noon .35–.5 · E; 1 elsewhere |
-| `sun.shadowLength / softness / bias / slack / maxDist`; `casterMin / casterClamp / farFade / shadowStrength` | 90 / .5 / .012 / .75 / 48; .24 / HERO / [WALL+.015, bgStart] / 1 | depth-offset shadows (shadow ≈ z gap × shadowLength px; needs ≥ 3 z bytes of gap); who casts | defaults |
-| `sun.cast {dist, floor, floorFar, near, spread, soak, topDist}` | 160, .2, .55, [40,88], .06, [2.5,6], = dist | play-plane cast shadow: umbra level near / far from the caster, ray fan. `spread`: the half-tone band at a shadow's edge, 2 × spread × distance px wide, drawn from 0.5 / spread px from the caster on (8 px at .06): a short shadow is all umbra; 0 = crisp at any distance (§22) | floor .18–.45 |
-| `sun.cast {casterDist, self}` | 48, true | FORM CASTERS: a play-plane solid painted `occ: OCC_CAST` (176) keeps its own light (never shaded by its own body) and throws its shadow at most `casterDist` px: ONE cap for every form caster (`keyLight` writes it from the elevation, §21; a shadow longer than the cap or apart from its body: §22). For a hull, an envelope, a tank, a boulder; ground and ledges stay 255. `self: false` = every solid (§4 "Low sun") | casterDist 12–64 |
-| `sun.cast.casterThrow` | 1 (0 with a `casterDist` of your own) | px of shadow a form caster throws per px of its OWN BODY along the light, up to `casterDist`: a bar 2 px thick throws 2 px × this, a low prop its height × this, a tall mass the cap. An upright throws from its FOOT by the body straight above it (§22). `keyLight` writes cot(elevation) (its `throw` sets it). 0 = every form caster sweeps `casterDist` px whatever its size: the default of an env that sets `casterDist` and no `casterThrow`, and what a cover (`occ: OCC_COVER`, 192; material `cast: 'cover'`) always does. Not applied with `self: false` | .25–3; 0 = the plain sweep |
-| `sun.cast.actorDist` | none (`keyLight` sets 24) | px a MOVER throws its shadow: everything the frame drew that is not the play layer's own px (a figure, a carried prop, a batch-drawn platform). Caps the depth-offset shadow and the cast march alike; the scene's own relief keeps `shadowLength`, `maxDist` and `cast.dist` | 16–32 |
-| `sun.cookie {scale, contrast, speed, coverage, softness, wind, fps, far}` | 140, 0 (off), 0, .55, .5, [1,.25], 12, 0 | dappled patches (leaf light); contrast > 0 turns on; a dapple with speed > 0 morphs and boils (cloud shadow, the next row, slides instead) | contrast ≤ .3, speed 0 |
-| `sun.cookie {kind, aspect, farAspect}` | 'dapple', 1.5, 3 | `kind: 'cloud'` = CLOUD SHADOW, the key that is SEEN to move: large masses (`scale` px wide, `scale / aspect` tall) in flat levels that translate by whole px (`wind` × `speed`). With `far` > 0 the planes behind show it too, each at its own layer position, scale and speed (rigid). `stats.key.cloud` | contrast .3–.45, scale 200–300, speed 4–10, far .5–.8 |
-| `sun.farWell` / `farWellRange` | 0 / [.05, .35] | > 0 with `shafts`: background gets the key only where the frozen haze amount passes the range (the well); 0 = everywhere; no shafts block = gate off (warned) (bg) | 0; 1 with a well |
-| `sun.farShadow` | – (off) | key share left in a baked key shade: behind the play plane the occ byte is how deep a px sits in the key's shadow (`castKeyShade`, `paintKeyShade`, §12) (bg) | .1–.25 |
-| `sun.farShadowAir` | 1 | share of the shafts and area pools that still lands on a background px in FULL baked key shade (needs `sun.farShadow`): at 1 they lift the shade back to the plane's mid value (bg, rigid) | .2–.5; `haze: 'day'` sets .35 |
-| `litClamp` | .7 | the brightest channel of non-emissive light; the colour is scaled whole (hue kept), so a material at the clamp shows one colour (§14) | .42–.7 lamps (on white .6–.8); 1–1.1 sunlit white |
-| `warmCap {clamp, knee, ratio}` | off (.45, .6, [1.15, 1.6]) | warm light stops at clamp through a shoulder | warm lamp scenes |
-| `emissiveGain` | .5 | self-brightness: albedo × emis × 4 × gain | .25–1 |
-
-**GI (bounce, emitters, skylight)**
-
-| field | default | meaning | range · for |
-|---|---|---|---|
-| `gi.intensity` | 1 | scale of bounce + emitter light | .6–1.4 |
-| `gi.emissiveGain` | 1 | how strongly emissive px light the scene | 1–3 (small emitters more) · N I |
-| `gi.bgGain` | .3 | emitters on background layers, relative | |
-| `gi.lightGain` | .35 | `addLight` disc gain | |
-| `gi.sky` / `gi.skyBelow` | [0,0,0] / 1 | skylight radiance; share from below | E .1–.25, skyBelow .1–.3; closed 0 |
-| `gi.far` | .55 | constant GI behind the play plane = sky × far (bg) | |
-| `gi.absorption / bounce / solidDepth / emitMin / opaqueAt / emitterOpacity / bgOpacity` | .008 / 1 / 4 / .02 / .5 / .1 / 0 | transport | caves: absorption .012, solidDepth 6–12 |
-| `gi.depthFalloff / normal / dirSign`; `cadence / cadenceFrom / lowPool / edgeFade` | 2 / .7 / 1; 2 / 0 / 1 / 0 | GI behind the wall, normal response; perf knobs | defaults |
-
-**Fog + haze** (all bg)
-
-| field | default | meaning | range · for |
-|---|---|---|---|
-| `fog {near, far, density, start}` | [.21]×3, [.52]×3, .825 (0 without a block), .46 | depth fog behind the play plane: f = 1 − e^(−2·density·d²), d = (z − start)/(1 − start); defaults → 24 / 48 / 70 % at BG1 / BG2 / BG3 | start .46–.6 |
-| `fog.hue` | 0 | share of the material's own hue the fog colour takes (luma kept): warm masses stay warm in bright haze (rigid) | .4–.6 high-key · E |
-| `fog.form` | 0 | share of the key's MODELLING (lit facets above a flat face, shaded ones below) kept through the depth fog; a function of the px's own normal and depth (rigid) | .4–.7 with relief behind · E |
-| `fog.keepShade` | 0 | share of the haze taken off a background px in FULL baked key shade (needs `sun.farShadow`; door voids, deep undersides): the darks of a far plane survive a daylight haze (bg, rigid) | .4–.7; `haze: 'day'` sets .5 |
-| `fog {heightFalloff, baseY, heightRange, mist, mistScale, mistSpeed, mistFps, emissiveCut}` | 0, view bottom, view height, 0, 90, 6, 10, 0 | height fog; quantised mist noise; far emitters cut through the fog | mist ≤ .05 · L: speed stops |
-| `shafts.enabled / mode / dir / origin` | on when a block is given / auto / sun.dir / – | god rays: parallel (`dir`) or radial (`origin`, screen fractions, may be off-screen) | E, deep medium |
-| `shafts.color / intensity / gain` | [1,1,1] / .75 / 1 | haze colour and strength | .3–1 |
-| `shafts.sky` | 1 | share of the haze added over sky px | 0–.2 over a painted sky |
-| `shafts.decay / density / zNear / zFar / zFrame` | .985 / 1.5 / .5 / .95 / .2 | march reach; volume depth range | decay .96–.99 |
-| `shafts.occlusion / midOcclusion / softness / sourceDepth / farGain / glowWeight / skyLum` | .4 / .15 / .4 / 20 / .9 / 1 / 0 | volume definition | farGain 0 in interiors |
-| `shafts.source {x, y, radius, radiusY, power}` / `sources[≤2]` | from sky.glow | bright source; radiusY ≫ radius + power 2 = flat-topped column | |
-| `shafts.streak {scale\|count, contrast, speed, parallax, sway, breathe}` | {36, .26, 0, .1, 0, 0} | beam structure (frozen at t = 0) | contrast ≤ .3 |
-| `shafts.levels / levelTop` | 3 / .9 | flat levels, binary beam edges at full res | 3 |
-| `shafts.bars {x, y, count, width, pitch, vary, widen, length, edge, seed, dir, z}` | – (off) / {view middle, 0, 3, 14, width × 2.5, .3, 0, 0 (no end), 0 (hard), 0, shafts.dir or sun.dir, zNear} | a few slanted BARS of light in place of the haze (`true` = the defaults): §7. With it `occlusion` defaults to .7, `midOcclusion` and `softness` to 0 (bg, rigid) | count 2–4, intensity .3–.8 |
-| `shafts.peak / peakNear / peakRange`; `noise / motes / fps / anchor / overlay` | 1 / 1 / [.45, .95]; 0 / 0 / 12 / world / – | frozen resolve (mean vs brightest per layer px); `overlay: 'far'` = KNOWN-BAD mode for testing rigid.mjs | defaults |
-
-**Bloom**
-
-| field | default | meaning | range · for |
-|---|---|---|---|
-| `bloom.enabled / threshold / knee / intensity` | true / .95 / .5 / 1.6 | glow source and strength | threshold .9–1.2, intensity 1–3 |
-| `bloom.radius / halo / tight / emissive / sky / max / gain` | 10 / .1 / 1.4 / .8 / .1 / 6 / 1 | shape; `emissive` = how much emissive bytes bloom | halo ≤ .1; N: radius 6, emissive .3 |
-| `bloom.quant / hyst / half / dither / ditherFar` | .05 / .2 / 0 / 0 / 0 | glow as flat levels with hysteresis | quant .05 |
-| `bloom.land / landGain / landMax` | .85 / 4 / 1.5 | share of the glow that lands on a surface as light on its material (× albedo × landGain, ≤ landMax × the plain add); sky and emissive px keep the plain add | .85; 0 = a flat veil (§7) |
-| `bloom.glow {gain, radius, window, threshold, knee, points, step, stepDither}` | {1.8, 8, 10, .02, .04, true, 0, 0} | smooth halo round `'point'` lights' emitters: a flame's presence in the air | gain ≤ 2, radius 6–10 |
-
-**Analytic lights** (`addLight` kinds point / spark / glow; pools)
-
-| field | default | meaning | range · for |
-|---|---|---|---|
-| `lights.enabled / k` | true / 3 | surface term on/off and strength | k 2–4 |
-| `lights.falloff / cutoff / steps` | .55 / 2 / [[.635,1.1],[.32,.42],[.15,.15]] | u = e^(−d/(falloff·radius)) → value through steps; cut at cutoff·radius | |
-| `lights.levels / fade` | 0 / .4 | flat levels (0 smooth, −1 three hard steps) | 0 for standing lights |
-| `lights.color / tint / tintNear` | own / [1,1,1] / [1,1,1] | one colour for every point / spark light; multiplier; tint near the light | |
-| `lights.soak / shadow / free / normal / stride` | 28 / 6 / 3 / .3 / 2 | soak: how deep light reaches INTO the solid a lit px belongs to; shadow: px over which it fades through OTHER solids (bigger = lighter shadows); free: px passed for free; normal: gain of a surface facing the light (plain words: §4 interior) | speckle: shadow 2, soak 40; props by a lamp: shadow 12–16 |
-| `lights.shadowMin` | 0 | least share of a point light that passes other solids: the floor of every occluder shadow | .25–.45 by `occ 255` things |
-| `lights.penumbra` | 0 | ± share of the distance the shadow rays fan to the light's edges: half-tone shadow edges (3× march cost) | .15–.25 |
-| `lights.dither / wobble / wobbleScale` | .02 / .4 / 9 | dither seam; world noise that bends contours (0/0 = rings) | ≤ .02 / .1–.4 |
-| `lights.breath / breathPeriod / arrive / budget` | .02 / 4.2 / 9 / 12 | swell ±share over s; ticks to come on; lights in full (`important` lights first, §2) | L: `env.loop` or breath 0 |
-| `lights.spark {k, reach, lit, self, levels, dither, wobble}` | {.5, 1.5, .12, .2, 3, .1, .35} | carried light; weak on the HERO band | levels 3 |
-| `lights.glow {k, reach}` | {1, .6} | kind `'glow'` | |
-| `lights.pool {enabled, k, reach, min, own, normal, levels, dither, wobble}` | {true, 2.2, 1.8, .2, true, .55, 0, 0, = wobble} | `'plain'` lights as pools once the scene is dark | N: k 2–2.5 |
-
-**Darkness, darks, time**
-
-| field | default | meaning | range · for |
-|---|---|---|---|
-| `dark` / `darkGain` | 0 / 1 | darkness of play plane + foreground (× darkness map) | N .4–.95 |
-| `darkAmbient` | .6 | share of the fill that dims with darkness (rest keeps form) | .6–.85; gobo .1 |
-| `darkFar / darkFarGain / darkFarRate` | = dark / 1 / 3.5 | constant darkness behind the play plane, eased per s (bg) | set it explicitly with a map |
-| `toe` | – | [r,g,b] darkest lit tone (soft max) or [r,g,b,K] fading lift | N: .004–.01, K 5 |
-| `toeAlbedo` | – | [gain, refLuma, low]: dark keeps black-on-black form | [.3, .014, 0] |
-| `actorLight` | – | least light an actor-band px (HERO … ACTOR) receives | ≈ open-shade level |
-| `frame` | – | [r,g,b] or `{ color, z }`: EVERY px nearer than z (default .18: NEAR, FORE) outputs this one colour — no light, bloom, dither or detail (§15) | the palette's darkest ink; z .1–.18 |
-| `loop` | 0 | seamless-loop length (s): periods snap to divisors, drifts stop | L: the clip length |
-
-**Across layers** (spill, rim, fog per plane, focus; `scenes.md` §2.2)
-
-| field | default | meaning | range · for |
-|---|---|---|---|
-| `areas[≤8] {x, y, w, h, color, gain, shape, falloff, onMaterial, level}` | – ; colour and gain from `areaGlow`, `'column'`, 1, 0, 1 | one spill of light on everything behind the play plane, in each layer's own px at the point's home camera. `'column'` rises from (x, y), `'pool'` is an ellipse w × h round it (three flat steps, edge bent by a layer-anchored noise). `falloff`: share kept per band further back (wall 1, bg1 f, bg2 f², …). `onMaterial`: share that lands × the layer's albedo. `level` 0..1 is held to 8 steps. Overlaps take the brightest, and a pool's edge noise is seeded by its own x, y, so the order of the list never changes a shape. From a kit: a lamp's `spill`, centred on the lamp's x, y (a hanger: the bob's REST point, pivot y + len + half the bob; `spill.dx / dy` move it, `spill.color` tints it), written by `life.areas(env)` in the order the kits were added (bg, rigid: keep x, y fixed) | pool w 80–160; falloff .6–.8; onMaterial .5–1 |
-| `areaGlow {color, gain, levels, spread, height, shape, falloff, onMaterial, wobble}` | {[.2]×3, 1, [1,.55,.25], 1, 110, …, .25} | the defaults of every area; `wobble` bends a pool's edge (0 = clean ellipses) (bg) | pits, fires, openings |
-| `rim {dir, width, color, gain, emissive, glow, fg, line, solid, bloom}` | off; `sun.dir`, 1, `sun.color`, 1, 0, 0, true, false, .5, false | light from BEHIND on silhouette edges: a play-plane or foreground px whose neighbour toward the light (`dir` = the way the light travels, snapped to 8 ways; 1–4 px) is a background px or the sky adds albedo × color × gain. `emissive` / `glow`: plus that share of the neighbour's emissive light / of the area glow there (light bleeding round an edge). `fg: false` = play plane only, `'all'` = the foreground also against the play plane. `line: true` (also on when `solid` / `bloom` is given): one undithered line, `solid` of it the light's own colour whatever the albedo, kept under the bloom threshold unless `bloom: true`; without it = albedo × rim, dithered (dotted on dark edge px). The `env.frame` band takes it too: its albedo then only feeds the rim. Nothing beyond the play layers' own extent counts as open: the world's end is not an edge | gain .4–1.5, width 1; glow ≤ 1 · E N |
-| `rim {plane, minThick}` | false, 10 | the rim as a LIT PLANE (ask for this one): per px axis as wide as the edge faces the key (`width` 2 here, max 4), only on a mass ≥ `minThick` px thick into the mass and along the edge, counted inside the world only; the foreground takes none unless `fg` is given; `solid` defaults to .3; `stats.key.rim` 3 (§4) | width 2, minThick 8–14, gain 1–2.5 |
-| `fog.layers {bg1, bg2, bg3: {density, amount, color}}` | – (the one fog curve) | a background band's own fog: `density` on the curve of `fog.density`, or `amount` = its share outright; `color` = one flat fog colour (else near → far). `layerStack` writes it (bg) | amount .2 / .45 / .7 |
-| `dof {focus, range, strength}` | off; mid play band, its half depth + .02, .6 | focus on the play band and foreground ONLY: a px mixes toward the mean of its 3 × 3 neighbours of the same layer by how far its z lies outside focus ± range. Silhouettes stay crisp; nothing behind the play plane is blurred (bake softness there) | strength .4–.8 |
-| `ambient.ceiling` | – (silent) | `true`, or the share of the key the fill must stay under (.5): one console line per scene when `ambient.near` is past it (§10) | `true` while lighting |
+| block | in use |
+|---|---|
+| `paletteB` | between two palettes the colours are in neither; a change that stays in both: §17 |
+| `sky`, `well` | `sky.top` and `sky.bottom` in the palette; a `glow` colour over 1 is HDR, and its bloom eats thin bars in front of it; the one `well` puts glow and shafts over the gap the sky shows through, `shafts.sources` two more shafts |
+| `sun` | open: mostly down; closed or night: off or weak. A depth-offset shadow runs about `shadowLength` × the z gap px, and a gap under 3 z bytes casts none. The cast on the play plane: §21, §22 |
+| `gi` | open: `sky` .1–.25, `skyBelow` .1–.3; closed: `sky` 0; a cave: `absorption` .012, `solidDepth` 6–12 |
+| `fog` | its share is f = 1 − e^(−2·density·d²), d = (z − start) / (1 − start); `start` .46–.6. The stack's `haze: 'day'` sets `keepShade` .5 and `sun.farShadowAir` .35 (§4) |
+| `shafts` | for a deep medium in the open; `origin` is in fractions of the view and may lie outside it; closed: `farGain` 0 |
+| `bloom` | night: `radius` 6, `emissive` .3 (how much emissive bytes bloom) |
+| `lights` | `soak`, `shadow`: §4, interior lamplight; `free` 3: px of a solid that a lamp's light passes before it fades. `budget`: §2 |
+| `dark`, `toe` | night: `dark` .4–.95, `toe` .004–.01 with K 5; under a gobo `darkAmbient` .1; with a darkness map set `darkFar` yourself (§6) |
+| across layers: `areas`, `rim`, `fog.layers`, `dof` | where areas overlap the brightest wins, so their order changes nothing. A glow that dies away without a visible edge: up to 8 shares, `areaGlow { levels: [1, .8, .6, .44, .3, .18, .09, .04], wobble: 0 }`; over a painted sky `areaGlow.sky: 0` keeps its tones and lets the glow land on what stands before it; `on: [z0, z1]` keeps an area to those depths. A lamp's `spill` (`life.areas(env)`) is centred on the lamp, a hanger's on the bob's REST point; `spill.dx / dy` move it, `spill.color` tints it. For a `rim` the world's end is not an edge (§4) |
+| `loop` | leave it out: the scene's `inspect().loop` sets it (§8) |
 
 ## 12. Big masses as lit forms
 
@@ -926,12 +778,10 @@ for (let y = 0; y < S.h; y++) for (let x = 0; x < S.w; x++) {
 reliefNormals(L, S, { seed, round: 20, grain: 1.5 });  // the key light now models the mass
 ```
 
-**`reliefNormals` options** (defaults in brackets): `round` [10] px over which the outline rounds off — about half the
-mass's thickness for a column, a boulder or a trunk (reads as a cylinder), 4–8 for a slab with flat faces; `bulge`
-[0.8 × round] dome height; `bumps` [[0.02, 3.5], [0.065, 1.2]] = [frequency per px, height px] swells and knobs;
-`grain` [1] stretches them along x (> 1 ledges and strata, < 1 vertical flutes); `facets` [8] directions × `tilt`
-[[.4, .75]] levels + flat. The normal is quantised, so every facet takes ONE tone from the light: planes, never the
-smooth gradient that the snap turns into rings. Lone facet px are joined (< 1 % left, *test*).
+**`reliefNormals`**: `round` about half the mass's thickness for a column, a boulder or a trunk (it reads as a cylinder), 4–8 for a
+slab with flat faces; `bumps` [frequency per px, height px] for swells and knobs; `grain` > 1 ledges and strata, < 1 vertical
+flutes. The normal is quantised, so every facet takes ONE tone from the light: planes, never the smooth gradient that the
+snap turns into rings.
 
 **What the key can model.** Behind the play plane the key adds `sun · (face + wrap · N·L)`; on the play plane it adds
 the same times shadows. N·L is a 2D dot product with the direction the light comes FROM; `face` (`sun.face`, default
@@ -943,8 +793,7 @@ the same times shadows. N·L is a 2D dot product with the direction the light co
 | sun at 25–45° | the flank that faces it | `round` ≈ half the width; `sun.wrap` .9–1 |
 | lamps (`'point'`) | faces toward the lamp (`lights.normal` .3) | `round` 4–8, `bumps` of height × frequency near .2 or `ledges` (`surfaces.md` §10), `blockNormal` (§13): a lamp shows the edges of slabs and blocks |
 
-*Test* (sun dir [.5, .866], wrap 1): a near tower's lit flank / far flank mean luma in the light view 1.13 with
-relief, 1.00 without; under a near-vertical sun (1.05) give the form to the ledges. A dark key (under about 1)
+Under a near-vertical sun give the form to the ledges. A dark key (under about 1)
 models little behind the play plane: where a plane with normals in more than one direction
 spans under 0.5 stops of light, `look.mjs` says `the key is too weak to model this plane` and the round's
 `two-values` line names it. Raise the key or lower the fill (ambient) on that plane until its `light` view shows a
@@ -985,8 +834,7 @@ paintKeyShade(L, (x, y) => (y > L.h - 60 ? 1 : 0));  // its foot still in the sh
 // env: sun: { …, farShadow: 0.12 }, ambient: { …, form: 0.6 }, fog: { …, form: 0.5 }
 ```
 
-The baked shade sits where the peaks hide the sun and is rigid (`rigid.mjs`: 0 % re-formed light at 8 and 64 px
-pans, *test*). The baker leaves occ 0 on every layer behind the play plane (also parallax-1 ones), so nothing is in
+The baked shade sits where the peaks hide the sun and is rigid. The baker leaves occ 0 on every layer behind the play plane (also parallax-1 ones), so nothing is in
 shade until you paint it; an `occ` you set yourself on a far layer reads as shade too.
 
 **Masks without a grid.** `maskSurface(mask, w, h, { cell, edgeSolid })` takes any per-px array (0 = air, > 0 =
@@ -1056,15 +904,10 @@ for (let y = 0; y < floorY; y++) for (let x = 0; x < L.w; x++) {
 }
 ```
 
-*Test*: against free noise-threshold patches on flat normals, the horizontal tone edges that lie ON a course line
-went 0.29 → 0.63 (plaster over brick) and the tone edges ACROSS boards halved. Two warm lamps and a cool one on a
-640 × 300 wall: on one flat tone the cool pool flips hue 3.4 times per ray (cyan / grey / cyan) inside closed
-rings; with masonry, `textureStep`, mix ramps and `wobble` .15 it flips 1.2 times and the contours break on the
-blocks.
-
 ## 14. Mix ramps: the colours light makes
 
-The palette must hold the colours the LIGHT makes, not only the albedo you paint: a pale wall under a warm lamp, a
+A material with `ramp` (`surfaces.md` §7) needs none of this. For all others the palette must hold the colours the
+LIGHT makes, not only what you paint: a pale wall under a warm lamp, a
 cool stone in sun, a far plane after its fog. Missing, they snap to the nearest unrelated ramp. `litRamp(ramp,
 light, o)` returns `steps` colours dark → light, one material under `fill + light × u`, capped at `litClamp`,
 optionally fogged, graded (`gradeColor`); `mixRamps(ramps, lights, o)` is `litRamp` for every pair.
@@ -1097,7 +940,7 @@ to the surface's own ramp (`--view prelut` shows it warm). Fold the key into `fi
 per share of the key the surface shows ((its light with the lamp off − fill) / (key colour × intensity): about .5
 on a face turned to the camera, 1–1.75 on one turned to the key), beside the lamp-over-ambient ramp for what stands
 in cast shadow. A pool on a pale body has little chroma, so its ramp sits close: the lamp at the core's strength, 9
-steps, body ± 1, the share within .15 of the surface's own (§10: the test). `mixRamps` covers albedo × light, not the bloom
+steps, body ± 1, the share within .15 of the surface's own. `mixRamps` covers albedo × light, not the bloom
 ADDED over a surface: a lamp body stays at emissive 90–130 with `bloom.halo` 0 (§7), or the snap ends its glow in a
 disc (`lamp-ramps`: `a glow ends in a hard edge the snap made`). Steps left in a pool are cured by these ramps and
 `lights.wobble`, never by `lights.dither` over .02. `round.mjs` measures all three as `lamp-ramps`, with a pale
@@ -1106,7 +949,9 @@ pool's hue and the rings of a plain point light on a plain wall: make that one `
 Budget: materials × lights × steps (2 × 3 × 6 = 36), only for materials a light covers in big areas; 8–9 steps for
 a wall that fills the frame under a lamp. Count before the page runs:
 `paletteBudget(spec)` makes what `buildPalette(spec)` makes without the throw (`count`, `left`, what each ramp ADDS,
-a `message` naming what to cut past 224; `buildPalette` throws it past 256). A palette fits one light: retune the
+a `message` naming what to cut past 224; `buildPalette` throws it past 256). Many materials under several lamps:
+`buildPalette({ exact: [MIST], ramps, merge: 0.013 })` leaves out every colour nearer than that to one already in; `exact` ramps go
+in whole, the ones effects are held to. A palette fits one light: retune the
 env, rebuild the ramps. A scene's first page starts with
 each plan material under the key and, in a lamp's radius, under the lamp OVER the key, at the default `litClamp`
 (`blockoutScene().colors`); a ramp you add brings its own.
@@ -1133,21 +978,27 @@ const keyMax = SUN.map((c) => c * 1.35 * 1.75);
 const WHITE_LIT = litRamp(WHITE, keyMax, { fill: env.ambient.far, steps: 7, from: 0, to: 1, litClamp: env.litClamp });
 ```
 
-**The colours the AIR makes.** Haze (`env.shafts`) is ADDED over the sky and the far planes, fog MIXES toward its
-colour; over a deep or saturated sky a beam or a fogged plane then snaps to grey, lilac or mauve. Add `...airRamps(SKY,
-env, { fogAt: [Z.BG2, Z.BG3] })` to the ramps (`SKY`: the colours the sky layer paints): those in-betweens as the
-composite makes them, the fog at each depth of `fogAt`, extra additive light in `add`. Fx veils have
+**The colours the AIR makes.** Haze (`env.shafts`) lightens the sky and the far planes, fog mixes them toward its colour, lamps
+light the air: without those tones a deep sky snaps to grey, lilac or mauve there. Add `...airRamps(SKY, env, { fogAt: [Z.BG2,
+Z.BG3], lamps: [LAMP] })` for each ramp behind (`SKY`: the colours its layer paints; `sky: false` for a wall). Fx veils:
 `veilTones` (`scenes.md` §8.18).
+
+**Or fit it, once paint and light stand.** Two coloured lamps on nine materials ask for more tones than you list by hand.
+`tone.mjs fit main.js --keep look.js#GLOW --out palette.js --sheet fit.png` draws the loop before the snap and writes `PALETTE`:
+kept ramps as they are, the rest by hue. It names the place the snap still changes most: look there. It holds the glow and the
+fx too, and only what those frames show: keep the ramps of a flash, a menu, another level. A ramp you register later for an
+effect: fit again; the page throws without it, fit runs. While you try lamps, and where every step is a decision, `litRamp` and `mixRamps`.
 
 ## 15. Plumbing rules: sky, occluders, frame, tiny emitters
 
-**Sky.** Only depth byte 255 is sky: unlit (its albedo × `sky.gain`), unfogged, the far layer's scroll class.
+**Sky.** Only depth byte 255 is sky: its albedo × `sky.gain`, no light, no fog, the far layer's scroll class; painted with
+`mat: { unlit: true }` its tones stay as picked, else the grade dulls the light ones.
 Painting at z ≥ 0.97 (`SKY_SNAP_Z`) writes 255 (`PixelBuf.brush`, the baker; the baker also warns), so a painted sky
 layer at 0.98 or 0.995 is sky. Anything at z < 0.97 is a lit, fogged far layer. The env gradient (`sky.top /
 bottom`) fills only px no layer painted: a full painted sky layer hides it, and `sky.glow` with `levels` > 0 repaints
 every sky px from env numbers (§10). Build the sky yourself: `skyGradient` (undulating bands, narrow dithered seams,
-a glow round the light) and `cloudField` (clouds lit from one side), `scenes.md` §8.9. Flat `ditherBands` read as
-stripes.
+a glow round the light) and `mottled()` (clouds in flat tones, `paintLobes`; `heaped()` on a plane in front takes the scene's own
+light: `scenes.md` §6), `scenes.md` §8.9. Flat `ditherBands` read as stripes.
 
 **Occluders.** `occ` 255 blocks point lights (their occlusion march), the GI and casts the sun's play-plane shadow.
 The baker's default brush: `occ 255` on every parallax-1 layer at z ≤ .58 (play, and any WALL / PROP layer you add at
@@ -1176,54 +1027,34 @@ highlight at the body's z after a nearer outline vanishes. Paint what must show 
 `bakeScene(…).stats.hidden` counts the px each stage painted under nearer paint: a missing detail shows up there.
 
 **Tiny emitters** (stars, far windows, sparks, 1–2 px). Bloom takes any px whose radiance passes `bloom.threshold`;
-an emissive px adds albedo × emis/255 × 4 × `emissiveGain`. *Test*: a 2 px pale star on BG3 stays 2 px at emis 60
-and blooms into a 92 px disc (~11 px across) at emis 220; `bloom.threshold` 1.2 (77 px) and `emissiveGain` .25 (43)
-shrink it a little, `bloom.emissive` .3 not at all (the radiance already passes the threshold). So: stars on the
-sky layer as plain albedo; far lights at emis ≤ ~60 (albedo × emis/255 × 4 × emissiveGain under the threshold); only
-the few emitters that should glow get more.
+an emissive px adds albedo × emis/255 × 4 × `emissiveGain`: a 2 px pale star stays 2 px at emis 60 and blooms into a disc
+~11 px across at emis 220. So: stars on the sky layer as plain albedo; far lights at emis ≤ ~60; only the few emitters that
+should glow get more. The levels of `bloom.quant` (.05) can show as flat discs over dark ground, under a palette too: `quant: 0`.
 
 **Just behind the play plane** (z .565–.575, the GAP BAND). Past z .58 (`behind`) a px gets no point light and only
 the constant background GI: small pale things on a layer at .585 (motes, small pale flowers, hanging fruit, far
 signs) go dark under the lamps of the play plane. Between WALL .56 and .575 a px still receives lamps and the GI but
 neither occludes nor emits into the light (the play band ends at WALL): paint them there (a layer at 0.57 with parallax
-1, or a z offset on the wall layer), or give them a little `emis` if they must sit on a far layer. *Test*
-(a lamp over small pale things): mean luma 22 at z .585 → 45 at z .565 under the same lamp.
+1, or a z offset on the wall layer), or give them a little `emis` if they must sit on a far layer.
 
 **Silhouettes in emissive windows.** Someone inside a lit window, bars, a plant on the sill: painted in a mid tone at
 the pane's depth they take the pane's GI and the room's lamps and turn the light's colour (an orange figure that reads
 as a glyph). Paint them in the darkest step of their ramp (luma ≲ .05): light × near-black stays near-black, the
 silhouette stays a silhouette.
 
-**Lone pixels.** The no-lone-pixel rule is for SURFACES, where a 1 px mark breaks up under light and snap. A point of
-light on a dark field — a star, a spark, a glint, a far window — is a mark that reads at 1 px: paint it on the sky
-layer (no finish pass), make it emissive (the join pass skips emissive px) or `ctx.keep(x, y)` it on the play layer.
+**Lone pixels** that should stay (a star, a spark, a far window): `style.md` §3.
 
 ## 16. Shape normals for built forms
 
-Domes, columns, tanks, pipes, cones, crates, plinths, globes: paint ONE flat mid tone, then give the px a quantised
-normal field of the form so the engine's key and lamps model it — and re-model it when the light moves. The normals
-are snapped to a few facets (`quantNormal`: directions × tilt levels, flat centre), so each facet takes one flat tone:
-planes of light, never the smooth gradient the palette snap turns into rings.
+Domes, columns, tanks, pipes, cones, crates, plinths, globes: paint ONE flat mid tone, then `shapeNormals(pb, x, y, w, h, kind)`
+gives the px the quantised normals of the form (`'sphere' 'dome' 'cylinder' 'cylinderX' 'cone' 'box'`): the key and the lamps
+model it, and model it anew when the light moves. Each facet takes one flat tone, never the smooth gradient the snap turns into
+rings. A cone is tilted UP by its own slope: a high sun lights it.
 
-| kind | form | facets |
-|---|---|---|
-| `'sphere'` | ball, globe, bubble, round fruit (ellipse in the box) | 8 directions × 2 levels, the outer level turned half a sector (no spokes) |
-| `'dome'` | the upper half of a sphere on the box's bottom edge: roofs, caps, mounds, helmets | as sphere |
-| `'cylinder'` | column, trunk, tank, tower, bottle (vertical axis) | vertical bands: flat centre, `tilt` levels each side |
-| `'cylinderX'` | pipe, log, barrel lying down | horizontal bands |
-| `'cone'` | spire, pointed roof, pile (apex top centre) | tilted UP by its own slope: a high sun lights it |
-| `'box'` | crate, block, plinth, sill, slab | `bevel` px bands face out, the face stays flat |
-
-**Round forms over ~40 px are shaded in BANDS that follow the form, not in ring × sector facets**, which the snap
-turns into a low-poly mosaic on a big dome or lobe. For a box over 40 px on its short side `shapeNormals(…,
-'sphere' | 'dome')` switches by itself to `bandNormal`: the lines of equal light on a ball for a notional key (a
-lit cap, crescents round it, a shade crescent on the far edge), 5 by default, ONE normal per band. Pass the
-scene's key as `light` (picture direction TOWARD the sun, e.g. `[0.6, -0.8]`; default up-left `[-0.5, -1]`): the bands keep their order for any key
-within a quarter turn of it, and a lamp from the opposite side lights them in reverse. `bands: n` asks for bands at
-any size; `bands: 0` or your own `facets` / `tilt` keeps the cells (cut forms, small balls). In your own loop:
-`bandNormal(nx, ny, { light, steps })` writes `SHAPE_N` and returns the band (0 = crown); `bandShare` + `bandOf` let
-you add a term (a crease, a mass-wide gradient) before the cut. Clouds and envelopes already do this (`heapMass`,
-`heapFloor`, `buildCanvas`: `scenes.md` §6).
+**Round forms over ~40 px are shaded in BANDS that follow the form** (a lit cap, crescents round it, a shade crescent on the far
+edge): facets turn into a low-poly mosaic there. `shapeNormals` switches by itself; pass the scene's key as `light` (the
+direction TOWARD the sun, e.g. `[0.6, -0.8]`). Cut forms and small balls keep the cells: `bands: 0`. In your own loop:
+`bandNormal`, `bandShare`, `quantNormal` (`ref.mjs api paint/surface`).
 
 ```js
 // run: noon — inside a bake stage (ctx): flat albedo first, then the form's normals (only painted px are touched)
@@ -1237,15 +1068,12 @@ L.rect(360, 254, 70, 46, rampAt(STONE, 4));
 shapeNormals(L, 360, 254, 70, 46, 'box', { bevel: 3 });
 ```
 
-`shapeNormals(pb, x, y, w, h, kind, o)` writes only px that are painted (z ≠ 0), inside the form and in `zMin..zMax`
-— but EVERY such px, whatever material it is: a box drawn bigger than the form re-normals the art round it. Size the box to the form, or paint the form at its own z and pass `zMin` / `zMax`. `shapeNormal(kind, u, v, o)` gives one normal (u, v −1..1 across
-the box) in `SHAPE_N` for your own loops; `quantNormal(nx, ny, facets, tilt, stagger)` snaps any normal you compute.
-A form under `sun.face` < 1 (noon) still reads: its rim facets (tilted, smaller nz) sit darker than its centre.
-*Test*: a sphere's luma p90 − p10 0 (flat normals: a cut-out disc) → 74, with at most 17 distinct normals.
+It writes EVERY painted px in the box, whatever material it is: a box drawn bigger than the form re-normals the art round it.
+Size the box to the form, or paint the form at its own z and pass `zMin` / `zMax`.
 
 ## 17. Light that changes during play
 
-Three tools, all pure functions of scene time:
+All pure functions of scene time:
 
 **Emitters that switch** — windows coming on one by one at dusk, a sign flickering on, a row of lamps lit in turn.
 Bake each emitter at FULL emissive as usual, then:
@@ -1262,6 +1090,11 @@ It writes baked × level into the layer's own arrays and re-uploads only that re
 re-freeze). Levels are quantised to `steps` (4) and a rect uploads only when its step changes. `off` swaps the
 albedo of the emitting px at level 0 (a dark pane instead of pale glass in the fill). The renderer must still reference the layer's arrays (`setLayers` keeps them all by default; with a
 `keep` list, name the layer).
+
+**Colours that move, light that does not** (a sign, a gauge, a far band of lava; near by, a liquid that runs is `createMedium`, the way `bed`):
+`env.cycles = [{ colors: RUN, period: 1 }]` with `materialId({ unlit: true, cycle: 1 })` on what is painted in those colours.
+`step: n` in place of `period` puts the ring where you say: on the beat, at a changing speed. Tones that fade by hand:
+`const L = liveRamp(FIRE)`, `L.set(k)` every tick, draw with `L.colors`.
 
 **An environment that blends** — day to dusk to night, a storm rolling in, lamps taking over from a window:
 
@@ -1283,8 +1116,9 @@ both envs' ramps (`litRamp` per env). `blendEnv` suits a slow drift in few tones
 
 **Light or a palette that changes over time: whole stops, each one spread** — a day into dusk, a thaw, a storm.
 A light that moves a little every frame re-tones every px near a tone boundary on the same frame, and the snap turns
-that into a pulse; a palette swap can re-colour a third of the frame at once. Never swap the whole frame. Move the
-light in STOPS (one env object per stop, held a few frames) and let each stop cross a few px a frame:
+that into a pulse; a palette swap can re-colour a third of the frame at once. A key whose direction turns a little every frame
+does it too: each time it passes a whole px step of its shadow, every edge in the frame changes on that frame. Never swap the
+whole frame. Move the light in STOPS (one env object per stop, held a few frames) and let each stop cross a few px a frame:
 
 ```js
 // run: night — 24 stops of 8 frames in a loop; the day palette for 12 stops, the dusk palette for 12
@@ -1303,33 +1137,21 @@ Each px shows the stop before until its own threshold is under `level` (0 … 1)
 colour on screen is a finished colour of one of the two stops, never a blend, so each stop can wear its own
 palette. The order is an 8 × 8 pattern in each layer's own px: it scrolls with the art.
 
-- `makeEnv(key, palette)` is yours: a full LightEnv from a light key (by default the stop's index) and a palette.
-  Build it from `stops.light[i]` and `stops.palette[i]`, not from `i`: on a stop that swaps the palette the light
-  keeps the key of the stop before, so the two never move on one stop (`stops.kind[i]`: 0 hold, 1 light, 2
-  palette). A new object every frame is a new stop every frame.
-- `frames` sets the share per frame: with 8, an eighth of the px that differ; `swap: 16` gives a palette swap
-  a longer stop of its own. `fps` (60) is the clock the frames count on: record at it or give the capture's
-  (`fps: 30, frames: 5`), else the steps land unevenly. `stops.period`: the table's length in s (the loop).
-- `cell` (1 … 16, default 2): px of a pattern cell. At 1 every frame inside a stop is a 1 px checker and
-  fails `lone-px`.
+- `makeEnv(key, palette)` is yours: a full LightEnv. Build it from `stops.light[i]` and `stops.palette[i]`, not from `i`: the light
+  and the palette never move on one stop. A new object every frame is a new stop every frame.
+- `fps` (60) is the clock `frames` count on: record at it or give the capture's (`fps: 30, frames: 5`), else the steps land
+  unevenly. `swap: 16` gives a palette swap a longer stop; `stops.period` is the table's length in s (the loop).
 - Lamps (`r.addLight`), emitters and fx are not spread: step them in 8–16 held levels on the same clock.
 - ONE palette for both ends (`P.both`) has no swap stop; two full palettes re-tone a quarter of the frame per
   swap frame: thin the lists (`blockoutScene`'s `spare`) until `P.both` exists, or lengthen `swap`.
-- `window: { sky: [0, 0.5], ground: [0.5, 1] }` lets one plane cross before another; `phase: { name: 0 … 1 }`
-  turns where a plane starts in the order. Both go by layer name (`sky` is the sky). Pass ONE stable options object: it is read by identity.
-- Cost: the passes run twice while a stop crosses (`r.stats.spread.on`), once on a hold or when off. The first
-  spread frame makes a second GI and bloom pass (30 MB at 640 × 360).
+- `window: { sky: [0, 0.5], ground: [0.5, 1] }` lets one plane cross before another.
 - Keep `shafts`, `well` and the shape of `sky.glow` equal in both stops, or the frozen light is rebuilt on every
-  run (the console says so once); a moving sun with shafts on needs a fixed `shafts.dir`. Only the `final` and
-  `prelut` views are spread.
+  run; a moving sun with shafts on needs a fixed `shafts.dir`. The passes run twice while a stop crosses.
 
-**Palettes for the two ends are built together**: `transitionPalettes(states, { keep, twin, maxTwin, max, names })`.
-A colour both states list is one entry of both, so a px that wears it does not move in the swap. Near-twins across
-the states (Oklab under `twin`, .012) become one value. A state over 256 is thinned nearest pair first, never
-moving a colour farther than `maxTwin` (.03), the same merge in every state; `P.merged` lists each with its
-distance. `keep` colours never go, otherwise the colour listed first survives: list what matters first. A merge
-knows no areas: `keep` the ramps of large flat areas (sky, cloud, water). A state that cannot fit throws. Under a spread each end needs only its own 256; `P.both` is one
-palette for both (for a `blendEnv` drift), or `null`. Art painted from the lists before the merge: `P.map(colour)`.
+**Palettes for the two ends are built together** (`transitionPalettes`): a colour both states list is one entry of both, so a px
+that wears it does not move in the swap; near-twins become one value. `keep` colours never go, otherwise the colour listed first
+survives: list what matters first, and `keep` the ramps of large flat areas (sky, cloud, water). Art painted from the lists
+before the merge: `P.map(colour)`.
 The objects of such a scene change in an order too, and the change is measured per frame: `motion.md` §13.
 
 ## 18. How a material answers light
@@ -1350,34 +1172,27 @@ paintSurface(wall, door, formFlat(), { ramp: BRICK, body: 1 }, { z: 0.56 });  //
 paintSurface(wall, shapeRect(S.fx(0.36), S.fy(0.3), S.fx(0.16), S.fy(0.1)), formFlat(), { ramp: GLOW, body: 3, emis: 110 }, { z: 0.49 });  // glows
 const pane = shapeRect(S.fx(0.62), S.fy(0.2), S.fx(0.3), S.fy(0.7));
 paintSurface(wall, pane, formFlat(), { ramp: BRICK, body: 1, light: { reflect: 0.6, receive: 0.4, gloss: 0.5 } }, { z: 0.5 });
-const glass = materialId({ reflect: 0.6, receive: 0.4, gloss: 0.5 });  // the same props always give the same id (1 … 31)
+const glass = materialId({ reflect: 0.6, receive: 0.4, gloss: 0.5 });  // the same props always give the same id (1 … 63)
 ```
+
+What `ramp`, `receive`, `gloss`, `transl`, `reflect` and `unlit` do, with values to start from: `surfaces.md` §7. Two of them need something
+beside them: `gloss` a normal (a flat fill has no highlight), `transl` a source behind it (`keyLight({ behind: true })`, or a spill,
+§21). The ink and frame painters take `unlit: true`, which wins over `env.frame`. The switches:
 
 | prop | the composite does | failure it prevents |
 |---|---|---|
-| `receive` 0..2 (1) | `L = fill + receive × (key + bounce + lamps)` | a coloured lamp multiplying into a coloured surface as a third, muddy hue: give the surface `receive` 0.3–0.6 and let the light show as gloss and reflection |
-| `gloss` 0..1 | adds the light's OWN colour in at most two flat levels where the normal faces the mirror direction of the key or of a lamp; held under the bloom threshold | polished, glazed and wet things reading as chalk. It needs a normal: a flat fill has no highlight |
-| `transl` 0..1 | adds albedo × transl × (the key the front does not get: a px facing away from it, or a key behind the scene, + the area glow at the px's own layer position) | panes, membranes and thin masses reading as opaque card. It needs a source behind: `keyLight({ behind: true })`, or a spill (§21) |
-| `reflect` 0..1 | a reflection lands only where `reflect > 0`, by that share (§19) | a mirror that covers things it should not |
-| `unlit` | the albedo is the final tone: no key, fill, bounce, lamps, toe, bloom or dither; haze and fx still apply; it wins over `env.frame` | framing ink and plates that go black, glow or drift with every lamp. The ink and frame painters take `unlit: true` |
+| `lamps` 0..2, `key` 0..1 (1) | share of the lamps alone; of the key alone | a lamp's own housing, or a figure by a fire, burning out; sunlight on a wall that is indoors |
+| `rim`, `cast`, `shafts` (true) | false: no `env.rim` on the px; no shadow of the key from it; it does not stop `env.shafts` | reeds and leaves breaking into bright px; a wire throwing a slab of shadow; a lip that removes a whole shaft |
+| `cycle` 1..4 | the finished colour turns in ring n of `env.cycles` (§17) | a flow, a sign or a gauge that would need new px every frame |
 
-Set it through a `Material`'s `light` (`references/surfaces.md`), any painter's brush
-(`pb.brush({ mat: { unlit: true } })`), or a per-frame style (`batch.style({ mat: materialId(props) })`). Values are
-held in steps of 1/16; a page has 32 rows, and `materialId` throws past that (merge materials that differ by less
-than a step). Look at `--view material`: every id is its own flat hue. An unlit tone is exact only while
-`grade.saturation` is 1 and exposure stays under the shoulder; the page logs one line when it cannot be.
+Look at `--view material`: every id is its own flat hue. An unlit tone is exact while `grade.saturation` is 1, light tones too; the page
+logs one line when it cannot be.
 
 ## 19. Reflection
 
-One operator in two forms: any surface, on any plane, shows what stands across a LINE, flipped. The line is a row
-(`axis: 'y'`: a floor, a liquid, wet ground, a polished ceiling) or a column (`axis: 'x'`: a pane, a polished wall).
-
-```js
-bakeReflection(dst, src, { axis, line, x, y, w, h, shift, tone, gap, jitter, row, stretch, smear, fade, strength,
-  emis, field, t, keep, onMat, mode, side, seed })  // → px written; BAKED into dst's own px: rigid
-createReflection({ axis, line, x, y, w, h, on, onMat, src, tint, alpha, field, hz, lift, streaks, plane, gap, jitter, row,
-  stretch, fade, smear, seed, z, streak })  // → a live kit: update, light(x, y, color, radius), drawFx
-```
+Any surface, on any plane, shows what stands across a LINE, flipped: a row (`axis: 'y'`: a floor, a liquid, a polished ceiling) or a
+column (`axis: 'x'`: a pane, a polished wall). `bakeReflection(dst, src, o)` writes it into a layer's own px: rigid.
+`createReflection(o)` is a live kit for what stands in the play band. Every option: `ref.mjs api gfx/reflect`.
 
 ```js
 // light: a reflection about a column, baked
@@ -1385,37 +1200,30 @@ const mirrored = bakeReflection(wall, wall, { axis: 'x', line: S.fx(0.62), onMat
   tone: (c, under, reflect) => mixHex(under, c, reflect) });  // the pane shows the front beside it, by its reflect share
 ```
 
-- **Each plane mirrors itself.** A plane behind the play plane bakes its own reflection into its own px:
-  `bakeReflection(L, L, { line: ctx.toLayerY(name, lineWorldY), tone })`. It then scrolls with its plane and never
-  re-forms. The reflective surface on a NEARER plane leaves those px open, or lays a tint over them. Only what stands
-  in the play band is mirrored per frame: `createReflection({ src: [zNear, zFar] })` (what moves there, actors
-  included, shows as the frame has it). The reason: one screen-space mirror of the whole frame slides against every
-  far plane as the camera moves.
-- **Order.** Bake a reflection AFTER everything it shows is painted. Default `mode: 'tint'` recolours px that exist
-  and keeps their depth, normal and material, so paint the surface first; `'put'` writes empty px too.
-- **Roughness** is breaks, not blur: `row` (px per broken row), `jitter` (px of sideways slip, growing to the far
-  edge), `gap` (share of rows dropped at the far edge), `smear`, `fade` (an ordered dither, so tones stay ramp tones).
-- **`stretch`** is source px per reflected px across the line (1): above 1 the image is compressed toward the line,
-  as on a surface seen at a shallow angle; below 1 it is drawn taller. A surface h px deep shows only the h ×
-  stretch px beyond its line: a thin strip seen in SECTION mirrors just what stands on its edge (a dark slot under
-  a bright sky) until it sets `stretch` = px of scene to show / px of strip.
+- **Each plane mirrors itself.** A plane behind the play plane bakes its own reflection into its own px
+  (`line: ctx.toLayerY(name, lineWorldY)`): one mirror of the whole frame slides against every far plane as the camera moves.
+  Per frame, only what stands in the play band is mirrored: `createReflection({ src: [zNear, zFar] })`, actors included.
+- **What stands ON the surface has a line of its own, its foot** (people on ice, posts in a wet street): every frame
+  `mirror.stand(p.x, p.foot, 24, 46, p.z)` for each and `mirror.light(x, y, color, radius, foot)` for its lamp; without `line`
+  that is all the mirror shows. A pond's edge is a curve: `bakeReflection(L, L, { line: (x) => bank(x) })`.
+- **Water darkens toward the eye:** `tint: [near, middle, far]`; baked, `tone: (c, under, share, far) => …`.
+- **Order.** Bake a reflection AFTER everything it shows is painted. Default `mode: 'tint'` recolours px that exist, so paint the
+  surface first; `'put'` writes empty px too.
+- **Roughness is breaks, not blur** (`row`, `run`, `jitter`, `gap`). A row that drops out WHOLE (`run: 0`) is a ripple under a person and a
+  ruled line under a skyline, a bridge or a row of lamps: by default a break is 14 px long wherever the surface is 56 px long or longer.
+- **Each break changes at a moment of its own: `roll`** (times a second: 1.5 in calm water, more with the wind). All at once a surface
+  jumps, and water at night glitters. Ice, polished stone, black glass: `still: true`.
+- **`stretch`**: above 1 the image is compressed toward the line, as on a surface seen at a shallow angle, below 1 it is drawn taller;
+  a thin strip seen in SECTION mirrors just what stands on its edge (a dark slot under a bright sky) until
+  `stretch` = px of scene to show / px of strip.
 - **`tone(c, under, reflect)`** returns what a mirrored colour becomes: a step down its ramp, a mix toward the
   surface's own colour. Identity reads as a second object lying on the surface.
-- **It moves by a field** (`references/motion.md`, Fields): `createReflection({ field })` shifts its rows by the
-  field's whole-px answer `hz` times a second; a BAKED reflection that must move is a row warp over the baked band
-  (`createWarp({ axis: 'rows', field, plane })`), not a re-bake.
-- **Lights show as light.** Per frame, for each light on the far side of the line, `kit.light(x, y, color, radius)`
-  draws its streak along the surface in the light's own colour (at most 16). With the surface's `receive` low, the
-  lamp no longer tints the albedo: the surface stays in its ramp and the light reads as light.
-- **The line itself moves with the field.** On a row mirror the field's `cols()` lifts the line in whole-px runs (a
-  swell raises and lowers the edge of the image); on a column mirror its `rows()` at the line does. `lift` is a gain
-  on that (1; `false` or 0 = the line stands still and only the copy shifts). The lift does not grow with `stretch`:
-  where the line dips n px the image under it slides by at most 2 n source rows, so a compressed mirror of a banded
-  source (a sky, strata) keeps its bands in line. `fx.mirror` called by hand with a moving `line` slides 1 + stretch
-  rows per px: hold its line still.
-- **A streak runs away from the line**, on whichever side the surface lies: down or up from a row mirror, left or
-  right from a column mirror (`fx.streakStyle({ dir })` is the same thing by hand). A column mirror also shows the
-  light's mirror image as a flat glint; `streak: { glint: false }` drops it.
+- **It moves by a field** (`motion.md` §4): the copy slides, and its edge rides the swell (`lift: 0` holds it). A BAKED reflection that
+  must move is a row warp over the baked band (`createWarp({ axis: 'rows', field, plane })`). Hold the `line` of an `fx.mirror` of your own
+  still: it slides 1 + `stretch` rows per px.
+- **Lights show as light.** `kit.light(x, y, color, radius)` per frame draws a lamp's streak along the surface in the light's own colour
+  (at most 16). Keep the surface's `receive` low, or the lamp tints the albedo too. Draw streaks of your own (`fx.streak`) with `blend: 'alpha'` in the lamp's
+  tones: added to a dark surface they turn to the colour of plaster; `from: .5` for a light far out on a ripple.
 - **Limits.** Axis-aligned lines only; no refraction.
 
 **Failure it prevents:** a reflective surface that shows nothing above it reads as a painted band, whatever its colour.
@@ -1423,29 +1231,16 @@ const mirrored = bakeReflection(wall, wall, { axis: 'x', line: S.fx(0.62), onMat
 ## 20. Contact and crevice occlusion
 
 ```js
-bakeOcclusion(pb, { reach, gap, contact, crevice, levels, thin, relief, from, ox, oy, x, y, w, h, zMin, zMax })  // → px whose ao grew
-```
-
-```js
 // light: contact and crevice occlusion, and a nearer plane shading the one behind
 const grew = bakeOcclusion(wall, { reach: S.px(4) });  // the recess, the foot of the sign, the joints
 const shaded = bakeOcclusion(back, { from: wall, reach: S.px(8), ox: 0, oy: 0 });  // the front's silhouette onto the plane behind
 ```
 
-It reads depth bytes only, after painting, and writes the `ao` byte in flat `levels` (2), kept where it is already
-deeper:
-
-- **contact**: a px within `reach` of a px at least `gap` (4) depth bytes NEARER: the foot of a thing on what it
-  stands against, the wall under an overhang. Deepest next to the nearer form, none at `reach`.
-- **crevice**: a px with nearer px on two or more of its four sides: the inside of an opening, a joint, an inner corner.
-  A recess too narrow to hold a `thin` × `thin` square (3 px) whose walls are no more than `relief` (12) depth bytes
-  nearer is a JOINT of a pattern, not a crevice, and takes none: courses and boards would otherwise stipple the whole
-  face. `thin: 0` counts every recess.
-- **from**: another buffer whose silhouette shades this one, offset by `ox, oy` (plane A onto plane B behind it).
-
-The composite dims the fill by it and, less, the key: `env.occlusion { fill: 0.6, key: 0.3 }`. It is a constant of the
-layer's own px, so it holds on every plane and never re-forms. Emissive px take none. `reach` defaults to 3 px as at
-a 360 px short side, scaled. Look at `--view occlusion` (white = open).
+It reads depth bytes only, after painting: the foot of a thing on what it stands against, the wall under an overhang
+(contact); the inside of an opening, an inner corner (crevice); a nearer plane's silhouette on the one behind (`from`). The
+joints of a pattern take none, or courses and boards would stipple the whole face. The composite dims the fill by it and, less,
+the key (`env.occlusion`). It is a constant of the layer's own px: it holds on every plane and never re-forms. On a floor seen
+from above: `floor` (`ref.mjs api bakeOcclusion`). Look at `--view occlusion` (white = open).
 
 **Failure it prevents:** things that sit ON the picture and not IN it. Cast shadows say where the key is; contact
 shade says that two things touch.
@@ -1456,12 +1251,6 @@ For a thing that moves, bake `ao` into its own art, and give it a per-frame cont
 ## 21. The key in one call; spills from emitters
 
 ```js
-keyLight({ azimuth, elevation, behind, color, intensity, length, face, actor, caster, throw })  // → { sun, rim? }: a PATCH of existing env fields
-keyFace(elevation, behind)  // → the sun.face keyLight writes
-areasFromEmitters(layer, { max, minPx, gain, shape, join, spread, minEmis, parallax, view, falloff, onMaterial })  // → env.areas entries
-```
-
-```js
 // light: the key in one call, and spills from what glows
 const patch = keyLight({ azimuth: 135, elevation: 35 });  // from the upper left, raking
 const patchBehind = keyLight({ azimuth: 90, elevation: 20, behind: true });  // behind the scene: a lit rim
@@ -1469,37 +1258,28 @@ const env = mergeEnv({ ambient: { near: [0.2, 0.2, 0.25], far: [0.3, 0.3, 0.36] 
 const areas = areasFromEmitters(wall, { max: 4 });  // env.areas = areas
 ```
 
-**`keyLight`** sets, together, the fields that must agree: `sun.dir`, `sun.face`, `sun.wrap`, `sun.shadowLength`,
-`sun.cast.dist`, `sun.cast.casterDist`, `sun.cast.casterThrow`, `sun.cast.actorDist`, and the rim when the light
-stands behind. `azimuth` and `elevation` are the two angles of a plan's `light.key` (`translate.md` §7); shadows
-fall away from the azimuth, and an elevation of 90 leaves no cast shadow. `behind: true`: fronts sit in half light,
-silhouettes take a lit rim plane, depth shadows run toward the viewer, translucent materials glow. Merge the patch
-with `mergeEnv(env, patch)` (nested blocks merge); colour and intensity stay the env's unless given.
+**`keyLight`** returns a PATCH that sets, together, the fields that must agree (`sun.dir`, `face`, `wrap`, the shadow lengths, and
+the rim when the light stands behind); merge it with `mergeEnv(env, patch)`; colour and intensity stay the env's unless given.
+`azimuth` and `elevation` are the two angles of a plan's `light.key` (`translate.md` §7); shadows fall away from the azimuth.
+`behind: true`: fronts sit in half light, silhouettes take a lit rim plane, translucent materials glow. Ragged masses (reeds,
+leaves, fur) break into single bright px under that rim: `rim: 0.3`, or `rim: false`.
 
-- `sun.face` (from `keyFace`: 1 straight on, falling to 0.35 as the key rakes; `face` overrides it) is the share of
-  the key every camera-facing px takes: a figure drawn flat sits in the half light of the walls round it.
-- `sun.cast.actorDist` (`actor`, 24 px as at a 360 px short side, less under a high key) caps the shadow of what
-  the frame drew that is not the play layer's own px (a figure, a carried prop, a batch-drawn platform).
-- `sun.cast.casterDist` (`caster`) is the MOST px a FORM CASTER (`occ: OCC_CAST`) throws its shadow: 48 as at a 360 px
-  short side up to 45° of elevation, 28 at 60°, 13 at 75°, never under 12 (with `length`: length × 48 / 90, at most
-  48): ONE cap for every form caster; under it each throws its own body's run along the light ×
-  `sun.cast.casterThrow` (`throw`: cot(elevation), .25–3; §22). `mergeEnv(env, keyLight(…))`
-  replaces a `casterDist` already in env: set it with `caster`.
+- `sun.face` (1 straight on, falling to 0.35 as the key rakes; `face` overrides it) is the share of the key every camera-facing
+  px takes: a figure drawn flat sits in the half light of the walls round it.
+- `actor` caps the shadow of figures and carried props (24 px), `caster` that of form casters (`occ: OCC_CAST`; 48 px up to 45°,
+  28 at 60°, 13 at 75°; §22). It replaces a `casterDist` already in env: set `caster`. A wall with openings (arches, a vault) wants
+  12–20, or each throws a spike of shade down the pier beside it.
 
 Choose the key by what it must model, not by time of day: a low elevation for relief and texture, a high one for
 calm; an azimuth across the main forms, never along them (an upright form wants a sideways part in `sun.dir`);
 behind for silhouettes and translucency.
 
 **`areasFromEmitters`** turns the clusters of emissive px of a baked layer into `env.areas` entries (at most 8, the
-largest kept): one spill per cluster at its centre, in its mean colour, placed through the layer's own parallax; a
-constant of the bake, so rigid. Without it an emitter behind the play plane is a disc that lights nothing.
+largest kept): one spill per cluster at its centre, in its mean colour, through the layer's own parallax: rigid. Without it an
+emitter behind the play plane is a disc that lights nothing. `on: [z0, z1]` on an entry keeps it to those depths: a wall and not
+the water before it.
 
 ## 22. Cast shadow baked into a plane; shading a buffer without a browser
-
-```js
-bakeCast(pb, { dir, length, perByte, gap, spread, soft, levels, strength, to, tone, from, ox, oy, sweep, x, y, w, h, zMin, zMax })  // → px that took shadow
-shadeBuffer(pb, env, { scale, x, y, w, h, bg, lamps, depth })  // → { width, height, data }: an sRGB picture of one buffer, lit on the CPU
-```
 
 ```js
 // light: a cast shadow baked into a plane, and a nearer plane's shadow on the one behind
@@ -1511,46 +1291,38 @@ const thrown = bakeCast(back, { dir: DIR, from: wall, length: S.px(30), sweep: f
 The per-frame cast shadow exists on the play plane only (§15); behind it a shadow has to be a constant of the
 layer. `bakeCast` is that constant, for any plane and between planes. It reads depth bytes and silhouettes only.
 
-- **In one buffer**: a px is in shadow when, walking from it toward the light, it meets a px at least `gap` (4)
-  depth bytes NEARER within that caster's throw: `perByte` px per depth byte between the two, never more than
-  `length` (48 px as at a 360 px short side, scaled).
-- **From a nearer plane** (`from`, with `ox, oy` its offset): everything that plane holds throws `length` px.
-  `sweep: false` throws its silhouette as a projection, displaced along the key, and **light through an opening** is
-  the same call: where the nearer plane has a gap, the receiver keeps a lit patch of the opening's own size.
-- **Where it is written** (`to`): `'ao'` (default: the occlusion byte, on any plane; `env.occlusion` dims by it),
-  `'shade'` (the key-shade byte of a plane BEHIND the play plane, with `sun.farShadow`: only the key goes, fill and
-  form stay, and `fog.keepShade` keeps it dark through a haze), `'tone'` (the albedo, through your
-  `tone(color, level)`: an unlit surface).
-- Flat levels (`levels` 2: none, half, full) with a half-tone band that widens away from the caster. Emissive px take
-  none. It is rigid by construction.
+- **In one buffer** every lip, sill and standing form shades what lies behind it, `length` px at most. **From a nearer plane**
+  (`from`): `sweep: false` throws its silhouette displaced along the key, and **light through an opening** is the same call:
+  where the nearer plane has a gap, the receiver keeps a lit patch of the opening's own size.
+- **Where it is written** (`to`): `'ao'` (default: the occlusion byte), `'shade'` (the key-shade byte of a plane BEHIND the play
+  plane, with `sun.farShadow`: only the key goes, fill and form stay, and `fog.keepShade` keeps it dark through a haze),
+  `'tone'` (the albedo of an unlit surface). Rigid by construction.
 - **Cast length follows the caster** (the own-shadow rule). The per-frame cast reads a silhouette: a form caster
-  throws as far as its own body runs along the light × `sun.cast.casterThrow`, at most `sun.cast.casterDist` (§21),
-  so a low prop's shadow is as long as the prop is tall × that and a 2 px bar's is 2 px × that; a cover (`occ:
-  OCC_COVER`, material `cast: 'cover'`) shades the whole cap under it. The body is measured along the light, and
-  where the light comes in at a body's FOOT (its lowest px) the body straight above the foot counts as well: an
-  upright pole 2 px thick under a side key throws a line from its foot as long as it is tall × `casterThrow`, up
-  to `casterDist`, in one piece (umbra near the foot, a half-tone line farther out); beside its length it shades
-  only its thickness × `casterThrow`. A shadow's edge is
-  crisp within 0.5 / `sun.cast.spread` px of its caster (8 px by default) and a half-tone band farther out, so a
-  short shadow is all umbra (`spread: 0`: crisp at any distance). A shadow longer than the cap, or apart from its body (a bar
-  on posts, a thing held off the ground), leaves the per-frame cast: thin, low things are `occ: 0` with contact
-  shade (`bakeOcclusion`, §20), and a standing mass gets its own `bakeCast(pb, { dir, x, y, w, h, length, perByte
-  })`: `length` = its height × cot(elevation), `perByte` the same (the throw is `perByte` × the depth gap, capped
-  at `length`).
+  throws as far as its own body runs along the light × `sun.cast.casterThrow`, at most `sun.cast.casterDist` (§21):
+  a low prop a short shadow, a 2 px bar a line, an upright pole a line from its foot as long as it is tall; a cover (`occ:
+  OCC_COVER`, material `cast: 'cover'`) shades the whole cap under it. A shadow longer than the cap, or apart from its body (a
+  bar on posts, a thing held off the ground), leaves the per-frame cast: thin, low things are `occ: 0` with contact shade
+  (§20), a standing mass gets its own `bakeCast(pb, { dir, x, y, w, h, length, perByte })`, both = its height × cot(elevation).
 - **One px holds one occ byte and the nearest paint owns it.** For the KEY's cast an `occ: 0` mark painted ON a
-  form caster at its own depth (within 8 depth bytes; enclosed by it at any size, §6, or at most 24 px as at 360
-  between its px along a row or a column) is part of the caster: it casts with it, and the body above it does not
-  shade the body below. A wider unenclosed opening, or one at another depth, is a hole. For LAMPS an `occ: 0` mark
-  over a casting body is a slot a lamp behind leaks through: an opening or a thin part lying over such a body
-  keeps the body's occ, or is laid with `tint` / `recolorRect`.
+  form caster at its own depth is part of the caster (enclosed by it at any size, §6). For LAMPS it is a slot a lamp behind
+  leaks through: an opening or a thin part lying over such a body keeps the body's occ, or is laid with `tint` / `recolorRect`.
 - **A mover's px replace the layer's baked shade**: art moved by `createPainted` or `createPart` is lit in full
   inside a baked shadow. Paint a piece that stays in the shade before `bakeCast` and lift it (`liftArt`); one that
   passes in and out stands under the per-frame cast.
 
-`shadeBuffer` lights ONE baked buffer the way the composite does for fill, key, occlusion, receive, gloss, light
-through, emission and unlit (`glossLevel(nx, ny, lx, ly, lz)` is its gloss term alone), without bounce, cast and
-depth shadows, haze, shafts, bloom, the snap or fx; its lamps are plain pools. Use it to LOOK at a surface from
-Node while you build (`scripts/lib/png.mjs` `encodePNG` writes the result); the page is what ships.
+**Looking at light without a browser**: `scripts/preview.mjs main.js --out look.png` draws the whole page, movers included
+(`process.md` §9); `shadeBuffer(pb, env)` one baked buffer in the light of an env.
 
 **Failure it prevents:** far planes whose forms float because nothing they hold shades anything, and openings that
 let no light through.
+
+## 23. Paint the colour that shows
+
+A colour read off a lit picture has light and haze in it: painted as it is, it shows wrong.
+`node $S/scripts/tone.mjs main.js --want '#a06040@far,front' --ramp STONE` prints the albedo that shows it on that plane,
+whether the light can reach it (CEILING, FLOOR) and its palette entry. In code:
+`albedoFor(0xa06040, lightModel(ENV, { layers: baked.layers, depth: STACK.depth }), { layer: 'far' }).hex`. A whole lit
+ramp: `litRamp` (§14). In a room lit by its own lamps pass the bounce too (`--gi`, read off the `gi` view).
+The answer's `facing` is the normal it holds for. **Let the light make the steps**: `rampFor(SHOWN, model, { layer, body: 0.6 })` gives every
+step about one paint of that lightness and the facing (`brush({ nx, ny })`) that shows it. `tone.mjs planes main.js`: the darkest and
+lightest colour each plane can show at all.

@@ -3,7 +3,7 @@
 //
 //   const r = createRenderer(canvas, { width: 640, height: 360 });   // any internal resolution
 //   r.setEnvironment(env);  r.setLayers(layers);
-//   each frame:  r.begin(camera[, time]);  r.batch / r.fx / r.ui / r.addLight(...)  ;  r.end();
+//   each frame:  r.begin(camera[, time]);  r.batch / r.fx / r.ui / r.addLight(...) / r.emit(...)  ;  r.end();
 //
 // Frame (all targets BUF = (W+2)×(H+2); texture row 0 = TOP of the view; see shaders/common.glsl.js):
 //   1 gbuffer    sky → baked layers → Batch                         passes/gbuffer.js
@@ -42,7 +42,8 @@
 //   * the play plane is a rigid layer too: world-space caster map for the sun (freezeCast), the scene's sky light in a
 //     world-space map for the GI (skyStep), darkness in a world-space map (setDarkMap).
 //   * light of a place on the layers behind it: env.areas (columns and pools, each with its own colour, at the point's
-//     home camera in every layer's own px) and env.fog.layers (a band's own fog) are constants of the layer; env.rim
+//     home camera in every layer's own px) and env.fog.layers (a band's own fog) are constants of the layer; the lamps
+//     that stand on one layer (env.lamps) are worked out once in its px, with the shadows they throw there; env.rim
 //     (light from behind on silhouette edges) and env.dof only ever change play-plane and foreground px;
 //   Known-bad mode for checking a rigid test: env.shafts.overlay = 'far' (every layer reads the far layer's frozen
 //   band, which then slides over the nearer layers: ~80 % of a near background layer re-forms on a 160 px pan, against
@@ -60,23 +61,26 @@
 // stats.key (what the env asks of the key: shadows, cast, cookie, drift, shafts, rim).
 
 import { createContext, createGpuTimer, createTarget, createTexture, gpuMemory, setShaderDefines } from './gl.js';
+import { AIR_KINDS, AIR_STEPS, airRow, airTint } from './air.js';
 import { Batch } from './batch.js';
-import { prebuildPaletteLUT } from './palette.js';
+import { createRampSet, prebuildPaletteLUT, rampLacks } from './palette.js';
 import { createGovernor, TIERS } from './governor.js';
-import { DEPTH, createDepthModel } from './depth.js';
+import { DEPTH, createDepthModel, depthRange, zToByte } from './depth.js';
 import { createGBufferPass, MAX_CLS } from './passes/gbuffer.js';
-import { materialCount, materialsUnlit } from './material.js';
-import { createExtractPass, MAX_LIGHTS } from './passes/extract.js';
-import { createCompositePass, COMPOSITE_MODE } from './passes/composite.js';
+import { idsOf, materialCount, materialRamps, materialsHeld, materialsOff, materialsUnlit } from './material.js';
+import { OCC_CAST } from './pixelbuf.js';
+import { createExtractPass, MAX_LIGHTS, ownBounce } from './passes/extract.js';
+import { createCompositePass, COMPOSITE_MODE, createLightShape, paneArea, paneRadius, setLightShape, HALF_TURN, LIGHT_NAMES, TUBE_MIN } from './passes/composite.js';
 import { MAX_AREAS } from './shaders/composite.glsl.js';
 import { FxBatch } from './passes/fx.js';
 import { createGradePass, SPREAD_LEVELS } from './passes/lut.js';
-import { envPeriod, envDrift, ditherNotice, DITHER_MAX } from './lightenv.js';
+import { checkEnv, checkLight, envDrift, envSwell, ditherNotice, DITHER_MAX } from './lightenv.js';
 import { unitOf } from '../core/scale.js';
+import { often, takes } from '../core/options.js';
 import { UiBatch } from './passes/uipass.js';
 import { createPresentPass } from './passes/present.js';
 import { createSunPass } from './passes/sun.js';
-import { createGIPass } from './passes/gi.js';
+import { createGIPass, createEmitted } from './passes/gi.js';
 import { createSkyMap } from './passes/gi-sky.js';
 import { createShaftsPass } from './passes/shafts.js';
 import { createBloomPass } from './passes/bloom.js';
@@ -97,14 +101,14 @@ export const DEBUG_VIEW_NAMES = Object.freeze([
   'light',      // the light × 0.5 (light 2 = white); above 2 a diagonal hatch whose density is the stop (2–4, 4–8, 8+)
   'lightstops', // the light in stops: every doubling one equal step of grey, never clips (light 1 ≈ 67 %, 8 = white)
   'hdr', 'bloom',
+  'ramp',   // the px an fx mark holds to a ramp (fx.style({ ramp })): every ramp its own flat hue, the rest dark grey
+  'scan',   // capture() only: every px as env.screen.scan's lines show it ('final' without scan lines)
   'haze',   // the air light AS COMPOSITED (frozen shafts × depth weight + area glow); 'shafts' is the pass's texture —
             // in a scrolling scene the frozen atlas of per-layer bands, not a screen image
   'material',  // the material id of every px (gfx/material.js): 0 dark grey, every other id its own flat hue
   'occlusion', // the baked ao byte: white = open, darker = deeper in contact / crevice occlusion
   'shadow', // the key's SHADOW TERM alone (depth and cast shadows; 'sun' is shadow × the cloud cookie, so a drifting
             // cookie darkens it with no caster at all): what "does anything cast?" is read from
-  'layer',  // pxa fork patch: what drew each px, as a grey id byte — 0 sky / nothing, i = the i-th baked layer of
-            // r.layerIdNames() (far → near), 255 a Batch primitive. fx are not in the G-buffer and never show here
 ]);
 
 /** the light-pass slots, in frame order */
@@ -157,6 +161,10 @@ const set3 = (dst, src, r, g, b) => {
   else { dst[0] = r; dst[1] = g; dst[2] = b; }
 };
 const EMPTY = Object.freeze({});
+/** env.areaGlow.levels unless it names its own: the shares, and how far out each of the three goes */
+const AREA_LV = [1, 0.55, 0.25], AREA_R = [0.4, 0.72, 1];
+const srgbLin = (/** @type {number} */ c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+const linSrgb = (/** @type {number} */ c) => (c <= 0.0031308 ? c * 12.92 : Math.min(1, 1.055 * Math.pow(c, 1 / 2.4) - 0.055));
 /** ordered spread: the default turn of the order per scroll plane, in 64ths (plane i starts at i × 23 / 64) */
 const SPREAD_TURN = 23;
 /** The fill (env.ambient.near) may reach this share of the key (sun + strongest light) before stats.ambientCeiling
@@ -182,13 +190,16 @@ export function createResolvedEnv() {
     // frame
     camF: new Float64Array(2),   // float camera (world px of the view's top-left)
     camI: new Int32Array(2),     // floor(camera): world px of buffer pixel (1,1)
-    time: f(1),
+    time: new Float64Array(1),   // seconds (doubles: in single precision 1.4 s falls one 10 Hz step short, and a loop with it)
+    loop: 0, pageLoop: 0,        // the loop length in use (0 = none): env.loop, else the page's own (r.loop)
+    /** @type {any} env.cycles */ cycles: null,
     // sky
     skyTop: f(3), skyBottom: f(3), skyGlowColor: f(3),
     skyGlow: f(3),               // x, y, radius — fractions of the view (radius: of its height)
     // shading
     ambNear: f(3), ambFar: f(3), sunColor: f(3),
     sun: f(4),                   // toLight.x, toLight.y, wrap, face (sun.face: key share of a camera-facing px)
+    sunAt: f(4),                 // env.sun.at: x, y (home-view px), on, 1 / reach²
     gi: f(4),                    // intensity, depthFalloff, normal strength, direction-texture sign
     light: f(4),                 // fgLight, emissiveGain, bands, skyGain
     fogNear: f(3), fogFar: f(3),
@@ -197,6 +208,7 @@ export function createResolvedEnv() {
     shaft: f(3),                 // zNear, zFar, gain
     gain: f(2),                  // scene extract: emissive gain on the play plane, behind it
     lightGain: 0.35,
+    lampGain: 0,                 // lightGain where the lamps' bounce is the composite's (extract.js ownBounce), else 0; set per frame
     // grade
     grade: f(8),                 // exposure, contrast, saturation, dither · env.dof: focus z, range, strength (0 = off), 1 / range
     tint: f(3),
@@ -221,13 +233,17 @@ export function createResolvedEnv() {
     ptT: f(3), ptV: f(3),        // falloff thresholds on e^(-d/falloff)·vis and the value of each step
     ptOpt: f(4),                 // shadowMin, soakOwn px, soakOther px, free px
     ptN: f(2),                   // normal strength, march stride px
+    floor: f(2),                 // env.lights.floor: depth byte of the floor (0 = off), px down the picture per px of floor
+    scat: f(4),                  // light in the air (lights.scatter): gain, flat levels (−1: the steps of gfx/air.js), px of seam between them, the depth byte it stands at
+    airK: f(4), airH: f(4), airShow: 0,    // what the air holds (env.air): 1 / grain across, down, its lean, rough · 1 / reach, share of the ordered pattern, its own hue's a, b · how much of a lamp it shows
+    airHeld: /** @type {any} */ (null), airAmount: 0,   // … as this frame's weather or mist says it (fillAir)
     ptTint: f(3),                // multiplies the light colour in the surface term
     ptColor: f(4),               // env.lights.color: one colour for every 'point' / 'spark' light, a = 1 when set
     ptNear: f(3),                // env.lights.tintNear: extra tint of the surface term next to the light
     ptQ: f(4),                   // falloff levels (0 smooth, −1 three hard steps), fade end, spark light on its carrier, unused
     spark: f(4),                 // lights of kind 'spark': k, reach × radius, share kept in a lit scene, unused
     pool: f(4),                  // plain lights as pools in a dark scene: k × darkness, reach × radius, least intensity, own colour
-    ptDith: f(4),                // point falloff dither width, flat levels of the spark, dither between those levels, unused
+    ptDith: f(4),                // point falloff dither width, flat levels of the spark, dither between those levels, lights.scatter.hue
     ptBreath: f(2),              // breath of the 'point' lights' analytic term: amplitude, clock (rad)
     glowL: f(2),                 // lights of kind 'glow': gain × intensity, reach × radius
     ptW: f(4),                   // wobble of a point light's falloff, of the spark's, pool normal strength (< 0: the lights'), 1 / noise cell px
@@ -238,8 +254,10 @@ export function createResolvedEnv() {
     area: f(4 * MAX_AREAS), areaCount: 0,   // env.areas[]: world x, y of the glow's base, half width, height (px; a pool:
                                  // its centre, half width, half height) — up to MAX_AREAS (8)
     areaCol: f(4 * MAX_AREAS),   // per area: colour × gain × level (linear add at the core level), a = onMaterial share
-    areaK: f(4 * MAX_AREAS),     // per area: shape (0 column, 1 pool), falloff per background band, pool edge wobble, 1 / wobble cell px (0 = 1 / 9)
-    areaLv: f(3),                // env.areaGlow.levels: share of the three levels
+    areaK: f(4 * MAX_AREAS),     // per area: shape (0 column, 1 pool) + 2 × its depth range (depthRange), falloff per background band, pool edge wobble, 1 / wobble cell px (0 = 1 / 9)
+    areaLv: f(24),               // env.areaGlow.levels, from the core outward: share, radius, height of its column; areaNl: how many
+    areaNl: 3,
+    areaSky: 1,                  // env.areaGlow.sky: share of every area that shows on open sky
     rim: f(4),                   // env.rim: whole-px step toward the light (x, y), width px, 1 = the foreground takes it too
     rimCol: f(4),                // rim colour × gain (linear, dimmed by the scene's constant darkness), a = 1 when on
     rimK: f(4),                  // share of the neighbour's emissive light, share of the area glow there, 1 + rim.solid (0 = no line), luminance cap (0 = none)
@@ -269,6 +287,15 @@ export function createResolvedEnv() {
     skyRamp: f(12),              // sky.glow.ramp: linear colour of level 1 … 4
     toe2: f(4),                  // toeAlbedo gain, 1 / reference albedo luma, fog.emissiveCut, lower limit of the albedo term
     ambL: f(12),                 // ambient.bg1 / bg2 / bg3 × (1 − darkFar), a = 1 when set
+    // the picture as the screen shows it (lut.glsl.js; none of it is light of the scene)
+    screen: f(4),                // env.screen: vignette (0 = off), its levels, colour split px (0 = off), where the split begins
+    vig: f(4),                   // the vignette's centre (view px) and radius along x, y; NaN = the middle, half the screen's size
+    vigCol: f(4),                // the colour it goes over to (linear rgb), 1 when that is not black
+    scan: f(1),                  // env.screen.scan: light left on a scan line (0 = no scan lines); present.js
+    window: f(4),                // what the punch-in shows: centre px, 1 / half size
+    flash: f(4),                 // r.flash 'camera': sRGB colour × share, share of the picture that stays
+    /** @type {Float32Array|null} r.lens() records of the frame (passes/fx.js) */ lenses: null,
+    lensCount: 0, noScreen: false,
   };
 }
 
@@ -289,6 +316,7 @@ export const BLOOM_LAND = 0.85, BLOOM_LAND_GAIN = 4;
  */
 export function resolveEnv(env, E, ctx, W, H) {
   const UK = unitOf(W, H);                          // px DEFAULTS scale with the frame (core/scale.js)
+  E.loop = env.loop > 0 ? +env.loop : E.pageLoop; E.cycles = env.cycles ?? null;
   const sky = env.sky || EMPTY, glow = sky.glow || EMPTY;
   set3(E.skyTop, sky.top, 0.03, 0.03, 0.03);
   set3(E.skyBottom, sky.bottom, 0.05, 0.05, 0.05);
@@ -310,6 +338,9 @@ export function resolveEnv(env, E, ctx, W, H) {
   E.sun[0] = -dx; E.sun[1] = -dy;                    // sun.dir is the direction the light TRAVELS
   E.sun[2] = num(sun.wrap, 0.6);
   E.sun[3] = Math.min(1, Math.max(0, num(sun.face, 1)));
+  const at = sun.at, reach = at ? num(at.reach, 0) : 0;   // the sun stands IN the picture (behind the play plane)
+  E.sunAt[0] = at ? num(at.x ?? at[0], 0) : 0; E.sunAt[1] = at ? num(at.y ?? at[1], 0) : 0;
+  E.sunAt[2] = at ? 1 : 0; E.sunAt[3] = reach > 0 ? 1 / (reach * reach) : 0;
 
   const gi = env.gi || EMPTY;
   E.gi[0] = num(gi.intensity, 1); E.gi[1] = num(gi.depthFalloff, 2); E.gi[2] = num(gi.normal, 0.7); E.gi[3] = num(gi.dirSign, 1);
@@ -325,7 +356,7 @@ export function resolveEnv(env, E, ctx, W, H) {
   E.fog[0] = env.fog ? num(fog.density, 0.825) : 0; E.fog[1] = num(fog.start, 0.46);
   E.fog[2] = num(fog.heightFalloff, 0); E.fog[3] = num(fog.mist, 0);
   E.fog2[0] = num(fog.baseY, NaN); E.fog2[1] = 1 / Math.max(1, num(fog.heightRange, H));
-  E.fog2[2] = 1 / Math.max(4, num(fog.mistScale, 90 * UK)); E.fog2[3] = envDrift(env, num(fog.mistSpeed, 6 * UK));
+  E.fog2[2] = 1 / Math.max(4, num(fog.mistScale, 90 * UK));
 
   const sh = env.shafts || EMPTY;
   E.shaft[0] = num(sh.zNear, 0.5); E.shaft[1] = Math.max(num(sh.zFar, 0.95), E.shaft[0] + 0.01);
@@ -349,7 +380,7 @@ export function resolveEnv(env, E, ctx, W, H) {
   E.opts[2] = 0;
   E.opts[3] = bloom.enabled === false ? 0 : num(bloom.gain, 1);
 
-  if (ctx) { E.ctx = ctx; ctx.cls = E.cls; }          // ctx.cls: scroll classes for passes that dither in layer space (bloom.js)
+  if (ctx) { E.ctx = ctx; ctx.cls = E.cls; ctx.loop = E.loop; }   // ctx.cls: scroll classes for passes that dither in layer space (bloom.js)
   // light well anchored to the sky layer: the glow follows the world at the well's parallax
   const well = env.well;
   E.skyGlowPar = 0; E.skyGlowParY = 0;
@@ -381,7 +412,7 @@ export function resolveEnv(env, E, ctx, W, H) {
   let darkFar = dark;
   if (typeof env.darkFar === 'number') {
     const target = Math.min(1, Math.max(0, env.darkFar * Math.max(0, num(env.darkFarGain, 1)))), t = E.time[0], dt = t - E.darkT;
-    if (E.darkEnv !== env || !(dt >= 0) || dt > 1) E.darkNow = target;          // new scene / env object, time jump: no blend
+    if (E.darkEnv !== env || !(dt >= 0) || dt > 1 || E.loop > 0) E.darkNow = target;   // new scene / env object, time jump, a loop (its frame t depends on t alone): no blend
     else if (dt > 0) {
       E.darkNow += (target - E.darkNow) * (1 - Math.exp(-dt * Math.max(0, num(env.darkFarRate, 3.5))));
       if (Math.abs(target - E.darkNow) < 0.002) E.darkNow = target;
@@ -450,7 +481,7 @@ export function resolveEnv(env, E, ctx, W, H) {
     warnedFarWell = true;
     console.warn('[renderer] env.sun.farWell needs env.shafts (the well is the shaft haze): ignored, the far layers take the key everywhere. Light far planes without visible haze: shafts.intensity 0; shade part of a band: sun.farShadow + castKeyShade / paintKeyShade.');
   }
-  E.far[1] = Math.max(0.05, num(env.litClamp, 0.7)); E.far[2] = Math.max(0, num(fog.mistFps, 10));
+  E.far[1] = Math.max(0.05, num(env.litClamp, 0.7));
   E.far[3] = Math.min(1, Math.max(0, num(fog.form, 0)));
   // key shade baked into background layers (occ byte behind the play plane), the fill's own form, the haze's hue
   const fsh = sun.farShadow;
@@ -484,9 +515,21 @@ export function resolveEnv(env, E, ctx, W, H) {
     const s = steps[i];
     E.ptT[i] = s ? num(s[0], PT_T[i]) : PT_T[i]; E.ptV[i] = s ? num(s[1], PT_V[i]) : PT_V[i];
   }
-  E.ptOpt[0] = Math.min(1, Math.max(0, num(lt.shadowMin, 0))); E.ptOpt[1] = Math.max(0.5, num(lt.soak, 28 * UK));
-  E.ptOpt[2] = Math.max(0.25, num(lt.shadow, 6 * UK)); E.ptOpt[3] = Math.max(0, num(lt.free, 3 * UK));
-  E.ptN[0] = num(lt.normal, 0.3); E.ptN[1] = Math.max(1, num(lt.stride, 2));
+  // (on a floor seen from above a footprint is a whole wall: nothing shines through it, and a face turns from the lamp)
+  const fl = !!lt.floor;
+  E.ptOpt[0] = Math.min(1, Math.max(0, num(lt.shadowMin, 0))); E.ptOpt[1] = Math.max(0.5, num(lt.soak, (fl ? 6 : 28) * UK));
+  E.ptOpt[2] = Math.max(0.25, num(lt.shadow, (fl ? 3 : 6) * UK)); E.ptOpt[3] = Math.max(0, num(lt.free, (fl ? 0.5 : 3) * UK));
+  E.ptN[0] = num(lt.normal, fl ? 0.85 : 0.3); E.ptN[1] = Math.max(1, num(lt.stride, fl ? 1.5 : 2));
+  E.floor[0] = lt.floor ? zToByte(num(lt.floor.z, DEPTH.Z.WALL)) : 0; E.floor[1] = lt.floor ? Math.min(1, Math.max(0.1, num(lt.floor.slant, 0.5))) : 1;
+  // the light of lamps in the air (gfx/air.js): over every px behind the things of the play plane, its back wall and the sky included. What the
+  // air holds is the scene's word (env.air), else that of its weather or mist (fillAir); a lamp's own `scatter` shows in dust where neither says
+  const sct = lt.scatter || EMPTY, said = env.air ? airRow(env.air) : E.airHeld, dust = AIR_KINDS.dust, A = said ?? dust;
+  E.airShow = said ? Math.min(1, Math.max(0, num(A.show, dust.show))) * (env.air ? 1 : E.airAmount) : 0;
+  const grain = /** @type {any} */ (A.grain ?? dust.grain), wide = typeof grain === 'number' ? grain : grain[0];      // (one number, or [across, down, lean])
+  E.airK[0] = 1 / Math.max(1, num(wide, 10)); E.airK[1] = 1 / Math.max(1, num(grain[1], num(wide, 7))); E.airK[2] = num(grain[2], 0); E.airK[3] = Math.max(0, num(A.rough, dust.rough));
+  E.scat[0] = E.pt[0] > 0 && sct.enabled !== false ? Math.max(0, num(sct.gain, 0.35)) : 0; E.scat[1] = Math.min(64, Math.max(-1, Math.round(num(sct.levels, -1))));
+  E.scat[2] = Math.max(0, num(sct.seam, AIR_STEPS.seam)); E.scat[3] = Math.round(num(sct.z, E.airZ ?? (DEPTH.Z.SURFACE + DEPTH.Z.WALL) / 2) * 255);
+  E.airH[0] = 1 / Math.min(4, Math.max(0.05, num(A.reach, dust.reach))); airTint(/** @type {any} */ (A).hue, E.airH, 2);
   set3(E.ptTint, lt.tint, 1, 1, 1);
   if (lt.color && lt.color.length >= 3) { set3(E.ptColor, lt.color, 1, 1, 1); E.ptColor[3] = 1; } else E.ptColor[3] = 0;
   set3(E.ptNear, lt.tintNear, 1, 1, 1);
@@ -514,7 +557,7 @@ export function resolveEnv(env, E, ctx, W, H) {
   // lights.breath = ± share the analytic term of a 'point' light swells by over breathPeriod s (10 Hz steps)
   E.ptDith[0] = Math.min(1, Math.max(0, num(lt.dither, 0.02)));
   E.ptDith[1] = Math.max(0, Math.round(num(spark.levels, 3)));
-  E.ptDith[2] = Math.min(1, Math.max(0, num(spark.dither, 0.1))); E.ptDith[3] = 0;
+  E.ptDith[2] = Math.min(1, Math.max(0, num(spark.dither, 0.1))); E.ptDith[3] = Math.min(1, Math.max(0, num(sct.hue, 1)));
   const glw = lt.glow || EMPTY;                      // lights of kind 'glow': own colour, lit scenes too
   E.glowL[0] = E.pt[0] > 0 ? Math.max(0, num(glw.k, 1)) : 0; E.glowL[1] = Math.max(0.1, num(glw.reach, 0.6));
   // lights.wobble / spark.wobble: how much a world-fixed noise (cells of lights.wobbleScale px) bends the falloff
@@ -524,9 +567,9 @@ export function resolveEnv(env, E, ctx, W, H) {
   // pools stand, sparks move: pool.levels / .dither / .wobble are the pools' own (default: the spark's values)
   E.poolQ[0] = Math.max(0, Math.round(num(pool.levels, 0))); E.poolQ[1] = Math.min(1, Math.max(0, num(pool.dither, 0)));
   E.poolQ[2] = Math.min(1, Math.max(0, num(pool.wobble, E.ptW[0]))); E.poolQ[3] = 0;
-  E.ptArrive = num(lt.arrive, -1);
+  E.ptArrive = num(lt.arrive, E.loop > 0 ? 0 : -1);   // (a loop: a light coming on would depend on the frames before, and t = T on the end of the loop)
   E.ptBreath[0] = Math.min(0.1, Math.max(0, num(lt.breath, 0.02)));
-  E.ptBreath[1] = E.ptBreath[0] > 0 ? (6.2831853 * Math.floor(E.time[0] * 10)) / (10 * Math.max(0.5, envPeriod(env, num(lt.breathPeriod, 4.2)))) : 0;
+  E.ptBreath[1] = E.ptBreath[0] > 0 ? envSwell(E, num(lt.breathPeriod, 4.2), E.time[0]) : 0;
   // sky.glow.levels / dither / radiusY / ramp = the well in flat levels; toeAlbedo; fog.emissiveCut; ambient.bg1..3
   const ramp = glow.ramp;
   // (the levels rebuild every sky px from these numbers, so they default on only when the env asks for a glow:
@@ -567,12 +610,18 @@ export function resolveEnv(env, E, ctx, W, H) {
       E.areaCol[o] = c[0]; E.areaCol[o + 1] = c[1]; E.areaCol[o + 2] = c[2];
       E.areaCol[o] *= k; E.areaCol[o + 1] *= k; E.areaCol[o + 2] *= k;
       E.areaCol[o + 3] = Math.min(1, Math.max(0, num(q.onMaterial, num(ag.onMaterial, 0))));
-      E.areaK[o] = pool ? 1 : 0; E.areaK[o + 1] = Math.min(1, Math.max(0, num(q.falloff, num(ag.falloff, 1))));
+      E.areaK[o] = (pool ? 1 : 0) + 2 * depthRange(q.on); E.areaK[o + 1] = Math.min(1, Math.max(0, num(q.falloff, num(ag.falloff, 1))));
       E.areaK[o + 2] = pool ? wob : 0; E.areaK[o + 3] = UK === 1 ? 0 : 1 / (9 * UK);   // .w: the wobble noise's cell (0 = 9 px)
       na++;
     }
     const lv = ag.levels || EMPTY;
-    E.areaLv[0] = num(lv[0], 1); E.areaLv[1] = num(lv[1], 0.55); E.areaLv[2] = num(lv[2], 0.25);
+    if (lv.length > 8) throw new Error(`env.areaGlow.levels: at most 8 shares, from the core outward (got ${lv.length})`);
+    E.areaNl = Math.max(3, lv.length | 0);
+    for (let i = 0; i < E.areaNl; i++) {
+      const r = E.areaNl === 3 ? AREA_R[i] : Math.pow((i + 1) / E.areaNl, 0.83);          // (three: 0.40, 0.72, 1; more lie as evenly)
+      E.areaLv[i * 3] = num(lv[i], AREA_LV[i] ?? 0); E.areaLv[i * 3 + 1] = r; E.areaLv[i * 3 + 2] = E.areaNl === 3 && i === 0 ? 0.42 : r;
+    }
+    E.areaSky = Math.min(1, Math.max(0, num(ag.sky, 1)));
   }
   E.areaCount = na;
   // rim (env.rim): light from behind on the silhouette edges of the play plane and foreground that face it. dir = the
@@ -622,12 +671,36 @@ export function resolveEnv(env, E, ctx, W, H) {
   // the glow that lands on surfaces as light on their material (lut.glsl.js): share, gain on albedo, cap
   E.land[0] = Math.min(1, Math.max(0, num(bloom.land, BLOOM_LAND))); E.land[1] = Math.max(0, num(bloom.landGain, BLOOM_LAND_GAIN));
   E.land[2] = Math.max(0, num(bloom.landMax, 1.5));
+  // screen effects (what each one does: present.js). E.noScreen: without the two that would slide over a background
+  const sc = env.screen || EMPTY, vg = E.noScreen ? null : sc.vignette, ch = E.noScreen ? null : sc.chroma, ln = sc.scan;
+  E.screen[0] = vg ? Math.min(1, Math.max(0, num(vg.amount, 0.4))) : 0; E.screen[1] = Math.min(8, Math.max(1, Math.round(num(vg && vg.levels, 3))));
+  const vr = vg ? vg.radius : null, vc = vg ? vg.color : null, hex = typeof vc === 'number';
+  E.vig[0] = num(vg && vg.x, NaN); E.vig[1] = num(vg && vg.y, NaN);
+  E.vig[2] = num(vr && vr.length ? vr[0] : vr, NaN); E.vig[3] = num(vr && vr.length ? vr[1] : vr, NaN);
+  if (hex) for (let i = 0; i < 3; i++) E.vigCol[i] = srgbLin(((vc >> (16 - 8 * i)) & 255) / 255); else set3(E.vigCol, vc, 0, 0, 0);
+  E.vigCol[3] = E.vigCol[0] + E.vigCol[1] + E.vigCol[2] > 0 ? 1 : 0;
+  E.screen[2] = ch ? Math.min(8, Math.max(0, Math.round(num(ch.px, 1)))) : 0; E.screen[3] = Math.min(0.95, Math.max(0, num(ch && ch.edge, 0.6)));
+  E.scan[0] = ln ? Math.min(1, Math.max(0.01, num(ln.dim, 0.7))) : 0;
 }
+const OPTIONS = takes('createRenderer', 'width height depth passes nopasses quality:high|med|low scale autoResize subpixel profile gpuTiming debugGL guard skyMap shaftMarch letterbox', '',
+  { passes: 'sun gi shafts bloom' });
+const PRELOAD_OPTIONS = takes('r.preloadPalette', 'async sliceMs');
+const CALIBRATE_OPTIONS = takes('r.calibrate', 'budgetMs frames gapMs tiers:high|med|low apply auto measure');
+const BENCH_OPTIONS = takes('r.bench', 'frames rounds');
+const AUTO_QUALITY_OPTIONS = takes('r.setAutoQuality', 'floor:high|med|low ceil:high|med|low slowMs windowFrames windowMs downWindows upAfterMs');
+const FILL_AIR_OPTIONS = often(takes('r.fillAir', 'show reach grain rough hue'));
+const LENS_OPTIONS = often(takes('r.lens', 'z parallax seed edge cell squash up'));
+const DARK_MAP_OPTIONS = often(takes('r.setDarkMap', 'x y tile'));
+const LIVE_LAYER_OPTIONS = takes('r.addLiveLayer', 'x y w h z parallax draw glows casts shade keep depth mats');
+const LAYERS_OPTIONS = takes('r.setLayers', 'keep casters');
+const SPREAD_OPTIONS = often(takes('r.setEnvironmentSpread', 'cell phase window'));
+
 /**
  * @param {HTMLCanvasElement} canvas
  * @param {RendererOptions} [opts]
  */
 export function createRenderer(canvas, opts = {}) {
+  OPTIONS(opts);
   const W = Math.max(16, Math.round(opts.width ?? DEFAULT_WIDTH)), H = Math.max(16, Math.round(opts.height ?? DEFAULT_HEIGHT));
   const BW = W + 2 * PAD, BH = H + 2 * PAD;
   const od = /** @type {any} */ (opts.depth);
@@ -680,6 +753,14 @@ export function createRenderer(canvas, opts = {}) {
   // frame state
   const E = createResolvedEnv();
   E.frameZ0 = D.frameZ;                      // the depth model's framing band (env.frame's default z)
+  E.airZ = (D.Z.SURFACE + D.Z.WALL) / 2;     // … and where the lit air stands: behind its props, before its back wall (env.lights.scatter's default z)
+  // fx.style({ ramp, thin }): the ramps by name (r.registerRamps) and what places a mark on a layer
+  fx.ramps = createRampSet();
+  E.lenses = fx.lenses;
+  E.flash[3] = 1;
+  /** r.flash 'light' of this frame: linear rgb added to the fill */ const flashFill = new Float32Array(3);
+  let flashLit = false, screenFx = true;
+  fx.view = { camF: E.camF, classes: () => gbuffer.classes, behind: D.behind, tol: D.tol, parallaxOf: D.parallaxOf };
   /** @type {any} */ let env = EMPTY;
   /** @type {import('./pixelbuf.js').BakedLayer[]} */ let layerSrc = [];
   let quality = opts.quality ?? 'high';
@@ -722,16 +803,31 @@ export function createRenderer(canvas, opts = {}) {
     }
     return occ;
   }
+  fx.groundAt = (/** @type {number} */ x, /** @type {number} */ y) => (occAt(x, y) < 0 ? 0 : solidHit.zb);
+  /** px offsets nearest first, up before down (openNear) @type {Int8Array|null} */ let nearOffsets = null;
+  const NEAR = 24;
+  /** openNear() below */
+  function openNear(/** @type {number} */ x, /** @type {number} */ y, /** @type {ArrayLike<number> & { [i: number]: number }} */ out) {
+    if (!nearOffsets) {
+      const list = [];
+      for (let j = -NEAR; j <= NEAR; j++) for (let i = -NEAR; i <= NEAR; i++) if (i * i + j * j <= NEAR * NEAR) list.push([i, j]);
+      list.sort((a, b) => a[0] * a[0] + a[1] * a[1] - b[0] * b[0] - b[1] * b[1] || a[1] - b[1] || a[0] - b[0]);
+      nearOffsets = new Int8Array(list.flat());
+    }
+    x = Math.floor(x); y = Math.floor(y);
+    for (let k = 0; k < nearOffsets.length; k += 2) if (occAt(x + nearOffsets[k], y + nearOffsets[k + 1]) < 128) { out[0] = x + nearOffsets[k]; out[1] = y + nearOffsets[k + 1]; return true; }
+    return false;
+  }
   /** Count the lights of this frame that sit inside a play-plane occluder; name the new ones in ONE console line. The
    *  per-frame part allocates nothing: the names are built only when the set of such lights changed. */
   let solidSig = 0;
   function checkLightsInSolid() {
     let n = 0, h = 0, first = -1;
-    if (solidLayers.length === 0) { stats.lightsInSolid = 0; return; }
+    if (solidLayers.length === 0 || E.ptOpt[0] >= 0.5) { stats.lightsInSolid = 0; return; }   // (lights.shadowMin: lamps get past every solid)
     for (let i = 0; i < lightCount; i++) {
       const l = lightWorld[i];
-      if (!(l.intensity > 0) || !(l.radius > 0)) continue;
-      if (occAt(l.x, l.y) < 128) continue;            // air, or an emisGI glow (occ 1 … 15): fine
+      if (!(l.intensity > 0) || !(l.radius > 0) || l.kind === 6) continue;   // (a pane lies ON what stands there)
+      if (solidOcc(l) < 128) continue;                // air, or an emisGI glow (occ 1 … 15): fine
       n++; if (first < 0) first = i;
       h = Math.imul(h ^ (i + 1), 16777619); h = Math.imul(h ^ Math.round(l.x), 16777619); h = Math.imul(h ^ Math.round(l.y), 16777619);
     }
@@ -739,25 +835,35 @@ export function createRenderer(canvas, opts = {}) {
     if (n > 0 && h !== solidSig && warnedSolid.size < 64) warnSolid(first);
     solidSig = h;
   }
+  /** The occ byte a light sits on. A tube counts only when its middle and both ends are in a solid: one that runs out of
+   *  a wall still shines. @param {any} l */
+  function solidOcc(l) {
+    if (l.shape.front > 0 && !(E.floor[0] > 0)) return -1;               // (it says itself that its housing stands there)
+    const occ = occAt(l.x, E.floor[0] > 0 ? l.y + l.shape.lift : l.y);   // (on a floor its foot is what must be free)
+    if (E.floor[0] > 0 && occ < 255 && occ - 128 <= l.shape.lift) return -1;   // (or it hangs over what stands there)
+    if (l.kind !== 5 || occ < 128) return occ;
+    const hx = l.shape.hx, hy = l.shape.hy;
+    return occAt(l.x - hx, l.y - hy) >= 128 && occAt(l.x + hx, l.y + hy) >= 128 ? occ : -1;
+  }
   /** The console line for the lights inside an occluder not named before (allocates). @param {number} first */
   function warnSolid(first) {
     const names = [];
     let fresh = 0;
     for (let i = first; i < lightCount; i++) {
       const l = lightWorld[i];
-      if (!(l.intensity > 0) || !(l.radius > 0)) continue;
-      const occ = occAt(l.x, l.y);
+      if (!(l.intensity > 0) || !(l.radius > 0) || l.kind === 6) continue;
+      const occ = solidOcc(l);
       if (occ < 128) continue;
       const key = l.name || `${l.kind}@${Math.round(l.x)},${Math.round(l.y)}`;
       if (warnedSolid.has(key)) continue;
       warnedSolid.add(key); fresh++;
-      if (names.length < 4) names.push(`${l.name ? `"${l.name}"` : `#${i}`} (${['plain', 'point', 'spark', 'glow'][l.kind] || 'plain'} at ${Math.round(l.x)},${Math.round(l.y)}: layer "${solidHit.layer.name}", occ ${occ}, z ${(solidHit.zb / 255).toFixed(2)})`);
+      if (names.length < 4) names.push(`${l.name ? `"${l.name}"` : `#${i}`} (${LIGHT_NAMES[l.kind] || 'plain'} at ${Math.round(l.x)},${Math.round(l.y)}: layer "${solidHit.layer.name}", occ ${occ}, z ${(solidHit.zb / 255).toFixed(2)})`);
     }
     if (fresh === 0) return;
     console.warn(`[renderer] ${fresh} light(s) sit INSIDE a play-plane occluder: ${names.join(', ')}${fresh > names.length ? `, +${fresh - names.length} more` : ''}. ` +
       `Blocked in every direction, such a light shows a hard star-shaped core and leaves the wall round it dark. Back walls, ` +
       `panels and fixtures behind the actors take occ 0 — brush({ z: Z.WALL, occ: 0 }) before painting them (a parallax-1 layer ` +
-      `starts at occ 255) — or move the light out of the solid (stats.lightsInSolid counts them).`);
+      `starts at occ 255) — or move the light out of the solid (stats.lightsInSolid counts them). A lamp that passes in and out between solids: env.lights.shadowMin 1.`);
   }
   // AMBIENT CEILING: a fill (env.ambient.near) above half the key (the sun + the strongest light of the frame) leaves
   // under one stop between lit and shaded: flat light. stats.ambientCeiling = fill / key while it holds (0 = fine) is
@@ -794,13 +900,18 @@ export function createRenderer(canvas, opts = {}) {
       `(sun + the strongest light, luma ${key.toFixed(3)}); past ${Math.round(share * 100)} % the lit and the shaded side sit under one stop apart and the scene reads flat. ` +
       `Lower ambient.near (0.05–0.3 of the key) or raise the key; shade keeps its form through ambient.form and the toe, not through more fill (stats.ambientCeiling).`);
   }
+  /** live layers (addLiveLayer), far → near: they outlive a setLayers() and a lost context; passes/gbuffer.js and sun.js
+   *  read this list in place @type {import('./passes/gbuffer.js').LiveLayer[]} */
+  const live = [];
   let layerEpoch = 1;                        // bumped by everything that changes a baked pixel
   let frzEpoch = 1;                          // bumped by a setLayers() with FRESH layers only: the frozen light of a scene
                                              // survives tile edits (updateLayerRect, re-sent arrays) — a few 8 px tiles
                                              // change it by under 0.3 %, a re-freeze costs up to ~96 renders
   // static-scene detection: hashes of what fed the light scene last frame (geometry / radiance)
   const sig64 = new Float64Array(4), sigU = new Uint32Array(sig64.buffer);
-  let prevGeo = -1, prevRad = -1;
+  let prevGeo = -1, prevRad = -1, prevAll = -1;
+  /** the layers' scroll last frame (gbuffer.scrollHash) · lamp discs in the light scene as it was drawn last */
+  let prevScroll = -1, prevStamp = -1, stampRan = false, discs = 0;
   let benchMode = false;                     // bench() / calibrate(): never report a static scene
   let forceFull = false;                     // settle(): every GI cascade every frame
   const syncPx = new Uint8Array(4);
@@ -832,7 +943,7 @@ export function createRenderer(canvas, opts = {}) {
   const spreadAlt = { gi: slot('gi'), bloom: slot('bloom') };
   /** @type {any} */ let spreadMainEnv = null;   // the env the first GI / bloom pass rendered last
   /** @type {any} */ let spreadAltEnv = null;    // the env the second one rendered last
-  let prevGeoB = -1, prevRadB = -1;          // the second pass's static-scene hashes
+  let prevGeoB = -1, prevRadB = -1, prevAllB = -1;          // the second pass's static-scene hashes
   const spreadWarned = new Set();
   const spreadOn = () => spreadPrev !== null && spreadLevel < 1 && spreadPrev !== env && (r.debugView === 'final' || r.debugView === 'prelut');
   /** the first GI / bloom pass objects change places with the second ones (a pass that could not be made is shared) */
@@ -901,13 +1012,13 @@ export function createRenderer(canvas, opts = {}) {
   /** @type {Array<{ x: number, y: number, color: Float32Array, intensity: number, radius: number, kind?: number, soft?: boolean, aspect?: number, gi?: number }>} */
   const lightList = [];     // ctx.lights: lightList[i] === lightBuf[i], length = this frame's count
   let lightCount = 0;
+  const marks = createEmitted();   // ctx.emit: what emit() and emitPoints() collect (passes/gi.js LIGHT OF EFFECTS)
 
   // textures of the last rendered frame (for debug views / capture)
   /** @type {{ gAlbedo: WebGLTexture, gAux: WebGLTexture, sun: WebGLTexture, gi: WebGLTexture, giDir: WebGLTexture|null, shafts: WebGLTexture }} */
   const tex = /** @type {any} */ ({ gAlbedo: null, gAux: null, gMat: null, matOn: false, matTab: null, sun: null, gi: null, giDir: null, shafts: null, giRange: 0 });
   // UNLIT materials keep their albedo as the final tone: the composite undoes exposure, tint and contrast. What it
-  // cannot undo is named once per env object (one console line): a grade that desaturates, and a pipeline without
-  // float targets (hdr.a cannot carry the "no bloom" mark, so a glow may still land on the px).
+  // cannot undo is named once per env object (one console line): a grade that desaturates.
   /** @type {any} */ let unlitEnv = null;
   let unlitCount = -1;
   function unlitNote(/** @type {any} */ env) {
@@ -916,26 +1027,53 @@ export function createRenderer(canvas, opts = {}) {
     if (!materialsUnlit()) return;
     const g = (env && env.grade) || EMPTY, why = [];
     if (num(g.saturation, 1) !== 1) why.push(`grade.saturation ${g.saturation} shifts it (set 1, or paint the tone you want after the desaturation)`);
-    if (num(g.shoulder, 0.6) < 0.999 && num(g.exposure, 1) > 1.5) why.push(`grade.exposure ${g.exposure} pushes it into the shoulder`);
-    if (!caps.floatTargets) why.push('no float render targets: bloom may still land on it');
     if (env && env.palette && num(g.dither, 0.03) > 0.2) why.push('a wide grade.dither does not touch it, but a tone that is not a palette entry snaps to the nearest one');
     if (why.length) console.warn(`[renderer] an unlit material's fixed tone is not exact under this env: ${why.join('; ')}.`);
+  }
+  // surfaces that keep to a ramp (gfx/material.js `ramp`): which materials of the frame do (of the scene's baked layers, of the live
+  // ones and of what is drawn), and that its palettes hold every step. heldOk: those known to lie in heldPal and heldPalB
+  const heldNow = new Int32Array(2), heldOk = new Int32Array(2);
+  /** @type {any} */ let heldPal = null, /** @type {any} */ heldPalB = null;
+  /** true when a px of this frame may keep to a ramp @returns {boolean} */
+  function surfacesHeld() {
+    const all = materialsHeld();
+    heldNow[0] = heldNow[1] = 0;
+    if ((all[0] | all[1]) === 0) return false;
+    const unsaid = gbuffer.heldNow(heldNow);                // (a live layer that does not name its materials may hold any of them)
+    for (let w = 0; w < 2; w++) heldNow[w] = all[w] & (heldNow[w] | batch.mats[w]);
+    return (heldNow[0] | heldNow[1]) !== 0 || unsaid;
+  }
+  /** Throw when a ramp of those materials has a step the palettes of `env` lack. Asked once of a material and a pair of palettes. */
+  function heldCheck(/** @type {any} */ env) {
+    if (heldPal !== env.palette || heldPalB !== env.paletteB) { heldPal = env.palette; heldPalB = env.paletteB; heldOk.fill(0); }
+    if (fx.ramps.loose || ((heldNow[0] & ~heldOk[0]) | (heldNow[1] & ~heldOk[1])) === 0) return;
+    for (let w = 0; w < 2; w++) for (let b = 0; b < 32; b++) {
+      if ((heldNow[w] & ~heldOk[w] & (1 << b)) === 0) continue;
+      const ramps = materialRamps(w * 32 + b);
+      for (let k = 0; k < ramps.length; k++) {
+        const lacks = rampLacks(ramps[k], env);
+        if (lacks) throw new Error(`a material that keeps to its ramp (mat: { ramp }): ${ramps.length > 1 ? `ramp ${k + 1}, ` : ''}${lacks}. Its px are written as they are, so every step has to be a palette entry: give the ramp to buildPalette too, or take it from the palette (scripts/tone.mjs fit takes it in by itself).`);
+      }
+    }
+    for (let w = 0; w < 2; w++) heldOk[w] |= heldNow[w];
   }
   /** @type {WebGLTexture} */ let bloomTex;
   /** @type {WebGLTexture} */ let hdrTex;
 
   /**
    * PassContext — one object, mutated every frame; what a light pass's render(ctx) reads:
-   *   gl caps width height (buffer) viewWidth viewHeight pad · gAlbedo gAux (G-buffer textures) · scene (light scene:
+   *   gl caps width height (buffer) viewWidth viewHeight pad · gAlbedo gAux gMat (G-buffer textures) · scene (light scene:
    *   rgb emission, a occluder) · env (the LightEnv as given) · time dt frame · camera {x,y} (integer world px of
    *   buffer px (1,1)) cameraF (float) · quality · lights (this frame's lights in BUFFER px: x y color intensity radius
-   *   kind) · sunTex giTex shaftsTex (outputs of the passes before) · fieldStatic sceneStatic sceneEmpty giFull (GI
-   *   hints) · guard sceneWide gAlbedoWide (guard-band scene) · skyMap · skyScale · cls (scroll classes)
+   *   kind) · loop (seconds, 0 = none: the loop length in use) · sunTex giTex shaftsTex (outputs of the passes before) · fieldStatic sceneStatic lightStill sceneEmpty giFull (GI
+   *   hints) · guard sceneWide gAlbedoWide (guard-band scene) · skyMap · skyScale · cls (scroll classes) · live (the live
+   *   layers, passes/gbuffer.js) liveRev (counts the times one was added or taken out) · emit (the marks of emit() and
+   *   emitPoints(), world px: passes/gi.js createEmitted; they are in no light scene)
    */
   const ctx = {
     gl: /** @type {any} */ (null), caps: /** @type {any} */ (null),
     width: BW, height: BH, viewWidth: W, viewHeight: H, pad: PAD,
-    gAlbedo: /** @type {any} */ (null), gAux: /** @type {any} */ (null), scene: /** @type {any} */ (null),
+    gAlbedo: /** @type {any} */ (null), gAux: /** @type {any} */ (null), gMat: /** @type {any} */ (null), scene: /** @type {any} */ (null),
     env: /** @type {any} */ (EMPTY),
     time: 0, dt: 0, frame: 0,
     camera: { x: 0, y: 0 },       // integer world px of buffer pixel (1,1)
@@ -943,16 +1081,21 @@ export function createRenderer(canvas, opts = {}) {
     quality,
     timer: null,                  // the renderer times each pass as a whole; passes get no timer
     lights: lightList,
+    lampGain: 0,                  // E.lampGain, for the GI pass: > 0 where these lamps' bounce is not its own (extract.js ownBounce)
     sunTex: /** @type {any} */ (null), giTex: /** @type {any} */ (null), shaftsTex: /** @type {any} */ (null),
     // hints for the GI pass (passes/gi.js header)
     fieldStatic: false,           // occluders, emitter footprints and the camera are those of the last frame
-    sceneStatic: false,           // nothing that feeds the light scene changed since the last frame
+    sceneStatic: false,           // nothing that is drawn changed since the last frame
+    lightStill: false,            // things may have moved, but the light scene is the last frame's (gfx/lightcells.js)
     sceneEmpty: false,            // no emissive pixel and no injected light is in the buffer
     giFull: false,                // update every GI cascade this frame (settle / capture)
     guard: 0,                     // guard band of sceneWide / gAlbedoWide in px (0 = none)
     sceneWide: /** @type {any} */ (null), gAlbedoWide: /** @type {any} */ (null),
     // the scene's sky light in world space ({ tex, x, y, w, h, rev } or null; passes/gi-sky.js)
     skyMap: /** @type {any} */ (null),
+    live, liveRev: 0, emit: marks,
+    /** the scene's caster mask on the GPU ({ tex, x, y } of the sun pass, world px) or null: what lamps on a floor read */
+    get casters() { return foreign.sun.pass && !foreign.sun.failed ? foreign.sun.pass.casterMap ?? null : null; },
     // also set per frame: skyScale (env darkness for the GI sky), cls (scroll classes), shaftBeam (shafts → composite),
     // bloomQuantized (bloom → grade), pointRampFrame (composite → bloom), lights[i].ramp
   };
@@ -963,7 +1106,7 @@ export function createRenderer(canvas, opts = {}) {
     frame: 0, drawCalls: 0, instances: 0, batchInstances: 0, fxInstances: 0, uiInstances: 0, lights: 0,
     /** per-pass CPU submit time in ms (alias: passMs) */ submitMs: passMs,
     passMs, /** @type {Record<string, number>|null} */ gpuMs: null,
-    /** what the GI pass did last frame: 'none' | 'static' (frozen output re-used) | 'empty' */ giSkipped: 'none',
+    /** how the GI pass rested last frame: 'none' (it worked) | 'static' (nothing moved) | 'quiet' (nothing that blocks or gives light did) | 'empty' */ giSkipped: 'none',
     /** last result of r.calibrate(): { high?, med?, low?, pick, budgetMs } in ms per frame */ calibration: /** @type {any} */ (null),
     glErrors: 0, contextLost: false, scale: 1, lutBuildMs: 0,
     /** ordered spread (setEnvironmentSpread): on = the last frame ran the passes twice, its level and cell, frames = spread frames so far */
@@ -983,8 +1126,14 @@ export function createRenderer(canvas, opts = {}) {
     /** the analytic-light budget of the last frame (composite.js pointStats): { candidates, used, budget, dropped,
      *  droppedIdx (indices into this frame's lights), overCap }; a dropped light is also named once on the console */
     lightBudget: /** @type {any} */ (null),
+    /** env.lamps, the lamps on the background layers: count in the map, bakes so far, ms the last one took to submit */
+    lamps: /** @type {any} */ (null),
     /** lights of the last frame whose position sits inside a play-plane occluder (occ ≥ 128): each is named once on the console */
     lightsInSolid: 0,
+    /** r.emit / r.emitPoints in the last frame: marks that count, and their light in marks of power 1 and size 1 */
+    emits: 0, emitPower: 0,
+    /** live layers (addLiveLayer) whose draw() ran for the last frame */
+    liveDraws: 0,
     /** env.ambient.near / (sun + the strongest light) while it is past AMBIENT_CEILING (flat light), else 0; silent
      *  unless env.ambient.ceiling asks for the console line */
     ambientCeiling: 0,
@@ -1006,7 +1155,7 @@ export function createRenderer(canvas, opts = {}) {
     k.shadows = on && num(sun.shadowLength, 90) > 0 ? Math.min(1, Math.max(0, num(sun.shadowStrength, 1))) : 0;
     k.cast = on && cast.enabled !== false && num(cast.dist, 160) > 0 ? 1 : 0;
     k.cookie = on ? Math.min(1, Math.max(0, num(ck.contrast, 0))) : 0;
-    k.drift = k.cookie > 0 ? Math.abs(envDrift(env, num(ck.speed, 0))) : 0;
+    k.drift = k.cookie > 0 ? Math.abs(envDrift(E, num(ck.speed, 0))) : 0;
     k.cloud = k.cookie > 0 && ck.kind === 'cloud' ? 1 : 0;
     k.cookieFar = k.cookie > 0 ? Math.min(1, Math.max(0, num(ck.far, 0))) : 0;
     k.shafts = sh && typeof sh === 'object' && sh.enabled !== false ? Math.max(0, num(sh.intensity, 0.75)) : 0;
@@ -1015,8 +1164,6 @@ export function createRenderer(canvas, opts = {}) {
   }
   const glErrorSeen = new Set();
   const warnedViews = new Set();
-  /** @type {{ layers: Set<string>, sky: boolean, batch: boolean }|null} pxa fork patch: r.setRenderMask */
-  let renderMask = null;
 
   // ---- GL setup ---------------------------------------------------------------------------
 
@@ -1314,6 +1461,7 @@ export function createRenderer(canvas, opts = {}) {
     capTarget = /** @type {any} */ (null);   // capture() makes it on first use (an app that never captures saves the memory)
     batch.init(gl);
     fx.init(gl, bufSize);
+    if (fx.ramps.size) { fx.prepare(); grade.setRamps(fx.ramps); }   // (a context restore: the ramps are still registered)
     ui.init(gl);
     createForeign(foreign.sun);
     createForeign(foreign.gi);
@@ -1327,6 +1475,9 @@ export function createRenderer(canvas, opts = {}) {
     // after a context restore the list still names layers whose arrays their owner released: they are skipped
     // quietly here — r.onContextRestored re-bakes and sends the scene again
     const quiet = typeof r.onContextRestored === 'function';
+    // live layers: their targets went with the context; each owner draws its own again, told so by t.fresh
+    for (const l of live) { l.target = null; l.t = null; l.shown = false; l.dirty = true; l.castEpoch = -1; }
+    gbuffer.setLive(live); ctx.liveRev++;
     gbuffer.setLayers(layerSrc, quiet ? { ...(layerOpts || EMPTY), restore: true } : layerOpts);
     E.cls = gbuffer.classes; frzSig = -1; frzEpoch++; E.frz[2] = 0; E.frzTex = null;
     layerEpoch++; prevGeo = -1; prevRad = -1;
@@ -1335,6 +1486,19 @@ export function createRenderer(canvas, opts = {}) {
     bloomTex = black; hdrTex = composite.texture;
     rendered = false;
     resetState();
+  }
+
+  // ---- live layers (r.addLiveLayer; passes/gbuffer.js LIVE LAYERS) ----------------------------------------------
+  /** Take a live layer out of the list. @param {import('./passes/gbuffer.js').LiveLayer} l */
+  function liveDrop(l) {
+    live.splice(live.indexOf(l), 1);
+    if (!lost && gbuffer) gbuffer.freeLive(l);
+  }
+  /** One was added or taken out: the passes read the list again. A layer on a plane of its own changes the table of
+   *  scroll classes, and with it what the scene's frozen light is stored by. */
+  function liveChanged() {
+    ctx.liveRev++; settled = false;
+    if (!lost && gbuffer && gbuffer.setLive(live)) { frzEpoch++; giReset(); }
   }
 
   /** The GL state every one of this module's passes starts from. */
@@ -1459,7 +1623,7 @@ export function createRenderer(canvas, opts = {}) {
         const cx = lx[a] * bx, cy = ly[b] * by;
         E.camF[0] = cx; E.camF[1] = cy; E.camI[0] = cx; E.camI[1] = cy;
         gbuffer.render(E, null);
-        ctx.gAlbedo = gbuffer.albedo; ctx.gAux = gbuffer.aux; ctx.env = env; ctx.time = 0; ctx.dt = 0;
+        ctx.gAlbedo = gbuffer.albedo; ctx.gAux = gbuffer.aux; ctx.gMat = gbuffer.mat; ctx.env = env; ctx.time = 0; ctx.dt = 0;
         ctx.camera.x = cx; ctx.camera.y = cy; ctx.cameraF.x = cx; ctx.cameraF.y = cy; ctx.quality = job.tier;
         const t = pass.render(ctx);
         if (!(t instanceof WebGLTexture)) { ok = false; break; }
@@ -1502,8 +1666,13 @@ export function createRenderer(canvas, opts = {}) {
   // (re)built here from the layer's CPU arrays whenever a baked pixel changed (new scene, an edited tile:
   // layerEpoch) — one pass over the layer (≈ 1 ms for a 1920×360 layer), no camera loop, the frozen light is kept.
   //   * BY RECT. A tile edit that came through updateLayerRect() rewrites and re-uploads only that rectangle of the
-  //     mask (castNote records it; sun.js updateCasterMap re-dilates under a scissor). The whole layer is walked again
-  //     only for a new scene, a re-sent layer set or more than CAST_DIRTY_MAX rectangles between two frames.
+  //     mask (castNote records it; sun.js updateCasterMap re-dilates under a scissor). Rectangles that lie close become one,
+  //     and however many there are, the whole layer is walked again only for a new scene or a re-sent layer set.
+  //   * DEPTH WITHOUT A SOLID. The mask holds the depth byte of every px, and the soft depth shadow is read from it: a
+  //     leaf (occ 0) that moves on has to take its shadow along. A rectangle in which no solid came, went or changed
+  //     (castTake looks at the px, whatever the caller said) gives the mask its new depths alone: one small upload, no
+  //     marks, no dilation. In a scene with form casters (OCC_CAST) a depth can make or break a mark on one, so there
+  //     such a rectangle is made anew like any other.
   //   * OBJECT SOLIDS. r.setCasterRects(rects, count) — static solids that objects own (a gate, a hatch, a breakable
   //     wall) as x, y, w, h in world px — are stamped into the same mask, so they shade whether or not they are on
   //     screen (a solid that scrolls out of view would otherwise stop shading).
@@ -1523,9 +1692,12 @@ export function createRenderer(canvas, opts = {}) {
   /** @type {any[]} */ const castNow = [];
   let castMerged = false;
   /** @type {Set<string>} */ const castWarned = new Set();
-  const CAST_DIRTY_MAX = 12, CAST_OBJ_MAX = 64;
+  /** how many rectangles a frame may bring apart from each other; texels an upload and a pass over them are worth: closer ones become one */
+  const CAST_DIRTY_MAX = 32, CAST_NEAR = 512, CAST_OBJ_MAX = 64;
   const castRects = new Int32Array(CAST_DIRTY_MAX * 4);       // mask rectangles edited since the last cast (texels)
-  let castRectN = 0;                                          // −1 = too many: rebuild
+  let castRectN = 0;
+  const castDepth = new Int32Array(CAST_DIRTY_MAX * 4);       // rectangles in which depths changed and no solid did
+  let castDepthN = 0, castForms = false;                      // castForms: the mask holds a form caster
   const objRects = new Int32Array(CAST_OBJ_MAX * 4), objStamped = new Int32Array(CAST_OBJ_MAX * 4);   // mask texels: wanted / in the mask
   const objOld = new Int32Array(CAST_OBJ_MAX * 4);
   const objWorld = new Float32Array(CAST_OBJ_MAX * 4);        // setCasterRects(): x, y, w, h in world px
@@ -1586,24 +1758,90 @@ export function createRenderer(canvas, opts = {}) {
   /** updateLayerRect() tells the cast mask which rectangle of which layer changed. */
   function castNote(/** @type {string} */ name, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h) {
     castNotes++;
-    if (castRectN < 0) return;
     let l = null;
     for (let k = 0; k < castMem.length && !l; k++) if ((castMem[k].name || '') === name) l = castMem[k];
     if (!l) return;                                            // no layer of the mask: nothing in it changes
-    if (castRectN >= CAST_DIRTY_MAX) { castRectN = -1; return; }
     // layer texels → mask texels (one layer: the same thing)
-    const o = castRectN * 4, dx = castMerged ? (l.x | 0) - castX : 0, dy = castMerged ? (l.y | 0) - castY : 0;
-    castRects[o] = (x | 0) + dx; castRects[o + 1] = (y | 0) + dy; castRects[o + 2] = w | 0; castRects[o + 3] = h | 0; castRectN++;
+    const X = (x | 0) + (castMerged ? (l.x | 0) - castX : 0), Y = (y | 0) + (castMerged ? (l.y | 0) - castY : 0), got = castTake(X, Y, w | 0, h | 0);
+    if (got === 0) return;
+    if (got === 1) { castDepthN = castPut(castDepth, castDepthN, X, Y, w | 0, h | 0); return; }
+    castRectN = castPut(castRects, castRectN, X, Y, w | 0, h | 0);
+  }
+  /** One more rectangle in a list: the one near it that has to grow least takes it in, any one when the list is full. → how many it holds now */
+  function castPut(/** @type {Int32Array} */ list, /** @type {number} */ n, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h) {
+    let o = n * 4, least = o === list.length ? Infinity : CAST_NEAR;
+    for (let k = 0; k < n; k++) {
+      const q = k * 4, x0 = Math.min(x, list[q]), y0 = Math.min(y, list[q + 1]), x1 = Math.max(x + w, list[q] + list[q + 2]), y1 = Math.max(y + h, list[q + 1] + list[q + 3]);
+      const more = (x1 - x0) * (y1 - y0) - list[q + 2] * list[q + 3] - w * h;
+      if (more < least) { least = more; o = q; }
+    }
+    if (o < n * 4) {
+      const x1 = Math.max(x + w, list[o] + list[o + 2]), y1 = Math.max(y + h, list[o + 1] + list[o + 3]);
+      x = Math.min(x, list[o]); y = Math.min(y, list[o + 1]); w = x1 - x; h = y1 - y;
+    } else n++;
+    list[o] = x; list[o + 1] = y; list[o + 2] = w; list[o + 3] = h;
+    return n;
+  }
+  /**
+   * What a rectangle (mask texels) that was edited means for the mask: 0 = nothing it holds changed; 1 = depths of px that
+   * are no solid, and it has them now; 2 = a solid (or what may be a mark on a form caster) came, went or changed, or the
+   * layers are not those it was made of: the rectangle has to be made anew.
+   */
+  function castTake(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h) {
+    const m = /** @type {Uint8Array} */ (castMask), n = castMem.length;
+    for (let k = 0; k < n; k++) if (!castMem[k].aux || castMem[k].albedo !== castRefs[k]) return 2;
+    const x0 = Math.max(0, x), y0 = Math.max(0, y), x1 = Math.min(castW, x + w), y1 = Math.min(castH, y + h), off = materialsOff('cast'), some = (off[0] | off[1]) !== 0;
+    let got = 0, g = 0;
+    if (!castMerged) {
+      const { albedo, aux } = castMem[0], mat = some ? castMem[0].mat : null;
+      for (let j = y0; j < y1; j++) {
+        for (let q = (j * castW + x0) * 2, e = q + (x1 - x0) * 2; q < e; q += 2) {
+          g = mat && (off[mat[q] >> 5] >> (mat[q] & 31)) & 1 ? castPx(m, q, 0, 0) : castPx(m, q, aux[q * 2], albedo[q * 2 + 3]);
+          if (g === 2) return 2;
+          got |= g;
+        }
+      }
+      return got;
+    }
+    for (let j = y0; j < y1; j++) {
+      for (let i = x0, q = (j * castW + x0) * 2; i < x1; i++, q += 2) {
+        let z = 0, a = 0;                                      // the layers' nearest px there, as castFill() finds it
+        for (let k = 0; k < n; k++) {
+          const l = castMem[k], lw = l.width | 0, lx = i + castX - (l.x | 0), ly = j + castY - (l.y | 0);
+          if (lx < 0 || ly < 0 || lx >= lw || ly >= (l.height | 0)) continue;
+          const o = (ly * lw + lx) * 4, zb = l.aux[o], id = some && l.mat ? l.mat[o >> 1] : 0;
+          if (zb === 0 || (z !== 0 && zb > z) || ((off[id >> 5] >> (id & 31)) & 1)) continue;
+          z = zb; a = l.albedo[o + 3];
+        }
+        g = castPx(m, q, z, a);
+        if (g === 2) return 2;
+        got |= g;
+      }
+    }
+    return got;
+  }
+  /** castTake for one px of the mask (byte q), whose depth is z now and its occluder byte a */
+  function castPx(/** @type {Uint8Array} */ m, /** @type {number} */ q, /** @type {number} */ z, /** @type {number} */ a) {
+    const b = m[q + 1];                                        // under 128: no solid, or a mark on one
+    if (z === m[q] && (a >= 128 ? a === b : b < 128)) return 0;
+    if (a >= 128 || b >= 128 || castForms) return 2;
+    m[q] = z;
+    return 1;
   }
   /** Rewrite one rectangle of the mask (mask texels, clipped) from the arrays of the layers it is made of. */
   function castFill(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h) {
     const m = /** @type {Uint8Array} */ (castMask);
     const x0 = Math.max(0, x), y0 = Math.max(0, y), x1 = Math.min(castW, x + w), y1 = Math.min(castH, y + h);
     if (x1 <= x0 || y1 <= y0) return;
+    // a px whose material throws no shadow (materialId cast: false) is left out: in a mask of several layers what lies
+    // behind it casts, in that of one layer nothing does
+    const off = materialsOff('cast'), some = (off[0] | off[1]) !== 0;
     if (!castMerged) {
-      const alb = castMem[0].albedo, aux = castMem[0].aux;
+      const alb = castMem[0].albedo, aux = castMem[0].aux, mat = some ? castMem[0].mat : null;
       for (let j = y0; j < y1; j++) {
-        for (let i = x0, o = (j * castW + x0) * 4, q = (j * castW + x0) * 2; i < x1; i++, o += 4, q += 2) { m[q] = aux[o]; m[q + 1] = alb[o + 3]; }
+        for (let i = x0, o = (j * castW + x0) * 4, q = (j * castW + x0) * 2; i < x1; i++, o += 4, q += 2) {
+          if (mat && (off[mat[q] >> 5] >> (mat[q] & 31)) & 1) { m[q] = 0; m[q + 1] = 0; } else { m[q] = aux[o]; m[q + 1] = alb[o + 3]; if (Math.abs(alb[o + 3] - OCC_CAST) <= 24) castForms = true; }
+        }
       }
       return;
     }
@@ -1611,12 +1849,12 @@ export function createRenderer(canvas, opts = {}) {
     // own depth test, LEQUAL on the z byte, in its own draw order)
     for (let j = y0; j < y1; j++) m.fill(0, (j * castW + x0) * 2, (j * castW + x1) * 2);
     for (let k = 0; k < castMem.length; k++) {
-      const l = castMem[k], alb = l.albedo, aux = l.aux, lw = l.width | 0, lh = l.height | 0, dx = (l.x | 0) - castX, dy = (l.y | 0) - castY;
+      const l = castMem[k], alb = l.albedo, aux = l.aux, mat = some ? l.mat : null, lw = l.width | 0, lh = l.height | 0, dx = (l.x | 0) - castX, dy = (l.y | 0) - castY;
       const a0 = Math.max(x0, dx), b0 = Math.max(y0, dy), a1 = Math.min(x1, dx + lw), b1 = Math.min(y1, dy + lh);
       for (let j = b0; j < b1; j++) {
         for (let i = a0, o = ((j - dy) * lw + (a0 - dx)) * 4, q = (j * castW + a0) * 2; i < a1; i++, o += 4, q += 2) {
-          const zb = aux[o];
-          if (zb > 0 && (m[q] === 0 || zb <= m[q])) { m[q] = zb; m[q + 1] = alb[o + 3]; }
+          const zb = aux[o], id = mat ? mat[o >> 1] : 0;
+          if (zb > 0 && (m[q] === 0 || zb <= m[q]) && !((off[id >> 5] >> (id & 31)) & 1)) { m[q] = zb; m[q + 1] = alb[o + 3]; if (Math.abs(alb[o + 3] - OCC_CAST) <= 24) castForms = true; }
         }
       }
     }
@@ -1648,21 +1886,21 @@ export function createRenderer(canvas, opts = {}) {
     const edits = layerEpoch - castSeenEpoch, notes = castNotes, objDirty = castObjDirty;
     castSeenEpoch = layerEpoch; castNotes = 0; castObjDirty = false;
     if (!L.length || !(w > 0 && h > 0)) {
-      pass.setCasterMap(null); castMem.length = 0; castRefs.length = 0; castRectN = 0; objStampedN = 0; castNow.length = 0;
+      pass.setCasterMap(null); castMem.length = 0; castRefs.length = 0; castRectN = 0; castDepthN = 0; objStampedN = 0; castNow.length = 0;
       return;
     }
     const n = w * h, zb = typeof pass.objZByte === 'number' ? pass.objZByte : 108;
     // by rect: the same layer arrays in the same place as last time and every change since then came with its rectangle
     let same = merged === castMerged && L.length === castMem.length && castW === w && castH === h && (!merged || (castX === x0 && castY === y0));
     for (let k = 0; k < L.length && same; k++) same = L[k].albedo === castRefs[k];
-    const partial = same && !!castMask && castRectN >= 0 && edits === notes
+    const partial = same && !!castMask && edits === notes
       && typeof pass.updateCasterMap === 'function' && pass.hasCasterMap;
     try {
       castMem.length = 0; castRefs.length = 0;
       for (let k = 0; k < L.length; k++) { castMem.push(L[k]); castRefs.push(L[k].albedo); }
       if (!partial) {
         if (!castMask || castMask.length < n * 2) castMask = new Uint8Array(n * 2);
-        castW = w; castH = h; castX = x0; castY = y0; castMerged = merged;
+        castW = w; castH = h; castX = x0; castY = y0; castMerged = merged; castForms = false;
         castFill(0, 0, w, h);                                  // z byte, occluder opacity
         castObjSync(); castStamp(zb);
         pass.setCasterMap(castMask, w, h, castX, castY);
@@ -1675,7 +1913,8 @@ export function createRenderer(canvas, opts = {}) {
         objOld.set(objStamped);
         if (objDirty) castObjSync();
         castStamp(zb);                                         // (an edited tile under an object solid stays covered)
-        // upload: edited tiles, the rectangles objects left, the rectangles they hold now
+        // upload: new depths, edited tiles, the rectangles objects left, the rectangles they hold now
+        for (let k = 0; k < castDepthN; k++) pass.updateCasterMap(m, w, castDepth[k * 4], castDepth[k * 4 + 1], castDepth[k * 4 + 2], castDepth[k * 4 + 3], false);
         for (let k = 0; k < castRectN; k++) pass.updateCasterMap(m, w, castRects[k * 4], castRects[k * 4 + 1], castRects[k * 4 + 2], castRects[k * 4 + 3]);
         for (let k = 0; k < oldN; k++) pass.updateCasterMap(m, w, objOld[k * 4], objOld[k * 4 + 1], objOld[k * 4 + 2], objOld[k * 4 + 3]);
         if (objDirty) for (let k = 0; k < objN; k++) pass.updateCasterMap(m, w, objRects[k * 4], objRects[k * 4 + 1], objRects[k * 4 + 2], objRects[k * 4 + 3]);
@@ -1687,7 +1926,7 @@ export function createRenderer(canvas, opts = {}) {
       castMem.length = 0; castRefs.length = 0;
     }
     if (!partial) stats.castBuilds++;
-    castRectN = 0; castNow.length = 0;
+    castRectN = 0; castDepthN = 0; castNow.length = 0;
     resetState();
   }
 
@@ -1795,18 +2034,18 @@ export function createRenderer(canvas, opts = {}) {
   function renderView(view, out) {
     const cls = gbuffer.classes;
     switch (view) {
-      case 'final': return grade.render(hdrTex, bloomTex, tex.gAux, E, cls, true, out, tex.gAlbedo);
+      case 'final': return grade.render(hdrTex, bloomTex, tex.gAux, E, cls, true, out, tex.gAlbedo, fx.tagTex);
       case 'prelut': return grade.render(hdrTex, bloomTex, tex.gAux, E, cls, false, out, tex.gAlbedo);
-      case 'albedo': case 'depth': case 'normal': case 'emissive': case 'occluder':
+      case 'albedo': case 'depth': case 'emissive': case 'occluder':
         return grade.renderDebug(view, tex.gAlbedo, tex.gAux, tex.gAlbedo, cls, 1, out);
       case 'scene': return grade.renderDebug('scene', tex.gAlbedo, tex.gAux, extract.texture, cls, 1, out);
       case 'sun': return grade.renderDebug('sun', tex.gAlbedo, tex.gAux, tex.sun, cls, 1, out);
       case 'shadow': return grade.renderDebug('shadow', tex.gAlbedo, tex.gAux, tex.sun, cls, 1, out);
-      case 'material': case 'occlusion': return grade.renderDebug(view, tex.gAlbedo, tex.gAux, tex.gMat, cls, 1, out);
-      case 'layer': return gbuffer.renderIds(E, out);
+      case 'normal': case 'material': case 'occlusion': return grade.renderDebug(view, tex.gAlbedo, tex.gAux, tex.gMat, cls, 1, out);
       case 'gi': return grade.renderDebug('gi', tex.gAlbedo, tex.gAux, tex.gi, cls, 2, out);
       case 'shafts': return grade.renderDebug('shafts', tex.gAlbedo, tex.gAux, tex.shafts, cls, 2, out);
       case 'bloom': return grade.renderDebug('linear', tex.gAlbedo, tex.gAux, bloomTex, cls, 1, out);
+      case 'ramp': return grade.renderDebug('ramp', tex.gAlbedo, tex.gAux, fx.tagTex || black, cls, 1, out);
       case 'hdr': return grade.renderDebug('linear', tex.gAlbedo, tex.gAux, hdrTex, cls, 1, out);
       case 'fog': case 'light': case 'lightstops': case 'haze': {
         const t = composite.render(tex, E, view === 'fog' ? COMPOSITE_MODE.fog : view === 'haze' ? COMPOSITE_MODE.haze : COMPOSITE_MODE.light, composite.scratch);
@@ -1817,10 +2056,19 @@ export function createRenderer(canvas, opts = {}) {
       }
       default:
         if (!warnedViews.has(view)) { warnedViews.add(view); console.warn(`[renderer] unknown debugView "${view}" — showing final`); }
-        return grade.render(hdrTex, bloomTex, tex.gAux, E, cls, true, out, tex.gAlbedo);
+        return grade.render(hdrTex, bloomTex, tex.gAux, E, cls, true, out, tex.gAlbedo, fx.tagTex);
     }
   }
   const viewHasUi = (view) => view === 'final' || view === 'prelut' || !DEBUG_VIEW_NAMES.includes(view);
+  // scan lines (present.js): what the present pass needs to darken a finished colour within the palette. One object
+  const scanArg = { dim: 0, a: /** @type {any} */ (null), b: /** @type {any} */ (null), mix: 0, table: /** @type {WebGLTexture|null} */ (null) };
+  function scanOf(/** @type {string} */ view) {
+    if (!(E.scan[0] > 0 && E.scan[0] < 1) || view !== 'final') return null;
+    scanArg.dim = E.scan[0]; scanArg.a = grade.resolve(E.palette);
+    scanArg.b = scanArg.a && E.opts[1] > 0 ? grade.resolve(E.paletteB) : null; scanArg.mix = E.opts[1];
+    scanArg.table = scanArg.a ? grade.scanTable(scanArg.a, scanArg.dim, fx.ramps, heldNow) : null;
+    return scanArg;
+  }
 
   /** @type {HTMLCanvasElement|null} */ let cap2d = null;
 
@@ -1843,6 +2091,13 @@ export function createRenderer(canvas, opts = {}) {
     camera: { x: 0, y: 0 },
     /** time (seconds) of the frame being built (set by begin(); read-only) */
     time: 0,
+    /**
+     * The LOOP LENGTH in use, seconds (0 = none): env.loop, else the length set here. createApp() sets it from the loop the
+     * scene states (inspect().loop), so in a page that repeats the light repeats too: its slow swells take whole turns, its
+     * drifts stop, and a lamp is where it is at once instead of coming on over env.lights.arrive ticks.
+     */
+    get loop() { return env.loop > 0 ? +env.loop : E.pageLoop; },
+    set loop(v) { E.pageLoop = v > 0 ? +v : 0; },
     get quality() { return quality; },
     /** where the view sits on the canvas: { scale, x, y, w, h, canvasW, canvasH, integer } (device px) */
     get layout() { return present.layout; },
@@ -1850,13 +2105,26 @@ export function createRenderer(canvas, opts = {}) {
     /**
      * Set the LightEnv (every field optional; neutral defaults). The object is read at end() every frame, so it may
      * be mutated or replaced (lerped) freely. `env.palette` / `env.paletteB` must be a registered palette name
-     * (palette.js registerPalette) or a STABLE colour array (LUTs are cached per array identity).
+     * (palette.js registerPalette) or a STABLE colour array (LUTs are cached per array identity). A field there is not is refused.
      * @param {Record<string, any>|null} e
      */
-    setEnvironment(e) { env = e || EMPTY; },
+    setEnvironment(e) { checkEnv(e); env = e || EMPTY; },
 
     /** The LightEnv in use: the object setEnvironment() was given (read it, do not keep it). */
     get environment() { return env; },
+
+    /**
+     * Name the RAMPS effects can be held to: fx.style({ ramp: 'MIST' }) then finishes every px of a mark as a step of that
+     * ramp (passes/fx.js). { NAME: [0xRRGGBB, ...] }: 1 to 16 steps, dark to light, at most 32 ramps in all; a name given
+     * again replaces its ramp. Every step must be an entry of env.palette, and of env.paletteB while one is set: a missing
+     * one throws, here for the environment in use, and at end() when a frame draws with a ramp its environment's palettes do
+     * not hold. With no palette set any colours do. Call it once, when the scene is set up: it compiles two shaders.
+     * @param {Record<string, ArrayLike<number>>} ramps
+     */
+    registerRamps(ramps) {
+      fx.ramps.add(ramps, env);
+      if (!lost && fx.ramps.size) { fx.prepare(); grade.setRamps(fx.ramps); }
+    },
 
     /**
      * ORDERED SPREAD between two environments. `prev` is the environment the picture is leaving, the one given to
@@ -1891,6 +2159,7 @@ export function createRenderer(canvas, opts = {}) {
      * @param {{ cell?: number, phase?: number|Record<string, number>, window?: [number, number]|Record<string, [number, number]> }|null} [o]
      */
     setEnvironmentSpread(prev, level = 1, o) {
+      SPREAD_OPTIONS(o);
       spreadPrev = prev || null;
       // (null < 1 is true and +null is 0: a null level was the whole frame under `prev`, not off)
       spreadLevel = prev && level !== null && level < 1 ? Math.max(0, +level) : 1;
@@ -1899,16 +2168,37 @@ export function createRenderer(canvas, opts = {}) {
 
     /**
      * The lights queued since the last begin(), as plain rows in world px: [{ name, x, y, radius, kind, intensity,
-     * color }] (color: linear rgb). For tools and checks (the page contract's lights()): it allocates, so never per frame.
+     * color }] (color: linear rgb). A spot adds dir (radians) and angle (degrees), a tube its ends x0, y0, x1, y1 (x, y is
+     * its middle), a pane its sides across and up (x, y is its middle too). The lamps of env.lamps follow, in the px of the layer they name: { layer, … }. For tools and checks (the
+     * page contract's lights()): it allocates, so never per frame.
      */
     frameLights() {
-      const kinds = ['pool', 'point', 'spark', 'glow'], out = [];
+      const out = [];
       for (let i = 0; i < lightCount; i++) {
-        const l = lightWorld[i];
-        out.push({ name: l.name, x: l.x, y: l.y, radius: l.radius, kind: kinds[l.kind] || 'pool', intensity: l.intensity, color: [l.color[0], l.color[1], l.color[2]] });
+        const l = lightWorld[i], s = l.shape;
+        const row = /** @type {Record<string, any>} */ ({ name: l.name, x: l.x, y: l.y, radius: l.radius, kind: l.kind ? LIGHT_NAMES[l.kind] : 'pool', intensity: l.intensity, color: [l.color[0], l.color[1], l.color[2]] });
+        if (l.kind === 4) { row.dir = Math.atan2(s.dy, s.dx); row.angle = s.share * HALF_TURN; }
+        else if (l.kind === 5) { row.x0 = l.x - s.hx; row.y0 = l.y - s.hy; row.x1 = l.x + s.hx; row.y1 = l.y + s.hy; }
+        else if (l.kind === 6) { row.across = [s.ux, s.uy]; row.up = [s.vx, s.vy]; }
+        out.push(row);
       }
+      for (const { plane, ...l } of env && env.lamps || []) out.push({ name: '', kind: 'point', intensity: 1, radius: 64, color: [1, 1, 1], ...(l.kind === 'tube' ? { x: (l.x0 + l.x1) / 2, y: (l.y0 + l.y1) / 2 } : {}), ...l, layer: plane });
       return out;
     },
+    /** Places left in the frame's light budget (env.lights.budget, 12) by the lights queued so far that can reach the view: extras that keep to it (phys/shots.js) never fade a lamp. Plain lights take none: they come last in the budget. */
+    get lightsFree() {
+      let n = env && env.lights && env.lights.budget >= 1 ? Math.min(composite.pointStats.slots, Math.round(env.lights.budget)) : composite.pointStats.budget;
+      for (let i = 0; i < lightCount; i++) { const l = lightWorld[i], q = l.radius * 4 + Math.abs(l.shape.hx), v = l.radius * 4 + Math.abs(l.shape.hy); if (l.kind !== 0 && l.intensity > 0 && l.x > r.camera.x - q && l.x < r.camera.x + W + q && l.y > r.camera.y - v && l.y < r.camera.y + H + v) n--; }
+      return n > 0 ? n : 0;
+    },
+
+    /**
+     * The px nearest to world (x, y) that no solid of the baked play layers fills, written to out[0], out[1]: where a
+     * light belongs whose place came out inside a wall or a floor (there it would light next to nothing).
+     * @param {number} x @param {number} y @param {ArrayLike<number> & { [i: number]: number }} out
+     * @returns {boolean} false: solid for 24 px all round (out is left as it was)
+     */
+    openNear(x, y, out) { return openNear(x, y, out); },
 
     /**
      * Upload the baked layers of the current scene (replaces the previous set).
@@ -1932,6 +2222,7 @@ export function createRenderer(canvas, opts = {}) {
      *     r.casterLayers names what is in it.
      */
     setLayers(layers, o) {
+      LAYERS_OPTIONS(o);
       layerSrc = layers || [];
       layerOpts = o;
       castWarned.clear();
@@ -1985,20 +2276,75 @@ export function createRenderer(canvas, opts = {}) {
      * Re-upload one rectangle of a baked layer after its CPU arrays were changed in place:
      * texSubImage2D of that rectangle only. Coordinates are layer texels.
      * @param {string} name layer name
+     * @param {boolean} [solids] false = no occluder byte and no depth of a solid px changed (a plant, a stain, running water): the sky map
+     *   stays as it is. The shadow mask sees for itself: it follows in full where a solid changed, and where only depths
+     *   did it takes those over, which costs next to nothing
      * @returns {boolean} false if the layer is unknown or its arrays were released
      */
-    updateLayerRect(name, x, y, w, h) {
+    updateLayerRect(name, x, y, w, h, solids = true) {
       if (lost) return false;
-      castNote(name, x, y, w, h);                    // the shadow mask follows by rectangle
+      castNote(name, x, y, w, h);                               // the shadow mask follows by rectangle
       const pl = playLayer();
-      if (pl && pl.name === name) skyTouch(x, y, w, h);   // the sky map re-bakes once the edits stop
+      if (solids && pl && pl.name === name) skyTouch(x, y, w, h);   // the sky map re-bakes once the edits stop
       layerEpoch++;
       return gbuffer.updateLayerRect(name, x, y, w, h);
     },
 
     /**
+     * A LIVE LAYER: a rectangle of px its owner draws on the GPU each time it changes (smoke, flying chunks, a material
+     * simulation), lit, shaded, fogged and snapped to the palette like baked art. For px computed on the CPU, or a few
+     * hundred that change now and then, updateLayerRect() on a baked layer is simpler.
+     *   const l = r.addLiveLayer('smoke', { x, y, w, h, z: 0.4, draw(gl, t) { ... } });   l.touch() after every change
+     *   x, y, w, h  the rectangle, whole px of its plane (world px at parallax 1)
+     *   z           nominal depth 0..1 (Z.SURFACE); each px still writes its own z byte
+     *   parallax    1, a number or [x, y]: that of a baked layer of the scene, with that layer's z
+     *   draw        (gl, t) => void, t = { fbo, albedo, aux, mat, w, h, fresh }: runs before the next frame, only after
+     *               touch(). What to write in each target: passes/gbuffer.js LIVE LAYERS
+     *   glows       () => bool: can a px of it emit now? (absent: yes)
+     *   casts       false = it never holds a solid (occluder ≥ 128), so the shadow mask need not follow it (true)
+     *   shade       true = the third target is RGBA8 and its blue is the share of the key each px loses to its own mass
+     *   keep        true = the targets keep their content between draws instead of being cleared (false)
+     *   depth       true = the targets have a depth buffer, for things that overlap inside the layer (false)
+     *   mats        the materials draw() writes into t.mat: a list of ids and light props, or the `mat` bytes (Uint8Array) of the layer it copies.
+     *               Name those that keep to a ramp: only then are their steps asked of the palette, and scan lines step down it
+     * It belongs to its owner, not to the scene: setLayers() leaves it in place, remove() takes it out. A second layer of
+     * the same name takes the place of the first. Drawn once per frame however often it was touched; a layer nobody
+     * touches costs one quad.
+     * @param {string} name
+     * @param {{ x: number, y: number, w: number, h: number, z?: number, parallax?: number|ArrayLike<number>,
+     *   draw: (gl: WebGL2RenderingContext, t: import('./passes/gbuffer.js').LiveTargets) => void,
+     *   glows?: () => boolean, casts?: boolean, shade?: boolean, keep?: boolean, depth?: boolean,
+     *   mats?: ArrayLike<import('./material.js').LightProps | number | null | undefined> }} o
+     * @returns {{ name: string, touch: () => void, remove: () => void, readonly live: boolean }} touch(): the content
+     *   changed: draw it, and tell the global light and the shadows · live: still in use (not removed, replaced or failed)
+     */
+    addLiveLayer(name, o) {
+      LIVE_LAYER_OPTIONS(o);
+      const w = Math.round(o.w), h = Math.round(o.h), p = o.parallax ?? 1;
+      if (typeof o.draw !== 'function') throw new Error(`addLiveLayer("${name}"): needs draw(gl, targets)`);
+      if (!(w > 0 && h > 0) || (caps && Math.max(w, h) > caps.maxTextureSize)) throw new Error(`addLiveLayer("${name}"): ${o.w} × ${o.h} px (1 … ${caps ? caps.maxTextureSize : 4096} a side)`);
+      /** @type {import('./passes/gbuffer.js').LiveLayer} */
+      const l = {
+        name, x: Math.round(o.x), y: Math.round(o.y), w, h, z: num(o.z, D.Z.SURFACE), px: typeof p === 'number' ? p : p[0], py: typeof p === 'number' ? p : p[1],
+        draw: o.draw, glows: typeof o.glows === 'function' ? o.glows : null, casts: o.casts !== false, shade: !!o.shade, keep: !!o.keep, depth: !!o.depth, mats: o.mats ? idsOf(o.mats) : null,
+        target: null, t: null, dirty: true, shown: false, failed: false, epoch: 0, castEpoch: -1, bx: 0, by: 0, seen: false,
+      };
+      for (const old of live) if (old.name === name) { liveDrop(old); break; }
+      let k = live.length;
+      while (k > 0 && live[k - 1].z < l.z) k--;                  // far → near; at equal z the one added later is drawn later
+      live.splice(k, 0, l);
+      liveChanged();
+      return {
+        name,
+        touch() { l.dirty = true; settled = false; },
+        remove() { if (live.indexOf(l) >= 0) { liveDrop(l); liveChanged(); } },
+        get live() { return !l.failed && live.indexOf(l) >= 0; },
+      };
+    },
+
+    /**
      * Screen shake: displace the presented WORLD image by (dx, dy) internal px.
-     * Sticky until set again; the UI layer and capture() are not affected; texels from outside
+     * Sticky until set again; the UI layer is not affected, and capture() only with captureShake; texels from outside
      * the buffer repeat its edge.
      */
     setScreenShake(dx, dy) { shake[0] = +dx || 0; shake[1] = +dy || 0; },
@@ -2027,6 +2373,7 @@ export function createRenderer(canvas, opts = {}) {
      * @returns {boolean} true when the map is in use
      */
     setDarkMap(cols, rows, data, opts) {
+      DARK_MAP_OPTIONS(opts);
       const m = E.darkMap;
       cols |= 0; rows |= 0;
       if (!data || !(cols > 0 && rows > 0) || data.length < cols * rows) { r.clearDarkMap(); return false; }
@@ -2087,50 +2434,246 @@ export function createRenderer(canvas, opts = {}) {
       ctx.camera.x = E.camI[0]; ctx.camera.y = E.camI[1]; ctx.cameraF.x = E.camF[0]; ctx.cameraF.y = E.camF[1];
       ctx.time = F[TIME]; ctx.dt = F[TIME] - F[LAST_TIME];
       batch.clear().resetStyle();
-      fx.clear().resetStyle();
+      fx.clear().resetStyle(); fx.env = env;
       ui.clear();
       lightCount = 0;
+      marks.begin(E.camI[0], E.camI[1], W, H);
+      E.flash[0] = E.flash[1] = E.flash[2] = 0; E.flash[3] = 1;
+      flashFill[0] = flashFill[1] = flashFill[2] = 0; flashLit = false;
+      E.airHeld = null; E.airAmount = 0;
       inFrame = true;
     },
 
     /**
+     * BEND THE PICTURE this frame: every px inside shows what stands a few whole px away, so walls, sparks and glow bend
+     * together and no colour appears that is not in the picture. For a shockwave, a portal, a drop of glass, a water
+     * surface. At most 8 a frame (more are left out, with a line on the console); where they overlap their shifts add up.
+     * The caller moves it: pass radius and amp from the event's age, or a phase from cycle(t, T, n) in a loop.
+     *   'ring'   a circle of radius a px, a band b px wide: the picture is pushed outward, most in the middle of the band.
+     *            amp up to b / 6 keeps what stands there readable; it is held at b / 4, for soon after that the picture folds
+     *   'disc'   radii a × b: the picture grows about the centre (amp < 0: shrinks) by 1 + amp / a, like a drop or a lens
+     *   'wave'   a box of half size a × b: columns move up and down, two wavelengths, one of them `cell` px (32)
+     *   'swirl'  radii a × b: the picture is turned about the centre, clockwise (amp < 0: the other way)
+     *   'heat'   a box of half size a × b: hot air. Rows slip sideways by up to amp px while columns about `cell` px wide stand up to `up` px
+     *            higher or lower, so that a horizon, a shore and a figure shiver as one; the pattern climbs. A quick phase: once a second
+     * (x, y) is the centre in world px and is floored; amp is the largest shift in px (a shift under 0.5 does nothing).
+     * phase (period 1) moves the wave along x and lets ripples run out through the swirl; ring and disc do not use it.
+     * Options (hoist the object):
+     *   z         0: the whole picture. > 0: only px farther than z move and nothing nearer is pulled in (the hero stands
+     *             in front of the portal). fx drawn over a px belong to it
+     *   edge      0.3 (swirl 1): share of the smaller half size over which the shift fades to 0 at the rim; 0 = a hard edge
+     *   parallax  1: the layer the wave's columns are anchored to. A lens on a layer behind the play plane: draw it at
+     *             liveFromLayer() of the layer point and pass that parallax
+     *   seed      0: another wave · cell 32: the wave's length in px
+     *   squash    1: height / width of a ring: 0.3 for one that lies on the ground or stands at an angle; a is its half width
+     *   up        1: px up and down of 'heat' (0: rows alone)
+     * It is AIR: fx.skipAir (?noair=1, rigid.mjs --noair) drops it. The UI layer is not bent. fx.shimmer moves rows of the scene sideways
+     * and leaves the fx alone: heat behind sparks and smoke that must stand still.
+     * @param {'ring'|'disc'|'wave'|'swirl'|'heat'} kind @param {number} x @param {number} y @param {number} a @param {number} b
+     * @param {number} amp @param {number} [phase]
+     * @param {{ z?: number, parallax?: number, seed?: number, edge?: number, cell?: number, squash?: number, up?: number } | null} [o]
+     */
+    lens(kind, x, y, a, b, amp, phase = 0, o = null) { LENS_OPTIONS(o); fx._addLens(kind, x, y, a, b, amp, phase, o); },
+
+    /**
+     * WHAT THE AIR HOLDS this frame, said by what fills it: weather and mist kits call it for you (life.lights(r)), a storm or a
+     * burst of steam of your own calls it every frame. The lamps then show in the air (addLight). The strongest word counts;
+     * env.air, where the scene has one, stands above them all.
+     * @param {keyof typeof AIR_KINDS | { show?: number, reach?: number, grain?: number | ReadonlyArray<number>, rough?: number, hue?: number }} kind a row of AIR_KINDS
+     * @param {number} [amount] 0 … 1 of its `show` (held to eighths, so a shower that swells does not boil in every beam)
+     */
+    fillAir(kind, amount = 1) {
+      FILL_AIR_OPTIONS(kind);
+      const row = airRow(kind), a = Math.round(8 * Math.min(1, Math.max(0, amount))) / 8, shown = (/** @type {any} */ q) => q.show ?? AIR_KINDS.dust.show;
+      if (row && a > 0 && (!E.airHeld || shown(row) * a > shown(E.airHeld) * E.airAmount)) { E.airHeld = row; E.airAmount = a; }
+    },
+
+    /**
+     * A FLASH for this frame only: call it every frame of the event with an amount taken from the event's age (a white-out
+     * that dies over 8 ticks: amount = 1 − age / 8). Several calls in a frame are laid over each other.
+     *   'camera'  the picture is mixed toward the colour by `amount`, 0..1, just before the palette snap: the eye or the
+     *             film is blinded. 1 = the whole screen is that colour. Not the UI. From 0.5 on a mark or a surface held to a
+     *             ramp leaves it, as under any later mark that covers half of it, and env.cycles turns no px
+     *   'light'   colour × amount is added to the fill light of the scene, the same behind the play plane and in front of
+     *             it (so the background stays rigid): lightning over a landscape. Without a map (r.setDarkMap) env.dark does
+     *             not dim it, with one the dark places stay darker. It does not reach the global lighting, haze or sky:
+     *             add a weak 'camera' flash or an fx mark for those
+     * @param {number | ArrayLike<number>} color 0xRRGGBB, or linear rgb @param {number} amount
+     * @param {'camera' | 'light'} [mode]
+     */
+    flash(color, amount, mode = 'camera') {
+      if (mode !== 'camera' && mode !== 'light') throw new Error(`r.flash: no mode "${mode}" (camera, light)`);
+      if (!(amount > 0)) return;
+      const hex = typeof color === 'number', F = E.flash, a = mode === 'camera' ? Math.min(1, amount) : amount;
+      for (let i = 0; i < 3; i++) {
+        const v = hex ? ((color >> (16 - 8 * i)) & 255) / 255 : +color[i] || 0;          // sRGB from a hex, linear from an array
+        if (mode === 'light') flashFill[i] += a * (hex ? srgbLin(v) : v);
+        else F[i] = F[i] * (1 - a) + a * (hex ? v : linSrgb(v));
+      }
+      if (mode === 'light') flashLit = true; else F[3] *= 1 - a;
+    },
+
+    /** false: env.screen's vignette and colour split are left out (scripts/rigid.mjs: they belong to the screen, not to a layer) */
+    get screenFx() { return screenFx; },
+    set screenFx(v) { screenFx = !!v; },
+
+    /**
      * Inject a light for this frame (world px; colour LINEAR rgb). Every light feeds the GI (a small HDR disc in the
-     * light scene: fluence ≈ intensity at radius/9, a 1/d tail). `kind` adds an analytic surface term (composite):
+     * light scene: fluence ≈ intensity at radius/9, a 1/d tail). `kind` adds an analytic surface term (composite). A neon sign
+     * or any line of light is ONE 'tube' (x0, y0, x1, y1), not a row of points; a beam is a 'spot'. The kinds:
      *   'plain' (0, default)  GI only — and a pool of light on surfaces in a dark scene (env.lights.pool.k > 0)
      *   'point' (1)           stylised point light: falloff through env.lights.steps, occluded by play-plane solids,
      *                         arrives over env.lights.arrive ticks, feeds env.bloom.glow; keep ≤ ~8 pool-sized ones per view
      *   'spark' (2)           a small carried light (env.lights.spark): flat levels, weak on the HERO band (its carrier)
      *   'glow'  (3)           the point term in the light's own colour, smooth, in lit scenes too (a glowing patch)
+     *   'spot'  (4)           a point light in a cone (searchlight, headlamp, light through a lattice). Same falloff,
+     *                         shadows, arrival, glow; inside the cone it is as bright as the point light at the same
+     *                         distance. Options:
+     *                           dir (π / 2)   the beam's axis in radians on the screen: 0 right, π / 2 down. dir and
+     *                                         dir + 2π are the same light to the bit, so 2π·t / T closes a loop
+     *                           angle (25)    half angle of the cone in degrees, 1 … 180
+     *                           edge (2)      px of half light on the cone's rim, 0 … 31 (0 = a hard cut)
+     *                           cookie        what the light shines through, drawn in the beam so it turns with it:
+     *                             { kind, count, width, seed, phase }   count = cells across the beam (rings: within its
+     *                             reach), width = the lit share 0 … 1, phase = shift in cells (1 = the same picture
+     *                             again; leaves: one sway), seed = other leaves, 0 … 255. Kinds and their count / width:
+     *                             'bars' 6 / .5 (blinds) · 'grid' 4 / .8 (a lattice) · 'rings' 6 / .5 (round the lamp,
+     *                             moving out) · 'leaves' 7 / .6 (leaf shadows; lit share .2 at least) · 'slots' 7 / .4
+     *                             (a grille). Cells grow with the distance; close to the lamp, where they are too fine
+     *                             to draw, their mean light is left
+     *                             { rows: ['.##.', '####'], count (1), phase (0), span }   your own bitmap, 1 … 64
+     *                             strings of 1 … 64 chars: '#' lets the light through, '+' half of it, any other none.
+     *                             As you read it when the beam points down: the first row nearest the lamp, its first
+     *                             char on the left. count = pictures side by side across the beam; phase moves them to
+     *                             the right, 1 = by one picture, so it loops (blades in front of a lamp); span [from,
+     *                             to] = the px from the lamp its rows fill, dark before and after (all of the beam).
+     *                             The array is the picture: keep it, and hand over another one for another picture (a
+     *                             loop of them is an animation). 16 different ones in view. Its GI has the bitmap's lit
+     *                             share and comes from the middle of its span. The same on every tier
+     *                         Its GI is a soft disc .3 × radius down the beam with the cone's share of the light. A
+     *                         beam that sweeps or swings takes gi: 0, as a flash does.
+     *   'tube'  (5)           one line of light from (x0, y0) to (x1, y1) (neon, a strip light, a lava edge): x, y are
+     *                         not used. Beside its middle as bright as a point light of the same intensity is at its
+     *                         core, whatever its length, so a tube that grows does not dim; reaches as far as a point
+     *                         light, round its ends too; casts half-toned shadows (three rays). One slot of the
+     *                         budget. No bloom.glow halo of its own: the tube's own emissive px glow. soft and aspect
+     *                         do nothing. Under 1 px long it is a point light.
+     *   'pane'  (6)           light from afar (the sun, the moon) that has come through an opening and lies on a plane: a
+     *                         parallelogram as strong all over, in the opening's own picture. addAreaLight (gfx/arealight.js)
+     *                         works one out for a window, a door, a grate; by hand: x, y = where the picture's lower left
+     *                         corner falls, across, up = [px right, px down] from there to its lower right and its upper left
+     *                         corner (up points down the screen for a window whose light lies on the floor), rows = the
+     *                         picture, a cookie's rows (none: all open), blur [px, + across, + up] = how soft its edges are at
+     *                         that corner and how much more at the others', below / above = the row it starts or ends at (where
+     *                         the wall meets the floor), dir = the way it travels (π / 2). No falloff, no shadows of its own:
+     *                         bodies in it lay theirs (anim/shadow.js), and one that stands in it takes a pane of its own
+     *                         (`on`). gi (.2) = its bounce, from its middle. radius, soft, aspect, scatter do nothing.
      * `soft: true` = a light with NO CORE: a flat-topped bell ((1 + s²/h²)^−1.5 in distance) that peaks at the second step and
      * reaches as far, no env.bloom.glow halo, and a GI disc spread over ~30 % of its radius whose radiance falls to the
      * rim. For light that LANDS on a surface from out of view (a patch under a roof opening, a window's pool on the
      * floor) and for area-light samples (gfx/arealight.js), where a core reads as a hotspot dot.
      * `aspect` (1) = the pool's height / width: .3–.5 a wide patch on a floor or a bench, 2–3 a tall column on a wall
      * (the analytic term only). `gi` (1) = the light's share of the GI: 0 = the analytic term only (a FLASH: its bounce
-     * would swing the whole room and boil it through the palette snap), .2–.5 for a landing patch.
+     * would swing the whole room and boil it through the palette snap), .2–.5 for a landing patch. On a floor seen from
+     * above (env.lights.floor) the bounce of a 'point', a 'spark' or a 'glow' goes where its own light goes, as far as
+     * that reaches: round a wall's shadow, never onto the wall, the roof or the back that hides the lamp.
      * The analytic term has a BUDGET (env.lights.budget, default 12, max 16): past it, the lights last in rank (distance
      * from the view centre − radius; sparks, then 'point', 'glow', pools) fade out. `important: true` puts a light ahead of all others (the scene's key lamp must never be the one that
      * fades); `name` labels it in the one console line the renderer writes when the budget fades a light out, and in
      * stats.lightBudget. A light whose position sits inside a play-plane occluder (occ ≥ 128, e.g. a back wall painted
      * with the play layer's default occ 255) lights almost nothing but its own pixel: also one console line.
-     * @param {{ x: number, y: number, color?: ArrayLike<number>, intensity?: number, radius?: number, kind?: string|number,
-     *   soft?: boolean, aspect?: number, gi?: number, important?: boolean, name?: string }} l
+     * `lift` (0; env.lights.floor only, not a 'spot' or a 'tube'): px the lamp hangs over the floor. x, y stay the lamp as
+     * it is seen; its pool lies round (x, y + lift), and what stands on the floor throws its shadow away from there.
+     * `on: [z0, z1]` (any kind, off by default): the analytic term lands only on px whose depth is in that range, so a
+     * lamp spares the figure under it (on: [Z.PROP, Z.WALL]) or its own housing. The light's GI has no range: gi: 0 for
+     * a strict one.
+     * `z` (none; not on a floor): the DEPTH THE LAMP ITSELF STANDS AT. What is nearer to the viewer than that has the lamp at
+     * its back: a dark face, and light on the edges toward the lamp, up to 3 px of its outline and where its normals turn that
+     * way. People round a fire, a trunk before a street lamp, a bottle before a candle. Without z a lamp lights all it reaches
+     * from the front. Ground nearer than the lamp needs its normal (ny −.7), or it goes dark. The bounce knows no side: gi .3.
+     * IN THE AIR a 'point', a 'spot' and a 'tube' show by themselves as soon as the scene's air holds something (env.air, or its
+     * weather or mist: gfx/air.js AIR_KINDS): the beam of a spot, through its cookie as well, the glow round a lamp or a tube, as
+     * light one sees through, in fainter steps outward. `scatter` (0 … 1): how far this light alone is VISIBLE IN THE AIR, 0
+     * not at all; a soft light shows only by it. It lies over all that is farther away than the props: the back wall, the layers behind it, the sky. It is
+     * air at the lamp's own plane, so in a pan it moves with the play plane and past the far layers, whose own light it leaves
+     * alone. Solids cut wedges into it and what is nearer covers it. With `z` it stands behind the lamp: what is as near as the
+     * lamp keeps its tones. `on` holds for it too: on: [Z.PROP, Z.WALL] keeps it off the far layers.
+     * The breath does not move it. Strength, tones and depth: env.lights.scatter. fx.skipAir (?noair=1) drops it.
+     * `land: false` (true): a light FOR THE AIR ALONE: none of it lands on a surface or bounces. For a glow or a beam that is to be
+     * wider, or of another colour, than what the lamp throws on things: { ...lamp, radius: 200, scatter: 1, land: false }.
+     * `front` (0; not on a floor): px round the lamp that are its own housing. There its beam lies before what is drawn, solid
+     * or not, and what is drawn there stops neither beam nor light: a lamp on a helmet, a car or a tower shines out over it.
+     * As far as the body reaches from the lamp, no farther; `on` holds there too. What breaks its light in the air (clumps, the
+     * ordered px) rides with such a lamp, for the rest it stands in the world: without `front` the beam of a lamp that travels boils.
+     * `width` (0; a 'spot'): px across at the source, for a light that leaves a pane or a lens and not a point: a lighthouse,
+     * a headlamp, a window, a theatre lamp. x, y is the middle of the glass, which lies across `dir`; behind it is no light.
+     * @param {{ x?: number, y?: number, color?: ArrayLike<number>, intensity?: number, radius?: number, kind?: string|number,
+     *   soft?: boolean, aspect?: number, gi?: number, important?: boolean, name?: string, on?: ArrayLike<number>|null, lift?: number,
+     *   scatter?: number, land?: boolean, front?: number, width?: number, z?: number, dir?: number, angle?: number, edge?: number,
+     *   cookie?: { kind?: 'bars'|'grid'|'rings'|'leaves'|'slots', count?: number, width?: number, seed?: number, phase?: number,
+     *     rows?: string[], span?: ArrayLike<number> }|null,
+     *   x0?: number, y0?: number, x1?: number, y1?: number, across?: ArrayLike<number>, up?: ArrayLike<number>, rows?: string[]|null,
+     *   blur?: ArrayLike<number>, below?: number, above?: number }} l   x, y: required for every kind but 'tube'
      */
     addLight(l) {
+      checkLight(l);
       if (lightCount >= MAX_LIGHTS) return;
       let o = lightWorld[lightCount];
       if (!o) {
-        o = lightWorld[lightCount] = { x: 0, y: 0, color: new Float32Array(3), intensity: 1, radius: 64, kind: 0, soft: false, aspect: 1, gi: 1, important: false, name: '' };
-        lightBuf[lightCount] = { x: 0, y: 0, color: o.color, intensity: 1, radius: 64, kind: 0, soft: false, aspect: 1, gi: 1, important: false, name: '' };
+        o = lightWorld[lightCount] = { x: 0, y: 0, color: new Float32Array(3), shape: createLightShape(), intensity: 1, radius: 64, kind: 0, soft: false, aspect: 1, gi: 1, important: false, name: '' };
+        lightBuf[lightCount] = { x: 0, y: 0, color: o.color, shape: o.shape, intensity: 1, radius: 64, kind: 0, soft: false, aspect: 1, gi: 1, important: false, name: '' };
       }
       o.important = !!l.important; o.name = typeof l.name === 'string' ? l.name : '';
       o.x = l.x; o.y = l.y; o.intensity = num(l.intensity, 1); o.radius = num(l.radius, 64 * unitOf(W, H)); o.soft = !!l.soft;
       o.aspect = Math.min(8, Math.max(0.125, num(l.aspect, 1))); o.gi = Math.min(4, Math.max(0, num(l.gi, 1)));
       const k = l.kind;
-      o.kind = k === 'point' || k === 1 ? 1 : k === 'spark' || k === 2 ? 2 : k === 'glow' || k === 3 ? 3 : 0;
+      o.kind = k === 'point' || k === 1 ? 1 : k === 'spark' || k === 2 ? 2 : k === 'glow' || k === 3 ? 3 : k === 'spot' || k === 4 ? 4 : k === 'tube' || k === 5 ? 5 : k === 'pane' || k === 6 ? 6 : 0;
+      setLightShape(o.shape, l, o.kind);
+      if (!o.shape.land) o.gi = 0;
+      if (o.kind === 6 && (!o.shape.land || !(paneArea(o.shape) > 0))) return;      // (the air shows none of a pane: it would light nothing)
+      if (o.kind === 5) {
+        const s = o.shape;
+        o.x = s.mx; o.y = s.my;
+        if (s.hx * s.hx + s.hy * s.hy < 0.25 * TUBE_MIN * TUBE_MIN) o.kind = 1;
+      } else if (o.kind === 6) {
+        const s = o.shape;
+        o.x = s.mx; o.y = s.my; o.radius = paneRadius(s); o.soft = true;
+        if (l.gi === undefined) o.gi = 0.2;
+      }
       set3(o.color, l.color, 1, 1, 1);
       lightCount++;
     },
+
+    /**
+     * STEADY GLOW OF AN EFFECT (an ember, a mote, a spell's core, a wisp): light on the play plane round it. What the
+     * fx pass draws is bright to the eye and lights nothing; this does, and it costs no place among the 12 lights: a frame
+     * takes 512 marks; past that a mark adds its light to one in its own or a neighbouring 16 px square of the world, or, where
+     * there is none, is left out. (Call it beside the draw call, between
+     * begin() and end(). For many marks: emitPoints.)
+     *   color  0xRRGGBB, as the fx pass takes it (or linear rgb)
+     *   power  0 … 1: how much it glows (alpha × emissive). Power 1 and size 1 light as a point light of intensity 1 and
+     *          radius 5 does through the GI: one ember shows on a wall 10 px away, sixty light a dark room round their
+     *          fire. env.gi.lightGain and env.gi.intensity scale it with the rest
+     *   size   px across (1, at most 32): twice the size, twice the light
+     * Walls stop it, no lamp is dimmed or faded by it, and it ends 128 px from the mark (at 360 px of height, faded from
+     * 38 px on): px farther away never change, so embers cannot make a far wall flicker. What fills a room is a lamp. A
+     * crowd of marks (within some 40 px) gives the light of 48 full ones at most: past that they dim alike, so 300 embers
+     * light as softly as 90, and a second fire takes nothing from the first. A frame that only calls it with power 0
+     * (emitPoints: n = 0) prepares the pass, about 0.1 s once: do so from the scene's first frame when the first ember
+     * comes later.
+     * Limits: play plane and what stands before it; nothing behind (a mark on a background plane must not come here); no
+     * bounce; 'low' shows a blurred glow of about 80 px that walls do not stop; nothing without float render targets.
+     * What bursts or strikes is a flash: createFlashPools (gfx/arealight.js).
+     * @param {number} x @param {number} y world px @param {number|ArrayLike<number>} color @param {number} power @param {number} [size]
+     */
+    emit(x, y, color, power, size = 1) { marks.add(x, y, color, power, size); },
+    /**
+     * emit() for `n` marks of a typed array: the records FxBatch.points takes (FX_POINT_STRIDE: x, y, size, colour, alpha,
+     * kind), slot 4 read as the power. Allocates nothing; call it as often as needed. A particle pool sends the glow of its
+     * steady types by itself: ps.drawInto(r.batch, r.fx, { add: STYLE, emit: r }).
+     * @param {ArrayLike<number>} buf @param {number} n records @param {number} [gain] × every power (1)
+     */
+    emitPoints(buf, n, gain = 1) { marks.addPoints(buf, n, gain); },
 
     /** Run the passes and present. */
     end() {
@@ -2159,14 +2702,15 @@ export function createRenderer(canvas, opts = {}) {
       // each environment keeps the GI / bloom pass that rendered it last (its history goes on without a jump)
       if (spreadMainEnv === spreadPrev && spreadAltEnv !== spreadPrev) { spreadSwap(); spreadAltEnv = spreadMainEnv; spreadMainEnv = null; }
       if (!spreadWas || prevGeo === -1) { prevGeoB = -1; prevRadB = -1; }
-      const g0 = prevGeo, r0 = prevRad;
+      const g0 = prevGeo, r0 = prevRad, a0 = prevAll;
       spreadSwap();
-      env = spreadPrev; spreadCur = cur; spreadStage = 1; prevGeo = prevGeoB; prevRad = prevRadB;
+      env = spreadPrev; spreadCur = cur; spreadStage = 1; prevGeo = prevGeoB; prevRad = prevRadB; prevAll = prevAllB;
       try { r._frameCore(); } finally {
-        prevGeoB = prevGeo; prevRadB = prevRad; prevGeo = g0; prevRad = r0;
+        prevGeoB = prevGeo; prevRadB = prevRad; prevAllB = prevAll; prevGeo = g0; prevRad = r0; prevAll = a0;
         spreadSwap();
-        env = cur; spreadCur = null; spreadStage = 2;
+        env = cur; spreadCur = null; spreadStage = 0;          // (0 also when it threw: the next frame is an ordinary one)
       }
+      spreadStage = 2;
       try { r._frameCore(); } finally { spreadStage = 0; }
       spreadAltEnv = spreadPrev; spreadMainEnv = cur; spreadWas = true;
       sp.on = true; sp.level = spreadLevel; sp.cell = spreadCell; sp.frames++;
@@ -2186,6 +2730,7 @@ export function createRenderer(canvas, opts = {}) {
       }
       const camIX = E.camI[0], camIY = E.camI[1];
       syncSize();
+      E.noScreen = !screenFx || fx.skipAir; E.noAir = fx.skipAir; E.lensCount = fx.lensCount;
       resolveEnv(env, E, ctx, W, H);
       resetState();
       let draws = 0;
@@ -2198,9 +2743,12 @@ export function createRenderer(canvas, opts = {}) {
       } else { E.frz[2] = 0; frzSig = -1; }
       if (spreadStage !== 1) skyStep(forceFull || benchMode, frzRan);   // the scene's sky map (a spread: the current env's)
 
-      // 1 G-buffer
+      // 1 G-buffer (the live layers that changed are drawn into their own targets first)
       passBegin(P_GBUFFER);
-      draws += gbuffer.render(E, batch);
+      const redrawn = live.length && spreadStage !== 2 ? gbuffer.refreshLive(resetState) : 0;
+      draws += redrawn;
+      if (spreadStage !== 2) stats.liveDraws = redrawn;                  // (a spread runs this twice for one frame)
+      draws += gbuffer.render(E, batch); tex.gStill = gbuffer.still;
       passEnd(P_GBUFFER);
 
       // 2 scene extract (+ lights)
@@ -2212,6 +2760,13 @@ export function createRenderer(canvas, opts = {}) {
       checkAmbientCeiling();
       checkDither();
       noteKey();
+      if (flashLit) {                                                // r.flash 'light': fill for the composite and lit fx, nothing before them reads it
+        for (let i = 0; i < 3; i++) {
+          const v = flashFill[i];
+          E.ambNear[i] += v; E.ambNear0[i] += v; E.ambFar[i] += v; E.ambFar0[i] += v; E.farAmbNear[i] += v; E.farAmbFar[i] += v;
+          for (let o = 0; o < 12; o += 4) if (E.ambL[o + 3] > 0) E.ambL[o + i] += v;
+        }
+      }
       if (lightList.length > lightCount) lightList.length = lightCount;
       while (lightList.length < lightCount) lightList.push(lightBuf[lightList.length]);
       passBegin(P_EXTRACT);
@@ -2219,60 +2774,89 @@ export function createRenderer(canvas, opts = {}) {
       // into a target that is `g` px larger on every side; the light scene is extracted from
       // that and its centre copied into the BUF-sized ctx.scene every other pass reads.
       const giOn = !!foreign.gi.pass && !foreign.gi.failed && !passOff.has('gi');
+      ctx.lampGain = E.lampGain = giOn && E.floor[0] > 0.5 && E.pt[0] > 0 ? E.lightGain : 0;
       // (the pass says which tiers read the wide scene — 'high' only)
       const g = giOn && quality !== 'low' && (typeof foreign.gi.pass.wantsGuard !== 'function' || foreign.gi.pass.wantsGuard(quality)) ? guard : 0;
-      let discs = 0;
-      if (g > 0) {
-        draws += gbuffer.renderWide(E, batch, g);
-        const wt = /** @type {import('./gl.js').Target} */ (gbuffer.wideTarget);
-        if (!extractWide || extractWide.target.width !== BW + 2 * g) {
-          if (extractWide) extractWide.dispose();
-          extractWide = createExtractPass(gl, caps, { width: BW + 2 * g, height: BH + 2 * g });
-        }
-        draws += extractWide.render(wt.tex[0], wt.tex[1], E, lightBuf, lightCount, g);
-        extract.copyFrom(extractWide.target, g);
-        discs = extractWide.lightsDrawn;
-        ctx.sceneWide = extractWide.texture; ctx.gAlbedoWide = wt.tex[0]; ctx.guard = g;
-      } else {
-        // 'low': the GI pass blurs the scene's EMISSIVE pixels into a glow pool and evaluates the injected
-        // lights analytically, so their discs stay out of the scene there (they would be counted twice)
-        const pool = quality === 'low' && giOn && typeof foreign.gi.pass.lowPool === 'function' && foreign.gi.pass.lowPool();
-        draws += extract.render(tex.gAlbedo, tex.gAux, E, lightBuf, pool ? 0 : lightCount);
-        discs = pool ? lightCount : extract.lightsDrawn;
-        ctx.sceneWide = null; ctx.gAlbedoWide = null; ctx.guard = 0;
-      }
-      passEnd(P_EXTRACT);
+      // 'low': the GI pass blurs the scene's EMISSIVE pixels into a glow pool and evaluates the injected
+      // lights analytically, so their discs stay out of the scene there (they would be counted twice)
+      const pool = g === 0 && quality === 'low' && giOn && typeof foreign.gi.pass.lowPool === 'function' && foreign.gi.pass.lowPool();
 
-      // What fed the light scene, folded into two hashes — geometry (camera, layer scroll, baked
-      // pixels, every Batch instance, light positions, gains) and radiance (light colours). The
-      // GI pass keeps its distance field while the first repeats and, once the second repeats
-      // too, converges and then returns its finished texture without any GPU work (pause, menus).
-      let hg = 0x811c9dc5, hr = 0x811c9dc5;
-      hg = Math.imul(hg ^ camIX, 16777619); hg = Math.imul(hg ^ camIY, 16777619);
-      hg = Math.imul(hg ^ layerEpoch, 16777619); hg = Math.imul(hg ^ g, 16777619);
-      hg = Math.imul(hg ^ gbuffer.scrollHash(E.camF), 16777619);
-      hg = Math.imul(hg ^ batch.hash(), 16777619);
-      sig64[0] = E.gain[0]; sig64[1] = E.gain[1]; sig64[2] = E.lightGain; sig64[3] = lightCount;
-      for (let k = 0; k < 8; k++) hg = Math.imul(hg ^ sigU[k], 16777619);
+      // What the light scene is made of, folded into two hashes — geometry (camera, layer scroll, the px and primitives
+      // that block or give light, light positions, gains) and radiance (light colours). While the first repeats the GI keeps
+      // its distance field. While both do, the light scene drawn last is this frame's too: it is not drawn again, and before
+      // long the GI returns its finished texture without any GPU work (gi.js QUIET_SETTLE). So a figure that walks and a part
+      // that turns, which neither block nor give light and pass in front of nothing that does, cost no light (lightcells.js).
+      // `all` is made of everything drawn, light or no light: when that repeats, nothing moves at all (a pause, a menu), and
+      // the GI hurries to its end (STATIC_SETTLE).
+      let hg = 0x811c9dc5, hr = 0x811c9dc5, all = 0x811c9dc5;
+      const at = gbuffer.scrollHash(E.camF), stood = at === prevScroll, lv = live.length ? gbuffer.liveHash(E.camF, g) : 0;
+      prevScroll = at;
+      // baked px that block or give light changed in this frame, and in the one before: something grows, crumbles or drives by
+      gbuffer.askBatch(batch, E.camF, g);
+      const stamped = gbuffer.lightStamp !== prevStamp, runs = stamped && stampRan;
+      prevStamp = gbuffer.lightStamp; stampRan = stamped;
+      hg = Math.imul(hg ^ camIX, 16777619); hg = Math.imul(hg ^ camIY, 16777619); hg = Math.imul(hg ^ g, 16777619); hg = Math.imul(hg ^ lv, 16777619); hg = Math.imul(hg ^ at, 16777619);
+      all = Math.imul(hg ^ layerEpoch, 16777619); all = Math.imul(all ^ batch.hash(), 16777619); all = Math.imul(all ^ lightCount, 16777619);
+      hg = Math.imul(hg ^ gbuffer.lightStamp, 16777619); hg = Math.imul(hg ^ (pool ? 2 : 0), 16777619);
+      // (in a frame the camera moved nothing repeats: what the primitives do to the light is asked from the next one on. Nor does it where baked px change
+      // frame after frame. After a single change it is asked at once, or the still frame that follows would be lit anew as well)
+      hg = Math.imul(hg ^ (stood && !runs ? batch.lightHash(gbuffer.lightSeen(E.camF, g), Math.floor(E.camF[0]) - PAD - g, Math.floor(E.camF[1]) - PAD - g) : -1), 16777619);
+      sig64[0] = E.gain[0]; sig64[1] = E.gain[1]; sig64[2] = E.lightGain; sig64[3] = 0;
+      for (let k = 0; k < 8; k++) { hg = Math.imul(hg ^ sigU[k], 16777619); all = Math.imul(all ^ sigU[k], 16777619); }
       for (let i = 0; i < lightCount; i++) {
         const d = lightBuf[i];
-        sig64[0] = d.x; sig64[1] = d.y; sig64[2] = d.radius; sig64[3] = d.intensity > 0 ? 1 : 0;
-        for (let k = 0; k < 8; k++) hg = Math.imul(hg ^ sigU[k], 16777619);
+        // (a spot or tube with gi 0 puts nothing into the light scene: a sweeping beam leaves the GI at rest)
+        if ((d.kind >= 4 && !(d.gi > 0)) || ownBounce(E, d)) continue;
+        const gives = d.gi > 0 && d.intensity > 0 && d.radius > 0;      // (… nor does any other: extract.js)
+        sig64[0] = d.x; sig64[1] = d.y; sig64[2] = d.radius; sig64[3] = d.intensity > 0 ? Math.max(1, d.kind) : 0;
+        for (let k = 0; k < 8; k++) { all = Math.imul(all ^ sigU[k], 16777619); if (gives) hg = Math.imul(hg ^ sigU[k], 16777619); }
+        if (d.kind >= 4) {
+          const s = d.shape;
+          sig64[0] = s.dx; sig64[1] = s.dy; sig64[2] = s.share * s.lit + s.hx; sig64[3] = s.hy + s.far;   // (a spot has no hx, hy, a tube no share, far)
+          for (let k = 0; k < 8; k++) { all = Math.imul(all ^ sigU[k], 16777619); if (gives) hg = Math.imul(hg ^ sigU[k], 16777619); }
+          if (d.kind === 6) {                                          // (a pane's bounce comes from along its longer side: extract.js paneGlow)
+            sig64[0] = s.ux; sig64[1] = s.uy; sig64[2] = s.vx; sig64[3] = s.vy;
+            for (let k = 0; k < 8; k++) { all = Math.imul(all ^ sigU[k], 16777619); if (gives) hg = Math.imul(hg ^ sigU[k], 16777619); }
+          }
+        }
         // what the light injects into the GI (a flash with gi 0 changes nothing here: the cascades stay static)
         const gk = d.intensity * (d.gi ?? 1) * (d.soft ? -1 : 1);
         sig64[0] = d.color[0] * gk; sig64[1] = d.color[1] * gk; sig64[2] = d.color[2] * gk;
-        for (let k = 0; k < 6; k++) hr = Math.imul(hr ^ sigU[k], 16777619);
+        for (let k = 0; k < 6; k++) { all = Math.imul(all ^ sigU[k], 16777619); if (gives) hr = Math.imul(hr ^ sigU[k], 16777619); }
       }
-      // (30 bits: prevGeo / prevRad are captured variables, and a full 32-bit hash assigned to one is a heap number)
-      hg &= 0x3fffffff; hr &= 0x3fffffff;
+      // (30 bits: they are kept in captured variables, and a full 32-bit hash assigned to one is a heap number)
+      hg &= 0x3fffffff; hr &= 0x3fffffff; all &= 0x3fffffff;
       ctx.fieldStatic = !benchMode && hg === prevGeo;
-      ctx.sceneStatic = ctx.fieldStatic && hr === prevRad;
-      prevGeo = hg; prevRad = hr;
+      ctx.lightStill = ctx.fieldStatic && hr === prevRad && spreadStage === 0;     // (the two environments of a spread draw into one light scene)
+      ctx.sceneStatic = !benchMode && prevGeo >= 0 && all === prevAll;
+      prevGeo = hg; prevRad = hr; prevAll = all;
+      if (!ctx.lightStill) {                       // (whatever frees or overwrites its targets sets prevGeo to -1)
+        if (g > 0) {
+          draws += gbuffer.renderWide(E, batch, g);
+          const wt = /** @type {import('./gl.js').Target} */ (gbuffer.wideTarget);
+          if (!extractWide || extractWide.target.width !== BW + 2 * g) {
+            if (extractWide) extractWide.dispose();
+            extractWide = createExtractPass(gl, caps, { width: BW + 2 * g, height: BH + 2 * g });
+          }
+          draws += extractWide.render(wt.tex[0], wt.tex[1], E, lightBuf, lightCount, g);
+          extract.copyFrom(extractWide.target, g);
+          discs = extractWide.lightsDrawn;
+        } else {
+          draws += extract.render(tex.gAlbedo, tex.gAux, E, lightBuf, pool ? 0 : lightCount);
+          discs = extract.lightsDrawn;
+        }
+      }
+      if (pool) discs = lightCount;
+      ctx.sceneWide = g > 0 && extractWide ? extractWide.texture : null; ctx.gAlbedoWide = g > 0 ? /** @type {import('./gl.js').Target} */ (gbuffer.wideTarget).tex[0] : null; ctx.guard = g;
+      passEnd(P_EXTRACT);
       ctx.sceneEmpty = !benchMode && discs === 0 && !batch.hasEmissive && !gbuffer.emissiveInView(E.camF, g);
       ctx.giFull = forceFull;
 
+      // (marks are in neither hash: the scene's own light rests under them, and the GI pass adds theirs to it)
+      marks.finish();
+
       // 3 lighting passes
-      ctx.gAlbedo = tex.gAlbedo; ctx.gAux = tex.gAux; ctx.scene = extract.texture;
+      ctx.gAlbedo = tex.gAlbedo; ctx.gAux = tex.gAux; ctx.gMat = tex.gMat; ctx.scene = extract.texture;
       ctx.env = env; ctx.time = F[TIME]; ctx.dt = F[TIME] - F[LAST_TIME]; ctx.frame = stats.frame;
       ctx.camera.x = camIX; ctx.camera.y = camIY; ctx.cameraF.x = E.camF[0]; ctx.cameraF.y = E.camF[1];
       ctx.quality = quality;
@@ -2298,20 +2882,13 @@ export function createRenderer(canvas, opts = {}) {
       passEnd(P_SHAFTS);
       ctx.shaftsTex = tex.shafts;
 
-      // pxa fork patch (r.setRenderMask): the light scene above saw everything; from here on the G-buffer holds only the
-      // masked layers, and the key's shadow term is taken again for those receivers
-      if (renderMask) {
-        draws += gbuffer.renderMasked(E, batch, renderMask);
-        tex.sun = runForeign(foreign.sun);
-        ctx.sunTex = tex.sun;
-      }
-
       // 4 composite
       passBegin(P_COMPOSITE);
       // materials are read only while a layer carries material bytes or a material row beyond 0 exists
-      tex.matOn = gbuffer.hasMat || materialCount() > 1;
+      tex.matOn = gbuffer.hasMat || materialCount() > 1 || batch.hasMarks;
       if (tex.matOn && spreadStage !== 1) unlitNote(env);
       // (a spread: the composite's memory of which lights have arrived is one, keyed on the current environment)
+      composite.syncLamps(E, env.lamps, gbuffer);
       if (spreadStage === 1) ctx.env = spreadCur;
       hdrTex = composite.render(tex, E);
       if (spreadStage === 1) ctx.env = env;
@@ -2322,7 +2899,11 @@ export function createRenderer(canvas, opts = {}) {
       passBegin(P_FX);
       /** @type {any} */ (tex).dark = composite.dark;            // lit fx honour the darkness map
       tex.matTab = tex.matOn ? composite.materials : null;       // fx.style({ onMat }) reads the reflect share
+      fx.cover = surfacesHeld() && tex.matOn;                    // a surface keeps to its ramp: the fx pass says what covers it
+      if (fx.cover) heldCheck(env);
+      grade.setSurfaces(fx.cover ? tex.gMat : null);
       if (fx.flush(composite.target, tex, E) > 0) draws++;
+      if (fx.tagged !== 0) fx.ramps.check(fx.tagged, env);       // marks held to a ramp: its steps are in this env's palettes
       passEnd(P_FX);
 
       // 6 bloom
@@ -2334,6 +2915,9 @@ export function createRenderer(canvas, opts = {}) {
 
       // 7 grade + palette snap (or a debug view)
       passBegin(P_LUT);
+      const zw = present.zoom, zk = zw[2];
+      E.window[0] = zw[0] + W / (2 * zk); E.window[1] = zw[1] + H / (2 * zk); E.window[2] = (2 * zk) / W; E.window[3] = (2 * zk) / H;
+      grade.setCycles(E, E.time, E.palette, /** @type {any} */ (tex).matOn ? /** @type {any} */ (tex).gMat : null, /** @type {any} */ (tex).matTab);
       const finalTex = renderView(r.debugView, grade.target);
       draws++;
       if (spreadStage === 1) { grade.spreadHold(); passEnd(P_LUT); resetState(); return; }   // the previous env's frame: held, not shown
@@ -2348,7 +2932,7 @@ export function createRenderer(canvas, opts = {}) {
       // 9 present
       passBegin(P_PRESENT);
       present.render(finalTex, viewHasUi(r.debugView) ? /** @type {any} */ (ui.target).tex[0] : null, gbuffer.classes,
-        gl.drawingBufferWidth, gl.drawingBufferHeight, forcedScale, letterbox, subpixel, shake);
+        gl.drawingBufferWidth, gl.drawingBufferHeight, forcedScale, letterbox, subpixel, shake, scanOf(r.debugView));
       draws++;
       passEnd(P_PRESENT);
       const gp = foreign.gi.pass;
@@ -2361,8 +2945,10 @@ export function createRenderer(canvas, opts = {}) {
       stats.batchInstances = batch.lastCount; stats.fxInstances = fx.lastCount; stats.uiInstances = ui.lastCount;
       stats.instances = batch.lastCount + fx.lastCount + ui.lastCount;
       stats.lights = lightCount;
+      stats.emits = marks.n; stats.emitPower = Math.round(marks.power);
       stats.points = composite.pointStats.used; stats.pointCandidates = composite.pointStats.candidates;   // analytic lights
       stats.lightBudget = composite.pointStats;   // { candidates, used, budget, dropped, droppedIdx, overCap } (composite.js)
+      stats.lamps = composite.lampStats;
       stats.gpuBytes = gpuMemory(gl);
       stats.scale = present.layout.scale;
       if (profNow) {
@@ -2374,24 +2960,6 @@ export function createRenderer(canvas, opts = {}) {
     },
 
     /**
-     * pxa fork patch (opt-in; nothing changes until it is called). Render only part of the scene while every light
-     * term is computed for the WHOLE scene: the extract (emitters, occluders, point lights), GI and shafts see
-     * everything; then the G-buffer is drawn again with only `layers` (baked layer names; `sky` / `batch`: also the sky
-     * and the Batch primitives, default false) and the key's shadow term, composite, fx, bloom and grade run on that.
-     * A layer's px hidden behind other layers come out lit as in the full scene (depth-offset shadows of left-out
-     * layers excepted: the key's shadow is marched over the masked G-buffer; world-space casters stay whole).
-     * null = off (default).
-     * @param {{ layers: string[], sky?: boolean, batch?: boolean }|null} mask
-     */
-    setRenderMask(mask) {
-      renderMask = mask ? { layers: new Set(mask.layers || []), sky: !!mask.sky, batch: !!mask.batch } : null;
-    },
-    /** the mask of setRenderMask as plain data, or null */
-    get renderMask() { return renderMask ? { layers: [...renderMask.layers], sky: renderMask.sky, batch: renderMask.batch } : null; },
-    /** pxa fork patch: the names the 'layer' view's ids stand for: [null (0: sky / nothing), layer 1, layer 2, …] */
-    layerIdNames() { return [null, ...gbuffer.layerNames()]; },
-
-    /**
      * Read back the W×H view of the last frame (pad cropped, integer camera, no sub-pixel
      * shift; UI included for 'final' / 'prelut').
      * @param {string} [view] a debug view name; defaults to renderer.debugView
@@ -2400,11 +2968,11 @@ export function createRenderer(canvas, opts = {}) {
     capture(view) {
       const data = new Uint8Array(W * H * 4);
       if (lost || !rendered) return { width: W, height: H, data };
-      const v = view ?? r.debugView;
+      const ask = view ?? r.debugView, v = ask === 'scan' ? 'final' : ask;
       resetState();
       const src = v === r.debugView ? grade.texture : renderView(v, grade.scratch);
       if (!capTarget) capTarget = createTarget(gl, { width: W, height: H, attachments: [{}] });
-      present.compose(src, viewHasUi(v) ? /** @type {any} */ (ui.target).tex[0] : null, gbuffer.classes, capTarget);
+      present.compose(src, viewHasUi(v) ? /** @type {any} */ (ui.target).tex[0] : null, gbuffer.classes, capTarget, ask === 'scan' ? scanOf(v) : null, r.captureShake && v === 'final' ? shake : undefined);
       gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, data);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       return { width: W, height: H, data };
@@ -2412,15 +2980,18 @@ export function createRenderer(canvas, opts = {}) {
 
     /**
      * capture() as a PNG data: URL (needs a DOM).
-     * @param {string} [view] @param {number} [scale] integer nearest upscale
+     * @param {string} [view] @param {number} [scale] integer nearest upscale (2 or more: with env.screen.scan's lines, as on screen)
      */
     captureDataURL(view, scale = 1) {
       // the path of every capture script: the picture must depend on the frame's content only, so the frame is
       // rendered again until its light has converged — once per submitted frame, whatever number of views is
       // captured from it (r.captureSettle = false: raw frame).
       if (r.captureSettle && !settled && !lost && rendered && !gl.isContextLost()) r.settle();
-      return captureToDataURL(r.capture(view), scale, cap2d || (cap2d = document.createElement('canvas')));
+      const lines = Math.round(scale) >= 2 && scanOf(view ?? r.debugView) ? r.capture('scan') : null;
+      return captureToDataURL(r.capture(view), scale, cap2d || (cap2d = document.createElement('canvas')), lines);
     },
+    /** env.screen.scan as the last frame drew it: the light left on a scan line, 0 = no scan lines (scripts/record.mjs draws them into the file) */
+    get scanDim() { return E.scan[0] < 1 ? E.scan[0] : 0; },
 
     /**
      * An EXPLICIT tier: forwarded to the light passes, and AUTO (setAutoQuality) is switched off.
@@ -2439,6 +3010,7 @@ export function createRenderer(canvas, opts = {}) {
      *   windowFrames (120) frames or windowMs (2000) ms of frame time, whichever comes first
      */
     setAutoQuality(o) {
+      AUTO_QUALITY_OPTIONS(o);
       if (!o) { gov.set(false); return; }
       gov.set(o, performance.now());
       const i = TIER_ORDER.indexOf(quality);
@@ -2461,6 +3033,8 @@ export function createRenderer(canvas, opts = {}) {
     /** @type {null | ((tier: string, why: string) => void)} */ onAutoQuality: null,
     /** captureDataURL() settles the frame first (default). false = capture the raw last frame. */
     captureSettle: true,
+    /** true: a capture of 'final' shows the screen shake too, in whole px. scripts/record.mjs switches it on, so a film keeps the weight of a blow. */
+    captureShake: false,
     /** debug: allow the per-frame shaft march where the light should be frozen (see _frame; non-rigid) */
     get shaftMarch() { return shaftMarch; },
     set shaftMarch(v) { shaftMarch = !!v; frzSig = -1; },
@@ -2581,6 +3155,7 @@ export function createRenderer(canvas, opts = {}) {
      *   composite, fx, grade, UI, present); the others = total − (frame without that pass)
      */
     bench(o) {
+      BENCH_OPTIONS(o);
       const frames = Math.max(2, ((o && o.frames) || 40) & ~1), rounds = Math.max(1, (o && o.rounds) || 3);
       const names = ['gi', 'sun', 'shafts', 'bloom'];
       const out = { frames, rounds, quality, guard, total: 0, base: 0, gi: 0, sun: 0, shafts: 0, bloom: 0 };
@@ -2619,11 +3194,13 @@ export function createRenderer(canvas, opts = {}) {
      * the machine only ever adds time. About 0.3 s per tier tried.
      * `auto: true` also starts AUTO (setAutoQuality) bounded by the first and last entry of `tiers`: the pick is
      * then only the starting point and the tier keeps following the real frame time.
-     * @param {{ budgetMs?: number, frames?: number, gapMs?: number, tiers?: Array<'high'|'med'|'low'>, apply?: boolean, auto?: boolean }} [o]
+     * A CPU rasteriser (caps.software) is not timed, it gets the last entry of `tiers`; `measure: true` times it all the same.
+     * @param {{ budgetMs?: number, frames?: number, gapMs?: number, tiers?: Array<'high'|'med'|'low'>, apply?: boolean, auto?: boolean, measure?: boolean }} [o]
      *   apply (default true): switch to the tier found; false restores the current one
      * @returns {Promise<'high'|'med'|'low'>}
      */
     async calibrate(o) {
+      CALIBRATE_OPTIONS(o);
       const budget = (o && o.budgetMs) || 8, frames = Math.max(2, ((o && o.frames) || 24) & ~1);
       const gapMs = o && o.gapMs != null ? Math.max(0, +o.gapMs || 0) : 60;
       const tiers = (o && o.tiers) || /** @type {Array<'high'|'med'|'low'>} */ (['high', 'med', 'low']);
@@ -2633,7 +3210,7 @@ export function createRenderer(canvas, opts = {}) {
       let pick = tiers[tiers.length - 1];
       // a CPU rasteriser is not timed: the last tier offered is the answer at once (the probe frames alone would take
       // many seconds; `res.software` says why no tier has a time)
-      const soft = !!(caps && caps.software) && !(o && /** @type {any} */ (o).measure === true);
+      const soft = !!(caps && caps.software) && !(o && o.measure === true);
       if (soft) res.software = true;
       benchMode = true;
       try {
@@ -2720,6 +3297,7 @@ export function createRenderer(canvas, opts = {}) {
      * @returns {void|Promise<void>} a Promise only with `async`
      */
     preloadPalette(palette, o) {
+      PRELOAD_OPTIONS(o);
       const upload = () => {
         if (lost) return;
         const gp = grade.resolve(palette);
@@ -2775,8 +3353,10 @@ export function createRenderer(canvas, opts = {}) {
  * @param {{ width: number, height: number, data: Uint8Array }} cap
  * @param {number} [scale] integer nearest upscale
  * @param {HTMLCanvasElement} [canvas2d] canvas to reuse
+ * @param {{ width: number, height: number, data: Uint8Array } | null} [lines] capture('scan'): the last row of every upscaled
+ *   px is taken from it
  */
-export function captureToDataURL(cap, scale = 1, canvas2d) {
+export function captureToDataURL(cap, scale = 1, canvas2d, lines = null) {
   const c = canvas2d || document.createElement('canvas');
   const s = Math.max(1, Math.round(scale));
   c.width = cap.width; c.height = cap.height;
@@ -2788,5 +3368,9 @@ export function captureToDataURL(cap, scale = 1, canvas2d) {
   const bg = /** @type {CanvasRenderingContext2D} */ (big.getContext('2d'));
   bg.imageSmoothingEnabled = false;
   bg.drawImage(c, 0, 0, big.width, big.height);
+  if (lines) {
+    g.putImageData(new ImageData(new Uint8ClampedArray(lines.data.buffer, lines.data.byteOffset, lines.data.length), cap.width, cap.height), 0, 0);
+    for (let y = 0; y < cap.height; y++) bg.drawImage(c, 0, y, cap.width, 1, 0, y * s + s - 1, big.width, 1);
+  }
   return big.toDataURL('image/png');
 }

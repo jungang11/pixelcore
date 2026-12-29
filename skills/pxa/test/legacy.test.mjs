@@ -14,7 +14,7 @@ import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { build } from '../scripts/lib/build.mjs';
 import { initWorkspace } from '../scripts/lib/workspace.mjs';
-import { decodePNG } from '../../pixelcore/scripts/lib/png.mjs';
+import { decodePNG } from '../engine-0.3/scripts/lib/png.mjs';
 import { HERE, REPO, tmpDir, readJSON, writeJSON } from './helpers.mjs';
 
 const OLD = '1ec5dac';

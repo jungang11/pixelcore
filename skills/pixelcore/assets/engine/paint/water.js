@@ -15,7 +15,10 @@
 //   const down = createStepper([STONE, GLOW]);
 //   reflectBand(P, P, { x: 0, y: 300, w: 640, h: 40, srcY: 300, tone: (c) => down(c, -2), seed });
 
+import { takes } from '../core/options.js';
 import { bakeReflection } from '../gfx/reflect.js';
+
+const REFLECT_BAND_OPTIONS = takes('reflectBand', 'x y w h srcY srcX tone gap jitter row run still stretch emis seed keep');
 
 /**
  * Mirror the px above row `srcY` of `src` into the band (x, y, w, h) of `dst`: dst row j shows src row srcY − 1 −
@@ -25,19 +28,23 @@ import { bakeReflection } from '../gfx/reflect.js';
  * emissive becomes src emissive × `emis`.
  * @param {import('../gfx/pixelbuf.js').PixelBuf} dst @param {import('../gfx/pixelbuf.js').PixelBuf} src
  * @param {{ x: number, y: number, w: number, h: number, srcY: number, srcX?: number, tone?: (c: number) => number,
- *           gap?: number, jitter?: number, row?: number, stretch?: number, emis?: number, seed?: number,
+ *           gap?: number, jitter?: number, row?: number, run?: number, still?: boolean, stretch?: number, emis?: number, seed?: number,
  *           keep?: (x: number, y: number) => boolean }} o
  *   srcX: src column of dst column x (default x: the same column) · tone(c) → reflected colour (identity) · gap 0..1
- *   (0.45) · jitter px (2) · row px (1) · stretch: src rows per dst row (1; < 1 squashes the reflection) · emis 0..1
+ *   (0.45) · jitter px (2) · row px (1) · run: px along the line one break is long (14 where the band is 56 px or longer; 0 =
+ *   whole rows) · still: ice, polished stone: nothing missing, nothing slipped · stretch: src rows per dst row (1; < 1 squashes the reflection) · emis 0..1
  *   (0.5) · keep(x, y): false = leave that dst px alone (paint only inside a puddle's mask)
  * @returns {number} px written
  */
 export function reflectBand(dst, src, o) {
+  REFLECT_BAND_OPTIONS(o);
   // the general operator (gfx/reflect.js) about the row srcY, written with dst's brush
   return bakeReflection(dst, src, { axis: 'y', line: o.srcY, x: o.x, y: o.y, w: o.w, h: o.h, shift: (o.srcX ?? o.x) - o.x,
-    tone: o.tone, gap: o.gap, jitter: o.jitter, row: o.row, stretch: o.stretch, emis: o.emis, seed: o.seed, keep: o.keep,
+    tone: o.tone, gap: o.gap, jitter: o.jitter, row: o.row, run: o.run, still: o.still, stretch: o.stretch, emis: o.emis, seed: o.seed, keep: o.keep,
     mode: 'put', side: 'past' });
 }
+
+const TILE_LAYER_OPTIONS = takes('tileLayer', 'y');
 
 /**
  * Make a layer periodic: every column x ≥ period becomes a copy of column x − period (all channels: colour, depth,
@@ -47,23 +54,15 @@ export function reflectBand(dst, src, o) {
  * @param {{ y?: boolean }} [o]
  */
 export function tileLayer(pb, period, o = {}) {
+  TILE_LAYER_OPTIONS(o);
   const P = Math.round(period);
   if (!(P > 0)) throw new Error(`tileLayer: period must be a positive whole number of px (got ${period})`);
-  const W = pb.w, a = pb.albedo, u = pb.aux;
-  if (o.y) {
-    for (let y = P; y < pb.h; y++) {
-      const d = y * W * 4, s = (y - P) * W * 4;
-      a.copyWithin(d, s, s + W * 4); u.copyWithin(d, s, s + W * 4);
-    }
-    return pb;
-  }
-  for (let y = 0; y < pb.h; y++) {
-    const r = y * W * 4;
-    for (let x = P; x < W; x++) {
-      const d = r + x * 4, s = r + (x - P) * 4;
-      a[d] = a[s]; a[d + 1] = a[s + 1]; a[d + 2] = a[s + 2]; a[d + 3] = a[s + 3];
-      u[d] = u[s]; u[d + 1] = u[s + 1]; u[d + 2] = u[s + 2]; u[d + 3] = u[s + 3];
-    }
-  }
+  // n px from s to d, with all a px has: its colour, its surface bytes and, where the layer has them, its material and baked shade
+  const W = pb.w, copy = (/** @type {number} */ d, /** @type {number} */ s, /** @type {number} */ n) => {
+    pb.albedo.copyWithin(d * 4, s * 4, (s + n) * 4); pb.aux.copyWithin(d * 4, s * 4, (s + n) * 4);
+    if (pb.mat) pb.mat.copyWithin(d * 2, s * 2, (s + n) * 2);
+  };
+  if (o.y) { for (let y = P; y < pb.h; y++) copy(y * W, (y - P) * W, W); return pb; }
+  for (let y = 0; y < pb.h; y++) for (let x = P; x < W; x += P) copy(y * W + x, y * W + x - P, Math.min(P, W - x));
   return pb;
 }

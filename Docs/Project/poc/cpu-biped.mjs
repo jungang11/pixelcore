@@ -9,13 +9,13 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const E = (p) => pathToFileURL(path.join(ROOT, 'skills/pixelcore/assets/engine', p)).href;
+const E = (p) => pathToFileURL(path.join(ROOT, 'skills/pxa/engine-0.3/assets/engine', p)).href;
 const { setFrame } = await import(E('core/scale.js'));
 const { rampFrom } = await import(E('gfx/palette.js'));
 const { cycle } = await import(E('core/period.js'));
 const A = await import(E('anim/index.js'));
 const { createUiBuffer } = await import(E('ui/uimock.js'));
-const { encodePNG, decodePNG } = await import(pathToFileURL(path.join(ROOT, 'skills/pixelcore/scripts/lib/png.mjs')).href);
+const { encodePNG, decodePNG } = await import(pathToFileURL(path.join(ROOT, 'skills/pxa/engine-0.3/scripts/lib/png.mjs')).href);
 
 const [out = 'cpu-biped.png', gpuAlbedo, gpuDepth] = process.argv.slice(2);
 setFrame(64, 64);

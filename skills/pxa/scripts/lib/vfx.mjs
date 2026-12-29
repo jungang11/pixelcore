@@ -10,6 +10,7 @@ import path from 'node:path';
 import { loadSchema, validate, formatErrors } from './schema.mjs';
 import { loadStyle } from './spec.mjs';
 import { rampsOf } from './render.mjs';
+import { engineHash, PXA_ROOT } from './engine.mjs';
 import { EASES } from './tween.mjs';
 import { PxaError, EXIT, isId, jsonHash } from './util.mjs';
 
@@ -36,6 +37,7 @@ export const KINDS = {
   rune: { r: 24, squash: 0.35, sides: 0, skip: 1, ticks: 12, draw: 1, turn: 0, w: 1 },
   motes: { n: 8, w: 20, h: 30, size: [1, 3], sway: 3, stagger: 0.35 },
   beam: { w: [10, 4], h: 60, soft: 0.5 },
+  matter04: { material: null, radius: 7 },
   draw: { frames: null, keys: {} },
 };
 const NEVER_ERODE = new Set(['sparks', 'motes', 'draw']);
@@ -68,6 +70,13 @@ export function loadVfx(ws, id) {
       for (const k of Object.keys(l)) if (!COMMON.includes(k) && !(k in own)) E(`${q}.${k}`, `is not a field of "${l.kind}" (have: ${Object.keys(own).join(', ')})`);
       if (l.tones && style.ramps[l.ramp] && !(l.tones[0] <= l.tones[1] && l.tones[1] < stepsOf(style.ramps[l.ramp]))) E(`${q}.tones`, `[${l.tones}] must be within the ramp's steps 0..${stepsOf(style.ramps[l.ramp]) - 1}`);
       if (l.kind !== 'bolt' && l.to !== undefined && !(typeof l.to === 'number' && l.to > (l.from ?? 0) && l.to <= 1)) E(`${q}.to`, 'the end of the life: a number after `from`, up to 1');
+      if (l.kind === 'matter04') {
+        if (!l.material) E(`${q}.material`, 'fire 또는 smoke를 지정하세요');
+        if (l.from === 1) E(`${q}.from`, '시작 시점은 1보다 작아야 합니다');
+        if (an.loop) E(`${p}.loop`, 'matter04는 단발 이펙트에만 사용할 수 있습니다');
+        if (l.at !== undefined && !(Array.isArray(l.at) && l.at.length === 2 && l.at.every(Number.isInteger)))
+          E(`${q}.at`, '정수 좌표 [x, y]를 지정하세요');
+      }
       if (l.kind === 'draw') {
         if (!l.frames?.length) E(`${q}.frames`, 'is required: a list of drawings (rows of characters)');
         for (const [ch, v] of Object.entries(l.keys ?? {})) { const m = /^([a-z0-9_]+):(\d+)$/.exec(v); if (!m || !style.ramps[m[1]] || +m[2] >= stepsOf(style.ramps[m[1]])) E(`${q}.keys.${ch}`, `"${v}": expected "<ramp>:<step>" of the style`); }
@@ -83,6 +92,14 @@ export function loadVfx(ws, id) {
     body: { plan: 'vfx', options: {}, ramps: {} }, anims, warnings,
     sourceHash: jsonHash({ asset: noNotes(a), style: noNotes({ ...style, rel: undefined }), defaults: { padding: ws.defaults.padding, ppu: ws.defaults.ppu } }),
   };
+  // 기존 에셋은 0.4 엔진의 설치와 변경에 영향을 받지 않는다.
+  if (anims.some(a => a.layers.some(l => l.kind === 'matter04'))) {
+    const dir = path.resolve(PXA_ROOT, '../pixelcore/assets/engine');
+    if (!fs.existsSync(path.join(dir, 'fxkit/matter.js')))
+      throw new PxaError('matter04에 필요한 skills/pixelcore 0.4.0 엔진이 없습니다', EXIT.ENV);
+    model.sourceHash = jsonHash({ source: model.sourceHash, matter04: engineHash(dir) });
+    model.matter04 = true;
+  }
   model.rows = anims.map((x) => ({ anim: x, view: 'side', facing: 'r', turn: 1, clip: x.name, prefix: `${id}__${x.name}` }));
   return model;
 }
@@ -113,7 +130,7 @@ const RAD = Math.PI / 180;
 
 // ---- one frame ----------------------------------------------------------------------------------------------------
 /** @returns {{ data: Uint8Array, opaque: number, overflow: number, border: number, alphaOdd: number, lowest: number }} */
-function drawFrame(E, model, RA, anim, i) {
+function drawFrame(E, model, RA, anim, i, simulations) {
   const [W, H] = model.cell, [px, py] = model.pivot, buf = new Int32Array(W * H).fill(-1), n = anim.life;
   let overflow = 0;
   const t = anim.loop ? i / n : (i + 0.5) / n;
@@ -142,7 +159,12 @@ function drawFrame(E, model, RA, anim, i) {
     /** life of particle k: in a loop each has its own phase and comes again; else a slightly different length */
     const lifeOf = (k) => { if (loop) return mod(u + hash(seed, k, 5), 1); const born = (l.stagger ?? 0) * hash(seed, k, 8); return u < born ? 9 : (u - born) / ((1 - born) * lerp(0.62, 1, hash(seed, k, 5))); };
 
-    if (l.kind === 'arc') {
+    if (l.kind === 'matter04') {
+      const simulate = simulations[li] ??= simulations.create(l, seed);
+      simulate(u, (x, y, heat) => {
+        if (!eat(x, y)) put(px + ax + x, py - ay + y, tone(heat));
+      });
+    } else if (l.kind === 'arc') {
       const r = V(l.r), th = V(l.thick), a0 = V(l.a0), a1 = V(l.a1), head = clamp(V(l.head)), tail = clamp(V(l.tail)), sq = V(l.squash), tl = V(l.tilt) * RAD, dir = Math.sign(a1 - a0) || 1, span = Math.abs(a1 - a0);
       if (head - tail < 0.02) return;
       const c = Math.cos(tl), s = Math.sin(tl);
@@ -325,11 +347,13 @@ export function trimSpent(model, rows) {
 }
 
 /** rows as renderRows (render.mjs) gives them */
-export function renderVfx(E, model, order) {
+export async function renderVfx(E, model, order) {
+  const create = model.matter04 ? (await import('./matter04.mjs')).createBurst : null;
   const RA = rampsOf(E, model.style), out = new Array(model.rows.length);
   for (const ri of order ?? model.rows.map((_, i) => i)) {
     const an = model.rows[ri].anim, frames = [];
-    for (let i = 0; i < an.frames; i++) frames.push(drawFrame(E, model, RA, an, i));
+    const simulations = { create };
+    for (let i = 0; i < an.frames; i++) frames.push(drawFrame(E, model, RA, an, i, simulations));
     out[ri] = { frames, seam: an.loop ? drawFrame(E, model, RA, an, an.frames) : null, dropped: 0 };
   }
   return out;

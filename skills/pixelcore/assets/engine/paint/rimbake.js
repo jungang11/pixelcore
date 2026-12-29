@@ -9,7 +9,8 @@
 //   bakeRim(ctx.layers.bg2, { dir: ENV.sun.dir, color: 0xffd9a0, width: 1, flank: 10, steps: 2 });
 //   // a rim that outshines the lit body under any key: add a little emissive (stays rigid, casts no GI)
 //   bakeRim(ctx.layers.bg1, { dir: ENV.sun.dir, color: 0xffe6b8, mode: 'both', emis: 28 });
-//   // (the play plane and a framing foreground take the engine's own rim, env.rim, per frame: do not bake one there)
+//   // (against the background the play plane has the engine's own rim, env.rim, per frame; bake one there only for the edges
+//   // between its forms: gap 3 and an amount of .3, or both show)
 //
 // A px is ON THE EDGE THAT FACES THE LIGHT when, walking from it toward the light (against `dir`, whole px), the first
 // px that is not this mass is open: empty, sky, or `gap` depth bytes farther. Its distance d to that open px picks the
@@ -32,6 +33,7 @@
 
 import { hash2 } from '../core/rng.js';
 import { scaleOf } from '../core/scale.js';
+import { takes } from '../core/options.js';
 
 /**
  * @typedef {{ w?: number, h?: number, width?: number, height?: number, albedo: Uint8Array, aux: Uint8Array }} RimTarget
@@ -74,6 +76,8 @@ import { scaleOf } from '../core/scale.js';
 const sizeOf = (/** @type {RimTarget} */ t) => [(t.w ?? t.width ?? 0) | 0, (t.h ?? t.height ?? 0) | 0];
 const clamp01 = (/** @type {number} */ v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
+const EDGE_TOWARD_LIGHT_OPTIONS = takes('edgeTowardLight', 'dir reach gap edge zMin zMax x y w h out');
+
 /**
  * The edge that faces the light, as a distance map: for every px of the buffer 0 = not on it, else 1 + the px between
  * it and the open px toward the light (1 = the silhouette px itself), up to `reach`. Use it to drive your own tones.
@@ -84,6 +88,7 @@ const clamp01 = (/** @type {number} */ v) => (v < 0 ? 0 : v > 1 ? 1 : v);
  * @returns {Uint8Array} W·H
  */
 export function edgeTowardLight(pb, o = {}) {
+  EDGE_TOWARD_LIGHT_OPTIONS(o);
   const [W, H] = sizeOf(pb), u = pb.aux;
   const out = o.out && o.out.length >= W * H ? o.out.fill(0) : new Uint8Array(W * H);
   let dx = o.dir ? +o.dir[0] || 0 : 0.35, dy = o.dir ? +o.dir[1] || 0 : 0.94;
@@ -108,6 +113,8 @@ export function edgeTowardLight(pb, o = {}) {
   return out;
 }
 
+const EDGE_FACING_LIGHT_OPTIONS = takes('edgeFacingLight', 'dir width flank minThick gap edge zMin zMax x y w h out unit');
+
 /**
  * The edge that faces the light as a LIT PLANE (see the header): per px axis, as wide as the edge faces the light
  * along it, and only where the mass is at least `minThick` px thick into the mass and along the edge. Same map as
@@ -118,6 +125,7 @@ export function edgeTowardLight(pb, o = {}) {
  * @returns {Uint8Array} W·H
  */
 export function edgeFacingLight(pb, o = {}) {
+  EDGE_FACING_LIGHT_OPTIONS(o);
   const [W, H] = sizeOf(pb), u = pb.aux;
   const out = o.out && o.out.length >= W * H ? o.out.fill(0) : new Uint8Array(W * H);
   let dx = o.dir ? +o.dir[0] || 0 : 0.35, dy = o.dir ? +o.dir[1] || 0 : 0.94;
@@ -170,13 +178,19 @@ export function edgeFacingLight(pb, o = {}) {
   return out;
 }
 
+const BAKE_RIM_OPTIONS = takes('bakeRim', 'dir color width flank steps amount flankAmount mode:both|albedo|emissive emis flankEmis normal plane minThick gap edge zMin zMax x y w h ragged seed keepEmissive '
+  + 'only');
+
 /**
  * RIM AND LIT FLANK, baked: write the key's edge into a layer's own px (see the header). For planes BEHIND the play
- * plane (env.rim cannot reach them) and for a framing foreground. Build time only; deterministic.
+ * plane (env.rim cannot reach them) and for a framing foreground; and on the play plane, with `gap: 3`, for the edges BETWEEN
+ * forms that overlap there (ribs, branches, pipes, blocks), which env.rim never lights: it sees only what stands before the
+ * background. Build time only; deterministic.
  * @param {RimTarget} pb @param {RimOptions} [o]
  * @returns {number} px written
  */
 export function bakeRim(pb, o = {}) {
+  BAKE_RIM_OPTIONS(o);
   const [W, H] = sizeOf(pb), a = pb.albedo, u = pb.aux;
   const width = Math.max(0, Math.round(o.width ?? 1)), flank = Math.max(0, Math.round(o.flank ?? 0));
   if (width + flank < 1 || W < 1 || H < 1) return 0;
@@ -225,6 +239,8 @@ export function bakeRim(pb, o = {}) {
   return count;
 }
 
+const BAKE_LIGHT_STATS_OPTIONS = takes('bakeLightStats', 'darkAt zMin zMax');
+
 /**
  * What the light will find in a baked buffer (for checks; build time or tests): of its opaque, non-sky px
  *   px        how many there are
@@ -238,6 +254,7 @@ export function bakeRim(pb, o = {}) {
  * @returns {{ px: number, relief: number, keyShade: number, emissive: number, dark: number, p5: number, p95: number }}
  */
 export function bakeLightStats(pb, o = {}) {
+  BAKE_LIGHT_STATS_OPTIONS(o);
   const [W, H] = sizeOf(pb), a = pb.albedo, u = pb.aux, hist = new Uint32Array(256);
   const zMin = o.zMin === undefined ? 1 : Math.max(1, Math.round(o.zMin * 255)), zMax = o.zMax === undefined ? 254 : Math.min(254, Math.round(o.zMax * 255));
   const darkAt = Math.round(clamp01(o.darkAt ?? 0.2) * 255);
@@ -277,6 +294,10 @@ export function bakeLightStats(pb, o = {}) {
 //             form-surface.js RELIEF_BYTES), is a joint, a groove, a seam or a chamfer of the material, however such
 //             lines cross: its own tone draws it and it takes no ao (else every course of a pattern stipples the
 //             byte). A deeper slot, or a wider recess, is a crevice
+//   floor     A FLOOR SEEN FROM ABOVE AT A SLANT (env.lights.floor): a depth byte is a height there, so by bytes every
+//             wall and roof would shade itself. With `floor` the ROWS PX STAND ON are compared instead (row + height): a
+//             form is nearer where that row jumps by `gap` from one px to the next, which no slope does, and the floor
+//             takes contact along the foot of whatever stands on it at least `gap` px high
 // Flat `levels` (2): steps, never a gradient through the palette. Emissive px take none.
 
 const OCC_DX = Int8Array.of(1, -1, 0, 0, 1, 1, -1, -1), OCC_DY = Int8Array.of(0, 0, 1, -1, 1, -1, 1, -1);
@@ -299,19 +320,31 @@ function wideRecess(u, W, H, x, y, z, gap, side) {
   return false;
 }
 
+const NO_ROW = -32768;
+/** the floor row every px stands on (an empty px: NO_ROW) @param {Uint8Array} u aux @param {number} W @param {number} H @param {number} floor its depth byte */
+function footRows(u, W, H, floor) {
+  const out = new Int16Array(W * H);
+  for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) { const z = u[i * 4]; out[i] = z ? y + Math.max(0, floor - z) : NO_ROW; }
+  return out;
+}
+
+const BAKE_OCCLUSION_OPTIONS = takes('bakeOcclusion', 'reach gap contact crevice levels from ox oy thin relief floor x y w h zMin zMax unit');
+
 /**
  * Bake contact / crevice occlusion into a buffer's ao byte (kept where it is already deeper). See above.
  * @param {import('../gfx/pixelbuf.js').PixelBuf} pb
  * @param {{ reach?: number, gap?: number, contact?: number, crevice?: number, levels?: number,
  *   from?: { w: number, h: number, aux: Uint8Array } | null, ox?: number, oy?: number, thin?: number, relief?: number,
- *   x?: number, y?: number, w?: number, h?: number, zMin?: number, zMax?: number, unit?: any }} [o]
- *   reach px (3 at 640 × 360, scaled with the frame) · gap depth bytes (4) · contact 0..1 strength at the form (1) ·
+ *   floor?: number, x?: number, y?: number, w?: number, h?: number, zMin?: number, zMax?: number, unit?: any }} [o]
+ *   floor: depth (z) of a floor seen at a slant, as env.lights.floor.z (off): `gap` and `relief` then count rows of that
+ *   floor, `thin` is not used · reach px (3 at 640 × 360, scaled with the frame) · gap depth bytes (4) · contact 0..1 strength at the form (1) ·
  *   crevice 0..1 (0.6) · levels flat steps (2) · from / ox / oy: see above · thin px (3; 0 = off: every recess
  *   counts as a crevice, however narrow) · relief depth bytes (12) · x, y, w, h: the region (the buffer) ·
  *   zMin / zMax: only px in that depth-byte range take it
  * @returns {number} px whose ao byte grew
  */
 export function bakeOcclusion(pb, o = {}) {
+  BAKE_OCCLUSION_OPTIONS(o);
   const W = pb.w, H = pb.h, u = pb.aux;
   // the default reach scales with the frame the buffer is baked for (core/scale.js: the buffer's view, else the
   // ambient frame; o.unit pins it: a k, [w, h] or a Scale)
@@ -323,6 +356,7 @@ export function bakeOcclusion(pb, o = {}) {
   const x1 = Math.min(W, x0 + Math.round(o.w ?? W)), y1 = Math.min(H, y0 + Math.round(o.h ?? H));
   const zMin = o.zMin ?? 1, zMax = o.zMax ?? 254;
   const thin = Math.max(0, Math.round(o.thin ?? 3)), relief = Math.max(0, Math.round(o.relief ?? 12));
+  const FB = o.floor === undefined ? 0 : Math.max(1, Math.min(255, Math.round(o.floor * 255))), rows = FB ? footRows(u, W, H, FB) : null;
   /** @type {Uint8Array | null} */ let m = pb.mat;
   let count = 0;
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
@@ -340,6 +374,20 @@ export function bakeOcclusion(pb, o = {}) {
           if (from.aux[(qy * from.w + qx) * 4] !== 0) { const dd = d < 4 ? k : k * 1.4; if (dd < near) near = dd; if (d < 4) sides++; break; }
         }
       }
+    } else if (rows) {
+      const f0 = rows[i >> 2], ground = z >= FB;
+      for (let d = 0; d < 8; d++) {
+        let last = f0;
+        for (let k = 1; k <= reach; k++) {
+          const qx = x + OCC_DX[d] * k, qy = y + OCC_DY[d] * k;
+          if (qx < 0 || qy < 0 || qx >= W || qy >= H) break;
+          const f = rows[qy * W + qx], up = ground && qy >= gap ? rows[(qy - gap) * W + qx] - qy : 9;
+          // on the floor: something at least `gap` px high stands on that floor px (its px `gap` rows up says so)
+          const foot = up === 0 || up === 1, front = f !== NO_ROW && f - last >= gap && f - f0 >= gap;
+          if (foot || front) { const dd = d < 4 ? k : k * 1.4; if (dd < near) near = dd; if (d < 4) sides++; break; }
+          if (f !== NO_ROW) last = f;
+        }
+      }
     } else {
       for (let d = 0; d < 8; d++) {
         for (let k = 1; k <= reach; k++) {
@@ -353,7 +401,7 @@ export function bakeOcclusion(pb, o = {}) {
     if (near > reach) continue;
     // line detail of the material: a recess too narrow to hold a (thin + 1) px square, walled only by px within the
     // relief range, is a joint or a groove; its own tone draws it
-    if (thin > 0 && !from && !deep && !wideRecess(u, W, H, x, y, z, gap, thin + 1)) continue;
+    if (thin > 0 && !from && !rows && !deep && !wideRecess(u, W, H, x, y, z, gap, thin + 1)) continue;
     const a = Math.max(kc * (1 - (near - 1) / reach), sides >= 2 ? kv * Math.min(1, (sides - 1) / 2) : 0);
     const v = Math.round((Math.ceil(a * levels - 1e-6) / levels) * 255);
     if (v <= 0) continue;
@@ -390,6 +438,8 @@ export function bakeOcclusion(pb, o = {}) {
 //   'tone'   the albedo, through `tone(color, level) => color` (an unlit surface, a painted shadow on a ramp)
 // Emissive px take none. Rigid: a constant of the layer's own px.
 
+const BAKE_CAST_OPTIONS = takes('bakeCast', 'dir length perByte gap spread soft levels strength to:ao|shade|tone tone from ox oy sweep x y w h zMin zMax unit');
+
 /**
  * Bake cast shadows into a buffer. See above.
  * @param {import('../gfx/pixelbuf.js').PixelBuf} pb the RECEIVER
@@ -405,6 +455,7 @@ export function bakeOcclusion(pb, o = {}) {
  * @returns {number} px that took some shadow
  */
 export function bakeCast(pb, o = {}) {
+  BAKE_CAST_OPTIONS(o);
   const W = pb.w, H = pb.h, u = pb.aux, a = pb.albedo;
   const uk = scaleOf(o.unit !== undefined && o.unit !== null ? o.unit : pb).k;
   let dx = o.dir ? +o.dir[0] : 0.35, dy = o.dir ? +o.dir[1] : 0.94;

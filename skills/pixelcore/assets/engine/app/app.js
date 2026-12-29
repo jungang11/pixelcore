@@ -29,8 +29,11 @@
 //   time(t, app)                            films / stills: pose everything at scene time t seconds (__px.time);
 //                                           without it the app replays the scene deterministically up to t
 //   set(extras, app)                        app-defined __px.set() keys
-//   inspect(app)                            → plain data: your game state for __px.state() (debugging, tests)
-//   boxes(app)                              → [{ name, x, y, w, h }] world px: actor boxes for __px.boxes() / shot --box
+//   inspect(app)                            → plain data: your game state for __px.state() (debugging, tests). A `loop` in
+//                                           it (seconds) states that the scene repeats: record.mjs checks its seam, and the
+//                                           light repeats with it (read once, after enter: r.loop, gfx/renderer.js)
+//   boxes(app)                              → [{ name, x, y, w, h, kind? }] world px: actor boxes for __px.boxes() / shot --box
+//                                             (kind 'prop', 'light', 'fx', 'far': no figure check; debug.js)
 //   score                                   createScore(...) (audio/score.js): sound keyed to the scene clock; the app
 //                                           plays it live every tick and record.mjs --audio renders it for a film
 //   modal (default true)                    scenes below a modal scene do not update
@@ -56,13 +59,17 @@
 // __px.stats().bake); ?baketime=1 also prints them to the console on every scene entry. app.enterMs = the last
 // scene.enter() time (a Promise from enter counts until it resolves).
 // AIR SWITCH: ?noair=1 sets renderer.fx.skipAir = true: only fx drawn under fx.style({ air: true }) (weather, moving
-// volumes) is dropped; glows, streaks and layer-anchored blinking stay. `rigid.mjs --noair` adds it.
+// volumes) and the beams of lamps (addLight scatter) are dropped; glows, streaks and layer-anchored blinking stay.
+// `rigid.mjs --noair` adds it.
+// RAMP SWITCH: ?looseramps=1 lets a page run whose palette lacks steps of a ramp it registered (tone.mjs fit makes that palette).
 
 import { createLoop, STEP } from '../core/loop.js';
 import { createInput } from '../core/input.js';
 import { createEvents } from '../core/events.js';
 import { makeRng, hashString } from '../core/rng.js';
 import { setFrame, frameScale, peekFrame } from '../core/scale.js';
+import { setStyle } from '../core/style.js';
+import { takes } from '../core/options.js';
 import { createAudio } from '../audio/audio.js';
 import { installPageContract } from './debug.js';
 import { createNullRenderer } from './headless.js';
@@ -82,7 +89,7 @@ export { createNullRenderer };
  * @property {(t: number, app: App) => void} [time]
  * @property {(extras: Record<string, any>, app: App) => void} [set]
  * @property {(app: App) => Record<string, any>} [inspect]   game state as plain data (__px.state())
- * @property {(app: App) => Array<{ name: string, x: number, y: number, w: number, h: number }>} [boxes]  world px (__px.boxes())
+ * @property {(app: App) => Array<{ name: string, x: number, y: number, w: number, h: number, kind?: string, role?: string, state?: string }>} [boxes]  world px (__px.boxes())
  * @property {{ loop: number, update: (t: number, audio: any) => void, seek: (t: number) => void, stop: () => void, events: (t0: number, t1: number, origin?: number) => any[] }} [score]  audio/score.js
  * @property {{ x: number, y: number, shakeX?: number, shakeY?: number, interp?: (alpha: number, out: {x: number, y: number}) => any }} [camera]
  * @property {boolean} [modal]
@@ -114,6 +121,7 @@ export { createNullRenderer };
  * @property {number} [width]                      internal resolution (default 640 × 360)
  * @property {number} [height]
  * @property {number} [unit]                       pin the frame unit k (core/scale.js; default: shorter side / 360)
+ * @property {Partial<import('../core/style.js').WorkStyle>} [style]  what the work shares: { seed, outline, ink } (core/style.js)
  * @property {'frame' | number} [uiUnit]            px per UI unit of the batch handed to drawUi (ui/ui.js scaleUi): 'frame' = the
  *                                                 rule uiUnit(app) (2 from 960 × 540 up), a number pins it; default 1 (drawUi gets
  *                                                 renderer.ui itself). app.uiUnit is the number in use
@@ -170,6 +178,7 @@ export function parseParams(search = '') {
   if (raw.nopasses) p.nopasses = raw.nopasses;
   if (flag('nofx') || (raw.nopasses !== undefined && raw.nopasses.split(',').map((x) => x.trim()).includes('fx'))) p.nofx = true;
   if (flag('noair')) p.noair = true;
+  if (flag('looseramps')) p.looseramps = true;
   if (flag('baketime')) p.baketime = true;
   if (raw.mute !== undefined) p.mute = flag('mute');
   if (num('scale') !== undefined) p.scale = num('scale');
@@ -216,18 +225,22 @@ export function withUrlEnv(env, search) {
 }
 
 /**
- * Deep-merge a LightEnv patch into an env: objects merge key by key, everything else (numbers, arrays, null) replaces.
- * Returns a new object; neither input is changed.
- * @param {Record<string, any>} base @param {Record<string, any> | null | undefined} patch
+ * Deep-merge LightEnv patches into an env, one after another: objects merge key by key, everything else (numbers, arrays,
+ * null) replaces. A later patch wins: mergeEnv(BASE, keyLight({ … }), { sun: { intensity: 1.4 } }). A patch that is null or
+ * undefined is left out. Returns a new object (base itself without a patch); no input is changed.
+ * @param {Record<string, any>} base @param {...(Record<string, any> | null | undefined)} patches
  * @returns {Record<string, any>}
  */
-export function mergeEnv(base, patch) {
-  if (!patch) return base;
+export function mergeEnv(base, ...patches) {
   /** @type {Record<string, any>} */
-  const out = { ...base };
-  for (const k of Object.keys(patch)) {
-    const v = patch[k], b = out[k];
-    out[k] = v && typeof v === 'object' && !Array.isArray(v) && b && typeof b === 'object' && !Array.isArray(b) ? mergeEnv(b, v) : v;
+  let out = base;
+  for (const patch of patches) {
+    if (!patch || typeof patch !== 'object' || Array.isArray(patch)) continue;   // (envs.reduce(mergeEnv) hands over an index and the list too)
+    out = { ...out };
+    for (const k of Object.keys(patch)) {
+      const v = patch[k], b = out[k];
+      out[k] = v && typeof v === 'object' && !Array.isArray(v) && b && typeof b === 'object' && !Array.isArray(b) ? mergeEnv(b, v) : v;
+    }
   }
   return out;
 }
@@ -236,6 +249,9 @@ export function mergeEnv(base, patch) {
  * @typedef {ReturnType<typeof makeApp>} App
  */
 
+const OPTIONS = takes('createApp', 'canvas width height unit style uiUnit:frame scenes initial initialData seed audio input renderer rendererOptions params pageContract pointer onTick '
+  + 'clock', '', { clock: 'now raf caf' });
+
 /**
  * Create the app, its renderer (unless headless), input and audio, enter the initial scene and render the first
  * frame. Resolves once the initial scene's enter() has finished. Call app.start() to run in real time.
@@ -243,6 +259,7 @@ export function mergeEnv(base, patch) {
  * @returns {Promise<App>}
  */
 export async function createApp(opts) {
+  OPTIONS(opts);
   const g = /** @type {any} */ (globalThis);
   const params = typeof opts.params === 'object' ? opts.params
     : parseParams(opts.params ?? (g.location ? String(g.location.search) : ''));
@@ -252,6 +269,7 @@ export async function createApp(opts) {
   const width = opts.width ?? (given ? given.width : ambient.w), height = opts.height ?? (given ? given.height : ambient.h);
   // the frame every size-bound default scales against (core/scale.js); `unit` pins k for the whole project
   // (a frame already set at this size keeps its pinned unit)
+  if (opts.style) setStyle(opts.style);                        // (what the work shares: its seed, its outline rule)
   setFrame(width, height, opts.unit ?? (ambient.w === width && ambient.h === height ? ambient.k : undefined));
 
   // ---- renderer
@@ -269,6 +287,7 @@ export async function createApp(opts) {
   }
   if (renderer && params.view) renderer.debugView = params.view;
   if (renderer && params.noair && renderer.fx) renderer.fx.skipAir = true;   // ?noair=1: drop fx drawn as air
+  if (params.looseramps && renderer?.fx?.ramps) renderer.fx.ramps.loose = true;   // ?looseramps=1: a page runs without the palette its held ramps need
   // env=<json> / __px.set({ env }): a LightEnv patch merged into whatever the scenes set (scene code stays untouched)
   /** @type {{ base: Record<string, any> | null, patch: Record<string, any> | null }} */
   const envState = { base: null, patch: params.env ?? null };
@@ -300,6 +319,8 @@ export async function createApp(opts) {
   await app.enterInitial();
   return app;
 }
+
+const SWITCH_OPTIONS = takes('app.switchTo', 'out hold in color');
 
 /**
  * @param {AppOptions} opts @param {AppParams} params @param {any} renderer @param {any} input @param {any} audio
@@ -357,13 +378,25 @@ function makeApp(opts, params, renderer, input, audio, width, height) {
     stack.push({ name, scene, data });
     app.sceneTick = 0;
     app.sceneRng = app.rng.fork(hashString(name));
-    if (!scene.enter) return undefined;
     const t0 = clockMs();
+    const entered = () => { app.enterMs = clockMs() - t0; reportBake(name); lightLoop(); };
+    if (!scene.enter) { lightLoop(); return undefined; }
     const r = scene.enter(app, data);
-    if (r && typeof r.then === 'function') return r.then(() => { app.enterMs = clockMs() - t0; reportBake(name); });
-    app.enterMs = clockMs() - t0;
-    reportBake(name);
+    if (r && typeof r.then === 'function') return r.then(entered);
+    entered();
     return r;
+  }
+
+  /** The light repeats with the picture: the loop length of the topmost scene on screen that states one goes to the renderer. */
+  function lightLoop() {
+    if (!renderer) return;
+    let T = 0;
+    for (let i = stack.length - 1, lo = lowestVisible(); i >= lo && !(T > 0); i--) {
+      const s = stack[i].scene;
+      // (inspect() is written for tools that look at a page in play: one that is not ready before the first tick states no loop)
+      try { const v = s.inspect ? s.inspect(app)?.loop : 0; if (typeof v === 'number') T = v; } catch { /* no loop */ }
+    }
+    renderer.loop = T > 0 ? T : 0;
   }
 
   /** ?baketime=1: print the scene's enter time and the bake's per-stage ms (console.info). @param {string} name */
@@ -606,6 +639,7 @@ function makeApp(opts, params, renderer, input, audio, width, height) {
      * @returns {Promise<void>}
      */
     switchTo(name, data, o = {}) {
+      SWITCH_OPTIONS(o);
       /** @type {() => void} */
       let resolve = () => {};
       const p = new Promise((res) => { resolve = /** @type {() => void} */ (res); });
@@ -630,7 +664,7 @@ function makeApp(opts, params, renderer, input, audio, width, height) {
     /** Pop the top scene (consumes buffered presses so the closing press does not leak below). */
     pop() {
       const top = stack.pop();
-      if (top) leave(top.scene);
+      if (top) { leave(top.scene); lightLoop(); }
       consumeAll();
       return top ? top.scene : null;
     },

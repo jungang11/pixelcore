@@ -26,6 +26,8 @@
 //
 // Deterministic, allocation-free per frame (a box object is created once per name, then reused).
 
+import { takes } from '../core/options.js';
+
 /**
  * @typedef {Object} PoseSheet
  * @property {number} cols @property {number} rows @property {number} n
@@ -35,6 +37,8 @@
  * @property {number} label                      label band height px (top of the cell)
  */
 
+const POSE_SHEET_OPTIONS = takes('createPoseSheet', 'cols rows view pad label floor');
+
 /**
  * @param {{ cols: number, rows?: number, view: [number, number], pad?: number, label?: number, floor?: number }} o
  *   view = the frame (internal) size; pad px between cells and around the sheet (default 8); label = px reserved at
@@ -43,6 +47,7 @@
  * @returns {PoseSheet}
  */
 export function createPoseSheet(o) {
+  POSE_SHEET_OPTIONS(o);
   const cols = Math.max(1, o.cols | 0), rows = Math.max(1, (o.rows ?? 1) | 0), pad = o.pad ?? 8, label = o.label ?? 10;
   const cw = Math.floor((o.view[0] - pad * (cols + 1)) / cols), ch = Math.floor((o.view[1] - pad * (rows + 1)) / rows);
   if (cw < 8 || ch < label + 8) throw new Error('createPoseSheet: cells too small for this view');
@@ -82,6 +87,8 @@ export function sheetCell(S, i, out) {
  */
 export const turnaround = (i, n) => (n <= 1 ? 1 : Math.round(Math.cos((Math.PI * i) / (n - 1)) * 1e6) / 1e6);
 
+const SHEET_ENV_OPTIONS = takes('sheetEnv', 'key ambient intensity warm');
+
 /**
  * An even light for a model sheet, as an environment for `renderer.setEnvironment({ palette, ...sheetEnv() })`:
  * ambient plus one soft directional key, no fog, no point lights, and the sun's depth shadows and cast shadows OFF
@@ -92,6 +99,7 @@ export const turnaround = (i, n) => (n <= 1 ? 1 : Math.round(Math.cos((Math.PI *
  *   cooler ambient (default 0.3)
  */
 export function sheetEnv(o = {}) {
+  SHEET_ENV_OPTIONS(o);
   const k = o.key ?? [-0.55, -0.83], l = Math.hypot(k[0], k[1]) || 1, a = o.ambient ?? 0.34, w = o.warm ?? 0.3;
   return {
     sky: { top: [0.02, 0.02, 0.03], bottom: [0.03, 0.03, 0.04] },
@@ -188,11 +196,11 @@ function snapshotOf(sn, fig) {
   else {
     let c = sn.rig;
     if (!c || c.legs !== rg.legs) {
-      c = sn.rig = { legs: rg.legs, feet: rg.feet, head: rg.head, face: rg.face, pairs: rg.pairs, v: new Float64Array(rg.v.length),
-        eyes: rg.eyes ? { want: rg.eyes.want, on: new Uint8Array(2), x: new Int32Array(2), y: new Int32Array(2), w: rg.eyes.w, h: rg.eyes.h } : null };
+      c = sn.rig = { legs: rg.legs, feet: rg.feet, head: rg.head, face: rg.face, skin: rg.skin, over: rg.over, pairs: rg.pairs, v: new Float64Array(rg.v.length),
+        eyes: rg.eyes ? { want: rg.eyes.want, on: new Uint8Array(2), x: new Int32Array(2), y: new Int32Array(2), w: rg.eyes.w, h: rg.eyes.h, shut: false } : null };
     }
     c.v.set(rg.v);
-    if (c.eyes && rg.eyes) { c.eyes.on.set(rg.eyes.on); c.eyes.x.set(rg.eyes.x); c.eyes.y.set(rg.eyes.y); c.eyes.want = rg.eyes.want; c.eyes.w = rg.eyes.w; c.eyes.h = rg.eyes.h; }
+    if (c.eyes && rg.eyes) { c.eyes.on.set(rg.eyes.on); c.eyes.x.set(rg.eyes.x); c.eyes.y.set(rg.eyes.y); c.eyes.want = rg.eyes.want; c.eyes.w = rg.eyes.w; c.eyes.h = rg.eyes.h; c.eyes.shut = !!rg.eyes.shut; }
   }
   return sn;
 }

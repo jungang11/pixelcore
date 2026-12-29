@@ -15,8 +15,8 @@ import * as RIGS from './rigs.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../../../..');
-const E = await import(pathToFileURL(path.join(ROOT, 'skills/pixelcore/assets/engine/pixelcore.js')).href);
-const { encodePNG } = await import(pathToFileURL(path.join(ROOT, 'skills/pixelcore/scripts/lib/png.mjs')).href);
+const E = await import(pathToFileURL(path.join(ROOT, 'skills/pxa/engine-0.3/assets/engine/pixelcore.js')).href);
+const { encodePNG } = await import(pathToFileURL(path.join(ROOT, 'skills/pxa/engine-0.3/scripts/lib/png.mjs')).href);
 
 const args = process.argv.slice(2);
 const OUT = path.resolve(args.find((a) => !a.startsWith('--')) ?? path.join(HERE, 'out-full'));

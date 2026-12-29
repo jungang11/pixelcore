@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { build } from '../scripts/lib/build.mjs';
-import { decodePNG, encodePNG } from '../../pixelcore/scripts/lib/png.mjs';
+import { decodePNG, encodePNG } from '../engine-0.3/scripts/lib/png.mjs';
 import { EXIT, PXA_VERSION, jsonHash } from '../scripts/lib/util.mjs';
 import { HERE, exampleWorkspace, hdWorkspace, readJSON, writeJSON } from './helpers.mjs';
 

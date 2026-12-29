@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import { parseArgs, num, runMain, UsageError, isMain } from './lib/cli.mjs';
+import { parseArgs, num, runMain, UsageError, isMain, checkOutputs, pageFiles } from './lib/cli.mjs';
 
 const HELP = `node-run — run a page's main module in Node (no browser, no GPU): bake times, stepping, state, hang stacks
 
@@ -18,6 +18,8 @@ const HELP = `node-run — run a page's main module in Node (no browser, no GPU)
                     mute=1 and baketime=1 are always added
   --ticks <n>       after the first scene is entered, run n fixed ticks (__px.step) and print ticks per second
   --state           print __px.state() (your scene's inspect(app) data) as JSON at the end
+                    (after --ticks one line more says what the page's life counted: "life - kits 12, active 8,
+                    reactive 5, reacted 17, moved 32.7 px")
   --trace <n>       with --ticks: print one line of state every n ticks (one run, not one bake per probe):
                     tick, then the fields --fields names (default: every number and boolean of inspect())
   --fields <a,b>    the inspect() fields --trace prints ("x,y,vx,grounded,picked")
@@ -116,6 +118,7 @@ async function main() {
   const file = pos[0];
   if (!file) throw new UsageError('missing <main.js>');
   if (!fs.existsSync(file)) throw new UsageError(`no such file: ${file}`);
+  if (opt.json !== undefined) checkOutputs([['--json', opt.json, '.json']], pageFiles(file));
   const timeout = num(opt.timeout, 'timeout', 20);
   const ticks = opt.ticks !== undefined ? Math.max(0, Math.round(num(opt.ticks, 'ticks'))) : 0;
   const extra = String(opt.params || opt.extra || '').replace(/^[?&]/, '');
@@ -187,6 +190,12 @@ async function main() {
       const ms = performance.now() - t1;
       out.ticks = ticks; out.tickMs = Math.round((ms / ticks) * 1000) / 1000;
       console.log(`node-run: ${ticks} ticks (${(ticks / 60).toFixed(1)} s of game time) in ${ms.toFixed(0)} ms = ${Math.round(ticks / (ms / 1000))} ticks/s`);
+    }
+    // what lives and what answered (window.__px.life, createLife's stats): round.mjs reads it of a page's ?demo=1
+    const L = typeof px.life === 'function' ? px.life() : px.life;
+    if (out.ticks && L && typeof L === 'object') {
+      out.life = Object.fromEntries(['kits', 'active', 'reactive', 'reacted', 'moved'].map((k) => [k, +(+L[k] || 0).toFixed(2)]));
+      console.log(`node-run: life - kits ${out.life.kits}, active ${out.life.active}, reactive ${out.life.reactive}, reacted ${out.life.reacted}, moved ${out.life.moved} px`);
     }
     if (opt.state) { out.state = px.state(); console.log(JSON.stringify(out.state, null, 2)); }
   }

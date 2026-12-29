@@ -5,7 +5,7 @@
 //   periodOf(len, seed)        sway period in s for a thing `len` px long: 2.2 (<= 16 px) .. 4.3 (>= 40 px), +-20 % by seed
 //   ampOf(len, gain, seed?)    sway amplitude in px: clamp(len * (0.05..0.085), 1, 3.5) * gain
 //   instSeed(x, y, seed)       uint32 seed of ONE instance from its place (for makeRng / hash2); never Math.random
-//   createWind(o)              one wind for verlet, chains, particles and kits (plain = createWindField, loop = loopWind)
+//   createWind(o)              one wind for verlet, chains, particles and kits (WIND, below)
 //   createDisturbers(cap)      actors, impacts and gusts as rows of 8 floats; push(x, y, reach) = signed sideways push
 //   CT CDT CCAMX CCAMY CVW CVH CLOOP   indices into LiveCtx.v
 //   createPlane(o)             a plane a kit can live on: { parallax, z, scale } or a layer / layerStack plane
@@ -14,12 +14,33 @@
 //   planeMismatch(plane, layers)  '' or why a free plane's parallax is not that of the layer its depth falls in
 //   createOffsetBatch()        a batch in front of the batch: moves (and sizes) what a kit draws, at one depth
 //   createOffsetFx()           the same for the fx batch: a plane kit's drawFx marks land on its layer px, at its depth
+//   presetRow(kit, table, p)   what a kit's `preset` stands for: a name in its table, or a row of your own
+//   presetTable(rows)          such a table, frozen
 //
 // Kit motion: target = swing * amp * (1 + windGain * wind.at(x, y)) + dist.push(x, y, reach), followed by a spring
 // (v += ((target - x) * k - v * c) * dt, k 60..70, c 5..9). With ctx.v[CLOOP] > 0 a kit is closed-form: no springs,
 // swing(t, w, ph, T), the looping wind. Rules every kit carries: integers to the batch, typed arrays for mutable
 // floats, no hash and no allocation in update / draw, nothing behind the play plane drawn or moved per frame unless
 // the kit lives ON that plane (below).
+//
+// WIND. createWind({ x 0, y 0 (steady, px/s), gust 30 (px/s either way), scale 120 (px, the size of a gust), speed .35
+// (how fast gusts change, 1/s), seed 7, loop, shelter, fields }); gust and scale follow the frame. wind.sample(x, y, out)
+// px/s for a WindFn, wind.at(x, y) the sideways wind, -1..1 of its strength. Plain (a game): gusts drift by, update(dt)
+// steps them (createLife does), puff(x, y, r, vx, vy, life) adds a blast. loop: T, seconds: the same wind every T, no
+// puffs; set wind.time from the tick. baseX, baseY, gust stay writable.
+//   shelter: { collider, lee 6, cell 8, box }   the lee of solids is calm (live/shelter.js): the wind there times
+//                          1 - level / 4, puffs untouched. wind.shelter.level(x, y) 0..4, .bake() when the world changed.
+//   fields: [front, whirl]   Fields (live/field.js) that blow with it: whatever reads the wind feels their vel(). A gust
+//                          that crosses the scene at second 3 of a loop: createField('front', { every: T, t0: 3 }).
+//                          createLife adds them itself.
+//   wind.drift(x, t, y?)   loops only, null in a game: px the gusts (its own and the fronts') have carried what stands
+//                          at x since t = 0, less the mean: exactly 0 at t = 0 and t = T. The mean, wind.mean() px/s,
+//                          carries marks mean * T px a loop: let them repeat every mean * T / n px and the loop closes.
+//                          Without y: the open air at y 0; with y: that height, and its shelter. Marks that each read
+//                          their own x bunch into columns: a sheet of weather takes wind.open.drift at ONE x and adds
+//                          front.drift(x, t) mark by mark.
+//   wind.open              the same wind without shelter and fields (both are in world px): what createLife hands a kit
+//                          on a plane, and what weather reads.
 //
 // PLANES. Every kit factory takes `plane`: the kit is then BUILT IN THAT PLANE'S OWN LAYER PX (the px you paint that
 // layer in; ctx.toLayer at bake time) and createLife culls and draws it there: every primitive is moved by the whole-px
@@ -38,35 +59,43 @@
 // Without a manager: planeAt(kit.plane, r.camera.x, r.camera.y), then kit.draw(ob.plane(batch, kit.plane, kit.origin), ctx, pass).
 // drawFx of a kit on a plane gets an offset fx (createOffsetFx): its marks are given in the plane's layer px too, are
 // moved by plane.off and depth-tested at the plane's z, so nearer layers hide them. A kit that already places its fx
-// in world px sets `fxSpace: 'world'` (createAmbience does: its specks are world-space particles).
+// in world px sets `fxSpace: 'world'` (marks/hovering.js does: its specks are world-space particles).
 
 import { hash2 } from '../core/rng.js';
 import { unitOf } from '../core/scale.js';
-import { snapPeriod, loopWind } from '../core/period.js';
+import { snapPeriod } from '../core/period.js';
+import { takes, takenBy } from '../core/options.js';
 import { createWindField } from '../phys/verlet.js';
+import { bakeShelter } from './shelter.js';
+import { sumWind } from './field.js';
 import { DEPTH, zToByte } from '../gfx/depth.js';
 import { makeStyle, LINE_STRIDE } from '../gfx/batch.js';
 
 /** @typedef {(x: number, y: number, out: Float32Array) => void} WindFn
  * @typedef {{ sample: WindFn, at: (x: number, y: number) => number, update: (dt: number) => void, time: number,
- *   puff: (x: number, y: number, r: number, vx: number, vy: number, life?: number) => void, loopT: number }} Wind
- *   at(): the x wind in about -1..1
+ *   puff: (x: number, y: number, r: number, vx: number, vy: number, life?: number) => void, loopT: number,
+ *   drift: ((x: number, t: number, y?: number) => number) | null, open: Wind, join?: (field: any) => any, leave?: (field: any) => void,
+ *   shelter: { level: (x: number, y: number, toward?: number) => number, bake?: () => void } | null, fields: any[], mean: () => number }} Wind
+ *   at(): the x wind in about -1..1 · drift: loops only (null else) · open: this wind without its shelter and fields ·
+ *   mean(): its steady part, px/s: baseX, and what the gusts of its fields come to
  * @typedef {{ n: number, data: Float32Array, clear: () => void,
  *   add: (x: number, y: number, w: number, h: number, vx: number, vy: number, strength?: number, kind?: 0|1|2) => void,
  *   push: (x: number, y: number, reach: number) => number }} Disturbers   rows of 8: x y w h vx vy strength kind
  * @typedef {{ solidAt: (x: number, y: number) => boolean, waterAt: (x: number, y: number) => boolean,
  *   surfaceY: (x: number, y: number) => number }} Collider
  * @typedef {{ v: Float64Array, wind: Wind, dist: Disturbers, events: any, particles: any, collider: Collider | null,
- *   emit: Record<string, number> }} LiveCtx   v[CT] time s, v[CDT], v[CCAMX], v[CCAMY], v[CVW], v[CVH], v[CLOOP]
+ *   emit: Record<string, number>, pan?: any, cues?: any[] }} LiveCtx   v[CT] time s, v[CDT], v[CCAMX], v[CCAMY], v[CVW], v[CVH], v[CLOOP];
+ *   pan: the loopPan of a loop whose camera travels, or null · cues: what happens in the scene (life.cue, live/cue.js), or none
  * @typedef {{ x: number, y: number, w: number, h: number, color: Float32Array, gain: number, shape: 'pool'|'column',
- *   level: number, falloff?: any, onMaterial?: any }} SpillArea   x, y fixed world anchor; level 0..1 in steps
+ *   level: number, falloff?: any, onMaterial?: any, on?: any }} SpillArea   x, y fixed world anchor; level 0..1 in steps
  * @typedef {{ kind: string, bounds: Float32Array, count: number, reactive: boolean, stat: Float32Array,
  *   update: (dt: number, ctx: LiveCtx) => void, draw?: (b: any, ctx: LiveCtx, pass: 0|1) => void,
  *   drawFx?: (fx: any, ctx: LiveCtx) => void, lights?: (r: any, ctx: LiveCtx) => void, areas?: SpillArea[],
  *   bump?: (x: number, y: number, vx: number, vy: number) => boolean, reset?: () => void,
  *   attach?: (ctx: LiveCtx) => void, sleep?: (ctx: LiveCtx) => void, tick?: (dt: number, ctx: LiveCtx) => void,
  *   sync?: (r: any, ctx: LiveCtx) => void, always?: boolean, plane?: Plane | null, origin?: ArrayLike<number>,
- *   fxSpace?: 'world' | 'plane' }} LiveKit
+ *   air?: any, airAmount?: number, fxSpace?: 'world' | 'plane' }} LiveKit
+ *   air: what it fills the air with (a row of gfx/air.js AIR_KINDS), airAmount: how much of it, 0..1
  *   plane: the kit lives in that plane's layer px (bounds too); origin: [x, y] its drawing is sized about (plane.scale)
  * @typedef {{ name: string, px: number, py: number, z: number, zb: number, scale: number, ox: number, oy: number,
  *   behind: boolean, off: Int32Array, sky?: boolean }} Plane   px, py parallax · zb depth byte · ox, oy the layer's own
@@ -75,7 +104,7 @@ import { makeStyle, LINE_STRIDE } from '../gfx/batch.js';
  * @typedef {{ parallax?: number | ArrayLike<number>, z?: number, scale?: number, name?: string, x?: number, y?: number,
  *   layer?: any, px?: number, py?: number, ox?: number, oy?: number }} PlaneOpts
  *   Optional hooks the manager calls: attach(ctx) when the kit is added (subscribe to ctx.events there, not in the
- *   first update); sleep(ctx) when it leaves the update range, is removed or reset (switch emitters off; update
+ *   first update); detach() when it is removed (hear them no more); sleep(ctx) when it leaves the update range, is removed or reset (switch emitters off; update
  *   wakes them); `always` (and any kit with `areas`): its state step still runs when culled — tick(dt, ctx) if it
  *   has one, else update; sync(r, ctx) every frame from life.lights(), in or out of range (baked emitter switches).
  * @typedef {{ kits: number, active: number, reactive: number, lights: number, particles: number, moved: number,
@@ -87,7 +116,6 @@ export const CT = 0, CDT = 1, CCAMX = 2, CCAMY = 3, CVW = 4, CVH = 5, CLOOP = 6,
 export const DSTRIDE = 8, D_BODY = 0, D_IMPACT = 1, D_GUST = 2;
 
 const TAU = Math.PI * 2;
-const OUT = new Float32Array(2);
 
 /**
  * Idle sway, always within -1..1. With T > 0 both terms run a whole number of cycles per T (seamless loop) and t wraps.
@@ -130,38 +158,179 @@ export const instSeed = (x, y, seed = 0) =>   // chained: hash2(x, y) alone equa
   (hash2(Math.round(x), hash2(Math.round(y), 0x3c6e, seed) * 4294967296, seed) * 4294967296) >>> 0;
 
 /**
+ * A kit's presets as it exports them: rows of data, frozen all the way down, so that no scene changes one for the next.
+ * Copy a row to change it: { ...ROTOR_PRESETS.prop, blades: 4 }.
+ * @template {Record<string, any>} T @param {T} rows @returns {Readonly<T>}
+ */
+export function presetTable(rows) {
+  for (const v of Object.values(rows)) if (v !== null && typeof v === 'object') presetTable(v);
+  return Object.freeze(rows);
+}
+
+/**
+ * What a kit's `preset` stands for: the row of that name in the kit's table, or a row of the caller's own, taken as it is.
+ * A row holds any of the kit's options. The options beside it win; what neither of them has keeps the option's default.
+ * The lengths and speeds of a row are px at 640 x 360 and follow the frame, as those of the table do; options are px of
+ * the frame itself. An unknown name throws, with the names there are.
+ * @param {string} kit the factory, for the message @param {Readonly<Record<string, any>>} table
+ * @param {string | object} preset @param {string} [what] the word for it in the message ('preset') @returns {any}
+ */
+export function presetRow(kit, table, preset, what = 'preset') {
+  if (preset !== null && typeof preset === 'object') return preset;
+  if (!Object.hasOwn(table, preset)) throw new Error(`${kit}: no ${what} "${preset}" (have: ${Object.keys(table).join(', ')}), or give a row of your own`);
+  return table[preset];
+}
+
+/** the lee for a wind that may turn round: both ways are baked, the one it blows now answers (blowing both ways: half of each) @param {any} o @param {() => any} wind */
+function leeOf(o, wind) {
+  if (typeof o.level === 'function') return o;           // a table of the caller's
+  const R = bakeShelter({ ...o, dir: 1 }), L = bakeShelter({ ...o, dir: -1 });
+  return {
+    level(/** @type {number} */ x, /** @type {number} */ y, toward = wind().baseX) {
+      return toward > 0 ? R.level(x, y) : toward < 0 ? L.level(x, y) : (R.level(x, y) + L.level(x, y)) >> 1;
+    },
+    bake() { R.bake(); L.bake(); },
+  };
+}
+
+/** `w` read through other functions: the same clock, base, gust and puffs @param {any} w @param {any} read { sample, at, drift } */
+function openOf(w, read) {
+  /** @type {any} */
+  const q = {
+    loopT: w.loopT, shelter: null, fields: [], sample: read.sample, at: read.at, drift: read.drift, open: null,
+    mean: () => w.baseX,
+    get time() { return w.time; }, set time(v) { w.time = v; },
+    get baseX() { return w.baseX; }, set baseX(v) { w.baseX = v; },
+    get baseY() { return w.baseY; }, set baseY(v) { w.baseY = v; },
+    get gust() { return w.gust; }, set gust(v) { w.gust = v; },
+    update(/** @type {number} */ dt) { w.update(dt); },
+    puff(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ r, /** @type {number} */ vx, /** @type {number} */ vy, /** @type {number} */ life) { w.puff(x, y, r, vx, vy, life); },
+  };
+  q.open = q;
+  return q;
+}
+
+const WIND_OPTIONS = takes('createWind', 'x y gust scale speed seed loop shelter fields');
+
+/**
  * The scene's wind. Pass `wind.sample` wherever a WindFn goes (verlet env.wind, chainVerletStep, particles.update),
  * `wind.at` for a kit's gain. Plain: createWindField (drifting gusts + puffs; call update(dt) each tick). `loop: T`:
  * a pure function of `time` that repeats after T (loopWind; puff does nothing; `speed` sets the gust period near
  * 2.1 / speed s, snapped to T). For a byte-exact seam set `wind.time` from the frame counter. `baseX`, `baseY`
  * and `gust` (px/s) stay writable.
- * @param {{ x?: number, y?: number, gust?: number, scale?: number, speed?: number, seed?: number, loop?: number }} [o]
+ * In a loop `drift(x, t, y?)` is how far the GUSTS have carried what stands at x since t = 0, px: 0 at t = 0 and at
+ * t = T. The steady wind is not in it (it carries things baseX * T px a loop: give marks that travel as a lattice).
+ * With `shelter` the lee of the collider is calm: wind.shelter.level(x, y) 0..4, wind.shelter.bake() after the world
+ * changed. `fields` blow with it (a gust 'front', a 'vortex'): whatever reads the wind feels them. wind.open is the same
+ * wind without either.
+ * @param {{ x?: number, y?: number, gust?: number, scale?: number, speed?: number, seed?: number, loop?: number,
+ *   shelter?: { collider: any, lee?: number, cell?: number, box?: ArrayLike<number> } | { level: (x: number, y: number) => number } | null,
+ *   fields?: any[] }} [o]
  * @returns {Wind & { baseX: number, baseY: number, gust: number }}
  */
 export function createWind(o = {}) {
+  WIND_OPTIONS(o);
+  /** @type {any} */ let w = null, open = null;
+  const T = (o.loop ?? 0) > 0 ? +(/** @type {number} */ (o.loop)) : 0, sh = o.shelter ? leeOf(o.shelter, () => w) : null;
   // (plain: the field's own sample() and at(), x wind over the field's strength in -1.5..1.5, beyond 1 only inside a
   // puff. Neither allocates: phys/verlet.js createWindField passes the floats through a typed array.)
-  const w = /** @type {any} */ (createWindField(o));
-  const T = (o.loop ?? 0) > 0 ? +(/** @type {number} */ (o.loop)) : 0;
-  w.loopT = T;
+  const blows = takenBy('createWindField', o);
+  w = createWindField({ ...blows, shelter: sh });
+  w.loopT = T; w.shelter = sh; w.drift = null;
   if (T > 0) {
     const k = 120 / (o.scale ?? 120 * unitOf()), off = hash2(o.seed ?? 7, 0x77, 3) * 1024;
     const Tp = snapPeriod(2.1 / (o.speed ?? 0.35), T);
-    const sample = (/** @type {number} */ x, /** @type {number} */ y, /** @type {Float32Array} */ out) => {
-      const t = w.time - Math.floor(w.time / T) * T, p = (x + y * 0.5) * k + off;
-      out[0] = w.baseX + w.gust * loopWind(p, t, Tp);
-      out[1] = w.baseY + w.gust * 0.25 * loopWind(p + 211, t, Tp);
+    // One body behind three small shells, as in createWindField: a caller inlines a shell, the body is too long to be
+    // inlined, and the floats cross to it in these slots: nothing is boxed. x, y (and t, for drift) in; [2] [3] the
+    // answer. ask: 0 sample, 1 at, 2 drift; on: in the shelter. The sines are core/period.js loopWind's, written out with
+    // the same arithmetic (a test holds the two to the bit).
+    const io = new Float64Array(4);
+    const breeze = (/** @type {0 | 1 | 2} */ ask, /** @type {boolean} */ on) => {
+      const x = io[0], y = io[1], p = (x + y * 0.5) * k + off, left = on ? 1 - sh.level(Math.floor(x) | 0, Math.floor(y) | 0) * 0.25 : 1;
+      const time = ask === 2 ? io[2] : w.time, t = time - Math.floor(time / T) * T, u = t / Tp;
+      if (ask === 2) {                                        // the integral of the gusts from 0 to t, sine by sine
+        const v = TAU * u, a = TAU * p * 0.0033, b = TAU * p * 0.0071 + 1.3, c = TAU * p * 0.017;
+        io[2] = ((w.gust * Tp) / TAU) * left * (0.55 * (Math.cos(a) - Math.cos(v + a)) + 0.14 * (Math.cos(b) - Math.cos(2 * v + b)) + 0.02 * (Math.cos(c) - Math.cos(5 * v + c)));
+        return;
+      }
+      const gx = Math.sin(TAU * (u + p * 0.0033)) * 0.55 + Math.sin(TAU * (2 * u + p * 0.0071) + 1.3) * 0.28 + Math.sin(TAU * (5 * u + p * 0.017)) * 0.1;
+      const wx = (w.baseX + w.gust * gx) * left;
+      if (ask === 1) {
+        const n = Math.abs(w.baseX) + Math.abs(w.gust);
+        io[2] = n > 0 ? Math.min(1.5, Math.max(-1.5, Math.fround(wx) / n)) : 0;
+        return;
+      }
+      const q = p + 211;
+      const gy = Math.sin(TAU * (u + q * 0.0033)) * 0.55 + Math.sin(TAU * (2 * u + q * 0.0071) + 1.3) * 0.28 + Math.sin(TAU * (5 * u + q * 0.017)) * 0.1;
+      io[2] = wx; io[3] = (w.baseY + w.gust * 0.25 * gy) * left;
     };
-    w.sample = sample;
-    // its own function (not the plain field's at): the call to `sample` in it has one target and is inlined
-    w.at = (/** @type {number} */ x, /** @type {number} */ y) => {
-      sample(x, y, OUT);
-      const n = Math.abs(w.baseX) + Math.abs(w.gust);
-      return n > 0 ? Math.min(1.5, Math.max(-1.5, OUT[0] / n)) : 0;
-    };
+    const read = (/** @type {boolean} */ on) => ({
+      sample: (/** @type {number} */ x, /** @type {number} */ y, /** @type {Float32Array} */ out) => { io[0] = x; io[1] = y; breeze(0, on); out[0] = io[2]; out[1] = io[3]; },
+      at: (/** @type {number} */ x, /** @type {number} */ y) => { io[0] = x; io[1] = y; breeze(1, on); return io[2]; },
+      drift: (/** @type {number} */ x, /** @type {number} */ t, /** @type {number | undefined} */ y) => {
+        io[0] = x; io[1] = y === undefined ? 0 : y; io[2] = t; breeze(2, on && y !== undefined); return io[2];
+      },
+    });
+    Object.assign(w, read(!!sh));
     w.puff = () => {};
+    if (sh) open = openOf(w, read(false));
+  } else if (sh) {
+    // the same field once more with no shelter in it, kept in step: what a kit on a plane reads
+    const f = createWindField({ ...blows, shelter: null }), step = w.update, puff = w.puff;
+    const sync = () => { f.time = w.time; f.baseX = w.baseX; f.baseY = w.baseY; f.gust = w.gust; };
+    w.update = (/** @type {number} */ dt) => { step(dt); f.update(dt); };
+    w.puff = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ r, /** @type {number} */ vx, /** @type {number} */ vy, /** @type {number} */ life) => { puff(x, y, r, vx, vy, life); f.puff(x, y, r, vx, vy, life); };
+    open = openOf(w, { drift: null, sample: (/** @type {number} */ x, /** @type {number} */ y, /** @type {Float32Array} */ out) => { sync(); f.sample(x, y, out); },
+      at: (/** @type {number} */ x, /** @type {number} */ y) => { sync(); return f.at(x, y); } });
   }
+  const calm = { sample: w.sample, at: w.at, drift: w.drift };
+  let fields = w.fields = o.fields ?? [];
+  // (a value, not a getter: with an accessor on this object every write of its clock from outside, createStitch's, is a new number, one a
+  // tick. Not enumerable: with no shelter and no fields it is the wind itself)
+  Object.defineProperty(w, 'open', { value: open ?? w, writable: true });
+  const blow = () => { if (w.open === w) w.open = openOf(w, calm); Object.assign(w, fields.length ? blown(w, calm, fields) : calm); };
+  if (fields.length) blow();
+  /** Let a Field (live/field.js) blow with this wind from now on: whatever reads the wind feels its vel(). life.cue does it. @param {any} f */
+  w.join = (f) => { fields = w.fields = [...fields, f]; blow(); return f; };
+  /** …and no longer. @param {any} f */
+  w.leave = (f) => { fields = w.fields = fields.filter((/** @type {any} */ g) => g !== f); blow(); };
+  w.mean = () => { let m = w.baseX; for (let i = 0; i < fields.length; i++) if (fields[i].mean) m += fields[i].mean(); return m; };
   return w;
+}
+
+/**
+ * How the wind `w` reads with fields blowing in it: { sample, at, drift } of its own, `base`, and what they add.
+ * @param {any} w @param {{ sample: any, at: any, drift: any }} base @param {any[]} fields @returns {{ sample: any, at: any, drift: any }}
+ */
+export function blown(w, base, fields) {
+  // (shells and a body with the floats in slots, as in createWind. J: x, y, t in; the answer out; [3] the time the fields have)
+  const { sample, at, drift } = base, T = w.loopT, more = sumWind(...fields), A = new Float32Array(2), J = new Float64Array([0, 0, 0, -1]), full = 30 * unitOf();
+  const v = new Float64Array(CSIZE), q = { sample, at, drift };
+  v[CLOOP] = T;
+  for (const f of fields) if (f.attach) f.attach({ v, wind: w });          // the loop, the way it blows and its lee
+  /** @type {Float64Array[]} */ const clocks = fields.map((/** @type {any} */ f) => f.now ?? new Float64Array(1));
+  const all = (/** @type {0 | 1 | 2} */ ask, /** @type {boolean} */ on) => {
+    const x = J[0], y = J[1], t = J[2];
+    if (w.time !== J[3]) {                                  // the wind's clock is theirs: no manager is needed to step them
+      J[3] = w.time;
+      const now = T > 0 ? w.time - Math.floor(w.time / T) * T : w.time;
+      for (let i = 0; i < clocks.length; i++) clocks[i][0] = now;
+    }
+    if (ask === 2) {
+      J[0] = on ? drift(x, t, y) : drift(x, t);
+      for (let i = 0; i < fields.length; i++) if (fields[i].drift) J[0] += on ? fields[i].drift(x, t, y) : fields[i].drift(x, t);
+      return;
+    }
+    more(Math.floor(x) | 0, Math.floor(y) | 0, A);
+    const fx = A[0], fy = A[1];
+    if (ask === 0) { sample(x, y, A); J[0] = A[0] + fx; J[1] = A[1] + fy; return; }
+    const n = Math.abs(w.baseX) + Math.abs(w.gust);        // (a wind that is all fields: 30 px/s is a full one)
+    J[0] = Math.min(2.2, Math.max(-2.2, at(x, y) + fx / (n > 0 ? n : full)));
+  };
+  q.sample = (/** @type {number} */ x, /** @type {number} */ y, /** @type {Float32Array} */ out) => { J[0] = x; J[1] = y; all(0, true); out[0] = J[0]; out[1] = J[1]; };
+  q.at = (/** @type {number} */ x, /** @type {number} */ y) => { J[0] = x; J[1] = y; all(1, true); return J[0]; };
+  if (drift) q.drift = (/** @type {number} */ x, /** @type {number} */ t, /** @type {number | undefined} */ y) => { J[0] = x; J[1] = y === undefined ? 0 : y; J[2] = t; all(2, y !== undefined); return J[0]; };
+  return q;
 }
 
 /**
@@ -204,16 +373,30 @@ export function createDisturbers(cap = 16) {
   return d;
 }
 
+/**
+ * The name the layer of a kit goes by in r.setLayers, for the kits that change its px: an upload finds the layer by its
+ * name, so without one the change would never show. A baked layer (baked.layers) has it, a buffer (baked.buffers) has not.
+ * @param {string} who  the kit, for the message @param {{ layer: any, name?: string }} o @returns {string}
+ */
+export function layerNameOf(who, o) {
+  const name = o.name ?? o.layer.name ?? '';
+  if (!name) throw new Error(`${who}: \`name\` is needed, and this layer has none. Pass the baked layer, baked.layers.find((l) => l.name === 'play'), not its buffer baked.buffers.play, or give name: 'play' with it`);
+  return name;
+}
+
 // ---- planes -----------------------------------------------------------------------------------------------------
 
 /** the depth byte a kit of a sky plane is drawn at: the last one that is not sky (255) to the composite */
 export const SKY_KIT_BYTE = 254;
 
+const PLANE_OPTIONS = takes('createPlane', 'parallax z scale layer name x y px py ox oy');
+
 /**
  * A plane for kits: `{ parallax, z, scale }`, a layer (`{ name, z, parallax }`: a LayerDef, a layerStack plane, a
  * renderer layer with its own x / y offset), `{ layer, scale }`, a lane (world/lanes.js) or a Plane (returned as it
  * is, so kits can share one). z defaults to the layer's, else ACTOR; parallax to the layer's, else the depth model's
- * for that z; scale to 1 (kits are built at the size you give them). A z at or past the model's skyZ is drawn at
+ * for that z; scale to 1 (kits are built at the size you give them). On a plane its z decides, not a `z` the kit has
+ * beside it: `plane: { layer, z }`. A z at or past the model's skyZ is drawn at
  * byte SKY_KIT_BYTE (plane.sky = true): a kit AT the sky's depth byte would be sky to the composite, and not drawn.
  * @param {PlaneOpts | Plane} o @param {import('../gfx/depth.js').DepthModel} [depth]
  * @returns {Plane}
@@ -222,6 +405,7 @@ export function createPlane(o, depth = DEPTH) {
   const q = /** @type {any} */ (o);
   if (q && q.off instanceof Int32Array) return q;
   if (!q || typeof q !== 'object') throw new Error('createPlane: needs { parallax, z, scale } or a layer ({ name, z, parallax })');
+  if (!q.name && !q.zb) PLANE_OPTIONS(q);                 // (a layer has a name, a lane its zb: they have fields of their own)
   const L = q.layer || null, z0 = q.z ?? (L ? L.z : depth.Z.ACTOR);
   const p = q.parallax ?? (q.px !== undefined ? q.px : L && L.parallax != null ? L.parallax : depth.parallaxOf(z0));
   const px = typeof p === 'number' ? p : p[0], py = q.py ?? (typeof p === 'number' ? p : p[1]);
@@ -293,7 +477,7 @@ const NO_STYLE = makeStyle({});
 export function createOffsetBatch() {
   /** @type {any} */ let t = null;
   let dx = 0, dy = 0, zb = -1, s = 1, tx = 0, ty = 0;
-  let sx = new Float32Array(64), sy = new Float32Array(64), lb = new Float32Array(64 * LINE_STRIDE);
+  let sx = new Float32Array(64), sy = new Float32Array(64), sw = new Float64Array(64), lb = new Float32Array(64 * LINE_STRIDE);
   /** @type {Array<Float32Array | undefined>} */ const pts = [];
   const wd = (/** @type {number} */ w) => (s === 1 || w < 1.5 ? w : Math.max(1, w * s));
   const cx = (/** @type {number} */ v) => (s === 1 ? v + dx : Math.floor(v * s + tx) + 0.5);
@@ -332,6 +516,8 @@ export function createOffsetBatch() {
       return ob;
     },
     pixel(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ color) { t.pixel(s === 1 ? x + dx : Math.floor(x * s + tx), s === 1 ? y + dy : Math.floor(y * s + ty), color); return ob; },
+    rectAt(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ color, /** @type {number} */ mx, /** @type {number} */ my) { const x0 = Math.round(x * s + tx), y0 = Math.round(y * s + ty); t.rectAt(x0, y0, Math.max(1, Math.round((x + w) * s + tx) - x0), Math.max(1, Math.round((y + h) * s + ty) - y0), color, mx * s + tx, my * s + ty); return ob; },
+    facet(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ color, /** @type {number} */ normal) { const x0 = Math.round(x * s + tx), y0 = Math.round(y * s + ty); t.facet(x0, y0, Math.max(1, Math.round((x + w) * s + tx) - x0), Math.max(1, Math.round((y + h) * s + ty) - y0), color, normal); return ob; },
     line(/** @type {number} */ x0, /** @type {number} */ y0, /** @type {number} */ x1, /** @type {number} */ y1, /** @type {number} */ width, /** @type {number} */ color) {
       t.line(cx(x0), cy(y0), cx(x1), cy(y1), wd(width), color); return ob;
     },
@@ -361,6 +547,11 @@ export function createOffsetBatch() {
         const X = xs[start + i] * s + tx, Y = ys[start + i] * s + ty;
         sx[i] = thin ? Math.floor(X) + 0.5 : X; sy[i] = thin ? Math.floor(Y) + 0.5 : Y;
       }
+      if (start > 0 && typeof width !== 'number') {            // the widths start where the points do
+        if (sw.length < n) sw = new Float64Array(n * 2);
+        for (let i = 0; i < n; i++) sw[i] = width[start + i];
+        width = sw;
+      }
       t.polyline(sx, sy, n, typeof width === 'number' ? wd(width) : width, color, 0);
       return ob;
     },
@@ -386,7 +577,7 @@ export function createOffsetBatch() {
  * A stand-in for the fx batch (gfx/passes/fx.js FxBatch) that moves every mark by whole px and depth-tests it at one z:
  *   const of = createOffsetFx();   kit.drawFx(of.plane(r.fx, kit.plane), ctx);       // planeAt(plane, cam) first
  * Same calls as the FxBatch (style and the *Style setters pass through; `z` of style() is replaced by the plane's).
- * The noise shifts of veil / plume (ox, oy) are layer px already and pass as given. poly() and points() copy through
+ * The noise shifts of veil / plume (ox, oy) are layer px already and pass as given. poly(), points(), lines() and veilPath() copy through
  * typed scratch that grows once. No allocation per call.
  */
 export function createOffsetFx() {
@@ -414,8 +605,15 @@ export function createOffsetFx() {
     caustic(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ color, alpha = 1, phase = 0) { t.caustic(x + dx, y + dy, w, h, color, alpha, phase); return of; },
     veil(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ rx, /** @type {number} */ ry, /** @type {number} */ color, alpha = 1, ox = 0, oy = 0) { t.veil(x + dx, y + dy, rx, ry, color, alpha, ox, oy); return of; },
     veilRect(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ color, alpha = 1, ox = 0, oy = 0) { t.veilRect(x + dx, y + dy, w, h, color, alpha, ox, oy); return of; },
+    part(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ rx, ry = rx, k = 1) { t.part(x + dx, y + dy, rx, ry, k); return of; },
     plume(/** @type {number} */ x0, /** @type {number} */ y0, /** @type {number} */ x1, /** @type {number} */ y1, /** @type {number} */ r0, /** @type {number} */ r1, /** @type {number} */ color, alpha = 1, bend = 0, fade = 0, ox = 0, oy = 0) {
       t.plume(x0 + dx, y0 + dy, x1 + dx, y1 + dy, r0, r1, color, alpha, bend, fade, ox, oy); return of;
+    },
+    /** points of 5 floats: x, y, reach, along, strength (FX_PATH_STRIDE) */
+    veilPath(/** @type {ArrayLike<number>} */ pts, /** @type {number} */ n, /** @type {number} */ color, alpha = 1, ox = 0, oy = 0) {
+      if (pb.length < n * 5) pb = new Float32Array(n * 10);
+      for (let i = 0, q = 0; i < n; i++, q += 5) { pb[q] = pts[q] + dx; pb[q + 1] = pts[q + 1] + dy; pb[q + 2] = pts[q + 2]; pb[q + 3] = pts[q + 3]; pb[q + 4] = pts[q + 4]; }
+      t.veilPath(pb, n, color, alpha, ox, oy); return of;
     },
     streak(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ len, /** @type {number} */ halfW, /** @type {number} */ color, alpha = 1, seed = 0, phase = 0) { t.streak(x + dx, y + dy, len, halfW, color, alpha, seed, phase); return of; },
     tri(/** @type {number} */ ax, /** @type {number} */ ay, /** @type {number} */ bx, /** @type {number} */ by, /** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ color, alpha = 1) { t.tri(ax + dx, ay + dy, bx + dx, by + dy, cx + dx, cy + dy, color, alpha); return of; },
@@ -443,9 +641,18 @@ export function createOffsetFx() {
       for (let i = 0, q = 0; i < n; i++, q += 6) { pb[q] = buf[q] + dx; pb[q + 1] = buf[q + 1] + dy; pb[q + 2] = buf[q + 2]; pb[q + 3] = buf[q + 3]; pb[q + 4] = buf[q + 4]; pb[q + 5] = buf[q + 5]; }
       t.points(pb, n); return of;
     },
+    /** records of 7 floats: x0, y0, x1, y1, size, colour, alpha (FX_LINE_STRIDE) */
+    lines(/** @type {ArrayLike<number>} */ buf, /** @type {number} */ n, start = 0) {
+      if (pb.length < n * 7) pb = new Float32Array(n * 14);
+      for (let i = 0, q = 0, a = start * 7; i < n; i++, q += 7, a += 7) { pb[q] = buf[a] + dx; pb[q + 1] = buf[a + 1] + dy; pb[q + 2] = buf[a + 2] + dx; pb[q + 3] = buf[a + 3] + dy; pb[q + 4] = buf[a + 4]; pb[q + 5] = buf[a + 5]; pb[q + 6] = buf[a + 6]; }
+      t.lines(pb, n); return of;
+    },
+    refract(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ sx, /** @type {number} */ sy) { t.refract(x + dx, y + dy, w, h, sx, sy); return of; },
   };
   return of;
 }
 
-// the displacement fields (wind, wave, ripple, noise, pulse, disturb) every mover can read: live/field.js
+// the displacement fields every mover can read (createField, fieldSum, fieldWind, sumWind): live/field.js
 export * from './field.js';
+// the lee of the solids (bakeShelter), which createWind({ shelter }) bakes for itself: live/shelter.js
+export * from './shelter.js';

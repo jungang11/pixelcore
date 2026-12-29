@@ -9,8 +9,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as RIGS from './rigs.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
-const E = await import(pathToFileURL(path.join(ROOT, 'skills/pixelcore/assets/engine/pixelcore.js')).href);
-const { encodePNG, decodePNG } = await import(pathToFileURL(path.join(ROOT, 'skills/pixelcore/scripts/lib/png.mjs')).href);
+const E = await import(pathToFileURL(path.join(ROOT, 'skills/pxa/engine-0.3/assets/engine/pixelcore.js')).href);
+const { encodePNG, decodePNG } = await import(pathToFileURL(path.join(ROOT, 'skills/pxa/engine-0.3/scripts/lib/png.mjs')).href);
 const [shots, out] = process.argv.slice(2).map((p) => path.resolve(p));
 fs.mkdirSync(out, { recursive: true });
 const rd = (n) => decodePNG(fs.readFileSync(path.join(shots, n)));

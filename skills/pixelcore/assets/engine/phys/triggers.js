@@ -15,6 +15,8 @@
 //
 // Boxes are { x, y, w, h } in world px, top-left; touching edges do not overlap (a box covers [x, x + w)).
 
+import { takes } from '../core/options.js';
+
 /** @typedef {{ x: number, y: number, w: number, h: number }} Box */
 
 /**
@@ -46,11 +48,14 @@ export function boxContains(b, x, y) {
  * @property {boolean} [inside]    zone: the body is in it now
  */
 
+const TRIGGERS_OPTIONS = takes('createTriggers', 'spawn');
+
 /**
  * A set of pickups, checkpoints and zones tested against one actor box per tick.
  * @param {{ spawn?: { x: number, y: number } }} [o]  the respawn point before any checkpoint (body top-left)
  */
 export function createTriggers(o = {}) {
+  TRIGGERS_OPTIONS(o);
   /** @type {Trigger[]} */
   const list = [];
   const t = {
@@ -136,6 +141,8 @@ export function createTriggers(o = {}) {
  *   the first tick it does (-1 = never)
  */
 
+const JUMP_ARC_OPTIONS = takes('jumpArc', 'vx dir hold:rise maxTicks');
+
 /**
  * The path of a ground jump with the platformer's own rules (createPlatformer): take-off at -JUMP_SPEED, gravity,
  * the half-gravity apex while held, the release cut, MAX_FALL; horizontal speed approaching `dir · RUN_MAX` at the
@@ -150,6 +157,7 @@ export function createTriggers(o = {}) {
  * @returns {JumpArc}
  */
 export function jumpArc(feel, o = {}) {
+  JUMP_ARC_OPTIONS(o);
   const F = /** @type {any} */ (feel);
   const dt = 1 / 60;
   const JS = F.JUMP_SPEED ?? 285, G = F.GRAVITY ?? 900, HALF = F.HALF_GRAV_THRESHOLD ?? 40, CUT = F.JUMP_CUT_MULT ?? 0.45;

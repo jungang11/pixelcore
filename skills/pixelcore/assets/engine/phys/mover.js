@@ -28,6 +28,7 @@
 
 import { TILE } from '../world/grid.js';
 import { scaleTable } from '../core/scale.js';
+import { takes } from '../core/options.js';
 export { createHeightfield, HEIGHTFIELD_NONE } from './heightfield.js';
 export { boxesOverlap, boxContains, createTriggers, jumpArc } from './triggers.js';
 
@@ -419,6 +420,8 @@ function standable(k, tm, px, py) {
   return tm.oneWayTop(px >> 3, py >> 3);
 }
 
+const SOLID_OPTIONS = takes('Solid', 'oneWay material');
+
 export class Solid {
   /**
    * @param {MoverWorld} world
@@ -426,6 +429,7 @@ export class Solid {
    * @param {{ oneWay?: boolean, material?: number }} [opts]
    */
   constructor(world, x, y, w, h, opts = {}) {
+    SOLID_OPTIONS(opts);
     this.world = world;
     this.x = Math.round(x);
     this.y = Math.round(y);

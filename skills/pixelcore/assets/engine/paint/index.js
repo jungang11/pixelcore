@@ -25,12 +25,12 @@
 //   scatter    min-distance scatter with density masks, cluster masks, placement along surface runs; varySet: many
 //              instances of one recipe that never read as clones; scatterSurface: points ON a form, far to near
 //   plate      tone-index canvas: carve openings, beards, form shading, despeckle, flush
-//   backdrop   silhouettes for far planes: ridgelines, skylines, puff masses, crown bands, columns / ruins, cloud banks
+//   backdrop   silhouettes for far planes: ridgelines, skylines, crown bands, columns / ruins
 //   dither     ordered / blue-noise thresholds, dithered seams between ramp steps, banded gradients
 //   prop       sprites from primitives: stamp to any layer with haze, selective outline, directional rim, weathering
 //   emissive   windows, glowing signs, embers / stars; emissive + constant-GI byte conventions
 //   shape      tapered-blade fans, scalloped silhouette edges, masses of small marks, coatings that break by blocks
-//   air        skies (banded gradient with a glow, cloud fields lit from one side, stars, light curtains, lit discs) and
+//   air        skies (banded gradient with a glow, stars, light curtains, lit discs) and
 //              veilTones: the palette entries a translucent / additive volume needs
 //   water      reflections baked into wet ground / water (broken mirrored rows); tileLayer for layers that loop
 //   calm       big calm areas that stay alive: large soft structure in 2–3 clean values (softField), rows of streaks
@@ -44,10 +44,7 @@
 //   build      built structures as lit forms: walls (front + side planes, door voids, windows, shutters, lit panes,
 //              plank and eave shade), roofs (slope / pitched / hip, shingle or plank rows), plank decks, lattice trusses, hulls with strakes, sewn canvas (envelopes, sails, awnings) —
 //              a plane normal on every px, material steps only, no painted shade
-//   heapfloor   a floor of heaps seen from above (heapFloor: irregular heaps with shade in the valleys, or form 'scallop' =
-//              rows of scallops; crestRows for moving marks on the crests); one heaped mass on a level base (heapMass)
-//   heap       irregular heaps of unequal lobes shaded in bands that follow the form (heapLobes, heapRow, paintHeap):
-//              the generator behind heapMass and heapFloor, for any heaped mass; lobeSpread measures a row's variety
+//   (a mass of round lumps, painted once: cloud, drifts, foam, fog: paintLobes, lobes.js)
 //   cliff      rock as cut facets with cracks, ledges and one continuous lit flank (cliffFace); facetCell
 //   ink        framing ink in two or three unlit tones: rope, coils, posts with caps, chain, leaf masses, an inner
 //              form line inside any silhouette (inkRope, inkCoil, inkPost, inkChain, inkLeaves, inkForm)
@@ -57,6 +54,8 @@
 //              bakeCast: the cast shadow of any form on what stands behind it along the key, in one buffer (by depth
 //              gap) or from a nearer plane (its silhouette thrown; light through its openings is what stays unshaded),
 //              written as ao, as key shade (planes behind the play plane) or as tone
+//   slant      things built on a floor plan and seen at a slant (2:1, three-quarter, any turn): walls, roofs, boxes,
+//              prisms, posts, openings as rows of data
 export * from './tone.js';
 export * from './noise.js';
 export * from './surface.js';
@@ -77,8 +76,12 @@ export * from './frame.js';
 export * from './tree.js';
 export * from './room.js';
 export * from './build.js';
-export * from './heapfloor.js';
-export * from './heap.js';
+export { growPlant, growPaint, GROW_PRESETS, LEAF_SHAPES } from './grow.js';
+export { bakeStack } from './stack.js';
+export { paintTree, paintWood, TREE_KINDS, TREE_STANDS } from './trees.js';
+export { closeShape, CLOSE_WAYS } from './close.js';
+export { hueScheme, hueMix, hueGap, hueColor, HUE_PAIRS, HUE_KEYS } from './hues.js';
+export { createSlantView, arcPoints } from './slant.js';
 export * from './cliff.js';
 export * from './ink.js';
 export * from './rimbake.js';
@@ -89,3 +92,7 @@ export * from './form-surface.js';
 export * from './form-likeness.js';
 export * from './compose-recipe.js';
 export * from './compose-field.js';
+export { quietField } from './quiet.js';   // where a picture holds its breath: less contrast, fewer marks, away from what counts
+export * from './letters.js';      // createLetters, shapeRows, LETTER_FORMS, LETTER_MARKS, LETTER_STYLES
+export * from './form-land.js';    // formLand
+export * from './soft-traits.js';  // SOFT_EDGES, SOFT_INSIDES, SOFT_FEET, createSoftFinish, createSoftLobes, softRow, evenOut, settleTones

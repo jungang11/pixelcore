@@ -15,15 +15,20 @@
 // Steep parts: a runner walks up rises of `stepUp` px per px (mover.js Actor.stepUp; platformer feel STEP_UP:
 // 1 = 45°, 2 ≈ 63°); steeper is a wall. The platformer can slide down slopes steeper than feel.SLIDE_ANGLE.
 
+import { takes } from '../core/options.js';
+
 /** Column value meaning "no ground here" (also `hf.NONE`). */
 export const HEIGHTFIELD_NONE = 32767;
 const NONE = HEIGHTFIELD_NONE;
+
+const OPTIONS = takes('createHeightfield', 'width x0 bottom material');
 
 /**
  * @param {{ width: number, x0?: number, bottom?: boolean, material?: number }} o   bottom: true allocates a bottom row
  *        too (overhangs); material: the id actors standing on it report as groundMat (footstep sounds; default 0)
  */
 export function createHeightfield(o) {
+  OPTIONS(o);
   const width = Math.max(1, o.width | 0), x0 = o.x0 | 0;
   const top = new Int16Array(width).fill(NONE);
   const bottom = o.bottom ? new Int16Array(width).fill(NONE) : null;

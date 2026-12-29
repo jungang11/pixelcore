@@ -1,21 +1,29 @@
 // @ts-check
 // live/movers — the large, slow movers of a scene (LiveKits, see live/core.js): what turns, what travels, what rides
-// at a mooring, and the clouds. They are what keeps the part of a frame above and behind the play band alive.
+// at a mooring. They are what keeps the part of a frame above and behind the play band alive. The look is yours: painted `art`, rows of a
+// `shape`, or `draw: (b, x, y, kit) => …` for what drifts or bobs; a wheel you painted yourself turns as a part (createPart).
 //
-//   createRotor(o)        blades round a hub: cloth sails on spars, a propeller, a wheel; speed fixed, or led by the wind
+//   createRotor(o)        arms round a hub: cloth sails on spars, a propeller, a wheel (a thin ring, or one with a body: a mill
+//                         wheel, a cart wheel, a helm, a crank); speed fixed, led by the wind, or turned by hand
 //   createDrifter(o)      a body that travels a path (wrap or back and forth) with a slow bob, carrying kits and lights
 //   createBobber(o)       a body at a mooring: it bobs, leans with the wind, dips under a load; its lines sag and,
 //                         when they run out of slack, go taut and pull it back
-//   createCloudDrift(o)   wisps and puffs drifting through a band, wrapping
+//   (small clouds that drift through a band: lobes/lie.js, box)
+//
+//   life.add(createRotor({ x: 400, y: 90, r: 34, speed: 0.4, windGain: 0.5, colors: WOOD }));                 // cloth sails; look: 'blade', 'rim'
+//   life.add(createDrifter({ path: [[-40, 80], [680, 60]], speed: 12, w: 40, h: 14, shape: 'hull', colors: WOOD }));
+//   life.add(createBobber({ x: 210, y: 300, w: 56, h: 18, shape: 'hull', moor: [{ x: 170, y: 292, dx: -24, dy: -6 }], colors: WOOD }));
 //
 // Shared options: `seed`, `z`, `front` (>= 0.5 = pass 1), `colors` (a ramp of 0xRRGGBB, dark to light; neutral greys
 // by default), `preset`, `plane` (live/core.js: the kit lives in a background or fore plane's own layer px; createLife
-// draws it there at that plane's depth, so far rotors, far vessels and cloud streaks scroll with their layer to
+// draws it there at that plane's depth, so far rotors and far vessels scroll with their layer to
 // the pixel and scripts/rigid.mjs passes with them on screen). Give a kit on a plane the tones of that plane.
+// Presets are rows of data: ROTOR_PRESETS and, for a body, BODY_SHAPES. `preset` (a body: `shape`) takes a
+// name or a row of your own (presetRow in live/core.js): a turnstile is { blades: 3, speed: .4, hub: 2 }.
 //
-// Rules these kits keep: a mover's place is a function of scene time (a drifter and a cloud band are closed-form,
-// so they are where they should be whenever the camera comes back); with ctx.v[CLOOP] > 0 everything is closed-form
-// and seamless (speeds snap to whole turns or laps per loop; a drifter or cloud too slow for one lap per loop
+// Rules these kits keep: a mover's place is a function of scene time (a drifter is closed-form,
+// so it is where it should be whenever the camera comes back); with ctx.v[CLOOP] > 0 everything is closed-form
+// and seamless (speeds snap to whole turns or laps per loop; a drifter too slow for one lap per loop
 // shuttles instead of travelling: say so in the notes). Every coordinate handed to the batch is a whole pixel (a
 // pixel centre for thin lines); update and draw allocate nothing and never hash. A mover casts no light and writes
 // no spill of its own: a carried lamp lights from where it is carried, its spill is NOT carried (a spill is a fixed
@@ -28,9 +36,9 @@
 // createPainted kit (live/painted.js) that the mover CARRIES: `art: { layer, name, art }` on a drifter, a bobber or a
 // floater (live/rides.js) makes one and carries it at the body's centre (then `shape` defaults to 'none': nothing is
 // drawn by the batch), or `mover.carry(createPainted({ ... }), dx, dy)` for more than one piece (an envelope 2 px
-// over a hull 1 px: two movers). What rides along: any kit with moveTo() (lamp, rotor, hanger, net, painted art, a
-// createDeck collision deck), any other kit drawn moved (build it round 0, 0), and `mover.tie(span, end, dx, dy)`
-// keeps one end of a createSpan on the body (a mooring line, a gangway rope: add the span to the manager AFTER the
+// over a hull 1 px: two movers). What rides along: any kit with moveTo() (lamp, rotor, a swung or joined thread, painted art, a
+// createDeck collision deck), any other kit drawn moved (build it round 0, 0), and `mover.tie(thread, end, dx, dy)`
+// keeps one end of a thread (threads/strung.js) on the body (a mooring line, a gangway rope: add it to the manager AFTER the
 // mover). A carried kit is told its carrier (`carried(owner)`), its facing (`setFace(face)`, when it turns) and its tilt
 // (`tiltQ(q)`, q = 4096 x px of y per px of x, when it changes): painted art shears with it, a deck stands riders on it.
 //
@@ -43,13 +51,17 @@
 import { hash2 } from '../core/rng.js';
 import { makeStyle, LINE_STRIDE } from '../gfx/batch.js';
 import { Z } from '../gfx/depth.js';
-import { scaleOf, frameScale } from '../core/scale.js';
-import { periodOf, instSeed, onPlane, createOffsetBatch, CT, CLOOP } from './core.js';
+import { scaleOf, scaleTable } from '../core/scale.js';
+import { outlineOf } from '../core/style.js';
+import { takes, takenBy } from '../core/options.js';
+import { periodOf, instSeed, onPlane, createOffsetBatch, createOffsetFx, presetRow, presetTable, CT, CLOOP } from './core.js';
 import { createPainted } from './painted.js';
+import { bakeWheel } from './gear.js';
 
 /** @typedef {import('./core.js').LiveKit} LiveKit @typedef {import('./core.js').LiveCtx} LiveCtx
- * @typedef {{ seed?: number, z?: number, front?: number, colors?: number[], preset?: string,
- *   plane?: import('./core.js').PlaneOpts | import('./core.js').Plane }} MoverCommon */
+ * @typedef {{ seed?: number, z?: number, front?: number, colors?: number[],
+ *   plane?: import('./core.js').PlaneOpts | import('./core.js').Plane }} MoverCommon
+ * @typedef {string | ReadonlyArray<ReadonlyArray<number>>} BodyShape   a name of BODY_SHAPES, or rows of your own */
 
 const TAU = Math.PI * 2, S = LINE_STRIDE;
 const GREYS = [0x2c2c2c, 0x4a4a4a, 0x6c6c6c, 0x909090];
@@ -71,42 +83,81 @@ const V0 = new Float64Array(8);                                   // a context a
 
 // ---- rotor ------------------------------------------------------------------------------------------------------
 
-/** `width` and `inner` are shares of the radius; `speed` rad/s (+ = clockwise on screen); `windGain` rad/s per unit of wind
- * @type {Record<string, { blades: number, width: number, inner: number, speed: number, windGain: number, hub: number }>} */
-const ROTORS = {
-  sail: { blades: 4, width: 0.3, inner: 0.25, speed: 0.5, windGain: 0.9, hub: 1 },
-  prop: { blades: 2, width: 0.3, inner: 0, speed: 9, windGain: 0, hub: 1 },
-  wheel: { blades: 8, width: 0, inner: 0, speed: 0.8, windGain: 0, hub: 1 },
-};
+/**
+ * The rotors that go by a name: rows for createRotor. A row holds any of its options. From `mill` on they are wheels with
+ * a body (look 'heavy'); their sizes under 1 are shares of the radius, so a row holds at any size.
+ * @type {Readonly<Record<string, Readonly<Record<string, any>>>>}
+ */
+export const ROTOR_PRESETS = presetTable({
+  sail: { look: 'panel', blades: 4, width: 0.3, inner: 0.25, speed: 0.5, windGain: 0.9, hub: 1 },
+  prop: { look: 'blade', blades: 2, width: 0.3, inner: 0, speed: 9, windGain: 0, hub: 1 },
+  wheel: { look: 'rim', blades: 8, width: 0, inner: 0, speed: 0.8, windGain: 0, hub: 1 },
+  mill: { look: 'heavy', r: 48, speed: 0.4, blades: 8, th: 0.09, rim: [{ w: 0.17, boards: 16 }], cogs: { n: 24, out: 0.16, in: 0.05, w: 0.06, tone: 0.6 }, hub: 0.15, hubTone: 0.6 },
+  buckets: { look: 'heavy', r: 48, speed: 0.4, blades: 8, th: 0.08, rim: [{ w: 0.07, boards: 16, tone: 0.6 }, { w: 0.13, open: true }, { w: 0.07, boards: 8 }],
+    cogs: { n: 24, out: 0, in: 0.24, w: 0.045, skew: 9, tone: 0.8 }, hub: 0.15, hubTone: 0.6 },
+  cart: { look: 'heavy', r: 14, blades: 10, th: [0.15, 0.1], rim: [{ w: 1, trim: true, tone: 0.4 }, { w: 0.18, boards: 5, tone: 0.6 }], hub: 0.24 },
+  driver: { look: 'heavy', r: 16, blades: 14, th: 0.06, rim: [{ w: 0.08, trim: true, tone: 0.75 }, { w: 0.1, tone: 0.5 }], hub: 0.18, pin: 0.42, arm: 0.2, weight: 0.24, spokeTone: 0.5 },
+  helm: { look: 'heavy', r: 16, speed: 0, blades: 8, th: 0.12, rim: [{ w: 0.2, boards: 8, form: 'round', tone: 0.6 }], cogs: { n: 8, out: 0.36, w: 0.13, tone: 0.75 }, hub: 0.24, hubTrim: true },
+  bicycle: { look: 'heavy', r: 16, blades: 12, th: 1, spokeTone: 0.7, rim: [{ w: 0.1, trim: true, tone: 0.2, form: 'round' }, { w: 1, tone: 0.9 }], hub: 2 },
+  tyre: { look: 'heavy', r: 11, blades: 5, th: [0.24, 0.3], rim: [{ w: 0.3, trim: true, tone: 0.3, form: 'round' }, { w: 1, tone: 0.9 }], disc: 0.1, hub: 0.18, spokeTone: 0.8 },
+  disc: { look: 'heavy', r: 6, blades: 4, th: 0.5, disc: 0.1, rim: [{ w: 1, trim: true, tone: 0.7 }, { w: 0.14, tone: 0.5 }], hub: 0.3, spokeTone: 0.4 },
+  cog: { look: 'heavy', r: 16, blades: 5, th: 0.16, rim: [{ w: 0.2 }], cogs: { n: 15, out: 0.16, in: 0.1, w: 0.18, tone: 0.5 }, hub: 0.24 },
+  crank: { look: 'heavy', r: 12, blades: 0, rim: 0, pin: 0.99, arm: 0.2, hub: 0.24 },
+});
+/** what a row of the caller's may leave out */
+const ROTOR = { look: 'blade', blades: 4, width: 0, inner: 0, speed: 1, windGain: 0, hub: 1 };
+const LOOKS = ['panel', 'blade', 'rim', 'heavy'];
+
+const ROTOR_OPTIONS = takes('createRotor', 'seed z front colors plane preset look x y r blades speed windGain inertia phase squash steps width inner hub th pin rim spokeTone spokeTrim '
+  + 'cogs disc hubTone hubTrim pinSize arm weight light trim unit', '', { cogs: 'n out in w skew tone trim knob' });
 
 /**
- * Blades round the hub (x, y), `r` px long. `preset` (also the look): 'sail' = a spar with a cloth panel on its
- * trailing side (a wind-driven rotor), 'prop' = tapered blades (a propeller), 'wheel' = spokes inside a rim, with paddles
- * when `width` > 0 (a water wheel, a cart wheel, a gear). `speed` is the turning rate in rad/s; `windGain` adds the
- * scene's wind to it (rad/s at wind.at = 1; the rotor follows over `inertia` s, and a gust turns it faster).
+ * Arms round the hub (x, y), `r` px long: `blades` of them (4). `preset` is a name of ROTOR_PRESETS ('sail') or a row of
+ * your own. `look` says what an arm carries: 'panel' = a spar with a cloth on its trailing side, from `inner` (0) of the
+ * radius out (a mill); 'blade' (the default of a row) = a blade that is widest in the middle (a propeller, a fan);
+ * 'rim' = spokes inside a ring 1 px wide (a far or a light wheel); 'heavy' = a wheel with a body, below. `width` (0) is that
+ * of the cloth or the blade, as a share of the radius: below 1.5 px the bare arms are left (a turnstile, the hands of a
+ * clock); under 'rim' it is the length in px of a paddle at the end of each spoke. `hub` (1): the hub is 2 hub - 1 px wide, 0 = none.
+ * `speed` (1) is the turning rate in rad/s, + = clockwise on screen; `windGain` (0) adds the scene's wind to it (rad/s at
+ * wind.at = 1; the rotor follows over `inertia` s, and a gust turns it faster).
  * `squash` < 1 turns the disc away from the viewer (0.2 = a propeller seen almost from the side); `steps` > 0 holds
  * the angle in that many steps per turn. In a loop the speed snaps to a whole number of blade spacings per loop and
- * the wind is left out. `spin(dw)` kicks it; `moveTo(x, y)` carries the hub (a rotor on a drifter).
- * @param {MoverCommon & { x?: number, y?: number, r?: number, blades?: number, speed?: number, windGain?: number,
- *   inertia?: number, phase?: number, squash?: number, steps?: number, width?: number, inner?: number, hub?: number,
- *   th?: number }} [o]   colors: [spar, panel, hub] (the ramp's dark, mid and light) · th: spar width px (1)
- * @returns {LiveKit & { angle: number, omega: number, spin: (dw: number) => void, moveTo: (x: number, y: number) => void }}
+ * the wind is left out. `spin(dw)` kicks it; `moveTo(x, y)` carries the hub (a rotor on a drifter). turnTo(a) holds it at
+ * angle a (radians), every look: a crank that a key loop turns, a wheel that rolls as far as its cart goes; turnTo(null) lets it run.
+ * HEAVY wheels: the rows mill (paddles), buckets, cart, driver, helm, bicycle, tyre, disc, cog, crank of ROTOR_PRESETS, or `look: 'heavy'` with a wheel row of
+ * your own (live/gear.js has every option: ref.mjs api live/gear). `rim` px wide or rings from the outside in, boarded, round or bevelled;
+ * spokes `th` px thick; `cogs` = paddles, buckets, teeth or grips; `disc`, `weight`; `colors` the ramp it is made of, `trim` the second one
+ * (tyre, bands, pins). `rim` given to another row makes it heavy too.
+ *   life.add(createRotor({ preset: 'mill', x: 300, y: 200, r: 52, colors: WOOD, trim: IRON }));
+ * CRANK PIN. `pin` px from the hub on the first arm (the arm's end when it is left out): pin(out) says which px it is on NOW, for a rod
+ * (createRod in live/gear.js) or a hand; with `pin` given, life.attach(kit, wheel) rides the pin too.
+ * @param {MoverCommon & { preset?: string | Record<string, any>, look?: 'panel'|'blade'|'rim'|'heavy', x?: number, y?: number, r?: number,
+ *   blades?: number, speed?: number, windGain?: number, inertia?: number, phase?: number, squash?: number, steps?: number,
+ *   width?: number, inner?: number, hub?: number, th?: number | ArrayLike<number>, pin?: number } & Omit<import('./gear.js').WheelRow, 'th'>} [o]
+ *   colors: [spar, panel, hub] (the ramp's dark, mid and light) · th: spar width px (1)
+ * @returns {LiveKit & { angle: number, omega: number, spin: (dw: number) => void, moveTo: (x: number, y: number) => void,
+ *   turnTo: (a: number | null) => void, roll: (A: Float64Array, i: number) => void, pin: (out: any) => any, r: number, sym: number,
+ *   steps?: number, prepare?: () => any }}   sym: it looks the same after 1 / sym of a turn
  */
 export function createRotor(o = {}) {
-  const name = o.preset ?? 'sail';
-  if (!ROTORS[name]) throw new Error(`createRotor: no preset "${name}" (have: ${Object.keys(ROTORS).join(', ')})`);
-  const p = { ...ROTORS[name], ...o };
-  const H = new Float32Array([Math.round(p.x ?? 0), Math.round(p.y ?? 0)]), r = Math.max(2, p.r ?? 14 * scaleOf(o.unit).k), n = Math.max(1, Math.round(p.blades));
+  ROTOR_OPTIONS(o);
+  const UK = scaleOf(o.unit).k, row = presetRow('createRotor', ROTOR_PRESETS, o.preset ?? 'sail'), look = o.look ?? (o.rim !== undefined ? 'heavy' : row.look ?? ROTOR.look);
+  if (!LOOKS.includes(look)) throw new Error(`createRotor: no look "${look}" (have: ${LOOKS.join(', ')})`);
+  if (look === 'heavy') return heavyRotor({ ...row, r: (row.r ?? 14) * UK, ...o });
+  const rim = look === 'rim', p = { ...ROTOR, ...scaleTable(row, rim ? ['r', 'width'] : ['r'], UK), ...o };   // (a paddle is px, a blade a share)
+  const H = new Float32Array([Math.round(p.x ?? 0), Math.round(p.y ?? 0)]), r = Math.max(2, p.r ?? 14 * UK), n = Math.max(1, Math.round(p.blades));
   const seed = instSeed(H[0], H[1], p.seed ?? 0), sq = clamp(p.squash ?? 1, 0.05, 1), steps = Math.max(0, Math.round(p.steps ?? 0));
-  const bw = name === 'wheel' ? p.width : p.width * r, r0 = p.inner * r, hub = Math.max(0, Math.round(p.hub)), inertia = Math.max(0.05, p.inertia ?? 1.5);
+  const bw = rim ? p.width : p.width * r, r0 = p.inner * r, hub = Math.max(0, Math.round(p.hub)), inertia = Math.max(0.05, p.inertia ?? 1.5);
   const ramp = p.colors ?? GREYS, cSpar = tone(ramp, 0.15), cPanel = tone(ramp, 0.6), cHub = tone(ramp, 1);
   const pass = (p.front ?? 0) >= 0.5 ? 1 : 0, ST = makeStyle({ z: p.z ?? Z.PROP - 0.02, ...PLAIN, shade: 'flat' });
-  const quads = name !== 'wheel' && bw >= 1.5, seg = name === 'wheel' ? clamp(Math.round(r * 0.9), 8, 24) : 0, pad = name === 'wheel' && bw > 0 ? n : 0;
+  const quads = !rim && bw >= 1.5, seg = rim ? clamp(Math.round(r * 0.9), 8, 24) : 0, pad = rim && bw > 0 ? n : 0;
   const nl = n + seg + pad, lb = new Float32Array(nl * S), Q = new Int16Array(quads ? n * 8 : 0);
   const stat = new Float32Array(2), bounds = new Float32Array(4), ph0 = p.phase ?? hash2(seed & 0xffff, 5, 3) * TAU;
   for (let i = 0; i < nl; i++) { lb[i * S + 4] = i < n ? p.th ?? 1 : 1; lb[i * S + 5] = i < n || i >= n + seg ? cSpar : cPanel; }
   // angle, rate, loop length, loop rate: doubles in closure variables are boxed on every write (16 B a tick each)
   const RS = new Float64Array([ph0, p.speed, 0, p.speed]), TH = 0, OM = 1, LT = 2, LW = 3;
+  let held = false;
+  const PN = new Int32Array(2), crank = p.pin ? Math.min(r, p.pin) : r;
   const fit = () => {
     const m = r + Math.abs(bw) + 2;
     bounds[0] = H[0] - m; bounds[1] = H[1] - m; bounds[2] = bounds[3] = m * 2;
@@ -118,12 +169,13 @@ export function createRotor(o = {}) {
   };
   const pose = () => {
     const th = RS[TH], a0 = steps > 0 ? (Math.round((th * steps) / TAU) * TAU) / steps : th, x = H[0], y = H[1];
+    PN[0] = Math.floor(x + Math.cos(a0) * sq * crank); PN[1] = Math.floor(y + Math.sin(a0) * crank);
     for (let i = 0; i < n; i++) {
       const a = a0 + (i * TAU) / n, c = Math.cos(a), s = Math.sin(a), dx = c * sq, nx = -s * sq, k = i * S;
       lb[k] = pc(x); lb[k + 1] = pc(y); lb[k + 2] = pc(x + dx * r); lb[k + 3] = pc(y + s * r);
       if (quads) {
         const q = i * 8;
-        if (name === 'sail') {
+        if (look === 'panel') {
           Q[q] = Math.round(x + dx * r0); Q[q + 1] = Math.round(y + s * r0); Q[q + 2] = Math.round(x + dx * r); Q[q + 3] = Math.round(y + s * r);
           Q[q + 4] = Math.round(x + dx * r + nx * bw); Q[q + 5] = Math.round(y + s * r + c * bw);
           Q[q + 6] = Math.round(x + dx * r0 + nx * bw); Q[q + 7] = Math.round(y + s * r0 + c * bw);
@@ -140,8 +192,9 @@ export function createRotor(o = {}) {
     }
   };
   fit(); pose();
-  return onPlane({
-    kind: 'rotor', bounds, count: n, reactive: false, stat,
+  const kit = {
+    kind: 'rotor', bounds, count: n, reactive: false, stat, r,
+    /** it looks the same after 1 / sym of a turn */ sym: p.pin ? 1 : n,
     /** the angle of the first blade, radians (0 = pointing +x, growing clockwise on screen) */
     get angle() { return RS[TH]; },
     /** the turning rate now, rad/s */
@@ -150,10 +203,17 @@ export function createRotor(o = {}) {
     spin(dw) { RS[OM] += dw; stat[1]++; },
     /** @param {number} x @param {number} y */
     moveTo(x, y) { H[0] = Math.round(x); H[1] = Math.round(y); fit(); pose(); },
+    /** Hold it at angle `a`, radians, until the next call; null = let it run. @param {number | null} a */
+    turnTo(a) { held = a !== null; if (a !== null) { RS[TH] = a; pose(); } },
+    /** turnTo(A[i]): the angle read out of a typed array (what a carrier calls every tick: no float crosses the call) @param {Float64Array} A @param {number} i */
+    roll(A, i) { held = true; RS[TH] = A[i]; pose(); },
+    /** the px the crank pin is on now → out[0], out[1] @param {Float32Array | number[]} out */
+    pin(out) { out[0] = PN[0]; out[1] = PN[1]; return out; },
     /** @param {number} dt @param {LiveCtx} ctx */
     update(dt, ctx) {
       const T = ctx.v[CLOOP], was = RS[TH];
-      if (T > 0) {
+      if (held) RS[OM] = 0;
+      else if (T > 0) {
         if (T !== RS[LT]) { RS[LT] = T; const k = Math.round((p.speed * T * n) / TAU); RS[LW] = ((p.speed !== 0 && k === 0 ? (p.speed < 0 ? -1 : 1) : k) * TAU) / (n * T); }
         RS[OM] = RS[LW]; RS[TH] = ph0 + RS[OM] * ctx.v[CT];
       } else {
@@ -173,40 +233,104 @@ export function createRotor(o = {}) {
       b.lines(lb, nl);
       if (hub > 0) b.rect(H[0] - hub + 1, H[1] - hub + 1, hub * 2 - 1, hub * 2 - 1, cHub);
     },
-    reset() { RS[TH] = ph0; RS[OM] = p.speed; RS[LT] = 0; stat[0] = 0; pose(); },
-  }, p.plane, H);
+    reset() { held = false; RS[TH] = ph0; RS[OM] = p.speed; RS[LT] = 0; stat[0] = 0; pose(); },
+  };
+  if (p.pin) /** @type {any} */ (kit).tip = kit.pin;          // what life.attach reads: a kit on it rides the pin
+  return /** @type {any} */ (onPlane(kit, p.plane, H));
+}
+
+/** createRotor with a body: the pictures of live/gear.js, one per step of the turn. @param {any} p @returns {any} */
+function heavyRotor(p) {
+  const H = new Float32Array([Math.round(p.x ?? 0), Math.round(p.y ?? 0)]), seed = instSeed(H[0], H[1], p.seed ?? 0);
+  const B = bakeWheel({ ...takenBy('bakeWheel', p), seed: p.seed ?? seed & 0xffff }), steps = B.steps, m = B.reach;
+  // (wheels with a pin start alike: a rod joins them)
+  const speed = p.speed ?? 1, wg = p.windGain ?? 0, inertia = Math.max(0.05, p.inertia ?? 1.5), ph0 = p.phase ?? (p.pin ? 0 : hash2(seed & 0xffff, 5, 3) * TAU);
+  const pass = (p.front ?? 0) >= 0.5 ? 1 : 0, ST = makeStyle({ z: p.z ?? Z.PROP - 0.02, ...PLAIN, shade: 'flat' });
+  const RS = new Float64Array([ph0, speed, 0, speed]), TH = 0, OM = 1, LT = 2, LW = 3, PN = new Int32Array(2), stat = new Float32Array(2), bounds = new Float32Array(4);
+  let step = 0, held = false;
+  const fit = () => { bounds[0] = H[0] - m[0] - 1; bounds[1] = H[1] - m[1] - 1; bounds[2] = m[0] * 2 + 3; bounds[3] = m[1] * 2 + 3; };
+  const pose = () => { step = Math.round((RS[TH] / TAU) * steps) | 0; };
+  fit(); pose();
+  const kit = {
+    kind: 'rotor', bounds, count: B.steps, reactive: false, stat, r: B.r, sym: B.sym,
+    /** pictures in a full turn */ steps,
+    get angle() { return RS[TH]; },
+    get omega() { return RS[OM]; },
+    /** @param {number} dw */
+    spin(dw) { RS[OM] += dw; stat[1]++; },
+    /** @param {number} x @param {number} y */
+    moveTo(x, y) { H[0] = Math.round(x); H[1] = Math.round(y); fit(); },
+    /** @param {number | null} a */
+    turnTo(a) { held = a !== null; if (a !== null) { RS[TH] = a; pose(); } },
+    /** @param {Float64Array} A @param {number} i */
+    roll(A, i) { held = true; RS[TH] = A[i]; pose(); },
+    /** @param {Float32Array | number[]} out */
+    pin(out) { B.pinAt(step, PN); out[0] = H[0] + PN[0]; out[1] = H[1] + PN[1]; return out; },
+    /** make every picture now (else each when it is first shown) */
+    prepare() { B.prepare(); return kit; },
+    /** @param {number} dt @param {LiveCtx} ctx */
+    update(dt, ctx) {
+      const T = ctx.v[CLOOP], was = RS[TH];
+      if (held) RS[OM] = 0;
+      else if (T > 0) {                                        // a loop: a whole number of the turns after which it looks the same
+        if (T !== RS[LT]) { RS[LT] = T; const k = Math.round((speed * T * B.sym) / TAU); RS[LW] = ((speed !== 0 && k === 0 ? (speed < 0 ? -1 : 1) : k) * TAU) / (B.sym * T); }
+        RS[OM] = RS[LW]; RS[TH] = ph0 + RS[OM] * ctx.v[CT];
+      } else {
+        const want = speed + (wg !== 0 ? wg * ctx.wind.at(H[0], H[1]) : 0);
+        RS[OM] += (want - RS[OM]) * Math.min(1, dt / inertia);
+        RS[TH] += RS[OM] * dt;
+        if (RS[TH] > TAU * 64 || RS[TH] < -TAU * 64) RS[TH] -= Math.round(RS[TH] / TAU) * TAU;
+      }
+      stat[0] = Math.abs(RS[TH] - was) * B.r;
+      pose();
+    },
+    /** @param {any} b @param {LiveCtx} _ctx @param {0|1} ps */
+    draw(b, _ctx, ps) {
+      if (ps !== pass) return;
+      const P = B.at(step), X = H[0] | 0, Y = H[1] | 0;
+      b.style(ST);
+      for (let i = 0; i < P.n; i++) b.facet(X + P.x[i], Y + P.y[i], P.w[i], P.h[i], P.c[i], P.q[i]);
+    },
+    reset() { held = false; RS[TH] = ph0; RS[OM] = speed; RS[LT] = 0; stat[0] = 0; pose(); },
+  };
+  if (p.pin) /** @type {any} */ (kit).tip = kit.pin;
+  return onPlane(/** @type {any} */ (kit), p.plane, H);
 }
 
 // ---- bodies that carry ------------------------------------------------------------------------------------------
 
-// body shapes: rows of [x, y, w, h (shares of the body box), tone 0..1], top to bottom
-/** @type {Record<string, number[][]>} */
-const SHAPES = {
+/**
+ * The bodies a drifter, a bobber and a floater know by name: rows of [x, y, w, h (shares of the body's box), tone 0..1 of
+ * `colors`], drawn in order. `shape` takes a name or such rows of your own: [[0, .6, 1, .4, .2], [.3, 0, .4, .6, .7]].
+ * @type {Readonly<Record<string, ReadonlyArray<ReadonlyArray<number>>>>}
+ */
+export const BODY_SHAPES = presetTable({
+  none: [],
   crate: [[0, 0, 1, 1, 0.5], [0, 0, 1, 0.15, 0.7], [0, 0.85, 1, 0.15, 0.25]],
   hull: [[0, 0, 1, 0.2, 0.7], [0.04, 0.2, 0.92, 0.3, 0.45], [0.1, 0.5, 0.8, 0.28, 0.3], [0.2, 0.78, 0.6, 0.22, 0.15]],
   pod: [[0.22, 0, 0.56, 0.1, 0.85], [0.08, 0.1, 0.84, 0.14, 0.75], [0, 0.24, 1, 0.2, 0.6], [0.08, 0.44, 0.84, 0.14, 0.45], [0.22, 0.58, 0.56, 0.1, 0.3],
     [0.44, 0.68, 0.12, 0.12, 0.15], [0.34, 0.8, 0.32, 0.2, 0.35]],
   buoy: [[0.4, 0, 0.2, 0.3, 0.85], [0.2, 0.3, 0.6, 0.4, 0.55], [0, 0.7, 1, 0.3, 0.3]],
-};
+});
 
 /**
- * What a drifter, a bobber and a floater share: the drawn body (rows of a preset shape, `draw`, or nothing under
+ * What a drifter, a bobber and a floater share: the drawn body (rows of a `shape`, `draw`, or nothing under
  * painted `art`) and the kits it carries. For a mover of your own: B = bodyOf(opts); B.owner = kit; B.paint(); each
  * tick B.step(dt, ctx, X, Y, face) with whole px; B.draw(b, ctx, pass, X, Y, face, kit); kit.carry = B.carry ...
  * @param {any} p options @returns {any}
  */
 export function bodyOf(p) {
   const w = Math.max(1, Math.round(p.w ?? 24 * scaleOf(p.unit).k)), h = Math.max(1, Math.round(p.h ?? 12 * scaleOf(p.unit).k)), ramp = p.colors ?? GREYS, left = -(w >> 1), top = -(h >> 1);
-  const name = p.shape ?? p.preset ?? (p.art ? 'none' : 'crate');
-  if (!p.draw && name !== 'none' && !SHAPES[name]) throw new Error(`no body shape "${name}" (have: ${Object.keys(SHAPES).join(', ')}, none; or give draw(b, x, y, kit, ctx))`);
-  const rows = name === 'none' ? [] : SHAPES[name] ?? SHAPES.crate, nb = rows.length;
+  const shape = p.shape ?? p.preset ?? (p.art ? 'none' : 'crate');
+  if (typeof shape === 'string' && !p.draw && !Object.hasOwn(BODY_SHAPES, shape)) throw new Error(`no body shape "${shape}" (have: ${Object.keys(BODY_SHAPES).join(', ')}), or give rows of your own, or draw(b, x, y, kit, ctx)`);
+  const rows = p.draw ? [] : typeof shape === 'string' ? BODY_SHAPES[shape] : shape, nb = rows.length;
   const rx = new Int16Array(nb), ry = new Int16Array(nb), rw = new Int16Array(nb), rh = new Int16Array(nb), rc = new Int32Array(nb);
   for (let i = 0; i < nb; i++) {
     const r = rows[i];
     rx[i] = left + Math.round(r[0] * w); ry[i] = top + Math.round(r[1] * h); rw[i] = Math.max(1, Math.round(r[2] * w)); rh[i] = Math.max(1, Math.round(r[3] * h));
     rc[i] = tone(ramp, r[4]);
   }
-  const zS = p.z ?? Z.PROP - 0.02, ST = makeStyle({ z: zS, ...PLAIN, outline: p.outline ?? null, shade: p.shade ?? 'flat' });
+  const zS = p.z ?? Z.PROP - 0.02, ST = makeStyle({ z: zS, ...PLAIN, outline: outlineOf(p.outline, ramp), shade: p.shade ?? 'flat' });
   /** styles for a `draw` that shades per primitive: body = the one set before draw; flat / round / bevel at the same depth */
   const styles = { body: ST, flat: makeStyle({ z: zS, ...PLAIN, shade: 'flat' }), round: makeStyle({ z: zS, ...PLAIN, shade: 'round' }), bevel: makeStyle({ z: zS, ...PLAIN, shade: 'bevel' }) };
   const pass = (p.front ?? 0) >= 0.5 ? 1 : 0, ob = createOffsetBatch();
@@ -215,6 +339,7 @@ export function bodyOf(p) {
   /** @type {any[]} */ const ties = [];
   /** @type {number[]} */ const td = [];
   /** @type {LiveCtx | null} */ let actx = null;
+  /** @type {any} */ let of = null;
   /** a carried kit lives on its carrier's plane (or on none): it is drawn through the carrier, so its light must agree */
   const share = () => {
     const pl = B.owner ? B.owner.plane || null : null;
@@ -225,6 +350,11 @@ export function bodyOf(p) {
     /** the body's tilt this tick in 1/4096 px of y per px of x (set by the owner before step(); an int, so it crosses
      *  the call to a carried kit's tiltQ unboxed) and the tilt the carried kits were last told */
     tilt: new Int32Array(2),
+    /** px the ends of the body move at most, when what it carries is to stay on its px of the leaning body (live/vehicle.js sets
+     *  it); 0: only what takes tiltQ leans */
+    glue: 0,
+    /** px the body is lower `dx` px to the right of its middle: what its painted art is sheared by there */
+    lift(/** @type {number} */ dx) { const m = B.glue; if (m === 0) return 0; const y = Math.round((dx * B.tilt[1]) / 4096); return y < -m ? -m : y > m ? m : y; },
     /** whole-px place and facing of the body at its last step (the owner sets it once before paint() / the first carry) */
     at: new Int32Array([0, 0, 1]),
     /** `art`: painted pieces made and carried at the body's centre (+ their own dx, dy) @type {any[]} */
@@ -238,9 +368,9 @@ export function bodyOf(p) {
         B.arts.push(B.carry(k, dx, dy));
       }
     },
-    /** Keep end `end` (0 | 1) of a span (anything with end(i, x, y): createSpan) at (dx, dy) from the body's centre. */
+    /** Keep end `end` (0 | 1) of a thread (anything with end(i, x, y): threads/strung.js) at (dx, dy) from the body's centre. */
     tie(/** @type {any} */ span, end = 1, dx = 0, dy = 0) {
-      if (!span || typeof span.end !== 'function') throw new Error('tie: needs a kit with end(i, x, y) (createSpan)');
+      if (!span || typeof span.end !== 'function') throw new Error('tie: needs a kit with end(i, x, y) (createThreads, strung)');
       ties.push(span); td.push(end ? 1 : 0, Math.round(dx), Math.round(dy));
       return span;
     },
@@ -254,12 +384,13 @@ export function bodyOf(p) {
       if (kit.carried) kit.carried(B.owner);
       if (kit.setFace) kit.setFace(B.at[2]);
       if (kit.tiltQ) kit.tiltQ(B.tilt[1]);
-      if (kit.moveTo) kit.moveTo(B.at[0] + Math.round(dx) * B.at[2], B.at[1] + Math.round(dy));   // where the body is now
+      if (kit.moveTo) kit.moveTo(B.at[0] + Math.round(dx) * B.at[2], B.at[1] + Math.round(dy) + B.lift(Math.round(dx) * B.at[2]));   // where the body is now
       if (kit.compose) kit.compose();                         // painted art: in the layer's arrays before the first upload
       if (actx && kit.attach) kit.attach(actx);
       return kit;
     },
     attach(/** @type {LiveCtx} */ ctx) { actx = ctx; share(); for (let i = 0; i < kids.length; i++) if (kids[i].attach) kids[i].attach(ctx); },
+    detach() { actx = null; for (let i = 0; i < kids.length; i++) if (kids[i].detach) kids[i].detach(); },
     /** px the carried kits moved in the last step() (a typed slot: a double returned from a closure is boxed) */
     moved: new Float64Array(1),
     /** move and step the carried kits; B.moved[0] = the px they moved */
@@ -272,11 +403,11 @@ export function bodyOf(p) {
         const k = kids[i];
         if (turned && k.setFace) k.setFace(face);
         if (tilted && k.tiltQ) k.tiltQ(tq);
-        if (k.moveTo) k.moveTo(X + kd[i * 2] * face, Y + kd[i * 2 + 1]);
+        if (k.moveTo) k.moveTo(X + kd[i * 2] * face, Y + kd[i * 2 + 1] + B.lift(kd[i * 2] * face));
         k.update(dt, ctx);
         moved += k.stat[0];
       }
-      for (let i = 0, q = 0; i < ties.length; i++, q += 3) ties[i].end(td[q], X + td[q + 1] * face, Y + td[q + 2]);
+      for (let i = 0, q = 0; i < ties.length; i++, q += 3) ties[i].end(td[q], X + td[q + 1] * face, Y + td[q + 2] + B.lift(td[q + 1] * face));
       B.moved[0] = moved;
     },
     /** the carrier is culled: carried kits whose state is a function of scene time (`always`, or a spill) still step */
@@ -289,21 +420,29 @@ export function bodyOf(p) {
         if (turned && k.setFace) k.setFace(face);
         if (tilted && k.tiltQ) k.tiltQ(tq);
         if (!k.always && !k.areas) continue;
-        if (k.moveTo) k.moveTo(X + kd[i * 2] * face, Y + kd[i * 2 + 1]);
+        if (k.moveTo) k.moveTo(X + kd[i * 2] * face, Y + kd[i * 2 + 1] + B.lift(kd[i * 2] * face));
         if (k.tick) k.tick(dt, ctx); else k.update(dt, ctx);
       }
-      for (let i = 0, q = 0; i < ties.length; i++, q += 3) ties[i].end(td[q], X + td[q + 1] * face, Y + td[q + 2]);
+      for (let i = 0, q = 0; i < ties.length; i++, q += 3) ties[i].end(td[q], X + td[q + 1] * face, Y + td[q + 2] + B.lift(td[q + 1] * face));
     },
     draw(/** @type {any} */ b, /** @type {LiveCtx} */ ctx, /** @type {number} */ ps, /** @type {number} */ X, /** @type {number} */ Y, /** @type {number} */ face, /** @type {any} */ kit) {
       if (ps === pass) {
         b.style(ST);
         if (p.draw) p.draw(b, X, Y, kit, ctx);
-        else if (nb) for (let i = 0; i < nb; i++) b.rect(X + (face < 0 ? 2 * left + w - rx[i] - rw[i] : rx[i]), Y + ry[i], rw[i], rh[i], rc[i]);
+        else if (nb) for (let i = 0; i < nb; i++) { const x = face < 0 ? 2 * left + w - rx[i] - rw[i] : rx[i]; b.rect(X + x, Y + ry[i] + B.lift(x + (rw[i] >> 1)), rw[i], rh[i], rc[i]); }
       }
       for (let i = 0; i < kids.length; i++) {
         const k = kids[i];
         if (!k.draw) continue;
-        if (k.moveTo) k.draw(b, ctx, ps); else k.draw(ob.bind(b, X + kd[i * 2] * face, Y + kd[i * 2 + 1]), ctx, ps);
+        if (k.moveTo) k.draw(b, ctx, ps); else k.draw(ob.bind(b, X + kd[i * 2] * face, Y + kd[i * 2 + 1] + B.lift(kd[i * 2] * face)), ctx, ps);
+      }
+    },
+    /** what the carried kits draw with r.fx (smoke, air): an owner that has it hands it on */
+    drawFx(/** @type {any} */ fx, /** @type {LiveCtx} */ ctx, /** @type {number} */ X, /** @type {number} */ Y, /** @type {number} */ face) {
+      for (let i = 0; i < kids.length; i++) {
+        const k = kids[i];
+        if (!k.drawFx) continue;
+        if (k.moveTo || k.fxSpace === 'world') k.drawFx(fx, ctx); else k.drawFx((of ?? (of = createOffsetFx())).bind(fx, X + kd[i * 2] * face, Y + kd[i * 2 + 1] + B.lift(kd[i * 2] * face)), ctx);
       }
     },
     lights(/** @type {any} */ r, /** @type {LiveCtx} */ ctx) {
@@ -333,28 +472,31 @@ export function bodyOf(p) {
   return B;
 }
 
+const DRIFTER_OPTIONS = takes('createDrifter', 'seed z front colors plane path x y dx dy speed mode:wrap|ping phase flip w h pad shape preset shade outline art bob draw unit', '', { bob: 'amp period' });
+
 /**
  * A body w x h px (centre at its place) that travels `path` at `speed` px/s: `mode: 'wrap'` runs it start to end
  * and starts again (put both ends where nothing shows them), 'ping' goes there and back, easing at the turns and
  * facing the way it goes (`flip: false` keeps its face). `bob` adds a slow rise and fall. Its place is closed-form
  * in scene time, and the manager keeps it stepping when it is culled (`always`), so its bounds travel with it.
- * The body is `shape` ('crate', 'hull', 'pod', 'buoy': rows in your `colors`) or `draw(b, x, y, kit, ctx)` (the
+ * The body is `shape` ('crate', 'hull', 'pod', 'buoy' of BODY_SHAPES or rows of your own, in your `colors`) or `draw(b, x, y, kit, ctx)` (the
  * style is set; x, y whole px of the centre; kit.face is -1 when it is turned). `carry(kit, dx, dy)` rides a kit on
- * it: a rotor, a lamp, a hanger or a net is moved along (moveTo), anything else is drawn moved (build it round
+ * it: a rotor, a lamp, a swung or joined thread is moved along (moveTo), anything else is drawn moved (build it round
  * 0, 0). `pos` = [x, y, vx, vy]. In a loop the lap snaps to a whole number per loop; slower than one lap per loop
  * it shuttles +- speed x T / 2 pi about `phase` of the path instead.
  * `art`: painted pieces ({ layer, name, art, dx, dy, ... } as createPainted, or a list) carried at the centre (see
  * the header); `kit.styles` { body, flat, round, bevel } for a `draw` that shades per primitive; `tie(span, end, dx, dy)`.
  * @param {MoverCommon & { path?: ArrayLike<number> | ArrayLike<ArrayLike<number>>, x?: number, y?: number,
  *   dx?: number, dy?: number, speed?: number, mode?: 'wrap'|'ping', phase?: number, flip?: boolean, w?: number,
- *   h?: number, pad?: number, shape?: string, shade?: string, outline?: number | null, art?: any,
+ *   h?: number, pad?: number, shape?: BodyShape, preset?: BodyShape, shade?: string, outline?: number | null, art?: any,
  *   bob?: { amp?: number, period?: number }, draw?: (b: any, x: number, y: number, kit: any, ctx: LiveCtx) => void }} [o]
  *   path: [[x, y], ...] or flat [x, y, ...]; or x, y + dx, dy (one leg) · phase 0..1 of the lap · pad: px the bounds
- *   reach past the body (8; make it cover what is carried)
+ *   reach past the body (8; make it cover what is carried) · preset: another word for `shape`
  * @returns {LiveKit & { pos: Float32Array, face: number, length: number, carry: <K>(kit: K, dx?: number, dy?: number) => K,
  *   lights: (r: any, ctx: LiveCtx) => number, lit: boolean }}
  */
 export function createDrifter(o = {}) {
+  DRIFTER_OPTIONS(o);
   const p = { ...o }, B = bodyOf(p), UK = scaleOf(o.unit).k;
   const raw = /** @type {any} */ (p.path ?? [p.x ?? 0, p.y ?? 0, (p.x ?? 0) + (p.dx ?? 120 * UK), (p.y ?? 0) + (p.dy ?? 0)]);
   const flat = typeof raw[0] === 'number', np = flat ? raw.length >> 1 : raw.length;
@@ -412,7 +554,7 @@ export function createDrifter(o = {}) {
     get face() { return face; },
     /** true while a carried light is lit */
     get lit() { return B.lit(); },
-    carry: B.carry, tie: B.tie, attach: B.attach, lights: B.lights, sync: B.sync, styles: B.styles, arts: B.arts,
+    carry: B.carry, tie: B.tie, attach: B.attach, detach: B.detach, lights: B.lights, sync: B.sync, styles: B.styles, arts: B.arts,
     /** @param {number} dt @param {LiveCtx} ctx */
     update(dt, ctx) {
       place(ctx.v, dt);
@@ -434,6 +576,9 @@ export function createDrifter(o = {}) {
 
 const NL = 7;   // points of a drawn mooring line
 
+const BOBBER_OPTIONS = takes('createBobber', 'seed z front colors plane x y w h pad shape preset shade art outline bob sway lean windGain stiff damp pull press moor draw unit', '',
+  { bob: 'amp period', sway: 'amp period' });
+
 /**
  * A body w x h px at rest at (x, y) (its centre) that rides there: it rises and falls `bob.amp` px, sways `sway.amp`
  * px and leans `lean` px per unit of wind, on a spring (`stiff`, `damp`). `moor`: lines from fixed anchors
@@ -445,7 +590,7 @@ const NL = 7;   // points of a drawn mooring line
  * only, lines drawn from where it is. `pos` = [x, y, vx, vy]; `moveTo(x, y)` moves the rest point.
  * `art`, `styles`, `tie` as createDrifter. With a createDeck carried on it (live/rides.js) it is a RIDE: the deck's
  * collision moves with the body, whoever stands on it is carried, and their weight dips it (`load`).
- * @param {MoverCommon & { x?: number, y?: number, w?: number, h?: number, pad?: number, shape?: string, shade?: string,
+ * @param {MoverCommon & { x?: number, y?: number, w?: number, h?: number, pad?: number, shape?: BodyShape, preset?: BodyShape, shade?: string,
  *   art?: any, outline?: number | null, bob?: { amp?: number, period?: number }, sway?: { amp?: number, period?: number },
  *   lean?: number, windGain?: number, stiff?: number, damp?: number, pull?: number, press?: number,
  *   moor?: Array<{ x: number, y: number, dx?: number, dy?: number, slack?: number, color?: number, th?: number }>,
@@ -455,6 +600,7 @@ const NL = 7;   // points of a drawn mooring line
  *   moveTo: (x: number, y: number) => void, bump: (x: number, y: number, vx: number, vy: number) => boolean }}
  */
 export function createBobber(o = {}) {
+  BOBBER_OPTIONS(o);
   const p = { ...o }, B = bodyOf(p);
   const R = new Float32Array([p.x ?? 0, p.y ?? 0]), seed = instSeed(R[0], R[1], p.seed ?? 0), ramp = p.colors ?? GREYS;
   const bobA = p.bob ? p.bob.amp ?? 1.5 : 1.5, bobW = TAU / (p.bob && p.bob.period ? p.bob.period : periodOf(B.w * 2, seed) * 1.4), bobP = hash2(seed & 0xffff, 9, 2) * TAU;
@@ -494,7 +640,7 @@ export function createBobber(o = {}) {
     kind: 'bobber', bounds, count: 1 + nm, reactive: true, stat, pos, tension,
     get face() { return 1; },
     get lit() { return B.lit(); },
-    carry: B.carry, tie: B.tie, attach: B.attach, lights: B.lights, sync: B.sync, styles: B.styles, arts: B.arts,
+    carry: B.carry, tie: B.tie, attach: B.attach, detach: B.detach, lights: B.lights, sync: B.sync, styles: B.styles, arts: B.arts,
     /** `n` riders stand on a deck it carries (createDeck reports every tick): it rides lower and is dragged along by `vx`. */
     load(/** @type {number} */ n, /** @type {number} */ _off, /** @type {number} */ vx) { if (n > 0) kit.bump(0, 0, vx, 0); },
     /** Kick the body, px/s. @param {number} vx @param {number} [vy] */
@@ -540,106 +686,4 @@ export function createBobber(o = {}) {
   B.at[0] = Math.round(pos[0]); B.at[1] = Math.round(pos[1]);
   B.paint();
   return /** @type {any} */ (kit);
-}
-
-// ---- clouds -----------------------------------------------------------------------------------------------------
-
-const CROWS = 8, CF = 5;   // rows per cloud (a puff uses 4, a wisp 3 … 8); fields per row: dx, dy, w, h, colour
-
-/**
- * Clouds drifting through the band x .. x + w, y .. y + h: `kind` 'wisp' (a streak with a cloud's silhouette: 3 … 8
- * rows stacked into a lens, one row in the middle its whole length, every other row shorter and set off sideways, so
- * both ends taper to a tail one row thick in steps and no edge is ruled; light rows on top, shade rows under), 'puff'
- * (stepped lobes on a flat base, light on top) or 'mix'. Wisps are for OPEN sky, in tones a step or two from the sky
- * behind them; over a painted cloud bank use 'puff', or move the painted rows themselves (createRowDrift).
- * Each keeps its row, its size (`size`: [min, max] width px;
- * default wisp 44..120, puff 26..64 at 640x360, scaled with the frame) and its own speed
- * (`speed` px/s, - = toward -x, +- `speedVar`). `shear` (0.5) spreads the speed over the band's height, top rows
- * slower and bottom rows faster by that share (- = the other way), so the rows of the field slide past each other
- * and a wide mass of cloud is never dead: at speed 3 the top row does 2.25 px/s and the bottom 3.75. For rows of
- * PAINTED cloud or water use createRowDrift (live/painted.js). A cloud leaves past one end of the band and comes in at
- * the other, so make the band wider than what its plane ever shows (the layer's own width) or let the ends lie
- * behind something. `colors`: [shade, body, light] — on a plane, that plane's sky tones (two close values read as
- * cloud; a strong contrast reads as an object). Closed-form in scene time; in a loop every cloud does a whole
- * number of laps, or shuttles when it is too slow for one.
- * @param {MoverCommon & { x?: number, y?: number, w?: number, h?: number, count?: number, density?: number,
- *   speed?: number, speedVar?: number, shear?: number, kind?: 'wisp'|'puff'|'mix', size?: [number, number] }} [o]
- * @returns {LiveKit & { xs: Float32Array, ys: Int16Array, ws: Int16Array }}
- */
-export function createCloudDrift(o = {}) {
-  const p = { ...o }, x = Math.round(p.x ?? 0), y = Math.round(p.y ?? 0), UK = scaleOf(o.unit).k, w = Math.max(8, Math.round(p.w ?? frameScale().w)), h = Math.max(1, Math.round(p.h ?? 60 * UK));
-  const kind = p.kind ?? p.preset ?? 'wisp', seed = instSeed(x, y, p.seed ?? 0), speed = p.speed ?? 3 * UK, sv = p.speedVar ?? 0.35;
-  const n = Math.max(1, Math.min(64, Math.round(p.count ?? (w / (90 * UK)) * (p.density ?? 1)))), shear = p.shear ?? 0.5;
-  const lo = p.size ? p.size[0] : Math.round((kind === 'puff' ? 26 : 44) * UK), hi = p.size ? p.size[1] : Math.round((kind === 'puff' ? 64 : 120) * UK);
-  const ramp = p.colors ?? [0x9a9a9a, 0xc4c4c4, 0xe6e6e6], cS = tone(ramp, 0), cB = tone(ramp, 0.5), cL = tone(ramp, 1);
-  const pass = (p.front ?? 0) >= 0.5 ? 1 : 0, ST = makeStyle({ z: p.z ?? Z.PROP - 0.02, ...PLAIN, shade: 'flat' });
-  const span = w + hi, xs = new Float32Array(n), ys = new Int16Array(n), ws = new Int16Array(n), x0 = new Float32Array(n), sp = new Float32Array(n);
-  const rows = new Int32Array(n * CROWS * CF), lw = new Float32Array(n), la = new Float32Array(n), stat = new Float32Array(2);
-  let maxH = 1;
-  const CS = new Float64Array([-1]);                             // the loop length the speeds were snapped for
-  for (let i = 0; i < n; i++) {
-    const cw = Math.round(lo + (hi - lo) * hash2(i, 1, seed)), puff = kind === 'puff' || (kind === 'mix' && hash2(i, 2, seed) < 0.5), q = i * CROWS * CF;
-    ws[i] = cw; ys[i] = y + Math.round(hash2(i, 3, seed) * Math.max(0, h - 1));
-    x0[i] = ((i + 0.15 + 0.7 * hash2(i, 4, seed)) / n) * span;
-    sp[i] = speed * (1 + sv * (hash2(i, 5, seed) * 2 - 1)) * (1 + shear * ((ys[i] - y) / Math.max(1, h - 1) - 0.5));
-    /** @param {number} r @param {number} dx @param {number} dy @param {number} rw @param {number} rh @param {number} c */
-    const row = (r, dx, dy, rw, rh, c) => { rows[q + r * CF] = Math.round(dx); rows[q + r * CF + 1] = dy; rows[q + r * CF + 2] = Math.max(1, Math.round(rw)); rows[q + r * CF + 3] = rh; rows[q + r * CF + 4] = c; };
-    if (puff) {
-      const t = Math.max(2, Math.round(cw / 9)), a = 0.12 + 0.2 * hash2(i, 6, seed);
-      row(0, 0, 0, cw, t, cS); row(1, cw * 0.08, -t, cw * 0.8, t, cB);
-      row(2, cw * a, -t * 2, cw * 0.34, t, cL); row(3, cw * (0.5 + 0.15 * hash2(i, 7, seed)), -t * 2 + (t > 2 ? 1 : 0), cw * 0.26, t, cL);
-      maxH = Math.max(maxH, t * 3);
-    } else {
-      // a wisp: R rows stacked into a lens. ONE row, the spine, spans the wisp; the others follow a half sine (the
-      // top and bottom rows a third to two thirds of it), end at least `tail` px short of each end of the spine and
-      // are set off from one another: a lean one way (the wind's shear) plus each row's own jitter, never by more
-      // than the rows overlap. So both ends step down to a tail one row thick, and neither the top nor the bottom
-      // edge is one ruled line
-      const RH = Math.max(1, Math.round(UK)), R = Math.max(3, Math.min(CROWS, Math.round(cw / (14 * UK)))), spine = R >> 1, tail = Math.max(1, Math.round(cw * 0.05));
-      const lean = (hash2(i, 6, seed) < 0.5 ? -1 : 1) * (0.2 + 0.15 * hash2(i, 7, seed)), nl = Math.ceil(R / 3), nsh = R >= 4 ? Math.max(1, Math.floor(R / 4)) : 1;
-      for (let r = 0; r < R; r++) {
-        const v = (r + 0.5) / R, share = 0.3 + 0.7 * Math.pow(Math.sin(Math.PI * v), 0.9);
-        const rw = r === spine ? cw : Math.max(2, Math.min(cw - 2 * tail, Math.round(cw * share)));
-        const mid = cw * (0.5 + lean * (v - 0.5) + 0.07 * (hash2(i, 8 + r, seed) * 2 - 1));
-        const dx = r === spine ? 0 : Math.max(tail, Math.min(cw - rw - tail, Math.round(mid - rw / 2)));
-        row(r, dx, (r - spine) * RH, rw, RH, r < nl ? cL : r >= R - nsh ? cS : cB);
-      }
-      maxH = Math.max(maxH, R * RH);
-    }
-  }
-  const bounds = new Float32Array([x - hi, y - maxH, w + hi * 2, h + maxH + 4]);
-  /** every cloud's x at scene time t; stat[0] = the px they moved */
-  const place = (/** @type {Float64Array} */ v, /** @type {number} */ dt) => {
-    const t = v[CT], T = v[CLOOP];
-    if (T !== CS[0]) {
-      CS[0] = T;
-      for (let i = 0; i < n; i++) {
-        const k = T > 0 ? Math.round((sp[i] * T) / span) : 0;
-        lw[i] = T > 0 ? (k * span) / T : sp[i]; la[i] = T > 0 && k === 0 ? (sp[i] * T) / TAU : 0;   // laps per loop, or a shuttle
-      }
-    }
-    let moved = 0;
-    for (let i = 0; i < n; i++) {
-      const u = x0[i] + lw[i] * t + (la[i] !== 0 ? la[i] * Math.sin((TAU * t) / T + i * 2.4) : 0), was = xs[i];
-      xs[i] = x - hi + (u - Math.floor(u / span) * span);
-      moved += dt > 0 ? Math.abs(lw[i] !== 0 ? lw[i] * dt : xs[i] - was) : 0;
-    }
-    stat[0] = moved;
-  };
-  place(V0, 0); CS[0] = -1; stat[0] = 0;
-  return onPlane({
-    kind: 'clouds', bounds, count: n, reactive: false, stat, xs, ys, ws,
-    /** @param {number} dt @param {LiveCtx} ctx */
-    update(dt, ctx) { place(ctx.v, dt); },
-    /** @param {any} b @param {LiveCtx} _ctx @param {0|1} ps */
-    draw(b, _ctx, ps) {
-      if (ps !== pass) return;
-      b.style(ST);
-      for (let i = 0, q = 0; i < n; i++) {
-        const X = Math.floor(xs[i]), Y = ys[i];
-        for (let r = 0; r < CROWS; r++, q += CF) if (rows[q + 3] > 0) b.rect(X + rows[q], Y + rows[q + 1], rows[q + 2], rows[q + 3], rows[q + 4]);
-      }
-    },
-    reset() { CS[0] = -1; place(V0, 0); CS[0] = -1; stat[0] = 0; },
-  }, p.plane, x, y);
 }

@@ -21,6 +21,8 @@
 //
 // Deterministic, allocation-free per frame.
 
+import { takes } from '../core/options.js';
+
 /**
  * @typedef {Object} Glints
  * @property {Float64Array} u @property {Float64Array} v      rest-space points
@@ -166,6 +168,8 @@ const lin = (/** @type {number} */ c) => { const v = c / 255; return v <= 0.0404
  * @property {number[]} L        perceptual lightness (0..1, cube root of luminance) of each lit step
  */
 
+const OPTIONS = takes('rampUnderLight', 'fill litClamp minStep');
+
 /**
  * How a material ramp holds up under a light: every step lit by fill + light (the strongest value the figure
  * meets), capped at litClamp the way the composite caps it. Build-time check (allocates a small result).
@@ -178,6 +182,7 @@ const lin = (/** @type {number} */ c) => { const v = c / 255; return v <= 0.0404
  * @returns {RampLightCheck}
  */
 export function rampUnderLight(ramp, light, o = {}) {
+  OPTIONS(o);
   const fill = o.fill ?? [0.1, 0.1, 0.1], cap = o.litClamp ?? 0.7, minStep = o.minStep ?? 0.035;
   /** @type {number[]} */ const L = [];
   let clipped = 0, distinct = 0;

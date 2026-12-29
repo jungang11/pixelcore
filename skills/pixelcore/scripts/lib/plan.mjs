@@ -11,7 +11,7 @@
 // edge direction suggests a form, hot blobs become lamps, the lit side of the masses gives the key. It traces nothing:
 // every shape is a box, an ellipse or an outline of a few points, and the builder paints it with the primitives.
 
-import { resizeBox, crop, createImage, fillRect, strokeRect, drawLabel, blit, resizeNearest, rgbToOklab, oklabToRgb } from './image.mjs';
+import { resizeBox, crop, createImage, fillRect, strokeRect, drawLabel, blit, resizeNearest, rgbToOklab, oklabToRgb } from './pixels.mjs';
 import { extractPalette, buildRamps } from './quant.mjs';
 import { labPlanes, readRect, REGION } from './region.mjs';
 import { blockoutScene, validatePlan, planShapeBox, planTone, planFirstView, PLAN_VERSION } from '../../assets/engine/world/blockout.js';
@@ -37,7 +37,7 @@ export function sizeFor(img) {
 }
 
 /** Centre crop to an aspect. @param {Img} img @param {number} aspect w / h */
-function cropAspect(img, aspect) {
+export function cropAspect(img, aspect) {
   const a = img.width / img.height;
   if (Math.abs(a - aspect) < 0.01) return img;
   if (a > aspect) { const w = Math.round(img.height * aspect); return crop(/** @type {any} */ (img), (img.width - w) >> 1, 0, w, img.height); }
@@ -651,15 +651,18 @@ export function planFromImage(img, o = {}) {
 /** The questions a brief answers, in the order to answer them. A plan from a text brief is these answers. */
 export const PLAN_QUESTIONS = Object.freeze([
   'size: the frame in px, and scene: how many frames wide and tall the scene is ("2.5 frames wide" is a scene size, not a format); a scene larger than the frame: start, the point the first view is centred on (a game: where the hero stands), and which named subjects that view holds',
+  'hero: which shape the eye goes to first (hero: true), the share of the frame it fills (10 to 25 % is usual) and whether it is lighter, darker or warmer than what is behind it; a picture without one: what the eye does first',
   'planes: how many layers of depth, nearest to farthest; which one holds what the eye (or the actor) is on; is there an open backdrop behind them all',
   'value: for each plane, how dark its darks and how light its lights are (0–100); where the lightest and the darkest thing in the frame sit',
   'shapes: the 6 to 20 largest masses, each as a box or an outline in fractions of the scene, on which plane, in what tone; each person or animal as a box of its own height (figure: true)',
   'form: which way each mass faces — face-on (flat), a turned or receding surface (plane: pitch, yaw, horizon), a round body (round), an irregular mass (relief)',
   'material: what covers each mass — the size of its marks against the frame, and whether they run in rows, in boards, in clumps or not at all',
+  'palette: which hues the masses have, which the shade, and why these and not orange and blue (tone.mjs start "<subject>" --light "<hour>" draws three unlike ones; its --json gives the ramps)',
   'light: where the key comes from (azimuth, elevation, in front of or behind the scene), its colour; how light the shade looks near and far (fill: a tone 0..1, not an ambient level); the haze colour and how much of it the farthest plane takes',
   'sources: every local light — where, what colour, how far it reaches; which shapes glow',
   'mirrors: which surfaces reflect, about which line',
   'motion: what moves, and how — carried by wind, flowing, turning, cycling, flickering — and how far',
+  'event: a loop or a film: the one thing that happens in it, where and at which second, and what feels it (three things at least), or why nothing should',
   'regions: the 3 to 8 masses that must read right; they are compared one by one with the reference or with the plan',
 ]);
 
@@ -676,34 +679,52 @@ export const FILL = Object.freeze({ near: 0.4, far: 0.5 });
  * An empty brief to fill in (JSON). @param {[number, number]} [size]
  * @param {string} [kind] 'game': the same brief shaped as a level (a scene two frames wide, a start, the ground as a
  *   slab the collision grid is made from); anything else: one frame, one mass
+ * @param {string} [view] 'above', for a game: a floor seen from above, two frames each way, with walls, a gap and things to pick up
  */
-export function planTemplate(size = [640, 360], kind = '') {
-  const game = kind === 'game';
+export function planTemplate(size = [640, 360], kind = '', view = '') {
+  const above = view === 'above', game = kind === 'game' && !above;
   return { _questions: PLAN_QUESTIONS,
     _fields: {
       colours: 'a number or "#rrggbb" text, anywhere a colour is asked for',
-      planes: 'a count, or names nearest to farthest (the play plane and the sky are added): ["mid", "far"]; a shape may also sit on "fore" (in front) or "sky"',
+      planes: 'a count, or names nearest to farthest: ["mid", "far"], or as plan.json has them: [{ name, depth }] (0 the play plane, 1 the farthest, under 0 in front). The play plane and the sky are added when they are missing (backdrop: false: no sky); a shape may also sit on "sky" or, in front, on "fore": seldom needed, and on one side only (edges: "dark corners" when the user wants the dark frame)',
+      ...(above ? { view: '"above": the play plane is a floor seen from above; no sky, no ground in section, and the first page walks eight ways on it. On that plane: a wall is cast "slab" (it blocks), a gap is role "opening" (one falls in; the plane below shows through it), a thing to pick up is group "pickup"' } : {}),
       scene: '[frames wide, frames tall] · start: [x, y], the point the first view is centred on, as shares of the scene (only when the scene is larger than the frame; default: the left end, at the foot)',
-      shape: '{ id, plane, box: [x, y, w, h] (kind: "ellipse" for a round one) or outline: [[x, y], …], tone, form, pattern, role, edge, emis, reflect, gloss, transl, unlit, cast, group, moves, figure }',
+      shape: '{ id, plane, box: [x, y, w, h] (kind: "ellipse" for a round one) or outline: [[x, y], …], tone, form, pattern, role, edge, emis, reflect, gloss, transl, unlit, cast, group, moves, figure, hero }',
+      hero: 'true on the shape the picture is about, whatever it is (a person, a lamp, a bridge; several for a pair or a string): plan-check says whether its tone stands off what is behind it, and the first page keeps everything else a step quieter',
       figure: 'true on the box of a person or an animal: its height is the figure\'s height; it is a stand-in for a figure from the figure kit and casts nothing',
       form: '"flat" | "relief" | { kind: "plane", pitch, yaw, horizon } | { kind: "round", of: "sphere" | "dome" | "cylinder" | "cylinderX" | "cone" }, + ridged: { along: "u" | "v", period, profile }',
       pattern: '"courses" | "boards" | "panels" | "tiles" | "scales" | "weave" | "clumps" | "streaks" | "cells" | "grain" | "marks" | "none", or { kind, cell } (cell: a share of the shorter side)',
       role: '"mass" | "opening" | "accent" | "light" (a light glows at emis 110 unless it says: 90 to 130 keeps a small lamp a lamp, more blooms it into a disc) · edge: { kind: "wobble" | "chip" | "scallop" | "step", amp, cell } (shares of the shorter side) · moves: "move" | "turn" | "warp" | "flow" | "cycle" | "flicker" (see moves)',
-      moves: 'an op name, or { op, field, amp, period }: shorthand for ONE motion row of this shape. For an amp or a period write them here or in a motion row for the shape (the row then wins and moves fills what it leaves out); never the same motion twice',
+      moves: 'an op name, or { op, field, amp, period, pin }: shorthand for ONE motion row of this shape. For an amp, a period or a pin write them here or in a motion row for the shape (the row then wins and moves fills what it leaves out); never the same motion twice',
       cast: '"none" | "form" | "slab" (slab: ground or a ledge seen in section; in a game the slabs of the play plane are the collision grid). Left out: a mass on the play plane is "form", and "none" when a lamp stands on it (a caster shuts in a lamp that stands on it)',
       emis: 'a byte, 0 to 255 (not a share): how much the shape glows. A light\'s body is 90 to 130',
       fill: '{ near, far }: TONES 0..1, how light the shade looks near and far, not env.ambient. ambient = linear(fill) tinted toward the haze colour: 0.2 gives 0.03 (near black), 0.4 gives 0.13, 0.5 gives 0.21; an ambient.near of .10 to .20 is a fill.near of 0.35 to 0.48',
       lamp: '{ x, y, radius, color, plane } (x, y: shares of the scene; radius: a share of the shorter side)',
-      mirror: '{ axis: "y" (a level line) | "x" (an upright line), line, plane } (a shape with reflect and no mirror gets its own top edge)',
-      motion: '{ shape: id, op, field: "wind" | "wave" | "ripple" | "noise" | "pulse" | "disturb", amp, period } (amp: a share of the shorter side; period: seconds)',
+      mirror: '{ axis: "y" (a level line) | "x" (an upright line), line, plane: "play" } (a shape with reflect and no mirror gets its own top edge)',
+      motion: '{ shape: id, op, field: "wind" | "wave" | "ripple" | "noise" | "pulse" | "disturb" | "vortex" | "curl" | "orbit" | "home" | "front", amp, period, pin: [u, v] } (amp: a share of the shorter side; period: seconds; pin: where it is held, shares of the shape\'s own box: [0.5, 0] a sign, [0.5, 0.5] a wheel, [0, 0.5] a flag on its pole)',
+      event: '{ kind: "thud" (a heavy thing lands) | "tap" (a light one) | "call" (heard far off: a bell, a horn, a shout) | "gust" | "blast" | "flare" | "dip" (light comes up, sinks), at: seconds, x, y (shares of the scene) }, or a row of your own (ref.mjs api live/cue). Left out: a gust; false: nothing happens',
       region: '{ name, box: [x, y, w, h], shape: id }',
     },
-    size, scene: game ? [2, 1] : [1, 1], ...(game ? { start: [0.12, 1] } : {}), planes: 3, backdrop: true,
-    shapes: game ? [{ id: 'ground', plane: 'play', box: [0, 0.89, 1, 0.11], tone: 0x808080, form: 'flat', pattern: 'none', role: 'mass', cast: 'slab' },
+    size, ...(above ? { view: 'above' } : {}), scene: above ? [2, 2] : game ? [2, 1] : [1, 1], ...(above ? { start: [0.25, 0.27] } : game ? { start: [0.12, 1] } : {}), planes: above ? [{ name: 'below', depth: 0.25, parallax: 0.8 }] : 3, backdrop: !above,
+    shapes: above ? floorShapes(size) : game ? [{ id: 'ground', plane: 'play', box: [0, 0.89, 1, 0.11], tone: 0x808080, form: 'flat', pattern: 'none', role: 'mass', cast: 'slab' },
       { id: 'a', plane: 'play', box: [0.3, 0.55, 0.1, 0.34], tone: 0x9a9a9a, form: 'flat', pattern: 'none', role: 'mass' }]
       : [{ id: 'a', plane: 'play', box: [0, 0.7, 1, 0.3], tone: 0x808080, form: 'flat', pattern: 'none', role: 'mass' }],
-    light: { key: { azimuth: 120, elevation: 45, behind: false, color: 0xffffff, intensity: 1 }, fill: { near: FILL.near, far: FILL.far }, haze: { color: 0x808890, from: 0.2, to: 0.6 }, lamps: [], mirrors: [] },
+    light: { key: { azimuth: above ? 205 : 120, elevation: above ? 50 : 45, behind: false, color: 0xffffff, intensity: 1 }, fill: { near: FILL.near, far: FILL.far }, haze: above ? { color: 0x4c5058, from: 0, to: 0.04 } : { color: 0x808890, from: 0.2, to: 0.6 }, lamps: [], mirrors: [] },
     motion: [], regions: [] };
+}
+
+/** The template of a floor seen from above: walls all round and two inside, a gap over the plane below, five things to
+ *  pick up. Shares of a scene of 2 × 2 frames; the walls are whole tiles thick. @param {[number, number]} size */
+function floorShapes(size) {
+  const tx = 8 / (2 * size[0]), ty = 8 / (2 * size[1]), g = { form: 'flat', pattern: 'none', role: 'mass' };
+  const wall = (/** @type {string} */ id, /** @type {number[]} */ box) => ({ id, plane: 'play', box: box.map(r3), tone: 0x6e6e6e, ...g, pattern: { kind: 'courses', cell: 0.04 }, cast: 'slab' });
+  const thing = (/** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ y) => ({ id: `thing${i}`, group: 'pickup', plane: 'play', box: [r3(x - 0.6 * tx), r3(y - 0.6 * ty), r3(1.2 * tx), r3(1.2 * ty)], tone: 0xd0d0d0, form: 'flat', pattern: 'none', role: 'accent', cast: 'none' });
+  return [{ id: 'floor', plane: 'play', box: [0, 0, 1, 1], tone: 0x9a9a9a, form: 'flat', pattern: { kind: 'courses', cell: 0.07 }, role: 'mass', cast: 'none' },
+    { id: 'depths', plane: 'below', box: [0, 0, 1, 1], tone: 0x1c1c1c, form: 'flat', pattern: 'none', role: 'mass' },
+    wall('north', [0, 0, 1, 6 * ty]), wall('south', [0, 1 - 5 * ty, 1, 5 * ty]), wall('west', [0, 0, 3 * tx, 1]), wall('east', [1 - 3 * tx, 0, 3 * tx, 1]),
+    wall('screen', [0.4, 0, 3 * tx, 0.36]), wall('block', [0.6, 0.55, 0.16, 7 * ty]),
+    { id: 'gap', plane: 'play', box: [0.24, 0.42, 0.12, 0.14], tone: 0x202020, form: 'flat', pattern: 'none', role: 'opening' },
+    thing(1, 0.32, 0.27), thing(2, 0.2, 0.62), thing(3, 0.42, 0.55), thing(4, 0.68, 0.45), thing(5, 0.85, 0.75)];
 }
 
 /** A ramp of `steps` tones round one colour, dark → light. @param {number} hex @param {number} [steps] @returns {number[]} */
@@ -791,6 +812,13 @@ function briefColours(b) {
   return out;
 }
 
+/** A seed from what a brief says, 1 … 9973: the same brief the same, another brief another wall, hill and moon. Naming the hero or changing a tone is still the same brief. @param {any} b */
+export function seedOfBrief(b) {
+  let h = 7;
+  for (const c of JSON.stringify([b.size, b.scene, b.shapes, b.light], (k, v) => (k === 'hero' || k === 'tone' ? undefined : v))) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0;
+  return 1 + (h % 9973);
+}
+
 /**
  * A plan from a loosely filled brief: every default made explicit, so the validator and the builder see the same
  * thing. Lengths in the brief are fractions like in a plan; `scene` may be given in frames ([2.5, 1]).
@@ -805,14 +833,14 @@ export function planFromBrief(brief, o = {}) {
   const sc = Array.isArray(b.scene) ? b.scene : [1, 1], scene = [sc[0] <= 16 ? Math.round(sc[0] * size[0]) : sc[0], sc[1] <= 16 ? Math.round(sc[1] * size[1]) : sc[1]];
   /** @type {Record<string, number[]>} */ const ramps = { ...((b.palette && b.palette.ramps) || {}) };
   // planes
-  /** @type {any[]} */ let planes;
-  if (Array.isArray(b.planes) && b.planes.length && typeof b.planes[0] === 'object') planes = b.planes.map((/** @type {any} */ p) => ({ ...p }));
-  else {
-    const names = Array.isArray(b.planes) ? b.planes.map(String) : null, n = names ? names.length : clamp(Number(b.planes ?? 3) || 3, 1, 7);
-    planes = [{ name: 'play', depth: 0 }];
-    for (let i = 1; i <= n; i++) planes.push({ name: names ? names[i - 1] : `bg${i}`, depth: r2(i / n) });
-    if (b.backdrop !== false) planes.push({ name: 'sky', depth: 1 });
-  }
+  // a count, names, or rows as plan.json has them; a depth that is left out follows the order, and the play plane and
+  // the sky are added when nobody named them
+  /** @type {any[]} */ const planes = Array.isArray(b.planes) ? b.planes.filter(Boolean).map((/** @type {any} */ p) => (typeof p === 'object' ? { ...p } : { name: String(p) }))
+    : Array.from({ length: clamp(Number(b.planes ?? 3) || 3, 1, 7) }, (_, i) => ({ name: `bg${i + 1}` }));
+  const given = { play: 0, sky: 1, fore: -1 }, behind = planes.filter((p) => !(p.name in given));
+  for (const p of planes) if (p.depth == null) p.depth = p.name in given ? given[/** @type {'play'} */ (p.name)] : r2((behind.indexOf(p) + 1) / behind.length);
+  if (!planes.some((p) => p.depth === 0 && p.name !== 'sky')) planes.splice(planes.findLastIndex((p) => p.depth < 0) + 1, 0, { name: 'play', depth: 0 });
+  if (b.backdrop !== false && !planes.some((p) => p.name === 'sky')) planes.push({ name: 'sky', depth: 1 });
   const shapesIn = Array.isArray(b.shapes) ? b.shapes : [], names = new Set(planes.map((p) => p.name));
   for (const s of shapesIn) if (s && s.plane === 'fore' && !names.has('fore')) { planes.unshift({ name: 'fore', depth: -1 }); names.add('fore'); }
   let auto = 0;
@@ -845,6 +873,7 @@ export function planFromBrief(brief, o = {}) {
     if (Number.isInteger(s.tone)) out.tone = s.tone;
     if (s.group) out.group = s.group;
     if (s.figure === true) out.figure = true;
+    if (s.hero != null) out.hero = s.hero;
     shapes.push(out);
     if (s.moves) {
       const mv = typeof s.moves === 'string' ? { op: s.moves } : { ...s.moves }, field = mv.field ?? (mv.op === 'warp' ? 'wind' : mv.op === 'flow' ? 'ripple' : undefined);
@@ -868,7 +897,7 @@ export function planFromBrief(brief, o = {}) {
     fill: { near: FILL.near, far: FILL.far, ...(L.fill || {}) },
     haze: { color: hazeCol, from: 0.2, to: 0.6, ...(L.haze || {}) },
     lamps: (L.lamps || []).map((/** @type {any} */ l) => ({ plane: 'play', color: 0xffd9a0, radius: 0.15, ...l })),
-    mirrors: (L.mirrors || []).map((/** @type {any} */ m) => ({ axis: 'y', ...m })),
+    mirrors: (L.mirrors || []).map((/** @type {any} */ m) => ({ axis: 'y', plane: 'play', ...m })),
   };
   // a mass a lamp stands on takes that lamp's light: as a caster it would shut the lamp in (a small hard pool, the
   // face round it dark). Said in the brief (cast), a shape keeps what it says, and planNotes names it
@@ -879,7 +908,7 @@ export function planFromBrief(brief, o = {}) {
     .sort((p, q) => q.box[2] * q.box[3] - p.box[2] * p.box[3]).slice(0, 8);
   // a scene larger than the frame opens somewhere: the default made explicit (the left end, at the scene's foot)
   const wide = scene[0] > size[0] || scene[1] > size[1], start = Array.isArray(b.start) ? [b.start[0], b.start[1]] : wide ? [r3(size[0] / 2 / scene[0]), r3(1 - size[1] / 2 / scene[1])] : null;
-  return { version: PLAN_VERSION, size: [size[0], size[1]], scene, ...(start ? { start } : {}), seed: o.seed ?? b.seed ?? 1, tones: b.tones === 'seen' ? 'seen' : 'local', source: { kind: 'brief' }, palette: { colors: Object.values(ramps).flat(), ramps }, planes, shapes, light, motion, regions };
+  return { version: PLAN_VERSION, size: [size[0], size[1]], scene, ...(typeof b.edges === 'string' ? { edges: b.edges } : {}), ...(b.view === undefined || b.view === 'side' ? {} : { view: b.view }), ...(start ? { start } : {}), seed: o.seed ?? b.seed ?? seedOfBrief(b), tones: b.tones === 'seen' ? 'seen' : 'local', source: { kind: 'brief' }, palette: { colors: Object.values(ramps).flat(), ramps }, planes, shapes, light, motion, ...(b.event || b.event === false ? { event: b.event } : {}), regions };
 }
 
 // ---------------------------------------------------------------- a blockout picture, in Node
@@ -1020,7 +1049,17 @@ export function planSheet(plan, o = {}) {
  *  most the sky and the play plane hold together · near: the share a near plane holds · ground: the most a slab's cut
  *  face holds · ambient: the darkest near ambient that is not close to black · in: the share of a region the first view
  *  must hold for the region to count as in it · cells: the samples across the view the shares are counted on */
-export const PLAN_NOTE = Object.freeze({ behind: 0.08, open: 0.85, near: [0.1, 0.2], ground: 0.12, ambient: 0.05, in: 1 / 3, cells: 240 });
+export const PLAN_NOTE = Object.freeze({ behind: 0.08, open: 0.85, near: 0.2, ground: 0.12, ambient: 0.05, in: 1 / 3, cells: 240 });
+
+/** Does a shape of the plan lie dark in a lower corner (0 left, 1 right) of the first view: over a quarter of it, in the darker third of its ramp or of all tones? @param {any} plan @param {any} s @param {number} q */
+function darkIn(plan, s, q) {
+  const b = planShapeBox(s.shape);
+  if (!b) return false;
+  const c = plan.scene && plan.scene[0] > plan.size[0] ? plan.size[0] / plan.scene[0] : 1, x0 = q ? c * 0.86 : 0, x1 = q ? c : c * 0.14, w = Math.min(b[0] + b[2], x1) - Math.max(b[0], x0), h = Math.min(b[1] + b[3], 1) - Math.max(b[1], 0.8);
+  if (!(w > 0) || !(h > 0) || (w * h) / ((x1 - x0) * 0.2) < 0.25) return false;
+  const L = (/** @type {number} */ v) => 0.2126 * ((v >> 16) & 255) + 0.7152 * ((v >> 8) & 255) + 0.0722 * (v & 255), all = plan.shapes.map((/** @type {any} */ e) => e.tone).filter(Number.isInteger).map(L).sort((/** @type {number} */ m, /** @type {number} */ n) => m - n);
+  return Number.isInteger(s.tone) && L(s.tone) < 70 && L(s.tone) <= (all[Math.floor(all.length / 3)] ?? 0);
+}
 
 /** Is (x, y) inside a polygon (even-odd)? @param {number[][]} pts @param {number} x @param {number} y */
 function inPoly(pts, x, y) {
@@ -1061,11 +1100,26 @@ export function planShares(plan) {
 }
 
 /**
+ * The plan's shapes as they lie in one view, by name: what stands where (the squint test calls a rival by it).
+ * @param {any} plan @param {[number, number]} [view] the frame @param {{ x: number, y: number } | null} [cam] px of the scene (default: the first view)
+ * @returns {{ id: string, box: number[], layer: string, hero?: boolean, group?: string }[]} box: px of the view · layer: 'play', 'fore' or the plane's own name; [] when the plan does not load
+ */
+export function planThings(plan, view, cam = null) {
+  /** @type {ReturnType<typeof blockoutScene>} */ let B;
+  try { B = blockoutScene(plan, view ? { view } : {}); } catch { return []; }
+  const at = cam ?? { x: B.first[0], y: B.first[1] }, of = new Map(plan.shapes.map((/** @type {any} */ s) => [s.id, s]));
+  return B.things.map(({ id, layer, rate, box: [x, y, w, h] }) => {
+    const s = of.get(id);
+    return { id, box: [Math.round(x - at.x * rate[0]), Math.round(y - at.y * rate[1]), w, h], layer: rate[0] === 1 ? 'play' : rate[0] > 1 ? 'fore' : layer, ...(s.hero === true ? { hero: true } : {}), ...(s.group ? { group: s.group } : {}) };
+  });
+}
+
+/**
  * What a plan that loads will still get wrong in the frame, one line each, every line starting with "PLAN: ". They
  * are advice on the composition, not faults of the file: `refkit plan` and `plan-check` print them after the
  * problems and they do not change the exit code. Lines: the share of the first view each plane shows (a plane
  * behind the play plane under 8 %, the sky and the play plane over 85 % together, no near plane or one outside
- * 10–20 %), a slab's cut face over 12 % of the frame, a fill whose ambient is close to black, a shape that is moved
+ * 10–20 %), a slab's cut face over 12 % of the frame (none of these for a floor seen from above, plan.view 'above'), a fill whose ambient is close to black, a shape that is moved
  * by two rows, a figure under the height it reads at, and, for a scene larger than the frame, which named regions
  * the first view holds.
  * @param {any} plan a plan with no `invalid:` line @returns {string[]}
@@ -1079,17 +1133,20 @@ export function planNotes(plan) {
   const [W, H] = plan.size;
   const play = S.planes.find((p) => p.depth === 0 && p.name !== 'sky'), sky = S.planes.find((p) => p.name === 'sky');
   const behind = S.planes.filter((p) => p.depth > 0 && p.name !== 'sky'), near = S.planes.filter((p) => p.depth < 0);
-  // ---- plane shares
-  for (const p of behind) if (plan.shapes.some((/** @type {any} */ s) => s.plane === p.name) && p.share < PLAN_NOTE.behind) note(`plane "${p.name}" shows ${pc(p.share)} of the first view: a plane behind the play plane reads as depth from ${pc(PLAN_NOTE.behind)} up; give it more of the frame, or merge it into its neighbour (ref.mjs primitives 4)`);
+  // ---- plane shares: how a scene seen from the side gets its depth; a floor seen from above fills the frame
+  const side = plan.view !== 'above';
+  if (side) for (const p of behind) if (plan.shapes.some((/** @type {any} */ s) => s.plane === p.name) && p.share < PLAN_NOTE.behind) note(`plane "${p.name}" shows ${pc(p.share)} of the first view: a plane behind the play plane reads as depth from ${pc(PLAN_NOTE.behind)} up; give it more of the frame, or merge it into its neighbour (ref.mjs primitives 4)`);
   const openShare = (sky ? sky.share : 0) + S.open + (play ? play.share : 0);
-  if (play && openShare > PLAN_NOTE.open) note(`the sky and the play plane hold ${pc(openShare)} of the first view (${pc(PLAN_NOTE.open)} at most): the planes behind the play plane show ${pc(behind.reduce((n, p) => n + p.share, 0))}, too little to read as depth; let them show more (ref.mjs primitives 4)`);
+  if (side && play && openShare > PLAN_NOTE.open) note(`the sky and the play plane hold ${pc(openShare)} of the first view (${pc(PLAN_NOTE.open)} at most): the planes behind the play plane show ${pc(behind.reduce((n, p) => n + p.share, 0))}, too little to read as depth; let them show more (ref.mjs primitives 4)`);
   const nearShare = near.reduce((n, p) => n + p.share, 0);
-  if (!near.length || nearShare === 0) note(`no shape on a plane in front of the play plane: a near plane of ${pc(PLAN_NOTE.near[0])} to ${pc(PLAN_NOTE.near[1])} of the frame, in two or three tones with a broken edge, frames a view (a shape on plane "fore"; ref.mjs primitives 4)`);
-  else if (nearShare < PLAN_NOTE.near[0] * 0.5 || nearShare > PLAN_NOTE.near[1] * 1.5) note(`the near plane shows ${pc(nearShare)} of the first view: ${pc(PLAN_NOTE.near[0])} to ${pc(PLAN_NOTE.near[1])} frames a view without hiding it (ref.mjs primitives 4)`);
+  if (side && nearShare > PLAN_NOTE.near * 1.5) note(`the near plane shows ${pc(nearShare)} of the first view: over ${pc(PLAN_NOTE.near)} it hides the picture (ref.mjs scenes 8.10)`);
+  // the frame nobody asked for: something dark in front in both lower corners. (One side, or a pale one, closes a picture as well.)
+  const foot = [0, 1].map((q) => plan.shapes.filter((/** @type {any} */ s) => near.some((p) => p.name === s.plane) && darkIn(plan, s, q)).map((/** @type {any} */ s) => s.id));
+  if (side && !/^\W*dark/i.test(String(plan.edges ?? '')) && foot[0].length && foot[1].length) note(`dark shapes stand in front in both lower corners (${[...new Set(foot.flat())].map((q) => `"${q}"`).join(', ')}): the frame every such picture has. Leave the edges open, or close them on one side, from above, by a path, a pale veil, a shadow that falls in (closeShape; ref.mjs scenes 8.10); the user asked for it: "edges": "dark corners" in the brief`);
   // ---- ground seen in section
   const [fx, fy, VW, VH] = S.first;
   // the share of the first view the slabs' boxes cover together (sampled: two slabs that overlap count once)
-  const slabs = plan.shapes.map((/** @type {any} */ s) => (play && s.plane === play.name && s.material && s.material.cast === 'slab' ? planShapeBox(s.shape) : null)).filter(Boolean);
+  const slabs = plan.shapes.map((/** @type {any} */ s) => (side && play && s.plane === play.name && s.material && s.material.cast === 'slab' ? planShapeBox(s.shape) : null)).filter(Boolean);
   let hit = 0;
   const nx = PLAN_NOTE.cells, ny = Math.max(8, Math.round((nx * VH) / VW));
   if (slabs.length) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {

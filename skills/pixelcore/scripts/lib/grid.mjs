@@ -244,7 +244,9 @@ export function localGrid(img, opts = {}) {
       if (best) votes.push({ period: best.period, w: w * best.prom, strength: best.strength });
     }
   }
-  if (!votes.length || totalW <= 0) return { tile: T, tiles, clusters: [], coverage: 0 };
+  // chance level: share of a log-uniform vote distribution that falls inside one cluster window
+  const SPAN = 0.2, chance = Math.min(1, (2 * SPAN) / Math.log(maxP / minP)); // cluster = votes within +-20% of the mode
+  if (!votes.length || totalW <= 0) return { tile: T, tiles, votes: 0, clusters: [], chance, maxPeriod: maxP };
   // cluster votes on a log-period axis (2% bins, lightly smoothed)
   const BIN = Math.log(1.02);
   const nb = Math.ceil(Math.log(maxP / minP) / BIN) + 1;
@@ -257,7 +259,6 @@ export function localGrid(img, opts = {}) {
   const peaks = [];
   for (let i = 0; i < nb; i++) if (sm[i] > 0 && (i === 0 || sm[i] > sm[i - 1]) && (i === nb - 1 || sm[i] >= sm[i + 1])) peaks.push(i);
   peaks.sort((a, b) => sm[b] - sm[a]);
-  const SPAN = 0.2; // cluster = votes within +-20% of the mode
   const clusters = [];
   for (const pi of peaks) {
     const mode = minP * Math.exp(pi * BIN);
@@ -271,8 +272,6 @@ export function localGrid(img, opts = {}) {
   }
   clusters.sort((a, b) => b.support - a.support);
   while (clusters.length > 1 && clusters[clusters.length - 1].support < 0.03) clusters.pop();
-  // chance level: share of a log-uniform vote distribution that falls inside one cluster window
-  const chance = Math.min(1, (2 * SPAN) / Math.log(maxP / minP));
   return { tile: T, tiles, votes: votes.length, clusters, chance, maxPeriod: maxP };
 }
 

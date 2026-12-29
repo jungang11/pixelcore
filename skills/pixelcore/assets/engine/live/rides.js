@@ -4,8 +4,9 @@
 //
 //   createDeck(world, o)     the collision of a ride: a solid of phys/mover.js that a mover CARRIES. Whoever stands on
 //                            it is carried, and their weight and walking are reported to the carrier (`load`)
-//   createFloater(o)         a hull on a createWaterSurface: it sits in the water line, rocks with the water and with
-//                            who stands where, is driven along (`drive`), and reports its heave and wake
+//   createFloater(o)         a hull on a createMedium (cut): it sits in the water line, rocks with the water and with
+//                            who stands where, is driven along (`drive`) or goes with the current (`drift`), and
+//                            reports its heave and wake
 //   createSafeSpot(world, o) where to put an actor back after a fall: the last ground it stood on, moved in from the
 //                            edge (or the middle of the deck it rode), so it cannot walk straight off again
 //
@@ -14,7 +15,7 @@
 //     bob: { amp: 1.5, period: 5 }, moor: [{ x: 350, y: 286, dx: -66, dy: -8 }] }));
 //   const deck = hull.carry(createDeck(world, { w: 132 }), 0, -11);    // the top of the deck, from the body's centre
 //   hull.carry(createLamp({ x: 0, y: 0, fixture: 'lantern' }), -50, -24);             // lamp and light ride along
-//   hull.tie(life.add(createSpan({ x0: 350, y0: 286, x1: 372, y1: 290 })), 1, -64, -9); // a line from the dock
+//   hull.tie(life.add(createThreads({ held: strung({ from: [350, 286], to: [372, 290] }) })), 1, -64, -9); // a line from the dock
 //   createDrifter({ path, mode: 'ping', ... }).carry(createDeck(world, { w: 40 }), 0, -4)   // a lift
 //   const boat = life.add(createFloater({ water: sea, x: 200, w: 56, h: 14 }));            // AFTER the water kit
 //   const planks = boat.carry(createDeck(world, { w: 50 }), 0, -5);
@@ -31,19 +32,22 @@
 // Rules these kits keep: collision is play-plane world px in whole px (the solid moves by the same whole px as the
 // art, in the same tick); a deck carried by a body on a background plane is switched off (nothing walks there).
 // Everything is a function of scene time, the water and the actors, never of the camera (`always`: a ride keeps
-// running when it is culled). With ctx.v[CLOOP] > 0 a floater is closed-form: it sits on the looping swell, still.
+// running when it is culled). With ctx.v[CLOOP] > 0 a floater is closed-form: it sits on the looping swell, still, or
+// drifts so that the loop closes (`drift`, `row`).
 // update / draw allocate nothing.
 
-import { onPlane, CLOOP } from './core.js';
+import { onPlane, CT, CLOOP } from './core.js';
 import { scaleOf } from '../core/scale.js';
+import { takes } from '../core/options.js';
 import { bodyOf } from './movers.js';
-import { floatSpan } from '../fxkit/water.js';
 
 /** @typedef {import('./core.js').LiveKit} LiveKit @typedef {import('./core.js').LiveCtx} LiveCtx */
 
 const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => (v < lo ? lo : v > hi ? hi : v);
 
 // ---- deck ---------------------------------------------------------------------------------------------------------
+
+const DECK_OPTIONS = takes('createDeck', 'w h x y oneWay material lip tilt unit');
 
 /**
  * The collision of a ride: a solid `w` x `h` px in `world` (phys/mover.js createMoverWorld) whose TOP MIDDLE is the
@@ -65,6 +69,7 @@ const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {num
  *   carried: (owner: any) => void, standing: (actor: any) => boolean, lift: (x: number) => number, remove: () => void }}
  */
 export function createDeck(world, o) {
+  DECK_OPTIONS(o);
   if (!world || typeof world.addSolid !== 'function') throw new Error('createDeck(world, o): `world` is a mover world (phys/mover.js createMoverWorld)');
   if (!o || !(o.w > 0)) throw new Error('createDeck: `w` (px) is needed');
   const US = scaleOf(/** @type {any} */ (o).unit);            // the px defaults follow the frame (core/scale.js)
@@ -159,10 +164,41 @@ export function createDeck(world, o) {
 /** how much harder a hull presses and ploughs the water than a wading body of its width (water.press / water.wake `k`) */
 const RIPPLE = 6, WAKE = 5, GAIN_MAX = 12;   // past about 12 the hull and the water it presses start to pump each other
 // slots of a floater's state
-const FX = 0, FY = 1, FVX = 2, FVY = 3, FSL = 4, FSV = 5, FSINK = 6, FDRV = 7, FSTK = 8, FN = 9, FOFF = 10, FLV = 11, FLINE = 12, FLT = 13, NFS = 14;
+const FX = 0, FY = 1, FVX = 2, FVY = 3, FSL = 4, FSV = 5, FSINK = 6, FDRV = 7, FSTK = 8, FN = 9, FOFF = 10, FLV = 11, FLINE = 12, FLT = 13, FHOME = 14, NFS = 15;
+const FLOW = new Float32Array(2);
 
 /**
- * A hull `w` x `h` px (centre at its place) afloat on `water` (fxkit/water.js createWaterSurface; add the floater to
+ * Where a hull sits: the water under the span xa .. xb, sampled once per column. out[0] = mean world y of the surface,
+ * out[1] = its tilt dy/dx from the left half to the right half (+ = the +x end lower), out[2] = the mean vertical
+ * speed in px/s (+ = going down). With room for them (0 without a current): out[3] = the mean current on the line, px/s,
+ * what a drifting hull moves with; out[4] = how far the swell and the surges have carried what rests here, px, where
+ * a thing that keeps its place stands in a loop. A span wider than a ripple rides over it instead of following every
+ * column. No allocation.
+ * @param {any} water @param {number} xa @param {number} xb @param {Float64Array} out length >= 3
+ * @returns {boolean} false when the middle of the span is off the surface (out = the rest line, flat, still)
+ */
+function floatSpan(water, xa, xb, out) {
+  const mid = (xa + xb) * 0.5, cw = water.colW, flow = out.length > 3 ? water.current : null;
+  for (let i = 3; i < out.length && i < 5; i++) out[i] = 0;
+  if (mid < water.x || mid >= water.x + water.w || !(xb > xa)) { out[0] = water.y; out[1] = 0; out[2] = 0; return false; }
+  const n = Math.max(2, Math.round((xb - xa) / cw)), half = n >> 1;
+  let sum = 0, left = 0, right = 0, vs = 0, us = 0, ds = 0;
+  for (let i = 0; i < n; i++) {
+    const x = xa + ((i + 0.5) / n) * (xb - xa), y = water.line(x), c = Math.floor((x - water.x) / cw);
+    sum += y; if (i < half) left += y; else if (i >= n - half) right += y;
+    vs -= water.v[c < 0 ? 0 : c >= water.cols ? water.cols - 1 : c];
+    if (flow) { flow.afloat(Math.floor(x) | 0, FLOW); us += FLOW[0]; ds += FLOW[1]; }       // (a whole px: it crosses the call unboxed)
+  }
+  if (flow) { out[3] = us / n; if (out.length > 4) out[4] = ds / n; }
+  out[0] = sum / n; out[1] = (right - left) / half / ((xb - xa) * (1 - half / n)); out[2] = vs / n;
+  return true;
+}
+
+const FLOATER_OPTIONS = takes('createFloater', 'z front colors plane water x w h draft stiff damp sink heel recoil speed accel drag stroke glide pitch tilt maxTilt ripple wake thud range '
+  + 'drift row pad shape shade outline art draw unit');
+
+/**
+ * A hull `w` x `h` px (centre at its place) afloat on `water` (engine/medium.js createMedium, the way `cut`; add the floater to
  * the manager AFTER the water). It sits in the water line: `draft` px of the hull are under it (h x 0.4), the mean
  * line under the hull is followed on a spring (`stiff`, `damp`), and the hull tilts with the water's slope from end to
  * end. With a createDeck carried on it, it is a boat:
@@ -173,6 +209,10 @@ const FX = 0, FY = 1, FVX = 2, FVY = 3, FSL = 4, FSV = 5, FSINK = 6, FDRV = 7, F
  *   period, glide for the rest — and `strokeAt` (0..1) is the phase for the poler's animation; the bow lifts with the
  *   surge (`pitch`). Undriven it slows by `drag` (1/s). `range: [x0, x1]` are the stops of its centre (default: the
  *   water, less half the hull);
+ * - with `drift` (share of the water's current it takes: 0 = none, the default; 1 = as fast as the water; .5 a heavy
+ *   barge) it goes with the stream: the push, the drag and the bow wave are then against the moving water. It stops at the
+ *   ends of its range. `row: [i, n, kinds]`: it is number i of n, evenly spaced over the range (`x` is then worked out), and
+ *   what leaves at one end comes in at the other, unless someone stands on it: leaves on a stream, floes on a sea;
  * - what it does to the water: its heave relative to the surface presses the water under it (`water.press`: a rider
  *   stepping on ducks the hull by `thud` px/s, 16, and a ripple of about 1 px runs out from both ends) and its way
  *   makes a bow wave and a trough (`water.wake`: about 2 px at 20 px/s). `ripple` (6) and `wake` (5) scale the two
@@ -180,14 +220,18 @@ const FX = 0, FY = 1, FVX = 2, FVY = 3, FSL = 4, FSV = 5, FSINK = 6, FDRV = 7, F
  * `tilt` (default 3 px, held to `maxTilt` px per px, 0.12) is the most its ends rise and fall: the body's tilt is
  * handed to what it carries (painted art shears in whole px, a deck stands its riders on the sheared line, `slope` and
  * `angle` are there for a body you draw yourself). Body, `art`, `carry`, `tie`, `styles` as createDrifter (`shape`
- * default 'hull'; a `draw` gets whole px of the centre). `pos` = [x, y, vx, vy]. In a loop: on the swell, at rest.
+ * default 'hull'; a `draw` gets whole px of the centre). `pos` = [x, y, vx, vy].
+ * In a loop: on the swell, at rest. With `drift` it sways about its place with the surges, and one of a `row` also moves on
+ * by whole places, as many as come nearest to the current's speed, so that each ends where the next one began: make all of
+ * a row alike, or every `kinds`-th (1). Too few in the row for a slow stream: none moves on. The jump from the last place
+ * to the first is seen unless the water (or `range`) reaches past the view by the width of the thing.
  * Every px, px/s and px/s² default above is for a 640 x 360 frame and follows the frame (core/scale.js; `unit`
  * overrides): speed, accel, sink, thud, tilt, pad x k; pitch / k. What you pass is px of your frame.
- * @param {import('./movers.js').MoverCommon & { water: any, x?: number, w?: number, h?: number, draft?: number,
+ * @param {Omit<import('./movers.js').MoverCommon, 'seed'> & { water: any, x?: number, w?: number, h?: number, draft?: number,
  *   stiff?: number, damp?: number, sink?: number, heel?: number, recoil?: number, speed?: number, accel?: number,
  *   drag?: number, stroke?: number, glide?: number, pitch?: number, tilt?: number, maxTilt?: number, ripple?: number,
  *   wake?: number, thud?: number,
- *   range?: ArrayLike<number>, pad?: number, shape?: string, shade?: string, outline?: number | null, art?: any,
+ *   range?: ArrayLike<number>, drift?: number, row?: ArrayLike<number>, pad?: number, shape?: string, shade?: string, outline?: number | null, art?: any,
  *   draw?: (b: any, x: number, y: number, kit: any, ctx: LiveCtx) => void }} o
  * @returns {LiveKit & { pos: Float32Array, slope: number, angle: number, riders: number, strokeAt: number, afloat: boolean,
  *   drive: (dir: number) => void, push: (vx: number, vy?: number) => void, moveTo: (x: number) => void,
@@ -195,8 +239,9 @@ const FX = 0, FY = 1, FVX = 2, FVY = 3, FSL = 4, FSV = 5, FSINK = 6, FDRV = 7, F
  *   tie: (span: any, end?: number, dx?: number, dy?: number) => any, lights: (r: any, ctx: LiveCtx) => number, lit: boolean }}
  */
 export function createFloater(o) {
+  FLOATER_OPTIONS(o);
   const water = o && o.water;
-  if (!water || typeof water.heightAt !== 'function') throw new Error('createFloater: `water` is needed (fxkit/water.js createWaterSurface)');
+  if (!water || !water.colW) throw new Error('createFloater: `water` is needed: a createMedium({ way: cut({ edge }) })');
   const p = { shape: o.art || o.draw ? undefined : 'hull', ...o }, B = bodyOf(p);
   // px, px/s and px/s² defaults follow the frame (core/scale.js); `pitch` is slope per px/s, so it goes the other way
   const US = scaleOf(/** @type {any} */ (o).unit), UK = US.k;
@@ -206,8 +251,11 @@ export function createFloater(o) {
   const ripple = clamp(p.ripple ?? RIPPLE, 0, GAIN_MAX), wakeK = clamp(p.wake ?? WAKE, 0, GAIN_MAX), thud = p.thud ?? 16 * UK;
   const glide = clamp(p.glide ?? 0.4, 0, 0.95), pitch = p.pitch ?? 0.0012 / UK, maxTilt = Math.min(p.maxTilt ?? 0.12, sh / Math.max(1, w * 0.5));
   const r0 = p.range ? Math.min(p.range[0], p.range[1]) : water.x + w * 0.5, r1 = p.range ? Math.max(p.range[0], p.range[1]) : water.x + water.w - w * 0.5;
-  const x0 = clamp(p.x ?? (r0 + r1) * 0.5, r0, Math.max(r0, r1));
-  const S = new Float64Array(NFS), pos = new Float32Array(4), stat = new Float32Array(2), bounds = new Float32Array(4), W = new Float64Array(3), WA = new Float64Array(5);
+  const drift = p.drift ?? 0, span = Math.max(0, r1 - r0), row = p.row ? Math.max(1, Math.round(p.row[1])) : 0, kinds = row ? Math.max(1, Math.round(p.row[2] ?? 1)) : 1;
+  const x0 = clamp(row ? r0 + ((p.row[0] + 0.5) / row) * span : p.x ?? (r0 + r1) * 0.5, r0, Math.max(r0, r1));
+  // (W: the water under the hull; without `drift` nothing asks for its current)
+  const S = new Float64Array(NFS), pos = new Float32Array(4), stat = new Float32Array(2), bounds = new Float32Array(4), W = new Float64Array(drift !== 0 ? 5 : 3), WA = new Float64Array(5);
+  const LP = new Float64Array(3);                             // the loop it was worked out for, px/s along the row in it, the stream's own px/s
   let afloat = true, hits = 0;
   /** the centre's y for a water line at `line` */
   const seat = (/** @type {number} */ line) => line + draft - h * 0.5;
@@ -217,7 +265,7 @@ export function createFloater(o) {
     B.tilt[0] = Math.round(S[FSL] * 4096);
   };
   const rest = () => {
-    S.fill(0); S[FX] = x0; S[FLINE] = water.y; S[FY] = seat(water.y); S[FLT] = -1;
+    S.fill(0); S[FX] = S[FHOME] = x0; S[FLINE] = water.y; S[FY] = seat(water.y); S[FLT] = -1;
     afloat = true; fit();
   };
   const kit = {
@@ -235,13 +283,13 @@ export function createFloater(o) {
     get strokeAt() { return S[FSTK]; },
     /** false while the middle of the hull is off the water (it then rides the rest line) */
     get afloat() { return afloat; },
-    carry: B.carry, tie: B.tie, attach: B.attach, lights: B.lights, sync: B.sync, styles: B.styles, arts: B.arts,
+    carry: B.carry, tie: B.tie, attach: B.attach, detach: B.detach, lights: B.lights, sync: B.sync, styles: B.styles, arts: B.arts,
     /** Drive it this tick: -1 .. 1 (it is forgotten after the update: call it every tick it is worked). */
     drive(/** @type {number} */ dir) { S[FDRV] = clamp(dir || 0, -1, 1); },
     /** Kick it, px/s (a bump from a dock, a shove off). @param {number} vx @param {number} [vy] */
     push(vx, vy = 0) { S[FVX] += vx; S[FVY] += vy; hits++; },
     /** Put its centre at x (it keeps its way; y follows the water). @param {number} x */
-    moveTo(x) { S[FX] = clamp(x, r0, Math.max(r0, r1)); fit(); },
+    moveTo(x) { S[FX] = S[FHOME] = clamp(x, r0, Math.max(r0, r1)); fit(); },
     /** What a carried deck reports each tick: riders, their mean place in 1/256 of -1 .. 1, their speed along the deck px/s. */
     load(/** @type {number} */ n, /** @type {number} */ off, /** @type {number} */ vx) {
       if (n > S[FN]) { S[FVY] += thud * (n - S[FN]); hits++; }  // someone stepped or dropped on: the hull ducks, then comes back up
@@ -249,19 +297,31 @@ export function createFloater(o) {
     },
     /** @param {number} dt @param {LiveCtx} ctx */
     update(dt, ctx) {
-      const v = ctx.v, T = v[CLOOP], X0 = Math.round(S[FX]), Y0 = Math.round(S[FY]), xa = S[FX] - w * 0.5, xb = S[FX] + w * 0.5;
+      const v = ctx.v, T = v[CLOOP], X0 = Math.round(S[FX]), Y0 = Math.round(S[FY]);
+      let way = 0;                                             // px/s it has in a loop
+      if (T > 0 && drift !== 0) {                              // a loop: its place, and where the surges have it now
+        if (LP[0] !== T) {                                     // a row moves on by whole places, the number nearest to the stream
+          LP[0] = T; LP[2] = water.current ? water.current.speed : 0;
+          LP[1] = row && span > 0 ? (Math.round((LP[2] * drift * T * row) / (span * kinds)) * kinds * span) / row / T : 0;
+        }
+        const t = v[CT] - Math.floor(v[CT] / T) * T, on = S[FHOME] - r0 + LP[1] * t, at = LP[1] !== 0 ? r0 + on - Math.floor(on / span) * span : S[FHOME];
+        floatSpan(water, Math.round(at - w * 0.5) | 0, Math.round(at + w * 0.5) | 0, W);
+        S[FX] = Math.max(r0, Math.min(r0 + span, at + drift * W[4])); way = LP[1] + drift * (W[3] - LP[2]);
+      }
+      const xa = S[FX] - w * 0.5, xb = S[FX] + w * 0.5;
       afloat = floatSpan(water, Math.round(xa) | 0, Math.round(xb) | 0, W);   // whole px: ints cross the call unboxed
-      if (T > 0) {                                             // a loop: on the swell, no springs, no way
-        S[FY] = seat(W[0]); S[FVX] = S[FVY] = 0; S[FSL] = clamp(W[1], -maxTilt, maxTilt); S[FSV] = 0; S[FSTK] = 0;
+      if (T > 0) {                                             // a loop: on the swell, no springs, no way of its own
+        S[FY] = seat(W[0]); S[FVX] = way; S[FVY] = 0; S[FSL] = clamp(W[1], -maxTilt, maxTilt); S[FSV] = 0; S[FSTK] = 0;
       } else {
         // along the water: the push (in strokes), the riders' recoil, the drag
         const drv = S[FDRV];
         let thrust = drv;
         if (drv !== 0 && stroke > 0) { S[FLT] = S[FLT] < 0 ? 0 : S[FLT] + dt; const u = S[FLT] / stroke; S[FSTK] = u - Math.floor(u); if (S[FSTK] >= 1 - glide) thrust = 0; }
         else { S[FLT] = -1; S[FSTK] = 0; }
-        const was = S[FVX], want = thrust * speed - recoil * S[FLV];
+        const flow = drift !== 0 ? drift * W[3] : 0, was = S[FVX], want = thrust * speed - recoil * S[FLV] + flow;
         S[FVX] += (want - was) * Math.min(1, (thrust !== 0 ? accel / Math.max(1, speed) : drag) * dt);
         let nx = S[FX] + S[FVX] * dt;
+        if (row && drift !== 0 && S[FN] === 0 && span > 0) nx = r0 + (nx - r0) - Math.floor((nx - r0) / span) * span;      // out at one end, in at the other
         if (nx < r0) { nx = r0; if (S[FVX] < 0) S[FVX] = 0; } else if (nx > r1) { nx = Math.max(r0, r1); if (S[FVX] > 0) S[FVX] = 0; }
         S[FX] = nx;
         // heave: the mean line under the hull + the riders' weight, on a spring; the water's own speed is followed
@@ -278,7 +338,8 @@ export function createFloater(o) {
           const rel = S[FVY] - vw;
           WA[0] = xa; WA[1] = xb; WA[3] = dt;                  // through a typed array: floats handed to a call are boxed
           if (rel > 2 || rel < -2) { WA[2] = rel; WA[4] = ripple; if (water.pressv) water.pressv(WA); else water.press(xa, xb, rel, dt, ripple); }
-          if (S[FVX] > 1 || S[FVX] < -1) { WA[2] = S[FVX]; WA[4] = wakeK; if (water.wakev) water.wakev(WA); else water.wake(xa, xb, S[FVX], dt, wakeK); }
+          const past = S[FVX] - flow;                          // its way through the water, which may move itself
+          if (past > 1 || past < -1) { WA[2] = past; WA[4] = wakeK; if (water.wakev) water.wakev(WA); else water.wake(xa, xb, past, dt, wakeK); }
         }
       }
       S[FDRV] = 0;
@@ -302,6 +363,8 @@ export function createFloater(o) {
 
 // ---- where to put an actor back -----------------------------------------------------------------------------------
 
+const SAFE_SPOT_OPTIONS = takes('createSafeSpot', 'margin drop decks:ride|shore x y unit');
+
 /**
  * Remembers where an actor last stood SAFELY, for the moment it falls out of the world. Call `note(actor)` every tick
  * after the actor moved (actor = a mover Actor: hero.body) and `restore(hero)` when it is lost (hero: anything with
@@ -320,6 +383,7 @@ export function createFloater(o) {
  *   restore: (target: any) => boolean, reset: (x?: number, y?: number) => void }}
  */
 export function createSafeSpot(world, o = {}) {
+  SAFE_SPOT_OPTIONS(o);
   if (!world || typeof world.collideRect !== 'function') throw new Error('createSafeSpot(world, o): `world` is a mover world (phys/mover.js createMoverWorld)');
   const US = scaleOf(/** @type {any} */ (o).unit);
   const margin = Math.max(1, Math.round(o.margin ?? US.px(24))), drop = Math.max(1, Math.round(o.drop ?? US.px(3))), ride = (o.decks ?? 'ride') !== 'shore';

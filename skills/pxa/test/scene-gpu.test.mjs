@@ -1,7 +1,7 @@
 // Scene tests on the GPU (M3). Skipped when no Chrome / Edge is found (set CHROME=<path to the browser>; on Windows the
 // engine needs PX_GPU=vulkan, the default).
 //  1. The renderer patches P18 (layer view) and P19 (render mask) are opt-in: the example scene renders byte for byte
-//     as with the renderer files of the synced upstream commit (several views, several times).
+//     as with the renderer files of the 0.3.0 upstream commit (several views, several times).
 //  2. `pxa build` of the example scene at 5 fps: every gate passes, the manifest is valid, a second build is unchanged.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,23 +10,23 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { REPO, tmpDir, exampleWorkspace, cli, readJSON, writeJSON } from './helpers.mjs';
-import { localPatches } from '../../../tools/check-public.mjs';
+import { enginePatches } from '../../../tools/check-public.mjs';
 import { findChrome } from '../scripts/lib/env.mjs';
 import { LOCAL_PATCHES } from '../scripts/lib/engine.mjs';
 import { openScene } from '../scripts/lib/scene-capture.mjs';
 import { verifySceneIntegrity, sceneManifestProblems } from '../scripts/lib/scene-pack.mjs';
 
-const ENGINE = path.join(REPO, 'skills/pixelcore/assets/engine');
+const ENGINE = path.join(REPO, 'skills/pxa/engine-0.3/assets/engine');
 const SCENE = path.join(REPO, 'examples/scenes/assets/harbour');
 const NO_CHROME = 'no Chrome / Edge found: GPU scene tests skipped (install one, or set CHROME=<path to the browser executable>)';
 const chrome = findChrome();
 
-test('renderer patches P18 / P19 are opt-in: default renders equal the synced upstream renderer', { skip: chrome ? false : NO_CHROME }, async (t) => {
+test('renderer patches P18 / P19 are opt-in: default renders equal the 0.3.0 upstream renderer', { skip: chrome ? false : NO_CHROME }, async (t) => {
   const upstreamText = fs.readFileSync(path.join(REPO, 'UPSTREAM.md'), 'utf8');
-  const synced = /Synced commit:\s*`([0-9a-f]{7,40})`/.exec(upstreamText)[1];
+  const synced = /Engine base:\s*`([0-9a-f]{7,40})`/.exec(upstreamText)[1];
   const prefix = 'skills/pixelcore/assets/engine/';
   // the renderer files the fork patches: from UPSTREAM.md (committed patches) and engine.mjs LOCAL_PATCHES (markers)
-  const gfx = [...new Set([...localPatches(upstreamText).flatMap((p) => p.files), ...LOCAL_PATCHES.map((p) => prefix + p.file)])]
+  const gfx = [...new Set([...enginePatches(upstreamText).flatMap((p) => p.files), ...LOCAL_PATCHES.map((p) => prefix + p.file)])]
     .filter((f) => f.startsWith(`${prefix}gfx/`));
   for (const f of ['renderer.js', 'passes/gbuffer.js', 'shaders/gbuffer.glsl.js']) if (!gfx.includes(`${prefix}gfx/${f}`)) gfx.push(`${prefix}gfx/${f}`);
   // the original renderer: this checkout's engine with every patched gfx file as it is at the synced commit
@@ -36,7 +36,7 @@ test('renderer patches P18 / P19 are opt-in: default renders equal the synced up
     const text = execFileSync('git', ['show', `${synced}:${f}`], { cwd: REPO, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     fs.writeFileSync(path.join(base, f.slice(prefix.length)), text);
   }
-  const png = await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/scripts/lib/png.mjs')).href);
+  const png = await import(pathToFileURL(path.join(REPO, 'skills/pxa/engine-0.3/scripts/lib/png.mjs')).href);
   const VIEWS = ['final', 'depth', 'albedo', 'normal', 'light', 'bloom', 'sun', 'gi'];
   const grab = async (dir) => {
     let s;
@@ -188,7 +188,7 @@ test('pxa build of the example workshop (5 fps): gates, gears and pendulum as mo
 });
 
 test('pxa build of the example scene with lights (5 fps): lights, glow = emissive px of their element, runtime halo', { skip: chrome ? false : NO_CHROME, timeout: 900000 }, async (t) => {
-  const png = await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/scripts/lib/png.mjs')).href);
+  const png = await import(pathToFileURL(path.join(REPO, 'skills/pxa/engine-0.3/scripts/lib/png.mjs')).href);
   const build = (lights) => {
     const ws = exampleWorkspace('scenes', (d) => {
       const f = path.join(d, 'assets/harbour/asset.json'), a = readJSON(f);

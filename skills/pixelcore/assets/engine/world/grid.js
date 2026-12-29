@@ -17,6 +17,8 @@
 // Everything else (slopes, water, hazards, crumbling / breakable tiles, more materials) is opt-in through
 // your own legend, e.g. { '/': [TILE.SLOPE_R, 1], '\\': [TILE.SLOPE_L, 1], '~': [TILE.WATER_SURFACE, 0] }.
 
+import { takes } from '../core/options.js';
+
 /** Collision tile size in px (the tilemap's bit maths assumes 8). */
 export const TILE_SIZE = 8;
 
@@ -72,6 +74,8 @@ export const DEFAULT_LEGEND = Object.freeze({
  * @property {string[]} rows   the source rows (padded view not stored)
  */
 
+const OPTIONS = takes('parseGrid', 'seed exits useDefault');
+
 /**
  * Parse ASCII rows into a grid. Rows shorter than the longest are padded with empty cells.
  * @param {readonly string[]} rows
@@ -81,6 +85,7 @@ export const DEFAULT_LEGEND = Object.freeze({
  * @returns {Grid}
  */
 export function parseGrid(rows, legend, opts = {}) {
+  OPTIONS(opts);
   const h = rows.length;
   let w = 0;
   for (const r of rows) if (r.length > w) w = r.length;

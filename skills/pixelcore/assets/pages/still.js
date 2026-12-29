@@ -12,18 +12,18 @@
 // the scene: replace B.stages entry by entry with bake stages of your own, the largest region first, and add each
 // new ramp to the palette beside B.colors with its lit ramps (mixRamps).
 import plan from './plan.json' with { type: 'json' };
-import { createApp, setFrame, withUrlEnv, bakeScene, blockoutScene, buildPalette, registerPalette, hexToLinear,
+import { createApp, setFrame, setStyle, withUrlEnv, bakeScene, blockoutScene, buildPalette, registerPalette, hexToLinear,
   planShapeBox, shapeOf, formOf, materialOf, paintSurface } from './engine/pixelcore.js';
 
 const [W, H] = plan.size;
-setFrame(W, H);                                              // every default length follows the plan's frame
+setFrame(W, H); setStyle({ seed: plan.seed });              // default lengths follow the plan's frame, moons, walls and hills its seed
 const FORMS = new URLSearchParams(globalThis.location?.search ?? '').get('forms') === '1';
 const B = blockoutScene(plan, { view: [W, H], paint: FORMS ? { shapeOf, formOf, materialOf, paintSurface } : null });
 registerPalette('plan', buildPalette({ colors: B.colors }));
 
 // The plan's key, fill and sky, one haze step per plane. A lamp stays a lamp, not a disc: no bloom halo, and its
-// body (a plan shape with role 'light') glows at emissive 90–130. lights.dither over .02 speckles a pool.
-const ENV = withUrlEnv(B.stack.apply({ ...B.env, palette: 'plan', bloom: { halo: 0 }, lights: { dither: 0.02 } }));
+// body (a plan shape with role 'light') glows at emissive 90–130. lights.dither over .02 speckles a pool; no lamp breathes.
+const ENV = withUrlEnv(B.stack.apply({ ...B.env, palette: 'plan', bloom: { halo: 0 }, lights: { dither: 0.02, breathPeriod: Infinity } }));
 /** The plan's lamps as point lights (a light takes LINEAR rgb), made once. One set on a pane or an opening that lies
  *  on a wall (another shape of its plane) is SOFT at .3: its pool is the wall's own glow, and a plain point light
  *  draws that pool as hard rings (ref.mjs light 7). A lamp that should differ: edit its row here. */

@@ -7,8 +7,8 @@
 //   fieldOn(layer, ground, shapeRect(0, S.fy(0.4), S.w, S.fy(0.6)), mass, { minDist: S.px(46), bands: 4, z: 0.7 });
 //
 // What makes it read (each one is an option, none is a subject):
-//   · places are spaced in the SURFACE's own px (scatter.js scatterSurface), so they crowd toward the horizon and
-//     never fall on equal rows
+//   · places are SOWN in the SURFACE's own px (scatter.js scatterSurface): in clumps with empty ground between them, in three sizes,
+//     crowding toward the horizon, never on equal rows. `even: true` for what was planted, laid or drilled
 //   · size falls off in CLEAR BANDS: the drawn size k of the surface is cut into `bands` steps, every instance of a
 //     band is drawn at that band's size (× its own proportions), so the eye counts depth planes
 //   · contrast falls off with them: a far band uses fewer steps of the ramp (compose-recipe.js rampContrast), and
@@ -19,15 +19,17 @@
 //
 // massField is the whole thing in one call for the commonest case: a ground that runs to a horizon, covered in masses
 // (any floor seen from above: drifts, low growth, broken stone, a plain of boulders, vapour). It
-// returns the rows a row-driven kit needs (fxkit/plane.js createPerspPlane, live row drifts): each band's foot row,
+// returns the rows a row-driven kit needs (marks/lying.js, live row drifts): each band's foot row,
 // crest row and tones.
 //
 // massRecipe is the general soft-or-hard mass such fields are usually made of (heaps, mounds, clumps, blocks, drifts):
 // one outline, a round form whose band limits you set, lobes or cut faces by detail. By ramp and options alone it is
 // vapour, foliage, snow, rubble or rock; it is also a worked example of a recipe.
 
+import { seedOf } from '../core/style.js';
 import { hash2 } from '../core/rng.js';
 import { scaleOf } from '../core/scale.js';
+import { takes } from '../core/options.js';
 import { OCC_CAST } from '../gfx/pixelbuf.js';
 import { scatterSurface } from './scatter.js';
 import { shapeBlob, shapeLobes, shapeOp, shapeRect } from './form-shape.js';
@@ -40,6 +42,8 @@ import { createRecipe, stampSet } from './compose-recipe.js';
 /** @typedef {import('./form-material.js').Pattern} Pattern */
 /** @typedef {import('./compose-recipe.js').Recipe} Recipe */
 
+const FACING_PATTERN_OPTIONS = takes('facingPattern', 'light lit shade hi lo');
+
 /**
  * A PATTERN that steps the tone by which way the form faces: px whose normal faces `light` go `lit` steps up, px that
  * face away go `shade` steps down, the rest stay on the body. Because a round or ridged form has ONE normal per band,
@@ -51,6 +55,7 @@ import { createRecipe, stampSet } from './compose-recipe.js';
  * @returns {Pattern}
  */
 export function facingPattern(o = {}) {
+  FACING_PATTERN_OPTIONS(o);
   const l = o.light ?? [-0.5, -1], ll = Math.hypot(l[0], l[1]) || 1, lx = l[0] / ll, ly = l[1] / ll;
   const lit = Math.round(o.lit ?? 1), shade = Math.round(o.shade ?? 1), hi = o.hi ?? 0.4, lo = o.lo ?? -0.25;
   return (F) => { const d = F.nx * lx + F.ny * ly; return d > hi ? lit : d < lo ? -shade : 0; };
@@ -81,6 +86,8 @@ function areaCuts(shape, box, dome, light, frontal, lit, shade, four) {
   return four ? [q(lit * 0.6), q(lit + (1 - shade - lit) * 0.5), q(1 - shade)] : [q(lit), q(1 - shade)];
 }
 
+const MASS_RECIPE_OPTIONS = takes('massRecipe', 'ramp body edge:soft|hard size shade lit light lobes tones pattern wear vary cast props flat cell lean sag frontal tilt');
+
 /**
  * A MASS as a recipe: one outline standing on its foot, rounded in bands toward the light.
  *   edge 'soft'  an outline of lobes, a dome behind and `lobes` smaller domes heaped in front of it, each with its own
@@ -103,6 +110,7 @@ function areaCuts(shape, box, dome, light, frontal, lit, shade, four) {
  * @returns {Recipe}
  */
 export function massRecipe(o) {
+  MASS_RECIPE_OPTIONS(o);
   const ramp = o.ramp, soft = (o.edge ?? 'soft') !== 'hard', light = o.light ?? [-0.5, -1];
   if (!ramp || ramp.length < 3) throw new Error('massRecipe: needs a ramp of at least 3 steps, dark → light');
   const shade = Math.min(0.6, Math.max(0.05, o.shade ?? 0.34)), lit = Math.min(0.5, Math.max(0.05, o.lit ?? 0.24));
@@ -144,29 +152,37 @@ export function massRecipe(o) {
   }, { tall: [0.8, 1.25], wide: [0.75, 1.3] }, { size: o.size ?? [64, 34], lean: o.lean ?? 0.08, sag: o.sag ?? 0 });
 }
 
+const FIELD_ON_OPTIONS = takes('fieldOn', 'minDist density seed max minK bands size contrast detail thin z depth window distinct empty even sizes mask unit');
+
 /**
  * A FIELD of a recipe on a surface that recedes. Points are scattered in the form's own coordinates inside `shape`
  * (the form needs `to`: a plane with a horizon, a flat or a round form), cut into `bands` by the surface's drawn size
  * there, and each is one varied instance of the recipe at its band's size, contrast and detail, painted far → near.
+ * They are sown (scatter.js): one large, some of the middle size, many small, in clumps, and half the ground stays empty.
+ * Where the buffer has a quiet field (paint/quiet.js) they are fewer, a little larger, with less contrast and detail.
  * @param {import('../gfx/pixelbuf.js').PixelBuf} pb @param {import('./form-frame.js').Form} form
  * @param {import('./form-shape.js').Shape} shape @param {Recipe} recipe
  * @param {{ minDist?: number, density?: number, seed?: number, max?: number, minK?: number, bands?: number, size?: number,
  *   contrast?: ArrayLike<number>, detail?: ArrayLike<number>, thin?: ArrayLike<number>, z?: number, depth?: number, window?: number,
- *   distinct?: boolean, mask?: (u: number, v: number) => number, unit?: any }} [o]
- *   minDist: spacing in SURFACE px (0.8 × the recipe's width) · density 0..1 (1) · minK: nothing drawn smaller than this
+ *   distinct?: boolean, empty?: number, even?: boolean, sizes?: any, mask?: (u: number, v: number) => number, unit?: any }} [o]
+ *   minDist: spacing of the middle size in SURFACE px (0.8 × the recipe's width) · empty: share of the ground left clear (0.5) · even: true: one
+ *   size at equal distances all over · sizes: as scatter.js SIZES · density 0..1 (1) · minK: nothing drawn smaller than this
  *   share of full size (0.12) · bands (4) · size: × the recipe's size at k = 1 (1) · contrast [far, near] ([0.55, 1]: far, a step each way of the body survives) ·
  *   detail [far, near] ([0.25, 1]) · thin [far, near]: the share of the scattered points kept in the farthest / nearest
- *   band ([0.5, 1]: a far band that is all instances turns to noise) · z: depth of the nearest band (the brush's) · depth: bytes from the nearest band to
+ *   band ([0.5, 1]: a far band that is all instances turns to noise; the small ones go first, the large ones stay) · z: depth of the nearest band (the brush's) · depth: bytes from the nearest band to
  *   the farthest (6) · window / distinct: as stampSet
  * @returns {{ instances: import('./compose-recipe.js').Instance[], bands: { k: number, n: number, contrast: number, detail: number }[], rows: Float32Array }}
  */
 export function fieldOn(pb, form, shape, recipe, o = {}) {
+  FIELD_ON_OPTIONS(o);
   const S = scaleOf(o.unit ?? pb), nb = Math.max(1, Math.round(o.bands ?? 4)), size = o.size ?? 1;
-  const rows = scatterSurface(form, shape, { minDist: o.minDist ?? recipe.size[0] * S.k * size * 0.8, density: o.density ?? 1, seed: o.seed ?? 0, max: o.max, minK: o.minK ?? 0.12, mask: o.mask });
+  const rows = scatterSurface(form, shape, { minDist: o.minDist ?? recipe.size[0] * S.k * size * 0.8, density: o.density ?? 1, empty: o.empty, even: o.even, sizes: o.sizes, seed: seedOf(o.seed, 0), max: o.max, minK: o.minK ?? 0.12, mask: o.mask, quiet: pb.quiet });
   const n = (rows.length / 5) | 0, c = o.contrast ?? [0.55, 1], d = o.detail ?? [0.25, 1], depth = o.depth ?? 6, zNear = o.z ?? pb.zb / 255;
-  const thin = o.thin ?? THIN, seed = o.seed ?? 0;
+  const thin = o.thin ?? THIN, seed = seedOf(o.seed, 0);
+  // the bands go by the surface's drawn size, not by how large the thing itself is
+  const deep = new Float64Array(n), at = new Float32Array(3);
   let k0 = Infinity, k1 = -Infinity;
-  for (let i = 0; i < n; i++) { const k = rows[i * 5 + 2]; if (k < k0) k0 = k; if (k > k1) k1 = k; }
+  for (let i = 0; i < n; i++) { /** @type {any} */ (form).to(rows[i * 5 + 3], rows[i * 5 + 4], at); const k = deep[i] = at[2]; if (k < k0) k0 = k; if (k > k1) k1 = k; }
   /** @type {{ k: number, n: number, contrast: number, detail: number }[]} */ const bands = [];
   for (let b = 0; b < nb; b++) {
     const t = nb > 1 ? b / (nb - 1) : 1;
@@ -174,16 +190,20 @@ export function fieldOn(pb, form, shape, recipe, o = {}) {
   }
   /** @type {any[]} */ const places = [];
   for (let i = 0; i < n; i++) {
-    const k = rows[i * 5 + 2], b = k1 > k0 ? Math.min(nb - 1, Math.floor(((k - k0) / (k1 - k0)) * nb)) : nb - 1, B = bands[b];
-    if (thin[0] < 1 || thin[1] < 1) { const t = nb > 1 ? b / (nb - 1) : 1; if (hash2(i, 41, seed) >= thin[0] + (thin[1] - thin[0]) * t) continue; }
+    const k = deep[i], own = rows[i * 5 + 2] / k, b = k1 > k0 ? Math.min(nb - 1, Math.floor(((k - k0) / (k1 - k0)) * nb)) : nb - 1, B = bands[b];
+    if (thin[0] < 1 || thin[1] < 1) { const t = nb > 1 ? b / (nb - 1) : 1; if (hash2(i, 41, seed) >= Math.pow(thin[0] + (thin[1] - thin[0]) * t, 1 / (own * own))) continue; }
     B.n++;
-    places.push({ x: rows[i * 5], y: rows[i * 5 + 1], k: B.k * size, detail: B.detail, contrast: B.contrast, z: zNear + ((nb - 1 - b) * depth) / Math.max(1, nb - 1) / 255 });
+    const q = pb.quiet ? pb.quiet.at(rows[i * 5], rows[i * 5 + 1]) : 0;
+    places.push({ x: rows[i * 5], y: rows[i * 5 + 1], k: B.k * size * own * (1 + 0.1 * q), detail: B.detail, contrast: B.contrast, z: zNear + ((nb - 1 - b) * depth) / Math.max(1, nb - 1) / 255 });
   }
-  const instances = stampSet(pb, recipe, places, { seed: o.seed ?? 0, window: o.window ?? 3, distinct: o.distinct, ztest: false, unit: o.unit });
+  const instances = stampSet(pb, recipe, places, { seed: seedOf(o.seed, 0), window: o.window ?? 3, distinct: o.distinct, ztest: false, unit: o.unit });
   return { instances, bands, rows };
 }
 const THIN = Object.freeze([0.5, 1]);
 const SOFT_TILT = Object.freeze([0.6, -0.3]);
+
+const MASS_FIELD_OPTIONS = takes('massField', 'ramp edge:soft|hard ground body shade lit light size lobes tilt props pitch seed bands minDist scale contrast thin density empty even sizes z unit '
+  + 'recipe');
 
 /**
  * A FLOOR OF MASSES SEEN FROM ABOVE, in the rect (x, y, w, h): y is the horizon row, y + h the edge nearest the viewer.
@@ -191,13 +211,13 @@ const SOFT_TILT = Object.freeze([0.6, -0.3]);
  * second step, then fieldOn of massRecipe over it, every default theirs. By ramp and `edge` it is any such floor.
  * The result also carries what a row-driven kit reads (one entry per size band, far → near): `lineY` the row the
  * band's masses stand on, `crestY` the row of their crests, `v` 0 (horizon) … 1 (base), `lit` / `body` their lit and
- * body colours — so marks, drifts and warps can ride the bands (fxkit/plane.js createPerspPlane, live/painted.js
+ * body colours — so marks, drifts and warps can ride the bands (marks/lying.js, live/painted.js
  * createWarp over a band's rows).
  * @param {import('../gfx/pixelbuf.js').PixelBuf} pb @param {number} x @param {number} y @param {number} w @param {number} h
  * @param {{ ramp: ArrayLike<number>, edge?: 'soft' | 'hard', ground?: number | false, body?: number, shade?: number, lit?: number,
  *   light?: ArrayLike<number>, size?: ArrayLike<number>, lobes?: number, tilt?: ArrayLike<number>, props?: any, pitch?: number,
  *   seed?: number, bands?: number, minDist?: number, scale?: number, contrast?: ArrayLike<number>, thin?: ArrayLike<number>,
- *   density?: number, z?: number, unit?: any, recipe?: Recipe | null }} o
+ *   density?: number, empty?: number, even?: boolean, sizes?: any, z?: number, unit?: any, recipe?: Recipe | null }} o
  *   ramp dark → light (≥ 3 steps) · edge 'soft' · ground: the ramp step of the plane under the masses (1; false = leave
  *   what is painted there) · body: the masses' step (the ramp's middle) · size [w, h] of a mass at full size, px as at
  *   640 × 360 · scale: × that size (fieldOn's `size`) · recipe: your own recipe instead of massRecipe · the rest:
@@ -206,12 +226,13 @@ const SOFT_TILT = Object.freeze([0.6, -0.3]);
  *   crestY: Int16Array, v: Float32Array, lit: Uint32Array, body: Uint32Array, field: ReturnType<typeof fieldOn> }}
  */
 export function massField(pb, x, y, w, h, o) {
+  MASS_FIELD_OPTIONS(o);
   x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
-  const ramp = o.ramp, n = ramp.length, seed = o.seed ?? 0, body = o.body ?? (n >> 1), props = o.props ?? (pb.matId || undefined);
+  const ramp = o.ramp, n = ramp.length, seed = seedOf(o.seed, 0), body = o.body ?? (n >> 1), props = o.props ?? (pb.matId || undefined);
   const plane = formPlane({ origin: [x + w / 2, y + h], horizon: y, pitch: o.pitch ?? 60, unit: o.unit }), rect = shapeRect(x, y, w, h);
   if (o.ground !== false) paintSurface(pb, rect, plane, { ramp, body: o.ground ?? 1, vary: 0.2, seed, unit: o.unit, light: props ?? pb.matId }, { z: o.z });
   const recipe = o.recipe ?? massRecipe({ ramp, body, edge: o.edge ?? 'soft', shade: o.shade, lit: o.lit, light: o.light, size: o.size, lobes: o.lobes, tilt: o.tilt, props });
-  const f = fieldOn(pb, plane, rect, recipe, { seed, bands: o.bands, minDist: o.minDist, size: o.scale, contrast: o.contrast, thin: o.thin, unit: o.unit, density: o.density, z: o.z });
+  const f = fieldOn(pb, plane, rect, recipe, { seed, bands: o.bands, minDist: o.minDist, size: o.scale, contrast: o.contrast, thin: o.thin, unit: o.unit, density: o.density, empty: o.empty, even: o.even, sizes: o.sizes, z: o.z });
   // per band, from the instances really painted: the row they stand on (the lowest foot), their crest row (the mean
   // top), where the band lies between the horizon and the base, and the tones a mark on it may take
   const nb = f.bands.length, lineY = new Int16Array(nb), crestY = new Int16Array(nb), v = new Float32Array(nb);
@@ -231,4 +252,32 @@ export function massField(pb, x, y, w, h, o) {
     lit[b] = ramp[Math.min(n - 1, body + 1)] >>> 0; bodyC[b] = ramp[Math.max(0, Math.min(n - 1, body))] >>> 0;
   }
   return { rows: nb, count: f.instances.length, horizonY: y, baseY: y + h, form: 'field', lineY, crestY, v, lit, body: bodyC, field: f };
+}
+
+const CREST_ROWS_OPTIONS = takes('crestRows', 'color tone:rim|spark minGap count len thick');
+
+/**
+ * The rows and colours that put moving marks ON THE CRESTS of a painted floor of masses (massField), tone on tone, for createMarks: `go` are
+ * options of lying() (marks/lying.js), its `rows` each band's crest row, and `colors` one tone a row: that band's own rim
+ * (`tone: 'spark'` = its sparkle tone, ONE STEP LIGHTER than the rim: the marks then show on the lit crests too;
+ * or `color` for all). Marks never sit in a colour the plate does not hold there. Bands thinner than
+ * `minGap` px (the crowd at the horizon) are left out. The defaults are sized to be SEEN at 640 × 360: 12 marks a row,
+ * 4–12 px long (2 px dashes, 5 a row, do not show); `thick` makes the near ones 2 px tall.
+ * @param {any} sea what massField returns @param {{ color?: number, tone?: 'rim' | 'spark', minGap?: number, count?: number, len?: [number, number], thick?: boolean }} [o]
+ *   tone 'rim' · minGap 3 px · count marks in one span (12 per row) · len [far, near] px ([4, 12]) · thick (false)
+ * @returns {{ go: { horizon: number, base: number, rows: Int16Array, count: number, len: [number, number], thick: boolean }, colors: { rows: Uint32Array } }}
+ */
+export function crestRows(sea, o = {}) {
+  CREST_ROWS_OPTIONS(o);
+  const minGap = o.minGap ?? 3, tone = o.tone === 'spark' && sea.spark ? sea.spark : sea.lit;
+  /** @type {number[]} */ const keep = [];
+  for (let k = 0; k < sea.rows; k++) {
+    const yk = sea.crestY[k];
+    if (yk <= sea.horizonY || yk >= sea.baseY) continue;
+    if (keep.length && yk - sea.crestY[keep[keep.length - 1]] < minGap) continue;
+    keep.push(k);
+  }
+  const rowY = new Int16Array(keep.length), rowColors = new Uint32Array(keep.length);
+  for (let i = 0; i < keep.length; i++) { rowY[i] = sea.crestY[keep[i]]; rowColors[i] = o.color ?? tone[keep[i]]; }
+  return { go: { horizon: sea.horizonY, base: sea.baseY, rows: rowY, count: o.count ?? Math.max(1, keep.length * 12), len: o.len ?? [scaleOf().px(4, 2), scaleOf().px(12, 4)], thick: !!o.thick }, colors: { rows: rowColors } };
 }

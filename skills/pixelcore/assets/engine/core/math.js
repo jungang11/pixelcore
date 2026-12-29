@@ -32,6 +32,11 @@ export const approach = (v, target, maxDelta) => (v < target ? Math.min(v + maxD
 export const approachRate = (cur, target, rate, dt) => approach(cur, target, rate * dt);
 /** @param {number} v @param {number} lo @param {number} hi */
 export const wrap = (v, lo, hi) => { const r = hi - lo; return ((((v - lo) % r) + r) % r) + lo; };
+/**
+ * An option that is a range, [least, most]: one number is both ends of it. @param {number | ArrayLike<number> | null | undefined} v
+ * @param {ArrayLike<number>} [dflt] none: the option has to be there @returns {ArrayLike<number>}
+ */
+export const rangeOf = (v, dflt) => /** @type {any} */ (typeof v === 'number' ? [v, v] : v ?? dflt);
 /** Shortest signed angle from a to b, in (−π, π]. @param {number} a @param {number} b */
 export const angleDelta = (a, b) => wrap(b - a, -Math.PI, Math.PI);
 /** @param {number} a @param {number} b @param {number} t */

@@ -20,14 +20,16 @@
 // a pure function of time: vary picks come from a hash of (cue, occurrence within the loop), so loop n sounds exactly
 // like loop 0. Nothing is allocated per update.
 
+import { takes } from '../core/options.js';
+
 /** @typedef {import('./audio.js').AudioEvent} AudioEvent */
 
 /**
  * @typedef {Object} ScoreCue
  * @property {number | number[]} [at]   time(s) in the loop (s; default 0). With `every`: the first hit
  * @property {number} [every]           repeat interval (s); with a loop it snaps to loop / round(loop / every)
- * @property {string} [play]            a sound id: a manifest sfx or a synth recipe name (synth.js)
- * @property {string} [note]            a synth voice (pluck bass lead pad bell organ bowed kick snare clap hat) instead of play
+ * @property {string} [play]            a sound id: a manifest sfx, a synth recipe name (synth.js) or your own (defineSound)
+ * @property {string} [note]            a synth voice (SYNTH_VOICES: pluck bass lead saw pad bell organ bowed kick snare clap hat crash riser, or your own: defineVoice) instead of play
  * @property {string | number} [n]      the note's pitch ('E5' or MIDI; drums 0 = their own tuning); default 'C4'
  * @property {number} [len]             note length (s)
  * @property {number} [gain]            default 1
@@ -36,8 +38,8 @@
  * @property {number} [vary]            0..0.5: per-hit pitch and gain spread, deterministic (default 0)
  *
  * @typedef {Object} ScoreBed
- * @property {string} id                a synth loop bed (hum rain wind water machine fire, anything else = soft noise) or
- *                                      a manifest sfx with `loop: true`
+ * @property {string} id                a synth loop bed (hum rain wind water machine fire, or your own: defineBed; anything
+ *                                      else = soft noise) or a manifest sfx with `loop: true`
  * @property {number} [gain]            default 1
  *
  * @typedef {{ update: (t: number, audio: any) => void, seek: (t: number) => void, stepDur?: number, tracks?: Array<{ n: number }> }} ScorePart
@@ -58,17 +60,20 @@ function hash01(a, b) {
   return (h >>> 0) / 4294967296;
 }
 
+const OPTIONS = takes('createScore', 'loop beds cues parts');
+
 /**
  * @param {ScoreOptions} o
  */
 export function createScore(o = {}) {
+  OPTIONS(o);
   const loop = o.loop && o.loop > 0 ? o.loop : 0;
   const beds = (o.beds ?? []).map((b, i) => {
     if (!b || typeof b.id !== 'string') throw new Error(`score bed ${i}: needs an id (a synth loop bed such as 'hum', 'wind', 'fire')`);
     return { id: b.id, gain: b.gain ?? 1 };
   });
   // flatten cues into hits: one entry per (cue, time in the first period)
-  /** @type {Array<{ t: number, period: number, cue: number, k: number, play: string | null, note: string | null, n: string | number, len: number | undefined, gain: number, pitch: number, pan: number | undefined, vary: number }>} */
+  /** @type {Array<{ t: number, from: number, period: number, cue: number, k: number, play: string | null, note: string | null, n: string | number, len: number | undefined, gain: number, pitch: number, pan: number | undefined, vary: number }>} */
   const hits = [];
   (o.cues ?? []).forEach((c, ci) => {
     if (!c || (!c.play && !c.note)) throw new Error(`score cue ${ci}: needs play (a sound id) or note (a synth voice)`);
@@ -81,7 +86,7 @@ export function createScore(o = {}) {
     ats.forEach((a, k) => {
       if (!Number.isFinite(a)) throw new Error(`score cue ${ci}: at must be a number or a list of numbers`);
       const t = period > 0 ? ((a % period) + period) % period : a;
-      hits.push({ t, period, cue: ci, k, play: c.play ?? null, note: c.note ?? null, n: c.n ?? 'C4', len: c.len,
+      hits.push({ t, from: !loop && period > 0 && a >= period ? a - 1e-9 : -Infinity, period, cue: ci, k, play: c.play ?? null, note: c.note ?? null, n: c.n ?? 'C4', len: c.len,
         gain: c.gain ?? 1, pitch: c.pitch ?? 1, pan: c.pan, vary: Math.max(0, Math.min(0.5, c.vary ?? 0)) });
     });
   });
@@ -124,6 +129,7 @@ export function createScore(o = {}) {
         if (h.t + (r - 1) * h.period >= t0) r--;
         if (h.t + r * h.period < t0) r++;
         for (let time = h.t + r * h.period; time < t1; r++, time = h.t + r * h.period) {
+          if (time < h.from) continue;                      // a film: `at` is the first of them
           // occurrence index within the loop: loop n repeats loop 0 exactly
           const occ = loop ? ((r % Math.round(loop / h.period)) + Math.round(loop / h.period)) % Math.round(loop / h.period) : r;
           const v1 = h.vary ? (hash01(h.cue * 131 + h.k, occ) * 2 - 1) * h.vary : 0;
@@ -137,6 +143,7 @@ export function createScore(o = {}) {
   const score = {
     loop,
     beds,
+    parts,
     /** number of cue hits per period (for tests and stats) */
     hits: hits.length,
     /**

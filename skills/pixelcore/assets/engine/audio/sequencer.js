@@ -16,20 +16,23 @@
 // Steps: a string ('x' hit, 'X' accent ×1.4 gain, '.' or '-' rest; spaces and '|' are ignored, so 'x... x...|' works)
 // or an array (a note name / MIDI number plays it, null / '.' rests). A string hit plays the track's `note`, or
 // walks `notes` in order (one per hit, wrapping). Each track loops over its own length (polymeter is fine).
+// Loud and quiet parts of one track: `gain: [0.5, 0.5, 1]` cuts its steps into that many equal parts, one gain each.
 // Timing: update(t) plays every step that starts before t + one tick, with `delay` = how far ahead it is, so notes land
 // on the exact step time (not on the tick). Nothing is allocated per update.
 
-import { noteMidi, SYNTH_VOICES } from './synth.js';
+import { takes } from '../core/options.js';
+import { noteMidi, SYNTH_VOICES, SYNTH_DRUMS } from './synth.js';
 
 const TICK = 1 / 60;
 
 /**
  * @typedef {Object} SeqTrack
- * @property {string} voice                      one of SYNTH_VOICES
+ * @property {string} voice                      one of SYNTH_VOICES, or your own (defineVoice in synth.js)
  * @property {string | Array<string | number | null>} steps
  * @property {string | number} [note]            what a string hit plays: name or MIDI (default 'C4'; drums: 0 = own tuning)
  * @property {Array<string | number>} [notes]    string hits walk this list instead
- * @property {number} [gain]                     default 1
+ * @property {number | number[]} [gain]          default 1. A list: one gain for each equal part of the steps (0 = the
+ *                                               track rests there; its `notes` count on)
  * @property {number} [len]                      note length in STEPS (default: the voice's own length)
  * @property {boolean} [mute]
  *
@@ -41,21 +44,25 @@ const TICK = 1 / 60;
  * @property {SeqTrack[]} tracks
  */
 
+const OPTIONS = takes('createSequencer', 'bpm stepsPerBeat swing start tracks');
+
 /**
  * @param {SeqOptions} o
  */
 export function createSequencer(o) {
+  OPTIONS(o);
   const bpm = o.bpm ?? 120, spb = o.stepsPerBeat ?? 4, swing = Math.min(0.5, Math.max(0, o.swing ?? 0));
   const stepDur = 60 / bpm / spb, start = o.start ?? 0;
-  const drums = new Set(['kick', 'snare', 'clap', 'hat']);
   const tracks = o.tracks.map((tr, ti) => {
-    if (!SYNTH_VOICES.includes(tr.voice)) throw new Error(`sequencer track ${ti}: unknown voice "${tr.voice}" (${SYNTH_VOICES.join(' ')})`);
+    if (!SYNTH_VOICES.includes(tr.voice)) throw new Error(`sequencer track ${ti}: unknown voice "${tr.voice}" (${SYNTH_VOICES.join(' ')}; defineVoice adds one, before this)`);
     /** per step: MIDI note (0 = a drum's own tuning), -1 = rest; and a gain multiplier */
     const raw = typeof tr.steps === 'string' ? [...tr.steps.replace(/[\s|]/g, '')] : tr.steps;
     if (!raw.length) throw new Error(`sequencer track ${ti}: no steps`);
     /** per step: MIDI (array tracks) or -2 = "the next note of the list" (string hits); -1 = rest */
     const midi = new Float64Array(raw.length), amp = new Float64Array(raw.length), hitIdx = new Int32Array(raw.length);
-    const list = Float64Array.from(tr.notes && tr.notes.length ? tr.notes : [tr.note ?? (drums.has(tr.voice) ? 0 : 'C4')], noteMidi);
+    const list = Float64Array.from(tr.notes && tr.notes.length ? tr.notes : [tr.note ?? (SYNTH_DRUMS.includes(tr.voice) ? 0 : 'C4')], noteMidi);
+    const parts = Array.isArray(tr.gain) ? tr.gain : null;
+    if (parts && (!parts.length || raw.length % parts.length)) throw new Error(`sequencer track ${ti}: ${raw.length} steps do not split into the ${parts.length} parts of its gain list`);
     let hits = 0;
     raw.forEach((st, i) => {
       if (st === null || st === '.' || st === '-' || st === undefined) { midi[i] = -1; return; }
@@ -64,8 +71,9 @@ export function createSequencer(o) {
         midi[i] = -2; hitIdx[i] = hits++;
         amp[i] = st === 'X' ? 1.4 : 1;
       } else { midi[i] = noteMidi(st); amp[i] = 1; }
+      if (parts) { const g = parts[Math.floor((i * parts.length) / raw.length)]; amp[i] *= g; if (!g) midi[i] = -1; }
     });
-    return { voice: tr.voice, midi, amp, hitIdx, hits, list, n: raw.length, gain: tr.gain ?? 1, len: tr.len, mute: !!tr.mute };
+    return { voice: tr.voice, midi, amp, hitIdx, hits, list, n: raw.length, gain: parts ? 1 : /** @type {number | undefined} */ (tr.gain) ?? 1, len: tr.len, mute: !!tr.mute };
   });
   /** sim time up to which steps have been played */
   let cursor = start;
@@ -75,10 +83,12 @@ export function createSequencer(o) {
   const stepTime = (i) => start + i * stepDur + (i % 2 === 1 ? swing * stepDur : 0);
 
   const seq = {
-    bpm, stepsPerBeat: spb, stepDur,
+    bpm, stepsPerBeat: spb, stepDur, start,
     tracks,
     /** notes handed to audio.note so far */
     played: 0,
+    /** sim time up to which steps have been played (seek moves it) */
+    get cursor() { return cursor; },
     /**
      * Play every step that starts in [cursor, t + one tick) through audio.note (a step ahead of t gets a delay, so it
      * lands on its exact time). Call once per fixed tick with the scene's sim time.

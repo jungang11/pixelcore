@@ -11,8 +11,9 @@ row of things reads as one thing stamped; you need a surface that is glossy, lit
 [11 The named painters](#11-the-named-painters)
 
 The choosing table is `references/primitives.md` §3; this file is the reference for the three surface families. Sources: `assets/engine/paint/form-shape.js`, `form-frame.js`, `form-material.js`, `form-surface.js`,
-`compose-recipe.js`, `compose-field.js`, `form-likeness.js`, `scatter.js` (each header lists every option). All names
-are exported from `./engine/pixelcore.js`. Lengths you pass are px of your own frame: write them through the Scale
+`compose-recipe.js`, `compose-field.js`, `form-likeness.js`, `scatter.js` (each header lists every option). Names
+come from `./engine/pixelcore.js`. What has a file of its own comes from there: marks, lobes, threads, media, members, bodies, paths, particles
+and each of their ways (`./engine/marks.js`, `./engine/marks/lying.js`). Lengths you pass are px of your own frame: write them through the Scale
 (`references/primitives.md` §9). Angles are degrees. Every example below is only an example: the calls do not know
 what they draw.
 
@@ -45,6 +46,7 @@ will shade it, so `shade: { light: [x, y], steps }` adds whole band steps from t
 | source | call | for |
 |---|---|---|
 | ruled | `shapeRect(x, y, w, h)` · `shapeEllipse(cx, cy, rx, ry)` · `shapePoly(pts)` (flat list or pairs) | faces, quads seen in depth, openings |
+| a straight member | `shapeBar(x0, y0, x1, y1, w, { ends: 'square' \| 'plumb' \| 'split' \| 'round', wobble, seed })` | a beam, a post, a bar at any angle |
 | a smooth outline or a stroke | `shapeCurve(pts, { closed, width, tension })`; `width` may be a function of t = 0..1 (a taper) | anything bent: a limb, a cable, a path, a leaf |
 | a profile | `shapeProfile(c, start, len, half, { axis, lean })`: `half(t)` is the half-width at t | anything turned, tapering, flaring or waisted |
 | an organic mass | `shapeBlob(cx, cy, rx, ry, { amp, lobes, flat, seed })` · `shapeLobes(cx, cy, rx, ry, { n, r, core, top, seed })` | rounded masses with no ruled arc; heaped or billowing ones |
@@ -90,8 +92,9 @@ holds no tone and is a pure function of the px, so on a background plane it is r
 | face-on | `formFlat({ origin })` | faces the viewer squarely; far cut-outs; UI plates |
 | a tilted plane | `formPlane({ origin, pitch, yaw, roll, horizon, vanish, axes, normal, tilt, depth, span })` | is flat and turned away |
 | round | `formRound({ of: 'sphere' \| 'dome' \| 'cylinder' \| 'cylinderX' \| 'cone', box, bands, light, cut, tilt, frontal, depth })` | turns continuously about an axis or a centre |
+| round about a curve | `formSweep(pts, { width, flat, bands, tilt, depth })` | is long, bends and changes its thickness: a horn, a root, a pipe with elbows, a rope. Its mask is `shapeCurve(pts, { width })` with the same numbers |
 | an organic mass | `formRelief({ shape, round, bulge, bumps, facets, tilt, grain, ledges, seed, depth })` | is irregular: its relief comes from its own outline |
-| an edge profile | `formBevel(shape, { width, profile: 'bevel' \| 'chamfer' \| 'round' \| 'ridge' \| 'groove', tilt, facets, depth })` | is a slab, a board, a sunk panel, a blade, a fold |
+| an edge profile | `formBevel(shape, { width, profile: 'bevel' \| 'chamfer' \| 'round' \| 'ridge' \| 'groove', tilt, facets, depth, base })` | is a slab, a board, a sunk panel, a blade, a fold; `base`: the form of a face that is turned, so its pattern turns with it (a beam at any angle: `buildBeam`) |
 | a height field | `formHeight(base, { height: (u, v) => px, gain, facets, tilt, depth })` | has relief you can write as a function |
 | ridges on a base | `formRidged(base, { along: 'u' \| 'v', period, profile: 'round' \| 'saw' \| 'step' \| 'vee', depth, tilt, jitter, seed })` | is fluted, pleated, lapped, stepped, furrowed |
 | facets on a base | `formFacet(base, { cell, seed, tilt, shear })` | is cut into angular faces |
@@ -144,17 +147,13 @@ paintSurface(pb, right, formRidged(formPlane({ origin: apex, yaw: -55 }), pleat)
 
 ## 4. Surface coordinates: u, v
 
-`FRAME = { u, v, du, dv, nx, ny, dz, k, ux, uy, vx, vy, x, y }`, one shared slot, no allocation per px.
+What a pattern of yours reads per px is `FRAME` (every field: `ref.mjs api paint/form-frame`):
 
 - `u, v`: the px's place in the surface's own, un-foreshortened px. Patterns, ridges, facets and scatter work in
-  these, so they foreshorten, converge and wrap with the form for free.
-- `du, dv`: surface px per screen px along each axis (1 face-on; larger where the surface turns away; capped).
-  A pattern compares its cell with these: at `cell / du < 3` screen px it stops drawing joints (`PATTERN_MIN_PX`).
-- `nx, ny`: the 2D normal the light reads. `dz`: depth bytes off the base (< 0 nearer).
-- `k`: the drawn size of a unit of the surface here (1 at the form's origin … 0 at a horizon). Scale what you place
-  on the surface by it.
-- `ux, uy, vx, vy`: the screen directions of the two surface axes (what a ridge tilts along).
-- `x, y`: the buffer px, set by `paintSurface`: for marks that must stay whole px (wear).
+  these, so they foreshorten, converge and wrap with the form for free. `x, y`: the buffer px, for marks that must stay whole px (wear).
+- `du, dv`: surface px per screen px (1 face-on, larger where the surface turns away). At `cell / du < 3` screen px a pattern stops
+  drawing joints (`PATTERN_MIN_PX`).
+- `k`: the drawn size of a unit of the surface here (1 at the form's origin … 0 at a horizon): scale what you place on the surface by it.
 
 Anything laid in screen px on a turned surface is the fault surface coordinates remove: the marks keep their
 face-on size and direction while the surface under them turns, so the eye reads a flat card with a picture on it.
@@ -174,7 +173,7 @@ face-on size and direction while the surface under them turns, so the eye reads 
 | `vary` | 0..1: how much whole cells differ in tone (0.3) | |
 | `emis` | emission byte 0..255 | a glowing material is also a light: `references/light.md` |
 | `occ` | 0 casts nothing · `OCC_CAST` a form that keeps its own light and throws a shadow · 255 a slab that blocks | back walls and fronts 0; ground and real solids 255; a big body under a low key `OCC_CAST` |
-| `light` | `LightProps { receive, gloss, transl, reflect, unlit }` | §7; absent = plain matte |
+| `light` | `LightProps { ramp, contrast, receive, gloss, transl, reflect, unlit }` | §7; absent = plain matte |
 | `detail` | 0..1, the plane's level of detail | pass `stack.planes[i].detail`; recipes pass it for you |
 
 `materialOf(desc, ramps, { short, seed, detail })` builds one from a plan entry (`cast: 'none' | 'form' |
@@ -192,7 +191,7 @@ patternOf(kind, { cell, joint, jitter, seed, step, relief, … })  // → Patter
 patternSum(a, b, …)  // steps add; depth adds
 ```
 
-`cell` is `[along u, along v]` in SURFACE px, or ONE number: the unit's short side (a board's width, a course's
+`cell` is `[along u, along v]` in SURFACE px (`boards` and `streaks`: `[length, breadth]`), or ONE number: the unit's short side (a board's width, a course's
 height, a streak's thickness), the kind keeping its own proportions (`PATTERN_CELLS` holds each kind's unit;
 `patternMark(kind, c)` is the mark size a check will read from a cell `c` on a FACE-ON surface: on a tilted plane it
 expects the mark shorter by the cosine of the tilt, toward a horizon smaller). Defaults scale with the frame. `step` is the
@@ -223,29 +222,67 @@ to patchwork; past the far state every kind returns the body tone.
   for an unlit surface, and for far masses that must hold their form under haze.
 - **Far surfaces go calm by themselves.** Where a cell would be under 3 screen px, or `detail` is under 0.34, a
   pattern keeps only its patch drift. Do not add a second, smaller pattern "for the distance".
+- **A pattern rests somewhere.** Drawn whole on every wall it is noise: name the hero, and it lets go away from it, in deep
+  shade and in full light (`bakeScene({ quiet })`, `style.md` §9.1).
 - A plan file takes the same twelve kinds (`PLAN_PATTERNS`), its `cell` a fraction of the frame's shorter side.
 
 ## 7. How a material answers light
 
-`light: { receive, gloss, transl, reflect, unlit }` is written through the buffer's brush as a material id (32 rows a
-page; values are held in steps of 1/16, so merge materials that differ by less). Any painter can set it:
+**First: whose tones?** A lit px is albedo × light, then the nearest colour of the WHOLE palette: rich, and under a strong or
+coloured light it ends among another material's colours. Where the tones are yours (a flat or inked style, a game's own ramps),
+`light: { ramp: true }`: every px stays on its material's ramp, the light only picks the step. Lamps, cast shadows, contact and the
+time of day all still work, which `unlit` paint gives up.
+
+`light: { ramp, contrast, receive, gloss, transl, reflect, unlit }` (and `lamps`, `key`, `rim`, `cast`, `shafts`, `cycle`: `ref.mjs api
+gfx/material`) is written through the buffer's brush as a material id (63 a page; values are held in steps of 1/16, so merge materials that differ by less). Under `paintSurface` it belongs to the material,
+`{ ramp, light: { lamps: 1.4 } }`: one set on the brush before the call is lost. Any other painter:
 `pb.brush({ mat: { reflect: 0.6, receive: 0.4, gloss: 0.5 } })`; per-frame primitives:
 `batch.style({ mat: materialId({ unlit: true }) })`. A px with no material is plain matte.
 
 | prop | range | what the composite does | reach for it when the thing… | starting value |
 |---|---|---|---|---|
-| `receive` | 0..2 (1) | `L = fill + receive × (key + bounce + lamps)` | should keep its own ramp under a coloured light, and show the light as gloss and reflection instead | 0.3–0.6 |
+| `ramp` | `true` under `paintSurface`; else the colours, dark → light | the light moves a px along this ramp, whole steps, clean edges, no foreign hue; all tones of the material move by the same lightness, so on even steps marks stay apart in shade | should keep your tones under any light | `true` |
+| `contrast` | 1/16..7.9 (1) | how far the light moves it | models too softly (more) or goes flat in the dark (less) | 1.5–2 by day, 1–1.3 by night |
+| `receive` | 0..2 (1) | `L = fill + receive × (key + bounce + lamps)` | takes less light: a coloured lamp tints it less, gloss and reflection show more | 0.3–0.6 |
 | `gloss` | 0..1 (0) | adds the LIGHT'S OWN colour in at most two flat levels where the normal faces the light's mirror direction, under the bloom threshold | is polished, glazed, wet, metallic | 0.3–0.8 |
 | `transl` | 0..1 (0) | adds albedo × transl × (the key its front does not get + the area glow at its own layer position) | is thin and lit from behind | 0.3–0.7 |
 | `reflect` | 0..1 (0) | a reflection lands only where `reflect > 0`, by that share (`references/light.md`, Reflection) | mirrors what is across a line | 0.4–0.8 |
-| `unlit` | bool | albedo is the final tone, whatever its form: no key, fill, bounce, lamps, toe, bloom or dither; haze and fx still apply | must hold one exact tone | `true` |
+| `unlit` | bool | albedo is the final tone, whatever its form: no key, fill, bounce, lamps, toe, bloom or dither; haze and fx still apply, on a sky the glow of lamps too | must hold its exact tones: ink, a painted sky | `true` |
+
+**Limits of `ramp`; what breaks one throws.** A ramp has 1 to 16 colours, none darker than the one before. Every step is an entry of
+`env.palette`, and of `env.paletteB` while that is set. At most 3 ramps a material and 127 a page; each different ramp is a material of
+its own, so give the whole ramp, not slices. `contrast` needs a `ramp`; `unlit` and `ramp` exclude each other.
 
 The starting values are places to begin a sweep (`shot.mjs --vary`), not targets. `--view material` shows the ids.
+
+**Your tones under real light.** Paint the tone mid-ramp and the marks a step up or down, and give the form its normals; no shade, no
+lit side. Light 1 shows the px as painted: set fill and key so that a face turned to you gets about 1 (`--probe` says `light x1.02`).
+From there the key and the lamps carry it up its ramp, shade, contact and cast shadow carry it down.
+**The ramp has to reach as far as the light does**: down to near-black, two or three steps under the one you paint with, four for a
+night, and one or two above it for the lamps. Where it ends, form and marks end (a round says `RAMP ENDS?`).
+
+```js
+// surfaces: the same thing by day and beside a lamp, in tones chosen by hand (only an example: a painted drum)
+const RED = rampFrom([0x1c1024, 0xa83848, 0xf8c890], 8), RED_LAMP = lampRamp(RED, 0xff9640);  // each step as light as before, in the lamp's hue
+const drum = shapeRect(S.fx(0.72), S.fy(0.5), S.px(44), S.px(60)), round = formRound({ of: 'cylinder', box: [drum.x, drum.y, drum.w, drum.h] });
+paintSurface(pb, drum, round, { ramp: RED, body: 4, light: { ramp: [RED, RED_LAMP], contrast: 1.8 } }, { z: Z.PROP });
+pb.brush({ z: Z.PROP, mat: { ramp: RED } }).put(S.fx(0.68), S.fy(0.6), RED[4]); pb.setNormal(S.fx(0.68), S.fy(0.6), 0.6, -0.3);  // what you draw px by px
+registerPalette('painted', buildPalette({ ramps: [RED, RED_LAMP] }));  // every step an entry; such a surface needs no mixed tones (`light.md` §14)
+```
+
+- **Several ramps** (up to 3): the light's strength picks the step, its colour the ramp. The first is the stuff in white light, the
+  others the same stuff under a coloured one, from `lampRamp` or drawn by hand. With one ramp a lamp shows as lighter steps, no hue.
+- **What lies in front**: a veil, smoke or glass that covers half of a px or more takes it over; less only moves the step. A mark held to a ramp of
+  its own (`fx.style({ ramp })`) takes every px it touches. Leave a far
+  plane in thick haze plain, or put the haze into its ramp.
+- `shot.mjs --probe x,y` says `keeps to its ramp: step 3 of 0 … 5`; `--swatch play` shows the paints that hold 0.2 % of the plane or
+  more (24 at most) in front and, where it has form, toward the key and away. A smaller accent: `--probe`.
+- Two coloured lights that blend smoothly over one wall need plain shading and a fitted palette (`light.md` §14).
 
 **Rule: a reflective surface shows what is above it.** A band in the right colour with a ruled top edge and nothing
 mirrored in it reads as a painted floor, and a lamp over it multiplies into its albedo as a third, muddy hue. Three
 things together make it read: `reflect` with a reflection of each plane in that plane (`bakeReflection`), a low
-`receive` so the surface stays in its own ramp, and `gloss` or light streaks in the light's own colour. A reflective
+`receive` so that lamps tint it little, and `gloss` or light streaks in the light's own colour. A reflective
 strip seen in SECTION (a channel, a puddle a few px deep) shows only its own depth × `stretch` px of what lies beyond
 its line: set `stretch` = px of scene to show ÷ px of strip, or it mirrors only the edge just above it
 (`references/light.md` §19).
@@ -264,6 +301,8 @@ const mirrored = bakeReflection(pb, pb, { axis: 'y', line: floorY, onMat: true, 
 
 `tone` decides what a mirrored colour becomes: here a mix toward the surface's own colour by the material's `reflect`
 share. A reflection in the full colour of what it mirrors reads as a second object lying on the floor.
+
+A layer whose px get a material only in play needs its bytes at the bake: `ctx.layers.<name>.needMat()`.
 
 ## 8. Recipes, sets and fields
 
@@ -298,8 +337,8 @@ massField(pb, x, y, w, h, { ramp, edge, ground, body, size, scale, bands, minDis
 - `massField` is the commonest field in one call: a ground plane to the horizon (y = the horizon row, y + h the near
   edge) with `massRecipe` scattered on it by `fieldOn`, every default theirs. By ramp and `edge` it is any floor of
   masses seen from above. Its result carries one entry per size band (`lineY`, `crestY`, `v`, `lit`, `body`), which
-  is what a row-driven kit reads: `createPerspPlane({ ...crestRows(field) })` for marks on the crests, or a
-  `createWarp` over a band's rows to make it drift.
+  is what a row-driven kit reads: `const c = crestRows(field)`, then `createMarks({ go: lying(c.go), colors: c.colors })` for
+  marks on the crests, or a `createWarp` over a band's rows to make it drift.
 
 - **A set that shares one outline at other sizes is still one stamp**: vary the outline's kind (a slumped side, a
   cut face, a merged pair, a part added), not only width and height. **No ruled level edge runs over a quarter of
@@ -351,9 +390,10 @@ repeat px for px) and `refkit regions … --plan` (whole shapes of one plan `gro
 The engine also ships painters named after kinds of mass and structure (`references/scenes.md`, The paint kit;
 `references/light.md`, Big masses as lit forms): presets over the primitives and worked examples of composing
 them, not the way to draw that subject.
-`buildWall`, `buildRoof`, `buildDeck`, `cliffFace`, `treeTrunk`, `crownMass` and `heapMass` take `surface: true`
+`buildWall`, `buildRoof`, `buildDeck`, `cliffFace`, `treeTrunk` and `crownMass` take `surface: true`
 and then build through `paintSurface` (each header lists the `{ shape, form, material }` parts it becomes: read one
 as a worked composition); `createRoom` hands out forms and shapes (`room.form(surf)`, `room.shape(surf)`). Their px
 defaults follow the frame (`unit` overrides); an edge treatment measured against collision tiles (`erodeEdge`,
-`capColumn`) stays in tile px. When a preset reads wrong for your subject, do not tune its options for long:
+`capColumn`) stays in tile px. Squared timber, a beam, a lintel, a post, a rafter, a brace, a girder, a log at any angle:
+`buildBeam(pb, x0, y0, x1, y1, w, { ramp, of: 'timber' })`, grain and split ends along it, worked edges that catch the light. When a preset reads wrong for your subject, do not tune its options for long:
 compose the thing from §2–§8.

@@ -9,10 +9,10 @@ write a painter or a kit of your own.
 [5 Surfaces: shape, form, material](#5-surfaces-shape-form-material) · [6 Light operators](#6-light-operators) ·
 [7 Motion operators](#7-motion-operators) · [8 Composing](#8-composing-one-thing-many-things-far-things) ·
 [9 Sizes that scale](#9-sizes-that-scale) · [10 The test strip](#10-the-test-strip) ·
-[11 A primitive of your own](#11-a-primitive-of-your-own) · [12 What the engine will not do](#12-what-the-engine-will-not-do) ·
-[13 The rest of the names](#13-the-rest-of-the-names)
+[11 A primitive of your own](#11-a-primitive-of-your-own) · [12 What the engine will not do](#12-what-the-engine-will-not-do)
 
-Paths are relative to the skill folder. Code imports from `./engine/pixelcore.js` unless a path is given. The module
+Paths are relative to the skill folder. Code imports from `./engine/pixelcore.js`; marks, lobes, threads,
+media, members, bodies, paths, particles and their ways from files of their own (`./engine/marks.js`, `./engine/marks/lying.js`). The module
 headers named here hold every option; this file says which primitive to reach for and why.
 
 ## 1. The model
@@ -35,50 +35,34 @@ no depth step, every operator returns one value, and the mass is a cut-out howev
 
 ## 2. The six families
 
-The table of the six families (PLANE, SHAPE, FORM, MATERIAL, LIGHT OPERATOR, MOTION OPERATOR: what each is, what to
-ask of any thing, its engine side) is SKILL.md, The six families. Why each exists, and what a frame looks like without it:
-
-- **Plane.** Depth here is overlap, parallax and value, not perspective: without distinct planes a frame is one wall
-  of detail.
-- **Shape.** The silhouette is read first, at any size: a ruled or repeated outline reads as a stamp.
-- **Form.** Light needs a direction per px: without a form the builder paints shading by hand, which then fights
-  every lamp.
-- **Material.** Tone alone does not say what a thing is; the size, direction and regularity of its marks and the way
-  it takes light do. A liquid in the right colour with a matte response reads as mud.
-- **Light operator.** Each is a separate cause with a debug view of its own: a look tuned as one blend cannot be
-  debugged, a missing operator can be named.
-- **Motion operator.** A thing that should move and does not reads as a backdrop; an operator covers every shape you
-  can paint, a kit named after a thing only that thing.
+What each of the six is, what to ask of any thing and its engine side: SKILL.md, The six families. What a frame looks like
+without it: no distinct **planes**, one wall of detail; a ruled or repeated **shape**, a stamp; no **form**, shading painted by hand
+that fights every lamp; the wrong **material**, a liquid that reads as mud however good its colour; **light** tuned as one blend,
+which nobody can debug; no **motion**, a backdrop.
 
 ## 3. Choosing by properties
 
-Answer by what you SEE of the thing, not by its name; the bracketed things are only examples.
+For a face of any kind, the first answer to the guide's first question (`apart.md` §1). Go by what you SEE of it, not by its name.
 
-| the thing… | shape | form | material | light and motion |
+| the face… | shape | form | material | light |
 |---|---|---|---|---|
-| faces the viewer squarely and is flat (a board, a far cut-out) | rect, poly or a mask, edge treated | `formFlat`, or `formBevel` when it has thickness | pattern in px; wear | contact occlusion where it meets what is behind |
-| is flat but turned away: its top, bottom or one side is farther (a floor seen in depth, a sloping face) | the quad it covers on screen | `formPlane({ pitch, yaw })`; with `horizon` or `vanish` when its rows or columns converge | the same pattern as face-on: it foreshortens by itself | ONE light value per plane: two faces of a fold must differ, and a face seen alone gets ridges, relief or a second surface |
-| is round about an axis or a centre (a column, a vessel, a ball) | ellipse, profile or poly | `formRound({ of })`: bands that follow the form | pattern wraps; crowding toward the limb | gloss if it is polished; a band of bounce on the shade side |
-| is an irregular mass with no ruled edge (a boulder, a heap, a drift) | `shapeBlob`, `shapeLobes`, or a field | `formRelief` (near) or `formRound` with your own band cuts (far) | clumps (a loose heap: `gap` about 0.06), cells or streaks at the size its lumps have | shade side with real width; contact shade at its foot |
-| has a profile that flares, tapers or waists (a trunk, a bottle, a limb) | `shapeProfile` | `formRound({ of: 'cylinder' })` in its box | streaks or grain along its axis | a lit edge toward the key; sways from its foot |
-| is built of repeated members (courses, slats, pleats, steps) | the face they cover | `formRidged(base, { profile })` on whatever the base is | the matching pattern (`courses`, `boards`, `tiles`, `scales`) | each member's drop edge is depth, not a drawn line |
-| is cut into angular faces (crystal, split rock) | blob or poly with `chip` edge | `formFacet(base)` | `cells`, sparse | one tone per facet; drops out when small |
-| glows | any | flat or round | `emis` > 0, small, top of its ramp | a real light at its place; spill on the planes behind; flicker |
-| lets light through (a pane, thin cloth, a leaf mass against the sky) | any | any | `light: { transl }` | a key behind it, or a spill; it warms where lit from the back |
-| mirrors what is across a line (a liquid, a wet or polished floor, a pane) | the region that shows the reflection | flat, or a plane to a horizon | `light: { reflect, receive < 1, gloss }` | a reflection per plane; a field to move it |
+| is flat and square to the viewer | rect, poly or a mask, edge treated | `formFlat`, or `formBevel` when it has thickness | pattern in px; wear | contact occlusion where it meets what is behind |
+| is flat but turned away: its top, bottom or one side is farther | the quad it covers on screen | `formPlane({ pitch, yaw })`; with `horizon` or `vanish` when its lines converge | the same pattern as face-on: it foreshortens by itself | ONE light value per plane: two faces of a fold must differ, and a face seen alone gets ridges, relief or a second surface |
+| is round about an axis or a centre | ellipse, profile or poly; flared or waisted: `shapeProfile` | `formRound({ of })`; bent: `formSweep` | wraps, crowding toward the limb, or runs along the axis | gloss if polished; a band of bounce on the shade side |
+| is an irregular mass with no ruled edge | `shapeBlob`, `shapeLobes`, or a field | `formRelief` (near) or `formRound` with your own band cuts (far) | clumps (loose: `gap` about 0.06), cells or streaks the size of its lumps | a shade side with real width; contact shade at its foot |
+| is built of repeated members (courses, slats, pleats, steps) | the face they cover | `formRidged(base, { profile })` on whatever the base is | the matching pattern (`courses`, `boards`) | each member's drop edge is depth, not a drawn line |
+| is cut into angular faces | blob or poly with `chip` edge | `formFacet(base)` | `cells`, sparse | one tone per facet; drops out when small |
+| glows | any | flat or round | `emis` > 0, small, top of its ramp | a real light at its place; spill on the planes behind |
+| lets light through | any | any | `light: { transl }` | a key behind it, or a spill; it warms lit from the back |
+| mirrors what is across a line | the region that shows the reflection | flat, or a plane to a horizon | `light: { reflect, receive < 1, gloss }` | a reflection per plane; a field to move it |
 | must keep one exact tone whatever the light (a title, a UI plate, each tone of framing ink) | any | any | `light: { unlit: true }` | none: it ignores key, fill, lamps and its own form |
-| recurs many times | one RECIPE, varied per instance | per part | per part | `stampSet`; never one painted instance copied |
-| covers ground into the distance | the ground's region | `formPlane` with `horizon` | pattern on the ground itself | `fieldOn`: size and contrast fall in bands toward the horizon |
-| is thin cloth held on one edge (a flag, a sheet, a sail) | a grid of cells | its folds | a ramp | wave cloth (`createWaveCloth`, `references/motion.md` §3) |
-| hangs or stands and leans as one mass (a frond, a heavy drape) | as painted | as painted | as painted | `createWarp` in the shared wind, pinned where it is held; its rows keep their length, so it never billows |
-| turns about a point (a lid, a limb, a pointer) | one piece per rigid part | as painted | as painted | `createPart` with a pivot, a parent and a motion |
 
 A thing with two properties takes both rows. When no row fits, §11.
 
 ## 4. Planes
 
 A plane is a baked layer with its own depth band, parallax, haze share and value range. `layerStack` makes the
-layers, the depth model and one haze step per plane (options: `references/scenes.md`).
+layers, the depth model and one haze step per plane (options: `scenes.md`).
 
 ```js
 // primitives: planes
@@ -88,15 +72,15 @@ const far = stack.planes[2];  // { name, z, parallax, haze, detail, floor, … }
 const farTone = stack.tone(far.name, 0x4a5868);  // a bake colour pulled toward that plane's haze
 ```
 
-Decide per plane, in this order, and write each down:
+Decide per plane, in this order:
 
-1. **Depth order and count.** Three to five planes behind the play plane read as depth; one or two in front frame
-   it.
+1. **Depth order and count.** Three to five planes behind the play plane read as depth; in front: none, or
+   one (`scenes.md` §8.10).
 2. **Share of the frame.** Each plane behind the play plane shows 8 % of the frame or more (a sliver reads as a
-   line: widen it or merge it); the sky and the play plane hold 85 % at most together; a near plane takes 10–20 %,
-   in two or three tones with a broken edge, each shape of it (one flat bar reads as a cut-out, beside a modelled
-   mass too).
-3. **Value range.** Each plane farther back has lighter darks and a smaller range (`plane.floor` is the tone its black
+   line: widen or merge it; in a room: 8 % of its window); the sky and the play plane hold 85 % at most together; what
+   stands in front 20 % at most, in two or three tones with a broken edge, each shape of it (one flat bar reads as a cut-out,
+   beside a modelled mass too).
+3. **Value range.** Each plane farther back: lighter darks, a smaller range (`plane.floor` is the tone its black
    is lifted to). The darkest dark and the lightest light of the frame belong to one plane each.
 4. **Detail.** `plane.detail` runs 1 (nearest) to about 0.4 (farthest). Hand it to every material and recipe on that
    plane (§8): far things lose joints and wear and keep two or three flat values and their marked darks.
@@ -107,8 +91,8 @@ Decide per plane, in this order, and write each down:
 **Inside the play plane smaller z is nearer**, and the nearer paint wins whatever the order: `Z.FRONT` .30 · `HERO`
 .36 · `ACTOR` .38 · `SURFACE` .42 · `PROP` .46 · `WALL` .56. Ground at `Z.SURFACE` is the side view's convention
 (props stand ABOVE the slab). A ground seen from above or running to a horizon lies BEHIND what stands on it: a
-backdrop at `Z.WALL` with `occ: 0`, the things on it nearer (.44–.53), or they are hidden with no warning
-(`stats.hidden` of the bake counts them).
+backdrop at `Z.WALL` with `occ: 0`, the things on it nearer (.44–.53), or they vanish with no warning
+(the bake's `stats.hidden` counts them).
 
 **The rigid rule** (SKILL.md, law 5). Behind the play plane every light, haze, shadow and reflection term is a
 function of the px's own position in its layer, never of the screen. Movers there are placed in the plane's own px
@@ -135,6 +119,11 @@ same shape and material stand face-on; swap the material and the same slope is b
 shape and it is another thing altogether. A painter that fuses them (one function per thing) can only draw that
 thing, one way, at one size.
 
+**A building, a room, a vehicle or a machine at a slant** (2:1, any turn) is rows of plan data:
+`createSlantView({ turn, slant, x, y }).build(rows, { materials })` gives `.surfaces` for `paintSurfaces` and, last,
+`.block(pb)` for the lamps of `env.lights.floor`. It is for large flat faces; a small solid that turns in play is
+`bakeStack`. The rows: `ref.mjs api paint/slant`.
+
 ## 6. Light operators
 
 Each operator is switched on by bytes a surface wrote or by a block of the light env, and each has a debug view that
@@ -155,7 +144,7 @@ one cannot rescue an earlier one that is wrong. Fields and worked settings: `ref
 | haze | each plane takes a share of the air colour | `layerStack({ haze })` → `env.fog.layers` | `fog` | far planes as dark as near ones: no depth |
 | shafts and air glow | light seen in the air between planes | `env.shafts`, `env.areas` | `shafts`, `haze` | light sources with no beam or bloom of air round them |
 | spill | an emitter's pool on the planes behind it | `areasFromEmitters(layer)` → `env.areas` | `haze`, `light` | far openings glow as discs that light nothing |
-| receive | how much key, bounce and lamp a px takes | material `light.receive` (< 1 keeps its own ramp) | `material`, `final` | a coloured lamp multiplies into a coloured surface and gives a third, wrong hue |
+| receive | how much key, bounce and lamp a px takes | material `light.receive` (< 1 takes less; its own tones: `light.ramp`) | `material`, `final` | a coloured lamp multiplies into a coloured surface and gives a third, wrong hue |
 | gloss | the light's own colour in flat levels toward its mirror direction | `light.gloss` + a normal | `final` at 4× | polished and wet things read as chalk |
 | light through | lit from behind: albedo × light | `light.transl` + `keyLight({ behind: true })` or a spill | `final` | panes, membranes and thin masses read as opaque card |
 | reflection | a region shows what is across a line, flipped | `light.reflect` + `bakeReflection` / `createReflection` | `final`, `material` | a reflective surface that shows nothing above it reads as a painted band |
@@ -171,24 +160,19 @@ radius.
 
 ## 7. Motion operators
 
-Motion is a function applied to a painted shape. Choose it by how the thing is held and what drives it;
-`references/motion.md` has the method (split, drive, share a field, add follow-through, time it from observation).
+Motion is a function applied to a painted shape. Which one follows from what holds the thing and what moves it (`apart.md` §1); the
+operators and their options are in `references/motion.md` §3, the kits in SKILL.md, Pick a kit.
 
-| the thing… | operator | call |
-|---|---|---|
-| keeps its shape and changes place | rigid move | `createPainted` + `moveTo`, or a mover kit carrying it |
-| keeps its shape and turns about a point | part with a pivot | `createPart({ art, pivot, angles })`, `.turnTo(deg)` |
-| is several rigid pieces, one hung from another | parts in a chain | `createPart({ parent, at })` |
-| bends, with one edge held | warp by a field | `createWarp({ field, axis, pin })` |
-| is pushed by something shared (air, a swell, heat, a shock) | field | `createField(kind, o)`, read by warps, parts and reflections |
-| lags what it hangs from, overshoots, settles | sprung follow | `part.follow(src, { f, z, drag })` |
-| repeats a gait or a beat with several limbs | cycle | `createCycle(n, { pattern })`, `cycleStep`, `cycleLimb` |
-| has modes it blends between, and one-off actions | states | `createStateBlend(names)`, `createBodyStates` |
-| was observed in a clip or can be described | motion | `motionOf({ period, amp, lag, ease })`, `motionFromSamples` |
-| rides another thing | carrying | `life.attach(child, parent, dx, dy)` |
-| gives way to a passer-by | reaction | `react` on parts and warps; the `'disturb'` field |
-| is a surface whose marks travel | flow | `createRowDrift`, a `'wave'` or `'noise'` field under a warp |
-| is many small things | particles and flocks | the emitter and critter kits in `references/life.md` |
+**A solid that turns.** `bakeStack` bakes a volume, `at(x, y, z)` → tone index or -1 (or `height(x, y)`), at every step
+of a full turn. Each px has the solid's own normal, so sun and lamps light it as a round body. Take it when turning
+shows another side; `createPart` turns a picture in its plane.
+
+```js
+// solid: a hull that turns (layer = baked.buffers.play; HULL: 8 tones, dark to light)
+const hull = (x, y, z) => { const u = (x - 20) / 20, v = (y - 8) / 8; return v * v < (1 - u * u) * (0.4 + z / 24) ? (z > 12 ? 6 : 4) : -1; };
+const ship = life.add(createStackProp({ stack: bakeStack({ w: 40, d: 16, h: 14, ramp: HULL, at: hull }), layer, name: 'play', x: 320, y: 200 }));
+ship.turnTo(40);  // a game: each tick; a loop: ship.follow((t) => 360 * t / T), steps: loopAngles(T, { fps, near: 32 })
+```
 
 Three laws, with reasons. **Whole px:** a shape moved by a fraction is resampled and shimmers; every operator places
 in whole px and warps in whole-px runs. **Held steps:** fields answer `hz` times a second (8 by default), so what they
@@ -296,16 +280,15 @@ sheet has none.
 
 By hand, with no page: ONE shape of the brief's main material (§5), about a fifth of the short side, one plane
 behind it; key only (the form models), fill until the shade side holds one readable step, then one lamp.
-`references/scenes.md` (The bench) has a page to paste blocks into; with no `--kind` the starter scene is the strip
+`references/framework.md` §2 is a page to paste it into; with no `--kind` the starter scene is the strip
 once its `REPLACE ME` content is yours.
 
 ## 11. A primitive of your own
 
-When no row of §3 fits, in this order: **compose** (two parts with different forms; a base form under `formRidged`,
-`formFacet` or `formHeight`; `patternSum`), **write the function** (a `Pattern` is `(F, M) => whole step`; a field is
-`fieldOf((x, y, t, out) => …)`; a shape is `shapeFn`; a form is an object with `at(x, y, F)`), and only then a new
-painter or kit. Whatever you write keeps the contract, because the contract is what makes it lightable, rigid and
-size-independent:
+When no row of SKILL.md, "Pick a kit", and none of §3 fits (its card opened, not only its name read): **compose** (two forms;
+`formRidged`, `formFacet` or `formHeight` over a base; `patternSum`), then **write the function** (a `Pattern` is
+`(F, M) => whole step`; a field `fieldOf((x, y, t, out) => …)`; a shape `shapeFn`; a form an object with `at(x, y, F)`), and only
+then a painter or a kit. Its contract is what makes it lightable, rigid and size-independent:
 
 1. **It writes every channel:** albedo from a ramp, a depth byte, a normal, an occluder, emission, light props.
    A painter that writes colour alone makes a cut-out.
@@ -319,37 +302,19 @@ size-independent:
 7. **It allocates nothing per frame** if it runs per frame.
 8. **It is proven on the test strip** (§10) on two unlike things at two frame sizes before it is used in a scene.
 
+**What you draw anew every frame.** Paint into a `PixelBuf` that is a layer (`ref.mjs api PixelBuf`), then call
+`r.updateLayerRect(name, x, y, w, h, solids)` for the part that changed. `pb.brush({ … })` takes its eight fields and no other: a
+colour or a name of yours stays in an object of your own. Hand each mover to `createLife` from the start, as a kit (its fields:
+`ref.mjs api live/core LiveKit`), and set `window.__px.life = () => life.stats`. A round's `life` row counts what stands in there;
+its `kits` row says which of it is the engine's and names what is your own. When none is the engine's the round stays open until the
+`Calls` line of `DECISIONS.md` says why, thing by thing.
+
 ## 12. What the engine will not do
 
 No meshes, no perspective camera, no per-px parallax: a pitched plane is `u, v`, a 2D normal and a few depth bytes.
 No reflection about a slanted or curved line, no refraction. No free rotation or scaling of painted art per frame:
 turns are pre-turned steps, tilts are whole-px shears. No per-frame shadows or screen-space effects behind the play
-plane (they would re-form with the camera). No per-px gloss maps: five light props, 32 material rows a page. When a
+plane (they would re-form with the camera). No per-px gloss maps: light props come as materials, 63 a page. When a
 brief seems to need one of these, re-stage it as planes (`references/translate.md`, Perspective becomes planes).
 
-## 13. The rest of the names
-
-Everything above is what a builder reaches for first. These are the helpers and tables behind them, all on the barrel
-(`engine/pixelcore.js`); the file named holds the full comment.
-
-| name | what it is | file |
-|---|---|---|
-| `frameScale()` · `unitOf(w, h)` | the ambient frame's Scale · `k` as a plain number with no allocation (code that runs every frame) | `core/scale.js` |
-| `frameState()` · `peekFrame()` | what the ambient frame has been asked so far (`early`: answers given before any `setFrame`; `setFrame` warns once when those do not fit the frame it sets) · the ambient Scale read without counting | `core/scale.js` |
-| `castStride(k)` | the px step of the play-plane cast march at unit `k` (8 at k = 1; a tool that measures shadows uses it as its tolerance) | `gfx/passes/sun.js` |
-| `paintBlockout(ctx, layer, colorOf)` | the collision grid of a bake as flat tiles, one tone per material: a first look at a level before any surface exists | `world/bake.js` |
-| `scaleTable(table, lengths, src, whole)` | a copy of a preset table with its length keys × `k` (and the `whole` keys on whole px) | `core/scale.js` |
-| `REF_SIDE`, `REF_AREA` | the 360 px side and the area that `k` and a Scale's `.count(n)` are measured against | `core/scale.js` |
-| `scaleFeel(feel, src)`, `FEEL_LENGTHS` | a platformer feel table for another frame size (opt-in: a game on 8 px tiles keeps the table) | `phys/mover.js` |
-| `CAMERA_LENGTHS` | the camera tuning keys that are px or px/s (the camera scales them with its view) | `world/camera.js` |
-| `materialProps(id)` · `materialField(id, n)` | the light props of a material row as an object · one field by number (0 receive, 1 gloss, 2 transl, 3 reflect, 4 unlit) for per-px code | `gfx/material.js` |
-| `materialCount()`, `materialVersion()`, `materialsUnlit()`, `materialBytes()`, `resetMaterials()` · `MAT_MAX`, `MAT_STRIDE`, `MAT_RECEIVE_SCALE`, `MATERIAL_TABLE` | the material table (32 rows of 8 floats) and its state for a renderer or a tool; `resetMaterials()` forgets every row | `gfx/material.js` |
-| `shapeSurface(shape)` | a Shape as the Surface record the grid edge treatments (`erodeEdge`, `edgeStep`) read, in the shape's own px | `paint/form-shape.js` |
-| `wearStep(F, M)` | the wear term of a material alone, for a pattern of your own | `paint/form-material.js` |
-| `RECIPE_KNOBS` | the six knobs every recipe is varied by: `wide`, `tall`, `lean`, `sag`, `wear`, `tone` | `paint/compose-recipe.js` |
-| `FIELD_KINDS` · `MOTION_EASES` | the kinds `createField` takes · the ease names `motionOf` takes | `live/field.js`, `anim/motion.js` |
-| `planStack(plan)` | `layerStack` options from a plan, when you build the stack yourself | `world/blockout.js` |
-| `planGrid(plan, view, { ends, slopes })` · `planFirstView(plan, view)` | a plan's collision grid (a game: `references/translate.md` §8.1) · its first view, `{ size, start, first }` in px of the scene | `world/blockout.js` |
-| `skyTones(shape, ramps)`, `PLAN_SKY_TONES` · `PLAN_LAMP_REACH` · `PLAN_SNAP` (0.025), `PLAN_SNAP_FAR` (0.04) | the 7 tones a plan's sky box is painted in, top to bottom · what a lamp's pool reaches: its colour × 1.5 · the farthest (Oklab) a lit tone of the first frame may lie from a palette entry while the palette has room, and past which a full palette says so in `B.warnings` | `world/blockout.js` |
-| `planShapeBox(desc)`, `planTone(shape, ramps)`, `blockoutNormal(form, u, v, out)` | a plan shape's box in scene fractions, its body tone, and the normal the flat blockout gives it | `world/blockout.js` |
-| `PLAN_VERSION`, `PLAN_MAX_COLORS`, `PLAN_FORMS`, `PLAN_ROUND`, `PLAN_PATTERNS`, `PLAN_OPS`, `PLAN_FIELDS`, `PLAN_ROLES`, `PLAN_EDGES` | the vocabulary `validatePlan` accepts | `world/blockout.js` |
+What is not named here is a helper or a table behind it: `ref.mjs api <folder>` lists every name, `ref.mjs api <name>` prints it.

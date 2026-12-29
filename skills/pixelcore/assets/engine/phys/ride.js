@@ -12,6 +12,7 @@
 // Deterministic: no clock but update(dt), no random numbers. A film seeks with reset() and n updates.
 
 import { unitOf } from '../core/scale.js';
+import { takes } from '../core/options.js';
 
 /**
  * @typedef {Object} RideOpts
@@ -42,11 +43,14 @@ import { unitOf } from '../core/scale.js';
 /** Seconds a deck must stay empty before a rider counts as having left (and a new one as boarding). */
 const EMPTY_S = 0.15;
 
+const OPTIONS = takes('createRide', 'path w h oneWay material speed wait stops mode:pingpong|loop|once start:board|auto ease bob rock dip lip onEvent');
+
 /**
  * @param {import('./mover.js').MoverWorld} world
  * @param {RideOpts} o
  */
 export function createRide(world, o) {
+  OPTIONS(o);
   const P = o.path;
   if (!P || P.length < 1) throw new Error('createRide: path needs at least one point');
   const loop = o.mode === 'loop' && P.length > 1, once = o.mode === 'once';

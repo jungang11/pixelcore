@@ -37,8 +37,22 @@
 //     { t: 3, stick: [0.5, 0] },                  // analog stick (stickX / stickY and the direction bits)
 //     { t: 4, pointer: null, stick: null },       // hand pointer / stick back to the devices
 //   ]);
-//   input.script.timelineDone → true once every step has been applied.
+//   input.script.timelineDone → true once every step has been applied and no glide is under way.
 // Scripted pointer and stick values override the devices while set; key actions OR with the devices.
+//
+// GLIDE. A pointer, click or stick step jumps; with `glide: n` it is there n ticks later, in a straight line, so a
+// recording shows a hand that comes, sweeps and drags:
+//     { at: 0, pointer: [40, 90] },                                              // begins here
+//     { at: 10, pointer: [120, 60], glide: 30, ease: 'inOutQuad' },              // is there at tick 40
+//     { at: 45, down: true, pointer: [260, 80], glide: 50 }, { at: 95, down: false },   // a drag, let go at its end
+//     { at: 110, click: [300, 120], glide: 24 },                                 // goes there, then presses (tick 134)
+//     { at: 150, stick: [1, 0], glide: 20 },                                     // the stick is pushed over slowly
+// It starts where the pointer (or the scripted stick, else 0, 0) is at that tick; a pointer nobody has seen yet jumps. The
+// next step for the same thing takes over from where it has got to. `ease` is a name in core/math.js `ease`; the default,
+// 'linear', keeps an even speed, so glides in a row make one path, and a thing thrown at the end keeps its speed.
+
+import { ease as EASES } from './math.js';
+import { takes } from './options.js';
 
 /**
  * @typedef {Object} InputPreset
@@ -163,6 +177,8 @@ const NEVER = 1e9;
  * @property {boolean} [down]       scripted pointer button state
  * @property {[number, number]} [click]
  * @property {[number, number] | null} [stick]
+ * @property {number} [glide]       ticks the pointer, click or stick of this step takes to get there (default 0: at once)
+ * @property {string} [ease]        how the glide runs: a name of `ease` in core/math.js (default 'linear')
  *
  * @typedef {Object} Pointer
  * @property {number} x        view px (float), -1 before the first event
@@ -205,11 +221,14 @@ const NEVER = 1e9;
  * @property {() => void} reset                        release everything, clear buffers
  */
 
+const OPTIONS = takes('createInput', 'source getGamepads preset actions keys padButtons extraKeys extraActions deadzoneX deadzoneY');
+
 /**
  * @param {InputOptions} [opts]
  * @returns {Input}
  */
 export function createInput(opts = {}) {
+  OPTIONS(opts);
   const preset = typeof opts.preset === 'object' ? opts.preset
     : INPUT_PRESETS[/** @type {'platformer'|'menu'|'topdown'} */ (opts.preset ?? 'platformer')];
   if (!preset) throw new Error(`createInput: unknown preset ${String(opts.preset)}`);
@@ -274,6 +293,9 @@ export function createInput(opts = {}) {
   /** @type {TimelineStep[]} */
   let tl = [];
   let tlPos = 0, tlStart = 0;
+  // ---- glides: k of n ticks gone from (x0, y0) to (x1, y1), now at (x, y); n 0 = none. `press`: ticks to click for on arrival
+  const still = () => ({ k: 0, n: 0, x0: 0, y0: 0, x1: 0, y1: 0, x: 0, y: 0, press: 0, ease: EASES.linear });
+  const pointerGlide = still(), stickGlide = still();
 
   /** @param {any} e */
   const pMove = (e) => {
@@ -325,24 +347,59 @@ export function createInput(opts = {}) {
   /** @param {TimelineStep} s */
   const stepTick = (s) => (s.at !== undefined ? Math.max(0, Math.round(s.at)) : Math.max(0, Math.round((s.t ?? 0) * STEPS_PER_SECOND)));
 
+  /** @param {typeof pointerGlide} g @param {number} x0 @param {number} y0 @param {number[]} to @param {TimelineStep} s */
+  function startGlide(g, x0, y0, to, s) {
+    g.k = 0; g.n = Math.max(1, Math.round(/** @type {number} */ (s.glide)));
+    g.x0 = x0; g.y0 = y0; g.x1 = +to[0]; g.y1 = +to[1];
+    g.press = 0; g.ease = EASES[s.ease ?? 'linear'];
+  }
+  /** One tick further. @param {typeof pointerGlide} g @returns {boolean} false = nothing is under way */
+  function moveGlide(g) {
+    if (g.k >= g.n) return false;
+    const u = ++g.k / g.n, e = g.ease(u);
+    g.x = u < 1 ? g.x0 + (g.x1 - g.x0) * e : g.x1;
+    g.y = u < 1 ? g.y0 + (g.y1 - g.y0) * e : g.y1;
+    return true;
+  }
+  /** The scripted pointer sets out from where it is, or the device's; from `to` itself when neither was seen. @param {number[]} to @param {TimelineStep} s */
+  function glidePointer(to, s) {
+    if (!psActive) {
+      const seen = pdX !== -1 || pdY !== -1;
+      psActive = true; psX = seen ? pdX : +to[0]; psY = seen ? pdY : +to[1];
+    }
+    startGlide(pointerGlide, psX, psY, to, s);
+  }
+  function runGlides() {
+    if (moveGlide(pointerGlide)) {
+      psX = pointerGlide.x; psY = pointerGlide.y;
+      if (pointerGlide.press && pointerGlide.k === pointerGlide.n) clickLeft = pointerGlide.press;
+    }
+    if (moveGlide(stickGlide)) setStick(stickGlide.x, stickGlide.y);
+  }
+  /** @param {number} x @param {number} y */
+  function setStick(x, y) { stickActive = true; stickSX = Math.max(-1, Math.min(1, +x || 0)); stickSY = Math.max(-1, Math.min(1, +y || 0)); }
+
   /** @param {TimelineStep} s */
   function applyStep(s) {
     each(s.release, (a) => input.script.release(a));
     each(s.hold, (a) => input.script.hold(a));
     each(s.tap, (a) => input.script.tap(a, s.ticks ?? 1));
-    if (s.pointer === null) psActive = false;
+    if (s.pointer === null) { psActive = false; pointerGlide.n = 0; }
+    else if (s.pointer && s.glide) glidePointer(s.pointer, s);
     else if (s.pointer) input.script.pointerTo(s.pointer[0], s.pointer[1]);
     if (s.down !== undefined) input.script.pointerButton(!!s.down);
-    if (s.click) input.script.click(s.click[0], s.click[1], s.ticks ?? 2);
+    if (s.click && s.glide) { glidePointer(s.click, s); psDown = false; clickLeft = 0; pointerGlide.press = Math.max(1, (s.ticks ?? 2) | 0); }
+    else if (s.click) input.script.click(s.click[0], s.click[1], s.ticks ?? 2);
     if (s.stick === null) input.script.stick(null);
+    else if (s.stick && s.glide) startGlide(stickGlide, stickActive ? stickSX : 0, stickActive ? stickSY : 0, s.stick, s);
     else if (s.stick) input.script.stick(s.stick[0], s.stick[1]);
   }
 
   function runTimeline() {
-    if (tlPos >= tl.length) return;
+    if (input.script.timelineDone) return;
     const k = input.frame - tlStart;
     while (tlPos < tl.length && stepTick(tl[tlPos]) <= k) applyStep(tl[tlPos++]);
-    input.script.timelineDone = tlPos >= tl.length;
+    input.script.timelineDone = tlPos >= tl.length && pointerGlide.k >= pointerGlide.n && stickGlide.k >= stickGlide.n;
   }
 
   /** @param {any} e */
@@ -402,6 +459,7 @@ export function createInput(opts = {}) {
     suspended: false,
 
     update() {
+      runGlides();
       runTimeline();
       prev = cur;
       let next = 0;
@@ -484,7 +542,7 @@ export function createInput(opts = {}) {
         const i = index[action];
         if (i !== undefined) tapLeft[i] = Math.max(1, frames | 0);
       },
-      releaseAll() { scriptHeld = 0; tapLeft.fill(0); psDown = false; clickLeft = 0; },
+      releaseAll() { scriptHeld = 0; tapLeft.fill(0); psDown = false; clickLeft = 0; pointerGlide.press = 0; },
       record(flag = true) {
         recording = flag;
         if (flag) input.script.recording = [];
@@ -502,20 +560,22 @@ export function createInput(opts = {}) {
           for (const k of ['hold', 'release', 'tap']) {
             each(/** @type {any} */ (s)[k], (a) => { if (index[a] === undefined) throw new Error(`input timeline: unknown action "${a}" (have: ${actions.join(' ')})`); });
           }
+          if (s.glide && !s.pointer && !s.click && !s.stick) throw new Error('input timeline: a glide needs a pointer, click or stick in the same step (where to)');
+          if (s.ease !== undefined && !EASES[s.ease]) throw new Error(`input timeline: unknown ease "${s.ease}" (have: ${Object.keys(EASES).join(' ')})`);
         }
         // stable sort by tick: steps at the same tick apply in the order given
         tl = list.map((s, i) => ({ s, i, k: stepTick(s) })).sort((a, b) => a.k - b.k || a.i - b.i).map((e) => e.s);
-        tlPos = 0; tlStart = input.frame;
+        tlPos = 0; tlStart = input.frame; pointerGlide.n = stickGlide.n = 0;
         input.script.timelineDone = tl.length === 0;
       },
-      pointerTo(x, y) { psActive = true; psX = +x; psY = +y; },
+      pointerTo(x, y) { psActive = true; psX = +x; psY = +y; pointerGlide.n = 0; },
       pointerButton(down) { psActive = true; psDown = !!down; if (!down) clickLeft = 0; },
-      click(x, y, ticks = 2) { psActive = true; psX = +x; psY = +y; psDown = false; clickLeft = Math.max(1, ticks | 0); },
+      click(x, y, ticks = 2) { psActive = true; psX = +x; psY = +y; psDown = false; clickLeft = Math.max(1, ticks | 0); pointerGlide.n = 0; },
       stick(x, y = 0) {
-        if (x === null) { stickActive = false; input.stickX = 0; input.stickY = 0; return; }
-        stickActive = true; stickSX = Math.max(-1, Math.min(1, +x || 0)); stickSY = Math.max(-1, Math.min(1, +y || 0));
+        stickGlide.n = 0;
+        if (x === null) { stickActive = false; input.stickX = 0; input.stickY = 0; } else setStick(x, y);
       },
-      pointerOff() { psActive = false; psDown = false; clickLeft = 0; },
+      pointerOff() { psActive = false; psDown = false; clickLeft = 0; pointerGlide.n = 0; },
     },
 
     pointer: {
@@ -571,7 +631,7 @@ export function createInput(opts = {}) {
       onBlur();
       scriptHeld = 0;
       tapLeft.fill(0);
-      tl = []; tlPos = 0; input.script.timelineDone = true;
+      tl = []; tlPos = 0; input.script.timelineDone = true; pointerGlide.n = stickGlide.n = 0;
       psActive = false; psDown = false; clickLeft = 0; stickActive = false;
       pdButtons = 0; pdLatchDown = false; pdWheel = 0; pPrevDown = false;
       input.pointer.down = input.pointer.pressed = input.pointer.released = false;

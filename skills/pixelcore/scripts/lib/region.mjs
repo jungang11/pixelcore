@@ -13,7 +13,7 @@
 // All lengths are reported in UNITS: px as at a frame whose shorter side is 360 (core/scale.js), so a 320x180 render
 // and a 1280x720 reference give the same numbers for the same picture.
 
-import { resizeBox, resizeNearest, rgbToOklab } from './image.mjs';
+import { resizeBox, resizeNearest, rgbToOklab } from './pixels.mjs';
 import { patternMark, PATTERN_CELLS } from '../../assets/engine/paint/form-material.js';
 import { keyFace } from '../../assets/engine/gfx/lightenv.js';
 

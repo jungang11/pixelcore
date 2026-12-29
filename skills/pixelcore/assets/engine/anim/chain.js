@@ -21,6 +21,7 @@
 // Coordinates: world px, +y DOWN.
 
 import { unitOf } from '../core/scale.js';
+import { takes } from '../core/options.js';
 
 /**
  * @typedef {(x: number, y: number) => boolean} SolidFn      true where a point may not be (tilemap.solidAt)
@@ -68,6 +69,8 @@ import { unitOf } from '../core/scale.js';
 
 const WIND = new Float32Array(2);
 
+const OPTIONS = takes('createChain', 'gravity gravityX drag wind iterations maxStretch pose poseTip radius bounce');
+
 /**
  * @param {number} n  number of points including the pinned root (>= 2)
  * @param {number | ArrayLike<number>} segLen  rest length of every segment, or n − 1 lengths
@@ -75,6 +78,7 @@ const WIND = new Float32Array(2);
  * @returns {Chain}
  */
 export function createChain(n, segLen, o = {}) {
+  OPTIONS(o);
   const len = new Float32Array(n - 1);
   let total = 0;
   for (let i = 0; i < n - 1; i++) { len[i] = typeof segLen === 'number' ? segLen : segLen[i]; total += len[i]; }

@@ -3,6 +3,387 @@
 What changed for someone who uses the skill, newest version first. Versions are the `metadata.version` of
 `skills/pixelcore/SKILL.md`.
 
+## 0.4.0
+
+What a builder had to write by hand is in the engine: smoke that rolls, water one can see into, fire, storms, sand and lava, walls that break, crowds
+and flocks, animals and people from any side, plants that grow, trains, levels from a seed, top-down play, beams and neon, a picture that bends, and
+any simulation inside a seamless loop. `preview.mjs` draws any moment of a page in a second, without a browser. A project keeps its own copy of the
+engine and stays as it is until you replace that copy: "Upgrading from 0.3.0" says how, what each old call is today, and what draws differently.
+
+### Finding a thing and starting
+
+- **Take it apart.** `references/apart.md` opens every deliverable: it leads from any thing, named or not, to the mechanisms that do what it does,
+  then says what makes it look good and which mistakes cost the most.
+- **A table to choose from.** SKILL.md, "Pick a kit": a line for each mechanism, two unlike things made with it, its calls. Pictures of the kits are
+  in `assets/gallery/kits/`.
+- **The manuals in the terminal.** `ref.mjs api createLobes` prints how to begin with a call, `--all` its whole manual, `ref.mjs env fog` a field of
+  the light, `ref.mjs --find octopus` the call for a thing. The references keep how to choose, combine, time and light, so there is less to read
+  before the first picture.
+- **One call for each mechanism.** `createThreads`, `createLobes`, `createMedium`, `createMarks`, `createMembers` and `createBody` take the way it
+  goes as a file of its own, so a page loads what it names. The numbers are a `row` you copy, change or write; `ref.mjs rows` lists the ready ones.
+  The look stays yours: `look: (b, t) => …` draws a thread, a lump, a mark or a member as you like.
+- **What one thing hands to the next has one form** (`life.md` §3): a line made fast to a boat, `strung({ to: pathOf(boat) })`; birds along a cable;
+  two winds as one push; what came down in this tick (`kit.touches`), for dust, a sound or another kit.
+- **A misspelt option says so**: `createLobes: no option "edges", did you mean "edge"? (have: …)`. A call that is made in every frame is looked at the
+  first times.
+- **A preview without a browser.** `preview.mjs main.js --at 0,1.5,3 --out shots/now.png` draws whole frames in the page's own light, with everything
+  that moves, text and UI. `--crop` and `--scale` look close, `--view final,light,normal` puts views side by side, `--input route.json` plays a route
+  first, `--squint` asks whether the hero wins the first glance.
+- **More first pages.** `new-project.mjs my-toy --kind toy`, a picture to poke; `--kind game --view above`, a game seen from above; `--team
+  far,mid,life`, one scene by several builders; `--example chime`, a small finished piece.
+
+### Weather, smoke, fire
+
+- **One wind, with places in it.** `createWind({ fields, shelter })`: gust fronts and whirls that every kit feels, calm air behind rocks and walls.
+  Fields: `vortex`, `orbit`, `home`, `curl`, `front`.
+- **Weather that belongs to the scene.** `createMarks({ go: falling(…) })`: showers that swell and thin out, drops that land and splash, in loops too,
+  long streaks, flakes of your own, floors seen from above, other tones in a lamp's light.
+- **One call for every soft mass.** `createLobes` with `rise()`, `lie()`, `roll()` or `air()`: a column that thins out, mist in the hollows, an
+  avalanche, smoke that flows round walls and whoever runs through it. Solid, seen through (`veil()`), burning (`tongues()`) or as a jet (`points()`).
+  `paintLobes` paints a mass that stands, lit by your sun.
+- **Fireworks, sparks and trails.** `staged()` draws what happens one thing after another, so it holds in a pause and closes in a loop; `trailing()`
+  is the ribbon behind a torch; `shed()` is what comes off a thing for ever.
+- **Lightning in one call.** `createLightning`: a forking bolt, a flash of the whole frame, thunder that comes late by its distance.
+- **Sheets of light.** `fx.veilPath`: an aurora, a curtain, dust on a line that bends and folds.
+
+### Water, and matter that reacts
+
+- **One call for whatever has a surface.** `createMedium` takes how one sees it: `cut()` from the side, opaque or clear, `above()`, `slant()` to a
+  horizon or a shore, in a `bed()`, over an edge `fall()`, or as it lies on things, `lie()`: snow, ash, dust that takes footprints. Water, lava, honey
+  and sand are colours and numbers.
+- **Reflections** break in short runs in place of whole rows, and calm water no longer glitters. `still: true` is ice or polished stone;
+  `mirror.stand(x, foot, w, h, z)` mirrors a thing at its own foot.
+- **Sand, water, lava, fire.** `createMatter`: fifteen materials and up to thirteen of your own, as cells over the whole view. Lava lights the cave,
+  oil burns on water, gunpowder blows holes, painted rock can be dug and melted, actors wade.
+- **Things that break.** `createFracture`: a wall, or any painted thing with a tilemap of its own, cracks, comes down in lumps and leaves rubble to
+  stand on. `wall.mend()` puts it back.
+
+### Light, and effects on the finished picture
+
+- **Your tones stay yours.** `light: { ramp: true }` on a material, `mat: { ramp }` on a brush: the light picks a step of the material's own ramp and
+  never leaves it, with lamps and cast shadows. A flat or inked look needs no `unlit` paint.
+- **A painted sky keeps its tones.** `mat: { unlit: true }` on the sky's brush shows them exactly, and lamps still glow over it; `blockoutScene`
+  paints the sky of a plan so. The round names a sky the grade has dulled (`SKY TONES?`).
+- **Beams and neon.** `r.addLight` has the kinds `'spot'` and `'tube'`. `env.air` says what the air holds (`'dust'`, `'rain'`, …), and every lamp
+  shows in it. `on: [z0, z1]` says which depths a light reaches; `env.lamps` stand behind the play plane.
+- **Colours that hold.** `tone.mjs fit main.js --out palette.js` writes the palette the scene's light needs; `tone.mjs start "a quarry at dawn"`
+  proposes three to begin with. In code: `lightModel`, `albedoFor`, `shownHex`.
+- **One light budget.** The renderer chooses which lamps show (`env.lights.budget`: 12 in full, 16 at most), fades the others and names them. `r.emit`
+  lets embers and spells light the room without taking a place among the lamps.
+- **The picture bends and answers.** `r.lens`: a shockwave, a drop of glass, heat. `r.flash`; `env.screen`: a vignette, a colour split, scan lines;
+  `env.cycles`: colours that run. All of it stays in the palette.
+- **Faster.** The global light is worked out again only when the camera moves or something that blocks or gives light changes. Moving art costs what
+  its changed px cost.
+- **Light as a rule of the game.** `createLightQuery` says how lit a place is.
+
+### People, animals, crowds
+
+- **Bodies from a row of numbers.** `createBody` with `onTwo()`, `onFour()`, `onMany()`, `winged()`, `bending()`, `beating()` or `fromAbove()`: from
+  every side, 8 to 160 px. Poses and gestures by name (`set('wave', k)`), a walk along any line without a sliding foot, `joint('hand')` for a rope or
+  a lamp, `take()` for a loop. A person over 80 px has a face, hands that close round a tool and cloth that hangs with the pose.
+- **Many that keep apart.** `createMembers`: a flock, a school, geese in order, a word, up to 10,000 of them; streets, benches and rinks full of
+  people; a few that sit, flee and come home. On ways that branch: `createPathNet`.
+- **Hits and shots.** `createShots`: bolts, arrows, cannonballs that never pass through a wall. `createMarks({ go: drawn(…) })` plays the shape of a
+  hit you drew. A key of `createKeyLoop` can be a `contact`: the hand arrives at full speed and stops dead.
+
+### What grows, hangs, turns and rolls
+
+- **Plants that grow.** `growPlant`: a tree, ivy, frost, cracks from a root and an envelope. `createGrowth` lets it grow, sway, flower and shed.
+- **Threads.** `createThreads` with `standing()`, `hanging()`, `massed()`, `strung()`, `swung()`, `joined()` or `placed()`: they hoist and let down,
+  draw tight, tear under a load, are cut by a blade; sixty in one kit. `createWaveCloth` and `makeBlob`: a sheet, a cushion of slime.
+- **Where something is at second t.** `createPath`: a line, how fast, where it stops. A figure walks it, a crowd goes along it, a lamp hangs on it.
+- **Wheels and vehicles.** `createVehicle`: trains, trams, carts and cars whose wheels turn by the way they go. `createRotor` has heavy wheels,
+  `createRod` joins them.
+- **Painted art that moves.** `createPainted({ art: [..], state })`: a door in five steps, a flower that opens. `createWarp({ pieces })` bends a whole
+  bed of reeds in one kit; `warp.spot(x, y)` is where a px of it stands now.
+- **Solids that turn in depth.** `bakeStack` and `createStackProp`: a ship, a car, a turret.
+
+### Places, levels, movement
+
+- **Buildings, rooms and machines at a slant.** `createSlantView` builds them from rows of plan data and hides actors px by px.
+- **Roads and floors in perspective.** `createMarks({ go: paved({ horizon, base, period, pattern }), colors })`: a road that rushes at the viewer.
+- **Forms that bend.** `formSweep(pts, { width })`: horns, roots, pipes. `buildBeam`: a timber or a post at any angle. `formLand`: dunes from their
+  crest lines, with a line to walk on.
+- **Levels from a seed.** `genCave`, `genRooms`, `wfc`; `proveGrid` plays a level and gives back the route an autopilot walks.
+- **Top-down play.** `createTopdown` walks eight ways and slides along walls; `createYSort` draws who stands lower in front.
+
+### Sound, letters, loops
+
+- **A picture can play its music.** `scoreMotion` turns a score into motion that peaks on each note.
+- **Rooms and voices.** `createAudio({ reverb: 'cave' })`; `defineVoice` and `defineSound` for sounds of your own.
+- **Letters.** `createLetters('NAME', { h, style })`: a title or a sign as shapes, 12 to 140 px high, in any material. `font.draw(…, { glyph, t })`
+  moves letters one by one.
+- **Simulations loop.** `createStitch` joins the end of a simulation to its beginning. The light closes with the loop too: it takes the length the
+  scene states in `inspect().loop`.
+- **A camera that travels through a loop.** `createLife({ pan })`: smoke, lamps and swarms are drawn wherever a copy of the land is in view.
+
+### Looking, measuring, recording
+
+- **Measure instead of guessing.** `shot.mjs index.html --probe 120,88` follows a px from its paint to the palette entry it shows; `--crop` enlarges;
+  `--perf` names the five dearest kits. `refkit.mjs compare` lists the worst cells (`--worst 8`); `refkit.mjs blink` shows the px that change for one
+  frame.
+- **The verdict comes first.** The first line of `record.mjs` and `round.mjs` says how it came out and what is open. A round counts the engine's kits,
+  names the painters of your own beside them, and asks `LIT TWICE?` where light is painted into a lit scene.
+- **Whose minutes they are.** Name a time and it is worked to its mark. Without one the skill takes its own, 45 or 90 minutes, and two look rounds in
+  a row without a gain end them.
+- **Nothing is overwritten.** A script refuses an output that is one of its inputs or a module of the page, before it writes.
+
+### Fixed
+
+- `keyLight({ color: 0xffb878 })` gave a light without a colour, and no message.
+- `env.rim { plane: true }` flickered on thin things when a figure passed.
+- `createPilot`: `{ climb, x, to }` climbed nowhere; a jump over spikes was reported as `jump-over-nothing`.
+- `fig.poly` cut an outline after 32 points without a word. It takes 256, and says so once above that.
+- A hero's scarf went on from where the last `reset` left it, so a seek to one moment gave another frame each time.
+- `createWarp` and `createPainted` put back their whole rect, over what had changed beside them; they put back the px their art covered.
+- Of two warps that overlap, the one you removed rubbed out px of the other.
+- Many small edits in one frame (`updateLayerRect`) made the whole shadow map anew.
+- `refkit.mjs grid` stopped with an error on a picture without a lattice.
+- `record.mjs --audio` wrote the whole sound into the film's `.json`.
+- The round's `lamp-ramps` row took the clumps and joints of a lit ground for rings round the lamp.
+
+### Upgrading from 0.3.0
+
+Your project runs on its own `engine/` until you replace it. To replace it, in the project's folder (`$S`: the folder of the skill):
+
+```sh
+node $S/scripts/preview.mjs main.js --at 0,1.5,3 --out shots/old.png   # the picture as it is: preview draws the old engine too
+mv engine engine-0.3.0                                                 # keep it: the numbers of the old presets are in it
+cp -R $S/assets/engine engine && cp -R $S/assets/rows rows              # rows/ is new, and stands beside engine/
+node $S/scripts/preview.mjs main.js --at 0,1.5,3 --out shots/new.png   # stops at the first name that is gone
+node $S/scripts/ref.mjs api createSpan createNet                       # what an old name is today
+node $S/scripts/refkit.mjs compare shots/old.png shots/new.png --beside shots/both.png
+```
+
+The first pages for a still, a loop, a film and a UI screen run as they are and draw the same px. A page that catches the errors of its parts goes on
+without them: read the console. Some files of the engine are gone too: a name you imported by such a path is in the lists below. In what follows the
+left side is 0.3.0, the right side is today; where nothing else is said the picture is the same px.
+
+**Refused, where 0.3.0 went on without a word.** An option or a word that was never there throws, names the one you meant and lists all there are. It
+had done nothing: take it out. Often met: `gi: { enabled: false }` (no bounced light is `gi: { intensity: 0 }`), `sun: { cast: { strength: 0 } }`
+(`cast: { dist: 0 }`), `fog: { color }` and `ambient: { sky, ground }` (`near`, `far`), `grade: { vignette, noise, tonemap }` (there are none),
+`createWind({ strength })` (`x`), `lit` in a style of `r.batch` (it is `r.fx`'s), `addLight({ kind: 'cone' })` (`kind: 'spot'` with `dir` and
+`angle`), `buildPalette({ ...ramps })` (`ramps: [...]`).
+
+#### Bodies
+
+`createBody` is in `engine/body.js`, `onTwo` in `engine/body/onTwo.js`, and so on. `R.pose`, `R.build()` and `R.draw(r, x, y)` are as they were.
+
+- `createBiped({ H, skin, top, legs, shoes, hair, over, brow, outline, light, z, name, parts, add, …row })` → `createBody({ built: onTwo({ drawn:
+  'side' }), size: H, colors: { skin, top, legs, shoes, hair, over, brow }, row: { head, build, hem, sleeve, hairLen, belt, folds, overSpan, face },
+  outline, light, z, name, parts, add, shadow: 'spot' })`. `drawHead`, `eyes`, `below` and `smooth` go into `onTwo({ … })`; `ground` and `groundLine`
+  are its `legsOn` and `legsLine`. Somebody who stands has straight legs; the knees stood out before. Without `drawn: 'side'` it is another body, true
+  from every side. What you `add` in the layer `'back'` stands at the joints of the pose being built; it was one build late.
+- `createHero({ …the options of createBiped, states, cloth, ground })` → `createHero({ body, states, cloth, ground })`, `body` from `createBody` with
+  its `z` and `name`. `rig` is `body` too, and `hero.R` is `hero.body`.
+- `createQuadruped({ L, coat, belly, dark, …row })` → `createBody({ built: onFour({ drawn: 'side' }), size: L * (legs + 0.875 * girth), colors: {
+  coat, pale: belly, dark }, row: { legs, girth, ears, … }, outline, shadow: 'spot' })`; with the usual legs `size` is 0.7875 × `L`. `smooth` goes
+  into `onFour({ … })`.
+- `createDog({ L, coat, belly, paws, ear, ears, ground, groundLine, seed })` → `createBody({ built: onFour({ drawn: 'small', legsOn, legsLine, seed
+  }), size: 0.72 * L, colors: { coat, pale: belly, dark: paws, ear }, row: { ears }, outline, shadow: 'spot' })`; `D.act(name, t)` → `D.set(name, t)`.
+- `createPlan({ body, head, eyes, limbs, gait, trim, scale, outline, add })` → `createBody({ built: onMany(), size: scale * (body.v + body.rv),
+  colors: { trim }, row: { body, head, eyes, limbs, gait }, outline, add, shadow: 'spot' })`.
+- `shadow: true`, the default, lays the outline of the body on the ground, away from the key. `'spot'` is the soft spot of before.
+- `createAfterimages` is gone: keep the poses of 4, 8 and 12 ticks ago and draw them behind the figure.
+
+#### Threads
+
+`createThreads` is in `engine/threads.js`, each way in `engine/threads/`. `windGain` → `wind`, `gain` stays. A preset is a `row` of numbers:
+
+- `createBlades({ x, y, w, height, heightVar, … })` → `createThreads({ held: standing({ edge: [x, y, w], high, vary, …, even: true }), colors })`;
+  without `even: true` they stand in tufts. `'grass'`, the old default, `{ held: { high: 7, vary: .35, gap: 3, stiff: 65, even: true } }` · `'reeds'`
+  `REEDS` of `rows/threads.js` · `'wheat'` `{ held: { high: 12, vary: .2, gap: 3, stiff: 55, damp: 6, head: 2, even: true } }` · `'sprouts'` `{ held:
+  { high: 4, vary: .5, gap: 8, stiff: 70, damp: 9, even: true } }`
+- `createStrands({ x, y, w, len, lenVar, leaves, pip, … })` → `hanging({ edge: [x, y, w], len, vary, marks, markSize, … })`. `'rope'`, the old
+  default, `{ gain: .7 }` · `'vine'` `{ held: { marks: .5, loopsPer: 30 } }` · `'chain'` `{ gain: .5, held: { marks: 1, markSize: 1 } }` · `'ribbon'`
+  `{ gain: 1.6, held: { th: 2, vary: .15 } }` · `'root'` `{ gain: .35, held: { th: 2, vary: .55, curl: 2 } }` · `'beads'` `{ gain: .8, held: { marks:
+  .6, markSize: 2 } }`
+- `createFringe({ x, y, w, len, shape, sway, gapW, scallop, … })` → `massed({ edge: [x, y, w], len, cut, between, arc, … })` and `gain`; the shapes
+  `'beard'`, `'teeth'`, `'scallop'` are `'torn'`, `'teeth'`, `'arcs'`. `'moss'` needs no row · `'cloth'` `{ gain: .8, held: { cut: 'arcs', sections: 1
+  } }` · `'icicle'` `{ gain: 0, held: { cut: 'teeth', tooth: 3 } }` · `'beads'` `{ gain: 1.2, held: { cut: 'teeth', tooth: 1, between: 2 } }`
+- `createSpan({ x0, y0, x1, y1, … })` → `strung({ from: [x0, y0], to: [x1, y1], … })`; `sim: true` → `real: true`; `riders` → `loads`, their kinds
+  `'bulb'`, `'flag'`, `'bead'`, `'drop'` the marks `'block'`, `'wedge'`, `'dot'`, `'tip'`. `'cable'`, the old default, `{ gain: .6 }` · `'rope'` `{
+  held: { dangle: 2, fray: 3 } }` · `'garland'` `{ loads: { every: 9, mark: 'wedge', len: 4 } }` · `'bulbs'` `BULBS` of `rows/threads.js`
+- `createHanger({ x, y, len, chain, bob, light, emissive, … })` → `createThreads({ held: swung({ from: [x, y], len, link, … }), loads: { w, h, shape,
+  draw, light, emissive }, colors })`; `chain: 'rope'` → `link: 'line'`. `'lantern'` is `LANTERN` of `rows/threads.js`. The others: `link` `'chain'`
+  for the sign (16 × 9) and the hook (3 × 5), `'rod'` for the bell (7 × 7), none for the crate (9 × 8); their `shape` is `BOBS` in your old
+  `engine/live/hang.js`.
+- `createNet({ x, y, w, h, pin, windResponse, gravity, … })` → `joined({ box: [x, y, w, h], pins, real: { response, gravity }, … })`. `'net'` needs no
+  row · `'banner'` `{ held: { fill: true, stripes: 3 } }` · `'sail'` `{ held: { pins: 'corners', fill: true, real: { response: 6 } } }` · `'awning'`
+  `{ held: { pins: 'sides', fill: true, slack: .1, real: { gravity: 300 } } }`
+
+#### Particles, weather, marks
+
+`createParticles` is in `engine/particles.js`, `createMarks` in `engine/marks.js`, its ways in `engine/marks/`. None of them comes from
+`pixelcore.js`.
+
+- `defineEmitters(ps, { dust: { colors } })`, `emitterPreset('dust', { colors })` → `createParticles({ types: { dust: { row: EMITTER_PRESETS.dust,
+  colors } } })`, the ids in `ps.types`. Copy the object `EMITTER_PRESETS`, and the greys `HI`, `MID`, `PALE` above it, out of your old
+  `engine/fxkit/emitters.js`.
+- `ps.hits` → `ps.touches`, rows of `[x, y, px/s, px wide]`: `ps.touched` of them (`hitCount`), four numbers each (`HIT_STRIDE`), `ps.touches.length /
+  4` at most (`HIT_CAP`), the type in `ps.touchedBy[k]`. `ps.hitKind` and `HIT_DIE`, `HIT_BOUNCE`, `HIT_STICK`, `HIT_WATER` are gone: how a landing
+  ended is the type's own `collide`, and water is `collider.waterAt(x, y)`.
+- `createWeather(ps, { kind, density, colors, collider, … })` → `createMarks({ go: falling({ density, waves: 0, sheets: [{ parallax: 1, share: .6 }, {
+  parallax: .6, share: .4 }] }), row, colors, ground: collider })`: as many, as large and as fast, but each falls at another place. Without `waves`
+  and `sheets` they come in showers, in three sheets. In a loop they land and splash too. Snow is `SNOW` of `rows/marks.js`; the others, with a type
+  `splash` in the pool for the rain: `'rain'` `{ alpha: .5, air: 'rain', go: { count: 150, angle: 98, speed: [280, 330], size: [1, 4], wind: 30,
+  splash: true } }` · `'leaves'` `{ alpha: 1, look: 'tumble', go: { count: 14, angle: 100, speed: [24, 44], sway: 14, rate: 1.6, size: [3, 2], wind:
+  60 } }` · `'petals'` `{ alpha: 1, look: 'tumble', go: { count: 22, angle: 100, speed: [14, 28], sway: 10, rate: 1.3, size: [2, 1], wind: 60 } }` ·
+  `'ash'` `{ alpha: .6, air: 'smoke', go: { count: 60, angle: 95, speed: [8, 20], sway: 5, rate: .8, size: [2, 2], wind: 50 } }` · `'dust'` `{ alpha:
+  .35, air: 'dust', go: { count: 70, angle: 8, speed: [90, 150], sway: 3, rate: 2.2, size: [3, 1], wind: 80 } }`
+- `kit.splashes`, a count of all bursts, is gone; `kit.touched` is how many marks landed in this tick, with or without a burst.
+- `createAmbience(ps, [{ source: 'shaft', emit: 'motes', … }])` → `createMarks({ go: hovering({ places: [{ in: 'shaft', … }] }) })`. Leave `emit:
+  'motes'` out: a place without `emit` gives motes. `'emitter'` is `'point'`. The other built-in names are types you define, from `BUILTIN` in your
+  old `engine/live/ambience.js`; hand the pool to `createLife({ particles: ps, emit: ps.types })`.
+- `createPerspPlane({ horizonY, baseY, pFar, pNear, rows | rowY, marks: { kind, count, len, colors, rowColors }, plateZ })` → `createMarks({ go:
+  lying({ horizon, base, far, near, rows, count, len, solid }), colors })`; `rowColors` is `colors: { rows }`, `rigid` with `plateZ` is `solid:
+  plateZ`. `'crest'` needs no look; `'tuft'` is `look: 'clump'` with `{ perRow: 6, len: [2, 7], drift: .12, period: [3, 6] }`, `'streak'` `look:
+  'bar'` with `{ perRow: 6, len: [5, 34], drift: .5, period: [0, 0] }`. `crestRows(sea)` returns `{ go, colors }`.
+- `toneMarks(tones)` → `colors: [the lightest, the next]` and `lying({ len: [2, 6], period: [3, 6], … })`.
+- `loopParticles({ count, life, T, seed })` and `each(t, fn)` → `createMarks({ go: shed({ count, life }), seed, look: (fx, m) => … })` and `drawAt(fx,
+  t, T)`; `m.i`, `m.age`, `m.a`, `m.b` are the numbers `fn` got.
+- `splashType(opt, name, ps, ctx, colors, own, who)` → `burstType(opt, name, null, ps, ctx, colors, own, who)`, from `engine/particles.js`. `wrapSpan`
+  is imported from `engine/marks/shared.js`.
+
+#### Soft masses
+
+`createLobes` and `paintLobes` are in `engine/lobes.js`, the ways in `engine/lobes/`.
+
+- `createPuffs({ x, y, dir, len, sizes, colors })` → `createLobes({ moves: rise({ from: [x, y], dir, len, size }), row: WOODSMOKE, colors })`,
+  `WOODSMOKE` from `rows/lobes.js`. `'steam'` is `{ edge: 'opens', inside: 'calm', wind: 1.03, moves: { len: 34, speed: 21, size: [2, 3, 4], sway: 2,
+  grow: .5 } }`; `PUFF_PRESETS`, their names, is gone. The column stands where it stood; its edge is another. `kit.on` → `kit.level`, 0 or 1.
+- `createJet({ x, y, dir, len, idle, tell, active, push, preset: 'spray', colors })` → `createLobes({ moves: rise({ from: [x, y], dir, len, level }),
+  look: points({ blow: push }), row, colors })`, the colours turned round. `level` is a function of the second: 0 while it idles, .25 while it tells,
+  1 while it is active. `'spray'` `{ look: { count: 16, alpha: .7 }, moves: { speed: 150, size: [2, 2], bend: [0, 40], spread: .18 } }` · `'flame'` `{
+  look: { count: 12, alpha: .95, blend: 'add', gain: 1.6, shimmer: 1 }, moves: { speed: 130, size: [5, 2], spread: .08 } }` · `'air'` `{ look: {
+  count: 8, alpha: .25 }, moves: { speed: 140, size: [2, 2], spread: .12 } }`. `'steam'` and `'smoke'` are no points but a mass, `rise` with that
+  `level` and `{ edge: 'opens', inside: 'calm', moves: { speed: 90, size: [2, 4, 6] } }` or `{ edge: 'strands', inside: 'third', moves: { speed: 40,
+  size: [2, 4, 6] } }`: another drawing.
+- `jet.state`, `JET_IDLE`, `JET_TELL`, `JET_ACTIVE` → `kit.now`: 0 is idle, up to .5 it tells, over .5 it is active. `jet.pushAt(box)`, `jet.force` →
+  `kit.vel(x, y, out)`: px/s it gives a body there.
+- `createCloudDrift({ x, y, w, h, count, speed, size, colors })` → `createLobes({ moves: lie({ box: [x, y, w, h], count, drift, size }), colors })`,
+  the colours turned round: light first. `kind: 'puff'` is the row `{ edge: 'round', inside: 'whole', moves: { size: [26, 64, .34] } }`, the third
+  number how tall for its width; `'mix'` is two kits. The clouds are where they were, in another drawing.
+- `cloudField(P, { top, bottom, cover, cell, tones, light, seed })` → `paintLobes(P, { laid: mottled({ cover, cell }), box: [0, top, P.w, bottom -
+  top], colors: [rim, lit, body, shade], sun, seed })`; `sun` is the way the light travels, `[1, .5]` for the old default. No `rim`: `lit` twice.
+- `heapMass(pb, { x, y, w, h, tones: [shade, body, rim], light, seed })`, `heapLobes` with `paintHeap`, `puffMass` → `paintLobes(pb, { laid: heaped({
+  places: [[x, y, w, h]] }), box, colors: [rim, body, shade], sun, seed })`; `cloudBank` → `heaped({ cover })`; `heapRow` → one `heaped()` a row, far
+  to near; `fogBank` → `sheeted({ from: 'bottom' })`; `heapFloor` → `massField`. They stand where they stood and look different. `LOBE` and
+  `lobeSpread` have no successor: a heap hands out no records.
+
+#### Water and cells
+
+- `createWaterSurface({ x, y, w, colors: [crest, body, deep], swell, mirror, cols, tension, damping, spread })` → `createMedium({ way: cut({ edge: [x,
+  y, w], swell, mirror: { run: 0, rate: 4 }, spring: { cols, tension, damping, spread } }), colors: [deep, body, crest] })`, from `engine/medium.js`
+  and `engine/medium/cut.js`. The colours are turned round; `mirror: true` breaks in runs. `splash(x, v)` → `touch(x, y, v)`; `heightAt(x)` →
+  `line(x)`.
+- `floatOn(water, x, out)` and `floatSpan` → `createFloater` for a boat. For the three numbers: `water.line(x)`, the slope `(water.line(x +
+  water.colW) - water.line(x - water.colW)) / (2 * water.colW)`, and down in px/s `-water.v[Math.floor((x - water.x) / water.colW)]`; for a span,
+  their mean over its columns. Off the water (`x` outside `water.x` … `water.x + water.w`) there is none. `water.vel` is the current, another number.
+- `createPour({ x, y, width, colors, water, emissive, light })` → `createMedium({ way: fall({ from: [x, y, width], onto: water }), colors, glow: {
+  emis: 255 * emissive, light } })`, `fall` from `engine/medium/fall.js`, the colours turned round. In a loop it splashes too; `splash: false` as
+  before.
+- `createCells({ palette, smokeLife, fireLife, … })` → `createMatter({ colors, materials: { smoke: { life: [s, s >> 1] }, fire: { life: [f, f >> 1] }
+  }, … })`: another simulation of the same stuff, in which fire climbs. `palette.solid` is `colors.stone`, and so is `CELL.SOLID` `'stone'`; the other
+  words are `'sand'`, `'water'`, `'smoke'`, `'fire'`, `'empty'`. `cells.set(x, y, CELL.SAND)` → `matter.fill(x, y, 1, 1, 'sand')`, which returns how
+  many cells it changed; `cells.get(x, y)` → `matter.at(x, y)`, a number of `MATTER`, `EMPTY` outside the region where it was solid; `cells.grid[i]` →
+  `matter.words()[i] & 31`; `CELLS_MAX` → `MATTER_MAX`. Call `matter.dispose()` when the scene goes.
+
+#### Animals, flocks, ways
+
+- `createCritters({ spots, preset: 'birds', scare, back, wait, colors })` → `createMembers({ go: homing({ spots, … }), look: { poses, beat }, rules: {
+  scare, back, wait }, colors })`, from `engine/members.js` and `engine/members/homing.js`. `x, y`, `spacing` and `count` → `spots: [x, y]`, `gap`
+  and, beside `go`, `count`. The drawings are `POSES`, with the four lines above it, in your old `engine/live/critters.js`. The numbers: `'birds'` `{
+  speed: 54, kick: -62, lift: -40, away: 150, gone: true, from: [130, -90] }`, beat 3.5 · `'bats'` `{ perch: 'under', speed: 62, kick: 46, lift: -18,
+  away: 150, gone: true, from: [120, 60] }`, beat 4.14 · `'fish'` `{ perch: 'none', speed: 70, roam: 10, away: 70 }`, beat 2.23 · `'insects'` `{
+  perch: 'none', speed: 38, kick: -14, lift: -6, roam: 7, away: 46 }`, beat 4.77. `CRITTER_STRIDE` → `kit.stride`, beside `kit.data`.
+- `createFlock(n, x, y, spread, seed)` → `createFlock({ n, x, y, spread, seed })`; `flockStep(F, dt, { tx, ty, sepDist, sepK, … })` → `{ goal: [tx,
+  ty], apart, separate, … }`. Both are in `engine/members/flock.js`.
+- `crowdMember(out, i, seed)` and `createCrowdMember()` → `hash2(i, k, seed)` for each number you need, which draws others; or `createMembers` with
+  `walking()` for the whole crowd.
+- `createFlightPath()`, `pathMove`, `pathLine`, `pathCurve`, `pathArc`, `pathCircle`, `pathEnd` → `createPath({ from: [x, y] }).line(x, y).curve(cx,
+  cy, x, y).arc(x, y, h).circle(cx, cy, rx, ry, turns, dir)`, from `engine/path.js`; `loopFlight` takes it.
+- `flightAt(out, P, s)` with `createPathSample()` → `lineAt(out, way, s)` with `linePoint()`, both from `engine/path/shared.js`, the same `x, y, tx,
+  ty, curv`. The place alone: `way.on(s, out)`, with `out[0]`, `out[1]` in place of `out.x`, `out.y`.
+- `loopPath(out, t, T, { x0, x1, laps, phase, walk, wait0, cycleLen })` with `createLoopPath()` → once, with `L = T / laps`, `createPath({ through:
+  [[x0, y, wait0 * L], [x1, y, (wait0 + walk) * L]], every: L, loop: T, ease: 0, phase, stride: cycleLen })`, and `way.at(t)` a frame. `walk` was .8,
+  `wait0` 0. For `pingpong` go on with `[x1, y, …]` and `[x0, y, …]`, the seconds it turns and is back. `out.dir`, `out.phase`, `out.halfStride` →
+  `face`, `stride`, `strideLen * stance / 2`.
+
+#### What draws differently on its own
+
+- **Walls.** `patternOf('courses')`, a plan's `courses` and a `createMasonry` without numbers lay and tint every seed's wall in another way. As
+  before: `bond: 'ashlar', tones: 'drift', jitter: .28, tall: .2`.
+- **What is sown.** `scatter`, `scatterSurface`, `fieldOn`, `massField` and `varySet` make clumps, empty places and three sizes. `even: true` as
+  before.
+- **Patterns on a round form** let go in its deep shade and its lit cap. `quiet: false` on the material keeps them whole.
+- **Paint on relief.** What is painted at the same depth after a surface with relief (`formRelief`, `formRound`, masonry) lies on it; the raised px of
+  the first used to show through. If something is hidden, paint it later or nearer.
+- **Skies.** `starField` puts its stars in other places and leaves half of the sky clear (`empty: .15` is near what it drew). `discBody` with a
+  `phase` draws another shadow. A `ridgeline` without `freq`, `ridge` or `slope` takes its crest from the seed; `ridge: .5` as before.
+- **A sky painted `unlit`** shows its brightest tones as painted; the grade took them a step down.
+- **Shafts and glows** keep their own hue over a bright sky; they greyed it.
+- **Reflections** break in runs, 14 px long at 640 × 360, each at a moment of its own, about 1.5 times a second in calm air; whole rows dropped out,
+  all at once. `run: 0` gives whole rows. It holds for `createReflection`, `bakeReflection`, `reflectBand` and the mirror of a water.
+- **A lamp breathes** (`env.lights.breath`) in other steps, so the rim of its pool may stand a px farther in or out at a given moment. `breath: 0` is
+  still.
+- **Thin things near a lamp.** A px whose material has `transl` is brighter on the side turned away from a lamp. `transl: 0` as before.
+- **Bright unlit tones** (`mat: { unlit: true }`, `env.frame`) show exactly as painted, and an unlit tone does not bloom. A px that should glow says
+  so with `emis`.
+- **Lit effects behind the play plane** take the constant light of their depth, so they do not change when the camera moves.
+- **`floorShadow`** is .6 dark where it was .45, and it and `wallShadow` keep their tone to half of `reach` before they fade. `alpha` sets the tone.
+- **A part that hangs** (`createPart` with `follow` or `react`) swings its free end with the push of the wind or a passing body. It went against them:
+  drop the minus sign if you gave `gain`, `drag` or `react` one to correct it. In a loop it shows the step nearest its angle.
+- **`createWarp({ art }).remove()`** takes its painting out of the layer; it used to leave it there, at rest.
+- **Moved art keeps its light.** `createPainted`, `createPart` and `createWarp` keep gloss, translucency and `cast: false`, and `tileLayer` copies the
+  materials with the px.
+- **No kit inherits a style.** `life.draw` starts every kit from the default batch style: a kit of your own that got its glow from the kit before it
+  has to ask for it.
+- **`createLife({ maxLights })`** has no default limit; it was 10 lamps. `env.lights.budget` is the limit.
+- **Held steps are even.** What moves in steps takes the nearest rate whose steps all last the same even number of ticks: without a loop 12 a second
+  become 10, 8 become 7.5, 20 become 15, 24 become 30. In a loop the steps fill it as well, so a short one may take another rate.
+- **`drawTiny`** (6 to 14 px) stands and walks with clearer legs, and a figure that faces left is the exact mirror image. Long hair (`hairLen`) lies
+  behind the face from the front.
+- **`fog.mistSpeed` and `fog.mistFps`** are gone. They had no effect.
+- **A recording shows the screen shake** (`renderer.captureShake`). A still stays without it.
+- **The scripts.** `record.mjs --check` also fails a loop whose last step is a jump. `round.mjs --force` is gone: a round is never refused. The first
+  line of `record.mjs` and of a round is the verdict; a script of yours that reads line 1 needs a look. Bad arguments end every script with 2
+  (`refkit.mjs`, `harness.mjs` and `serve.mjs` had 1); `harness.mjs` ends with 3, not 2, when the page threw or `--strict` fails.
+
+### Known limits
+
+- `createStitch`: what piles up or runs out jumps back once a loop, spread over `blend` seconds. One thing the eye follows shows twice for a moment
+  during the hand-over: make that one closed form.
+- `createLobes` with `air` throws no shadow and does not stop lamp light. A steady plume in a loop needs `createStitch({ blend })` of 4 s or more.
+- Falling marks: only sheets at parallax 1 land and know a shelter. In a loop nothing meets actors.
+- Staged marks: at most 64 fired events at a time; over 8,000 marks in a frame (`limit`) the oldest thin out. They meet a `ground`, not walls.
+- `paintLobes`: the sun's direction is baked in. When the sun turns by more than about 20°, bake the bank again.
+- Clear water repaints the px it bends: add it before the kits whose fx live in it. Water seen from `above` lies on ground at one depth and does not
+  mirror what stands round it. Water at a `slant` is for a view that stands still.
+- `createMatter`: liquids find their level but know no pressure. Inside the region let the matter be the ground: a tilemap over the same rock does not
+  follow a hole.
+- `createFracture`: the play plane only, one baked layer per kit. Seen from the side, pieces need room to fall.
+- Lamps, spots and tubes light the play plane and what stands before it. A lamp on a far layer (`env.lamps`) shows no beam.
+- `r.emit` lights the play plane within 128 px of a mark at 640 × 360, with the frame up to 160: what fills a room is a lamp. Its first call builds
+  shader programs (0.1 to 0.2 s): with the first ember coming later, call `r.emitPoints(buf, 0)` on the first frame.
+- An effect held to a ramp keeps only the lightness of what lies behind it. A palette that lacks a step of the ramp throws.
+- Vignette, scan lines and flashes snap to the nearest palette entry: give each ramp one step below its darkest shown tone. Scan lines need a whole
+  scale of 2 or more.
+- `createMembers` in a loop: what `chase` sends is a hole in the shape, not a hunt; `scatter` and `scare` work in play only.
+- `createMembers`: figures pass through each other, except on a net with `rules: { apart }`; a sit or a turn is a change of pose.
+- The solid body is made for one or two figures over 80 px in a picture, 1 to 2 ms each time the pose changes; hold it in steps (`held`). Between 81
+  and 90 px the face has room for eyes and brows, not for a mood.
+- A body of `bending()`: a path that turns tighter than about 0.7 body widths folds its inner side.
+- `createVehicle` leans by whole px, at most 3 at its ends. A vehicle you drive remembers its past: in a loop it starts anew.
+- `createGrowth`: without `casts` a plant blocks no light. In a loop the whole plant is drawn every frame.
+- Ropes: a tight line needs one point more than it has corners; one simulation's points do not meet each other.
+- `createStackProp` turns about its upright axis only. `paved` marks are refused on background layers.
+- `createTopdown`: one floor height. `proveGrid` plays what `createPilot` can do: no wall jumps, swimming, moving decks or breaking tiles.
+- `createShots`: a shot is swept along its centre line, so a fat one may graze a corner. `createLightQuery` leaves out bounce, sky and glow.
+- One room for the whole mix: a sound cannot be in another room than the listener.
+- `rigid.mjs` counts a lens over the background as moving light unless `--noair` is given. `shot.mjs --probe` reads the finished frame: under an fx
+  mark, haze or bloom, paint times light is not the colour before the snap.
+
 ## 0.3.0
 
 What long builds on 0.2.0 had to work round is now in the skill: a scene whose light and palette change over time,

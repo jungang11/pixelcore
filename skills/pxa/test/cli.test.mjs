@@ -50,10 +50,10 @@ test('doctor --cpu --json: one JSON document, exit 0', () => {
   assert.ok(j.checks.some((c) => c.id === 'pixelcore' && c.ok));
 });
 
-test('doctor: no pixelcore skill next to pxa → exit 3', () => {
-  // a copy of skills/pxa without its sibling skills/pixelcore
+test('doctor: no bundled engine or override → exit 3', () => {
+  // a copy of skills/pxa without the bundled engine
   const root = tmpDir('alone');
-  fs.cpSync(path.join(REPO, 'skills/pxa'), path.join(root, 'skills/pxa'), { recursive: true });
+  fs.cpSync(path.join(REPO, 'skills/pxa'), path.join(root, 'skills/pxa'), { recursive: true, filter: f => path.basename(f) !== 'engine-0.3' });
   const r = spawnSync(process.execPath, [path.join(root, 'skills/pxa/scripts/pxa.mjs'), 'doctor', '--cpu', '--json'],
     { encoding: 'utf8', env: { ...process.env, PXA_PIXELCORE: '' } });
   assert.equal(r.status, 3, r.stdout + r.stderr);

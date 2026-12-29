@@ -21,6 +21,7 @@
 //                                                            rows converge
 //   formRound({ of, box, bands, light })                     sphere, dome, cylinder, cylinderX, cone: coordinates wrap
 //                                                            round it, tone in bands that follow it
+//   formSweep(pts, { width, flat, bands })                   round about a CURVE: a horn, a root, a bent pipe, a rope
 //   formRelief({ shape | surface, round, bulge, bumps })     an organic mass from its own outline
 //   formBevel(shape, { width, profile })                     bevel, chamfer, round edge, ridge or groove from the
 //                                                            distance to the edge
@@ -35,19 +36,20 @@
 
 import { hash2, valueNoise } from '../core/rng.js';
 import { scaleOf } from '../core/scale.js';
+import { takes } from '../core/options.js';
 import { PixelBuf } from '../gfx/pixelbuf.js';
 import { bandShare, bandTilt, quantNormal, reliefNormals, SHAPE_N } from './surface.js';
 import { facetCell, FACET } from './cliff.js';
-import { shapeFields, shapeSurface } from './form-shape.js';
+import { shapeCurvePoints, shapeFields, shapeSurface } from './form-shape.js';
 
 /** Result slot every form writes (no allocation per px). */
-export const FRAME = { u: 0, v: 0, du: 1, dv: 1, nx: 0, ny: 0, dz: 0, k: 1, ux: 1, uy: 0, vx: 0, vy: 1, x: 0, y: 0 };
+export const FRAME = { u: 0, v: 0, du: 1, dv: 1, nx: 0, ny: 0, dz: 0, k: 1, ux: 1, uy: 0, vx: 0, vy: 1, x: 0, y: 0, q: 0 };
 
 /**
  * @typedef {{ kind: string, at: (x: number, y: number, F: typeof FRAME) => boolean,
- *   to?: (u: number, v: number, out: Float32Array) => boolean, free?: boolean }} Form
+ *   to?: (u: number, v: number, out: Float32Array) => boolean, free?: boolean, shades?: boolean }} Form
  *   at: fills F for buffer px (x, y); false = the px is off the form · to: surface point → out[0] x, out[1] y, out[2] k
- *   (false = not on the visible side)
+ *   (false = not on the visible side) · shades: it says in F.q how many steps of its pattern go in the px' band (paint/quiet.js)
  * @typedef {import('./form-shape.js').Shape} Shape
  */
 
@@ -64,11 +66,14 @@ const BN_LIGHT = Object.freeze([-0.5, -1]);
 /** @param {typeof FRAME} F */
 function resetAxes(F) { F.ux = 1; F.uy = 0; F.vx = 0; F.vy = 1; F.k = 1; F.dz = 0; }
 
+const FORM_FLAT_OPTIONS = takes('formFlat', 'origin');
+
 /**
  * FACE-ON: u, v are the px themselves (from `origin`), the normal faces the viewer.
  * @param {{ origin?: ArrayLike<number> }} [o] @returns {Form}
  */
 export function formFlat(o = {}) {
+  FORM_FLAT_OPTIONS(o);
   const ox = o.origin ? o.origin[0] : 0, oy = o.origin ? o.origin[1] : 0;
   const free = !o.origin;
   return {
@@ -77,6 +82,8 @@ export function formFlat(o = {}) {
     to(u, v, out) { out[0] = ox + u + (free ? formAnchor.x : 0); out[1] = oy + v + (free ? formAnchor.y : 0); out[2] = 1; return true; },
   };
 }
+
+const FORM_PLANE_OPTIONS = takes('formPlane', 'origin pitch yaw roll horizon vanish tilt depth span unit axes normal');
 
 /**
  * A FLAT PLANE TILTED TO THE VIEWER. The plane's own axes u (along) and v (across, down the plane) are turned in
@@ -104,6 +111,7 @@ export function formFlat(o = {}) {
  * @returns {Form}
  */
 export function formPlane(o = {}) {
+  FORM_PLANE_OPTIONS(o);
   const S = scaleOf(o.unit), ox = o.origin ? o.origin[0] : 0, oy = o.origin ? o.origin[1] : 0;
   const hor = o.horizon === undefined ? null : o.horizon, van = o.vanish === undefined ? null : o.vanish;
   const wall = hor === null && van !== null && typeof van !== 'number';
@@ -199,6 +207,8 @@ export function formPlane(o = {}) {
   };
 }
 
+const FORM_ROUND_OPTIONS = takes('formRound', 'of box bands light cut tilt frontal depth');
+
 /**
  * A ROUND form in a box: 'sphere' (an ellipse in the box), 'dome' (the upper half, standing on the box's bottom
  * edge), 'cylinder' (axis vertical), 'cylinderX' (axis lying), 'cone' (apex at the top centre). Its u, v WRAP round it
@@ -217,6 +227,7 @@ export function formPlane(o = {}) {
  * @returns {Form}
  */
 export function formRound(o) {
+  FORM_ROUND_OPTIONS(o);
   const of = o.of ?? 'sphere', bx = o.box[0], by = o.box[1], bw = Math.max(1, o.box[2]), bh = Math.max(1, o.box[3]);
   if (!['sphere', 'dome', 'cylinder', 'cylinderX', 'cone'].includes(of)) throw new Error(`formRound: unknown of '${of}' (sphere, dome, cylinder, cylinderX, cone)`);
   const short = of === 'cylinder' ? bw : of === 'cylinderX' ? bh : Math.min(bw, bh);
@@ -244,9 +255,11 @@ export function formRound(o) {
     }
     const t = tilt[lv];
     F.nx = lx * t || 0; F.ny = ly * t || 0;
+    // its pattern lets go in the lit cap and in the shade, and is whole in the half light between
+    F.q = lv === steps - 1 ? 2 : lv === 0 || (steps > 4 && lv === steps - 2) ? 1 : 0;
   };
   return {
-    kind: 'round',
+    kind: 'round', shades: true,
     at(x, y, F) {
       const a = (x + 0.5 - cx) / rx;
       resetAxes(F);
@@ -293,6 +306,81 @@ export function formRound(o) {
     },
   };
 }
+const FORM_SWEEP_OPTIONS = takes('formSweep', 'width closed tension flat bands tilt depth reach');
+
+/**
+ * ROUND ABOUT A CURVE: the form of a long body that bends and changes its thickness: a horn, a tusk, a root, a bough, a
+ * pipe with elbows, a hose, a rope, a rib. Its mask is shapeCurve(pts, { width }) with the same points and width (any
+ * other shape over it works too: px farther than `reach` breadths from the line are off the form).
+ *   u  px along the line from its first point: grain, rings and segments run round the body wherever it goes
+ *   v  px round the body from the line that faces the viewer, < 0 on the left of the way the line runs, > 0 on its right
+ * Each px faces away from the nearest point of the line, in whole bands; an open end is a round cap.
+ *
+ *   const horn = [[40, 90], [52, 60], [80, 44], [104, 52]], w = (t) => 16 * (1 - t) + 2;      // thick at its root
+ *   paintSurface(pb, shapeCurve(horn, { width: w }), formSweep(horn, { width: w }), { ramp, pattern: patternOf('boards', { along: 'v', cell: 6 }) });
+ *
+ * @param {ArrayLike<number> | ArrayLike<ArrayLike<number>>} pts as shapeCurve takes them
+ * @param {{ width: number | ((t: number) => number), closed?: boolean, tension?: number, flat?: number, bands?: number,
+ *   tilt?: number, depth?: number, reach?: number }} o
+ *   width px, or a function of t = 0..1 along the line · closed (false), tension (0.5): as in shapeCurve · flat 0..1: the
+ *   share of the breadth that faces the viewer squarely (0 = a round bar; 0.4 a strap, a flat rib) · bands: steps of
+ *   facing from the middle to an edge (by the breadth: one per px of half width, 4 at most) · tilt: length of the
+ *   normal at the edge (0.85) · depth: bytes the middle sits nearer (3) · reach (1.3)
+ * @returns {Form & { length: number }} length: px along the line
+ */
+export function formSweep(pts, o) {
+  FORM_SWEEP_OPTIONS(o);
+  const closed = o.closed ?? false, C = shapeCurvePoints(pts, { closed, tension: o.tension }), m = C.length >> 1, last = closed ? m : m - 1;
+  if (m < 2) throw new Error('formSweep: a line needs two points or more');
+  const ow = o.width, wf = typeof ow === 'function' ? ow : () => ow, tilt = o.tilt ?? 0.85, flat = Math.max(0, Math.min(0.95, o.flat ?? 0)), depth = o.depth ?? 3, reach = o.reach ?? 1.3;
+  const R = Float64Array.from({ length: m }, (_, i) => Math.max(0.5, wf(i / Math.max(1, m - 1)) / 2)), S = new Float64Array(m + 1);
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let i = 0; i < m; i++) {
+    const r = R[i] * reach, x = C[i * 2], y = C[i * 2 + 1];
+    if (x - r < x0) x0 = x - r; if (x + r > x1) x1 = x + r; if (y - r < y0) y0 = y - r; if (y + r > y1) y1 = y + r;
+  }
+  const bx = Math.floor(x0), by = Math.floor(y0), w = Math.ceil(x1) - bx + 1, h = Math.ceil(y1) - by + 1, n = w * h;
+  // per px, of the nearest place of the line: how far off in breadths, the way out, the way along, px along, half width there
+  const D = new Float32Array(n).fill(Infinity), OX = new Float32Array(n), OY = new Float32Array(n), AX = new Float32Array(n), AY = new Float32Array(n), U = new Float32Array(n), K = new Float32Array(n);
+  for (let i = 0; i < last; i++) {
+    const k = (i + 1) % m, ax = C[i * 2], ay = C[i * 2 + 1], vx = C[k * 2] - ax, vy = C[k * 2 + 1] - ay, l2 = vx * vx + vy * vy || 1e-6, l = Math.sqrt(l2), r0 = R[i], r1 = R[k], rm = Math.max(r0, r1) * reach;
+    S[i + 1] = S[i] + l;
+    const ya = Math.max(0, Math.floor(Math.min(ay, ay + vy) - rm) - by), yb = Math.min(h - 1, Math.ceil(Math.max(ay, ay + vy) + rm) - by);
+    const xa = Math.max(0, Math.floor(Math.min(ax, ax + vx) - rm) - bx), xb = Math.min(w - 1, Math.ceil(Math.max(ax, ax + vx) + rm) - bx);
+    for (let j = ya; j <= yb; j++) for (let q = xa; q <= xb; q++) {
+      const px = bx + q + 0.5 - ax, py = by + j + 0.5 - ay;
+      let t = (px * vx + py * vy) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const dx = px - vx * t, dy = py - vy * t, r = r0 + (r1 - r0) * t, g = Math.hypot(dx, dy), d = g / r, c = j * w + q;
+      if (d >= D[c]) continue;
+      D[c] = d; OX[c] = g > 0 ? dx / g : 0; OY[c] = g > 0 ? dy / g : 0; AX[c] = vx / l; AY[c] = vy / l; U[c] = S[i] + l * t; K[c] = r;
+    }
+  }
+  return {
+    kind: 'sweep', length: S[last],
+    at(x, y, F) {
+      const i = x - bx, j = y - by;
+      if (i < 0 || j < 0 || i >= w || j >= h) return false;
+      const c = j * w + i;
+      if (!(D[c] <= reach)) return false;
+      const r = K[c], d = Math.min(1, D[c]), e = d <= flat ? 0 : (d - flat) / (1 - flat), nb = o.bands || Math.max(1, Math.min(4, Math.round(r * (1 - flat))));
+      const k = e > 0 ? ((Math.ceil(e * nb - 1e-6) - 0.5) / nb) * tilt : 0, side = AX[c] * OY[c] - AY[c] * OX[c] < 0 ? -1 : 1;
+      F.nx = OX[c] * k; F.ny = OY[c] * k;
+      F.u = U[c]; F.v = side * Math.asin(d) * r; F.du = 1; F.dv = Math.min(MAX_STRETCH, 1 / Math.sqrt(Math.max(1 - d * d, 1e-3))); F.k = 1;
+      F.ux = AX[c]; F.uy = AY[c]; F.vx = -AY[c]; F.vy = AX[c];
+      F.dz = -Math.round(Math.sqrt(Math.max(0, 1 - e * e)) * depth);
+      return true;
+    },
+    to(u, v, out) {
+      let i = 0; while (i < last - 1 && S[i + 1] < u) i++;
+      const k = (i + 1) % m, l = S[i + 1] - S[i] || 1, t = (u - S[i]) / l, vx = (C[k * 2] - C[i * 2]) / l, vy = (C[k * 2 + 1] - C[i * 2 + 1]) / l, r = R[i] + (R[k] - R[i]) * Math.max(0, Math.min(1, t)), a = v / r;
+      if (u < 0 || u > S[last] || Math.abs(a) > Math.PI / 2) return false;
+      const d = Math.sin(a) * r;
+      out[0] = C[i * 2] + vx * l * t - vy * d; out[1] = C[i * 2 + 1] + vy * l * t + vx * d; out[2] = Math.cos(a);
+      return true;
+    },
+  };
+}
+
 // the band limits of surface.js (share of the way from the most lit point to the far edge)
 const C3 = Object.freeze([0.3, 0.72]), C4 = Object.freeze([0.2, 0.47, 0.76]), C5 = Object.freeze([0.14, 0.34, 0.57, 0.8]), C6 = Object.freeze([0.11, 0.27, 0.45, 0.64, 0.83]);
 
@@ -321,6 +409,8 @@ function reliefNotice(bumps, tilt, solid, dist, N, n, round) {
     'Raise a bump\'s height × frequency to about 0.2 (at 640 × 360 [[0.05, 4], [0.14, 1.4]] turns over half the face), add `ledges`, or lower tilt[0].');
 }
 
+const FORM_RELIEF_OPTIONS = takes('formRelief', 'shape surface x y round bulge bumps facets tilt grain ledges seed depth unit');
+
 /**
  * An ORGANIC MASS from its own outline: the relief of surface.js reliefNormals (a dome from the distance to the edge
  * plus swells and knobs, cut into flat facets) as a form, for a shape or a Surface. u, v are the px.
@@ -338,6 +428,7 @@ function reliefNotice(bumps, tilt, solid, dist, N, n, round) {
  * @returns {Form}
  */
 export function formRelief(o) {
+  FORM_RELIEF_OPTIONS(o);
   const S = scaleOf(o.unit), k = S.k, shape = o.shape ?? null;
   const surf = o.surface ?? (shape ? shapeSurface(shape) : null);
   if (!surf) throw new Error('formRelief: needs a shape or a surface');
@@ -365,6 +456,8 @@ export function formRelief(o) {
   };
 }
 
+const FORM_BEVEL_OPTIONS = takes('formBevel', 'width profile tilt facets depth base');
+
 /**
  * EDGE FORM from the distance to the shape's edge. u, v are the px.
  *   'bevel'    a band `width` px wide round the edge faces out, the middle stays flat (a slab, a board, a block)
@@ -374,16 +467,20 @@ export function formRelief(o) {
  *              a blade, a fold)
  *   'groove'   the band faces IN (a sunk panel, an inset, a slot)
  * The slope's direction is the edge's own, snapped to `facets` directions so each side takes one tone.
+ * A WORKED EDGE ON ANOTHER FORM: `base` gives the face its coordinates and its normal, so a pattern runs along a brace at 45° or down
+ * a pitched board while its edges still catch the light: formBevel(shape, { width: 1, base: formPlane({ origin: [x0, y0], roll: 45 }) }).
+ * (A beam, a post, a rafter in one call: buildBeam.)
  * @param {Shape} shape
  * @param {{ width?: number, profile?: 'bevel' | 'chamfer' | 'round' | 'ridge' | 'groove', tilt?: number, facets?: number,
- *   depth?: number }} [o] width px (2; a line weight, not scaled) · tilt: normal length (0.75) · facets 8 ·
- *   depth: bytes the raised part sits nearer (2)
+ *   depth?: number, base?: Form | null }} [o] width px (2; a line weight, not scaled) · tilt: normal length (0.75) · facets 8 ·
+ *   depth: bytes the raised part sits nearer (2) · base: the form of the face (none: face-on, u, v are the px)
  * @returns {Form}
  */
 export function formBevel(shape, o = {}) {
+  FORM_BEVEL_OPTIONS(o);
   const prof = o.profile ?? 'bevel', f = shapeFields(shape), W = shape.w, H = shape.h, facets = o.facets ?? 8, depth = o.depth ?? 2;
   if (!['bevel', 'chamfer', 'round', 'ridge', 'groove'].includes(prof)) throw new Error(`formBevel: unknown profile '${prof}' (bevel, chamfer, round, ridge, groove)`);
-  const width = prof === 'ridge' ? Math.max(1, f.max) : Math.max(1, o.width ?? 2), tilt = o.tilt ?? (prof === 'chamfer' ? 0.5 : 0.75);
+  const width = prof === 'ridge' ? Math.max(1, f.max) : Math.max(1, o.width ?? 2), tilt = o.tilt ?? (prof === 'chamfer' ? 0.5 : 0.75), base = o.base ?? null;
   const N = new Int8Array(W * H * 2), T1 = [tilt], raw = f.raw;
   const R = (/** @type {number} */ i, /** @type {number} */ j) => (i < 0 || j < 0 || i >= W || j >= H ? 0 : raw[j * W + i]);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
@@ -400,20 +497,28 @@ export function formBevel(shape, o = {}) {
     N[q * 2] = Math.round(SHAPE_N.nx * lv * 127); N[q * 2 + 1] = Math.round(SHAPE_N.ny * lv * 127);
   }
   return {
-    kind: 'bevel', free: true,
+    kind: base ? base.kind + '+bevel' : 'bevel', free: base ? base.free : true,
     at(x, y, F) {
       const i = x - shape.x, j = y - shape.y;
       if (i < 0 || j < 0 || i >= W || j >= H) return false;
       const q = j * W + i, d = f.dist[q];
       if (!d) return false;
+      const t = Math.min(1, (d - 1) / width), dz = prof === 'groove' ? Math.round((d <= width ? 1 - t : 0) * depth) - depth : -Math.round(t * depth);
+      if (base) {
+        if (!base.at(x, y, F)) return false;
+        if (N[q * 2] !== 0 || N[q * 2 + 1] !== 0) { F.nx = N[q * 2] / 127; F.ny = N[q * 2 + 1] / 127; }
+        F.dz += dz;
+        return true;
+      }
       F.u = x - formAnchor.x; F.v = y - formAnchor.y; F.du = 1; F.dv = 1; F.nx = N[q * 2] / 127; F.ny = N[q * 2 + 1] / 127; resetAxes(F);
-      const t = Math.min(1, (d - 1) / width);
-      F.dz = prof === 'groove' ? Math.round((d <= width ? 1 - t : 0) * depth) - depth : -Math.round(t * depth);
+      F.dz = dz;
       return true;
     },
-    to(u, v, out) { out[0] = u + formAnchor.x; out[1] = v + formAnchor.y; out[2] = 1; return true; },
+    to: base ? base.to : (u, v, out) => { out[0] = u + formAnchor.x; out[1] = v + formAnchor.y; out[2] = 1; return true; },
   };
 }
+
+const FORM_HEIGHT_OPTIONS = takes('formHeight', 'height gain facets tilt depth');
 
 /**
  * A HEIGHT FIELD on a base form: `height(u, v)` px out of the surface, in the base's own coordinates. Its slope tilts
@@ -425,6 +530,7 @@ export function formBevel(shape, o = {}) {
  * @returns {Form}
  */
 export function formHeight(base, o) {
+  FORM_HEIGHT_OPTIONS(o);
   const h = o.height, gain = o.gain ?? 0.9, facets = o.facets ?? 8, tilt = o.tilt ?? HT, depth = o.depth ?? 0.5;
   return {
     kind: base.kind + '+height', free: base.free,
@@ -442,6 +548,8 @@ export function formHeight(base, o) {
 }
 const HT = Object.freeze([0.4, 0.75]);
 
+const FORM_RIDGED_OPTIONS = takes('formRidged', 'along:u|v period profile depth tilt jitter seed unit');
+
 /**
  * RIDGES laid in the base form's coordinates: lines that run along `along` ('u' or 'v'), `period` surface px apart,
  * with a cross-section:
@@ -458,6 +566,7 @@ const HT = Object.freeze([0.4, 0.75]);
  * @returns {Form}
  */
 export function formRidged(base, o = {}) {
+  FORM_RIDGED_OPTIONS(o);
   const S = scaleOf(o.unit), alongU = (o.along ?? 'u') === 'u', period = Math.max(2, o.period ?? S.px(8)), prof = o.profile ?? 'round';
   if (!['round', 'saw', 'step', 'vee'].includes(prof)) throw new Error(`formRidged: unknown profile '${prof}' (round, saw, step, vee)`);
   const depth = o.depth ?? 2, tilt = o.tilt ?? 0.75, jit = o.jitter ?? 0, seed = o.seed ?? 0;
@@ -492,6 +601,8 @@ export function formRidged(base, o = {}) {
 const FACE = Object.freeze([-0.55, -0.6, 0, -0.8, 0.55, -0.6, -0.8, -0.15, 0.8, -0.15, 0, 0, -0.45, -0.2, 0.2, 0.4]);
 const FC_O = { size: /** @type {number[]} */ ([17, 28]), shear: 0.35 };
 
+const FORM_FACET_OPTIONS = takes('formFacet', 'cell seed tilt shear unit');
+
 /**
  * CUT FACETS laid in the base form's coordinates (cliff.js facetCell): angular cells, each one flat face with its own
  * facing, so the light cuts the surface into planes. Where a facet would be under 3 px on screen the base stands alone.
@@ -500,6 +611,7 @@ const FC_O = { size: /** @type {number[]} */ ([17, 28]), shear: 0.35 };
  * @returns {Form}
  */
 export function formFacet(base, o = {}) {
+  FORM_FACET_OPTIONS(o);
   const S = scaleOf(o.unit), c = o.cell, cw = typeof c === 'number' ? c : c ? c[0] : S.px(17), ch = typeof c === 'number' ? c * 1.6 : c ? c[1] : S.px(28);
   const seed = o.seed ?? 0, tilt = o.tilt ?? 1, shear = o.shear ?? 0.35;
   return {
@@ -519,6 +631,8 @@ export function formFacet(base, o = {}) {
   };
 }
 
+const FORM_OF_OPTIONS = takes('formOf', 'shape short seed light');
+
 /**
  * A form from a PLAN entry (plain JSON): `{ kind: 'flat' | 'plane' | 'round' | 'relief', pitch, yaw, roll, horizon, of,
  * bands, ridged: { along, period, profile }, facet: { cell } }`. `horizon` is a fraction of the scene box's height;
@@ -529,6 +643,7 @@ export function formFacet(base, o = {}) {
  * @returns {Form}
  */
 export function formOf(desc, box, o = {}) {
+  FORM_OF_OPTIONS(o);
   const F0 = scaleOf(), short = o.short ?? Math.min(F0.w, F0.h), sh = o.shape ?? null, seed = o.seed ?? 0;
   const b = sh && sh.w > 0 && sh.h > 0 ? [sh.x, sh.y, sh.w, sh.h] : [box[0], box[1], box[2], box[3]];
   const kind = (desc && desc.kind) || 'flat';

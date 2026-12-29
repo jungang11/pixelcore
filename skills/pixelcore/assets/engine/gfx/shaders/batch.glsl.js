@@ -3,13 +3,20 @@
 // One instanced quad per primitive; the fragment shader evaluates the shape at the low-res
 // pixel centre and discards outside. No anti-aliasing anywhere.
 //
-// Instance record (48 bytes, see batch.js):
+// Instance record (48 bytes, see batch.js), and a_foot beside it, in a buffer that is only filled when something uses it:
 //   a_g0, a_g1   geometry (meaning depends on the shape type)
 //   a_color      rgb (sRGB bytes) + occluder
 //   a_style      z byte, emissive byte, flags0 (type | shade<<4 | outline<<6 | assist<<7),
-//                flags1 (polygon edge mask 0..15 | 16 = chain segment | 32 = line endpoints swapped)
-//   a_outline    outline rgb, a = material id (gfx/material.js; 0 and 255 = plain shading)
+//                flags1 (polygon edge mask 0..15 | 16 = chain segment | 32 = line endpoints swapped | 64 = a rect lit at g1.zw, a place in the world)
+//   a_outline    outline rgb, a = material id (gfx/material.js; 0 and 255 = plain shading). Without an outline and with shade 3
+//                (the style's nx, ny): r, g = the normal's bytes
 //   a_param      reference half-width for 'round'/'bevel' shading (px)
+//   a_foot       world row the primitive stands on (Batch.pinZ(zb, footY)): a px lies one depth byte nearer for every px
+//                it is over that row, down to the near end of the play band; far below any row = none
+//
+// ONE LIGHT FOR A ROUND MARK. A lamp's light falls off smoothly and the palette cuts it in steps: over a mass of flat discs these are straight seams that
+// know nothing of the discs. So a flat circle or ellipse up to LIT_ONE px in radius (and a rect that names its place) hands on the way from its middle
+// where others have a normal, and 1 in the byte of the baked occlusion; the composite asks lamps and bounce at that middle. Its edge is the step's edge.
 //
 // Coverage rules
 //   * circle / ellipse      inclusive, unbiased → perfectly symmetric shapes
@@ -20,6 +27,8 @@
 
 import { HEADER, THIN_LINE } from './common.glsl.js';
 
+/** px radius up to which a flat circle or ellipse is lit as one mark */
+export const LIT_ONE = 32;
 export const T_RECT = 0;      // axis-aligned: g0 = x0, y0, x1, y1
 export const T_RECT_ROT = 1;  // g0 = cx, cy, hw, hh   g1 = cos, sin
 export const T_LINE = 2;      // g0 = ax, ay, bx, by   (1 px, Bresenham-like)
@@ -50,6 +59,7 @@ layout(location = 2) in vec4 a_color;
 layout(location = 3) in uvec4 a_style;
 layout(location = 4) in vec4 a_outline;
 layout(location = 5) in float a_param;
+layout(location = 6) in float a_foot;
 uniform vec2 u_origin;    // world px of buffer coordinate (0,0)  (= integer camera - pad)
 uniform vec2 u_bufSize;
 flat out vec4 v_g0;
@@ -59,6 +69,7 @@ flat out ivec4 v_style;
 flat out float v_mat;
 flat out vec3 v_outline;
 flat out float v_param;
+flat out float v_foot;
 
 void main() {
   int type = int(a_style.z & 15u);
@@ -69,6 +80,7 @@ void main() {
   const float PAD = 1.5;
   if (type == T_RECT) {
     g0 -= u_origin.xyxy;
+    if ((a_style.w & 64u) != 0u) g1.zw -= u_origin;
     pos = mix(g0.xy - 0.5, g0.zw + 0.5, c);
   } else if (type == T_RECT_ROT || type == T_ELLIPSE) {
     g0.xy -= u_origin;
@@ -101,6 +113,7 @@ void main() {
   v_outline = a_outline.rgb;
   v_mat = a_outline.a > 0.99 ? 0.0 : a_outline.a;   // 255 = an outline without a material
   v_param = a_param;
+  v_foot = a_foot - u_origin.y;
   gl_Position = vec4(pos / u_bufSize * 2.0 - 1.0, 0.0, 1.0);
 }
 `;
@@ -114,9 +127,10 @@ flat in ivec4 v_style;
 flat in float v_mat;
 flat in vec3 v_outline;
 flat in float v_param;
+flat in float v_foot;
 layout(location = 0) out vec4 o_albedo;
 layout(location = 1) out vec4 o_aux;
-layout(location = 2) out vec4 o_mat;   // material id, ao (0 for dynamic primitives)
+layout(location = 2) out vec4 o_mat;   // material id, ao (of dynamic primitives: 1 = lit as one mark, o_aux.ba is the way from its middle, px)
 
 const vec2 BIAS = vec2(1.0 / 256.0, 1.0 / 512.0);
 const float SLACK = 1.0 / 4096.0;
@@ -276,11 +290,18 @@ void main() {
   vec2 nrm = vec2(0.0);
   if (shade == 1) nrm = g * clamp(1.0 + d / max(R, 0.5), 0.0, 1.0);
   else if (shade == 2) nrm = g * clamp(1.0 + d / min(max(R, 0.5), BEVEL_W), 0.0, 1.0);
+  else if (shade == 3 && (flags & 64) == 0) nrm = (floor(v_outline.rg * 255.0 + 0.5) - 128.0) / 127.0;
+  if (type == T_RECT) nrm += v_g1.xy;   // Batch.facet(): the block's own normal (0, 0 in every other rect)
+  if (v_foot > -1.0e8 && nrm == vec2(0.0)) nrm = vec2(0.0, 1.0);   // it stands on a floor (pinZ): upright, it faces the viewer
+  bool one = v_foot < -1.0e8 && (type == T_RECT ? (flags1 & 64) != 0 : shade == 0 && (type == T_CIRCLE ? v_g0.z <= ${LIT_ONE.toFixed(1)} : type == T_ELLIPSE && max(v_g0.z, v_g0.w) <= ${LIT_ONE.toFixed(1)}));
+  vec4 facing = one ? vec4(0.0, 0.0, clamp(floor(p - (type == T_RECT ? v_g1.zw : v_g0.xy) + 0.5), -127.0, 127.0)) : vec4(0.0, 0.0, nrm * 127.0);
 
-  float z = float(v_style.x) / 255.0;
+  float zb = float(v_style.x);
+  if (v_foot > -1.0e8) zb = clamp(zb - max(floor(v_foot - p.y), 0.0), min(zb, ceil(PLAY_Z_MIN * 255.0)), zb);
+  float z = zb / 255.0;
   o_albedo = vec4(col, v_color.a);
-  o_aux = vec4(z, emis / 255.0, (nrm * 127.0 + 128.0) / 255.0);
-  o_mat = vec4(v_mat, 0.0, 0.0, 0.0);
+  o_aux = vec4(z, emis / 255.0, (facing.zw + 128.0) / 255.0);
+  o_mat = vec4(v_mat, one ? 1.0 : 0.0, 0.0, 0.0);
   gl_FragDepth = z;
 }
 `;

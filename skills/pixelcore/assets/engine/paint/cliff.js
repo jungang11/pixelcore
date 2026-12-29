@@ -25,6 +25,7 @@
 
 import { hash2 } from '../core/rng.js';
 import { scaleOf, unitOf } from '../core/scale.js';
+import { often, takes } from '../core/options.js';
 import { rampAt } from './tone.js';
 import { shapeOfLayer, shapeFn } from './form-shape.js';
 import { formRelief, formFacet } from './form-frame.js';
@@ -38,6 +39,8 @@ import { paintSurface } from './form-surface.js';
 export const FACET = { id: 0, edge: 0, cx: 0, cy: 0, nid: 0 };
 const FC_SIZE = Object.freeze([17, 28]), FC_NONE = Object.freeze({});
 
+const FACET_CELL_OPTIONS = often(takes('facetCell', 'size shear jitter'));
+
 /**
  * The CUT FACET of px (x, y): the nearest of a jittered grid of centres, measured in a sheared diamond metric, so the
  * cells are angular with straight borders on two slants (the look of split rock), `size` px on average and leaning
@@ -49,6 +52,7 @@ const FC_SIZE = Object.freeze([17, 28]), FC_NONE = Object.freeze({});
  * @returns {typeof FACET}
  */
 export function facetCell(x, y, seed, o = FC_NONE) {
+  FACET_CELL_OPTIONS(o);
   const sz = o.size ?? FC_SIZE, uk = o.size ? 1 : unitOf(), fw = Math.max(3, sz[0] * uk), fh = Math.max(3, sz[1] * uk), sh = o.shear ?? 0.35, jit = o.jitter ?? 0.8;
   const gx = x / fw, gy = y / fh, ix = Math.floor(gx), iy = Math.floor(gy);
   let d1 = Infinity, d2 = Infinity, bi = 0, bj = 0, ni = 0, nj = 0, bcx = 0, bcy = 0;
@@ -70,6 +74,9 @@ const FACE = Object.freeze([-0.55, -0.6, 0, -0.8, 0.55, -0.6, -0.8, -0.15, 0.8, 
  * @typedef {{ count: number, facets: number, crack: number, ledge: number, flank: number, normals: number }} CliffStats
  *   px visited · distinct facets · crack px · ledge px (tops and undercuts) · px of the lit flank · px with a normal
  */
+
+const CLIFF_FACE_OPTIONS = takes('cliffFace', 'ramp body size shear tilt up vary crack crackStep runs ledge ledgeRun ledgeShare flank flankStep flankRamp lightX cap deep zMin zMax mask '
+  + 'seed unit surface round wear detail props');
 
 /**
  * RECUT A ROCK FACE into facets (see the header). Works on the px already painted in the rect whose depth lies in
@@ -107,6 +114,7 @@ const FACE = Object.freeze([-0.55, -0.6, 0, -0.8, 0.55, -0.6, -0.8, -0.15, 0.8, 
  * @returns {CliffStats}
  */
 export function cliffFace(pb, x, y, w, h, o) {
+  CLIFF_FACE_OPTIONS(o);
   if (/** @type {any} */ (o).surface) return faceSurface(pb, x, y, w, h, /** @type {any} */ (o));
   const ramp = o.ramp, body = o.body ?? (ramp.length >> 1), seed = o.seed ?? 0, tilt = o.tilt ?? 0.7, up = o.up ?? 0.45, vary = o.vary ?? 0.25;
   const SC = scaleOf(o.unit ?? pb), uk = SC.k;

@@ -42,6 +42,9 @@ ui voices ───────────────▶ [ui] ─────�
   request yields to a loud one.
 - **Positional sound:** `play(id, { x, y })` pans over ±340 px. It does not attenuate within 150 px and is silent
   beyond 780 px. `createApp` moves the listener to the camera centre every frame.
+- **Reverb:** `audio: { manifest: {}, reverb: 'cave' }` (`room hall cave canyon`, or your own numbers: `{ len: 0.9, bright:
+  9000, dark: 5000 }` a tiled bath) puts sfx and music in one room, in recordings too (the other buses: `sends: { ambience: 0.2, ui: 0.1 }`);
+  `app.audio.setReverb('hall')` walks into another, `setReverb(null)` outside.
 
 ## 2. Start with synth placeholders
 
@@ -66,21 +69,14 @@ const hum = app.audio.loop('machine_hum', { x: 400, y: 220 }); // loop bed by ke
   3. a keyword, for example `step|foot`, `jump|bounce|hop`, `hit|smash|break|slam`, `pickup|chime|coin`,
      `select|confirm|open`, `back|cancel|close`, `splash|water|drip`, `roar|growl|rumble|creak`;
   4. otherwise a generic blip, pitched from a hash of the id, so different unknown sounds stay distinguishable.
-- **Loop handles** (`audio.loop(id, o)`, `sfxLoop` returns the same):
-
-  | member | does |
-  |---|---|
-  | `playing` | wanted: running, or pending until the gesture; false once stopped, refused (`maxLoops`) or muted |
-  | `pending` | asked for before the gesture; starts by itself on unlock |
-  | `setGain(g, time = 0.05)` | multiplier on the manifest gain, glided over `time` s |
-  | `setPosition(x, y)` | world px: pan and distance from the listener (camera centre) |
-  | `stop(fade = 0.12)` | fade out and free the voice |
-
-  Options of `loop(id, { x, y, gain, pitch, fadeIn })` and `play(id, { x, y, gain, pitch, pan, delay, bus })`.
-  `play` returns a voice token for `stop(token, fade)`.
+- **A loop is a handle**: `setPosition(x, y)` while its source moves, `setGain(g, time)`, `stop(fade)`; asked for before the first
+  gesture it starts by itself on unlock (`ref.mjs api audio/audio LoopHandle`).
 - **Name ids by what they are** (`ui_select`, `footstep_wood`, `gate_slam`) and they get a sensible stand-in for
   free.
 - **Map a project id explicitly** with `registerSynthAlias('door_open', 'ignite', 0.8)`.
+- **Make your own**, once as the page loads: `defineSound(name, (ctx, out, t, pitch, gain) => seconds)`, `defineVoice(name,
+  { len, play })` for music (§3), `defineBed(name, { tone, wave, filter, hz })`. The name then works like the others, in
+  recordings too (`ref.mjs api audio/synth`).
 
 Check that a recipe is audible without speakers by rendering it offline in the page (inside an async function, e.g. a
 harness `eval` step):
@@ -148,23 +144,19 @@ const seq = createSequencer({ bpm: 100, stepsPerBeat: 4, tracks: [  // 16th step
 // a pulse on the beat:         const k = 1 - seq.beat(t);   seq.stepAt(t) for patterns in the picture
 ```
 
-| piece | what |
-|---|---|
-| `audio.note(voice, note, { len, gain, delay })` | one note now (+ `delay` s). `note` = `'C#4'` or MIDI (69 = A4); drums take 0 = their own tuning. Returns its length (0 = not played: before the gesture, muted, or 32 notes already sounding) |
-| `SYNTH_VOICES` | `pluck bass lead pad bell organ bowed` (pitched) · `kick snare clap hat` (drums). Default lengths .3 / .28 / .25 / 1.2 / .1 (+1.4 s ring) / .4 / .6 / .25 / .16 / .14 / .05 s. `bowed`: a held string (slow bow attack, vibrato after .15 s, bow noise); `clap`: three bursts and a short room tail (a crowd clapping: several `clap` cues with `vary`) |
-| `createSequencer({ bpm, stepsPerBeat, swing, start, tracks })` | tracks of `{ voice, steps, note?, notes?, gain?, len?, mute? }`; each loops on its own length; `seq.mute(k, on)` brings layers in and out |
-| `noteMidi('Bb3')` 58 · `noteFreq('A4')` 440 | the note helpers |
-| `playVoice(ctx, dest, voice, hz, { len, gain, when })` | the voice on any `BaseAudioContext` (an `OfflineAudioContext` to check it, as above) |
+Voices: `pluck bass lead saw pad bell organ bowed` (pitched) · `kick snare clap hat crash riser` (drums). `saw` for chords and hooks, `bowed`
+for a held string, several `clap` cues with `vary` for a crowd; a `riser` swells for the note's whole `len` and stops dead: the wait before a hit. One note
+by hand: `audio.note(voice, 'C#4', { len, gain, delay })`. The fields: `ref.mjs api createSequencer`, `ref.mjs api audio/synth`.
 
-- **Timing:** `update(t)` plays every step that starts before the next tick, with `delay` = how far ahead it is, so
-  notes land on the exact step time. Steps per tick do not
-  have to divide: 100 bpm 16ths are 0.15 s = 9 ticks, 128 bpm ones 7.03 ticks.
+- **Timing:** notes land on the exact step time at any tempo; steps do not have to divide into ticks.
 - **Write music as data**, like the picture: a key (A minor above), a bass on the roots, a pluck on chord tones, drums
   sparse at first; then layers come in with `seq.mute(k, false)` at story beats (a gate opens, the chase starts).
-  Change the patterns at a fact (`createSequencer` again with `start` = the bar's time), not per tick.
+  Change the patterns at a fact (`createSequencer` again with `start` = the bar's time), not per tick. **Tension and
+  release** (a countdown, a door that opens, a title that lands): a `riser` whose `len` is the wait, hits as `cues` whose
+  `gain` grows, a moment of silence, then `crash` on the beat.
 - **It is loud** (five tracks peak near −0.7 dBFS in a recording):
   set `app.audio.setVolume('music', 0.6)` under sound effects, or give tracks `gain` 0.5–0.8.
-- **What it is not:** a placeholder-quality synth (raw oscillators, no reverb). For a finished soundtrack, generate
+- **What it is not:** a placeholder-quality synth (raw oscillators). For a finished soundtrack, generate
   music (§5) and keep the sequencer for prototypes, jingles and reactive layers.
 
 ## 4. The manifest
@@ -195,7 +187,7 @@ to the manifest file.
 ```js
 scene.enter = (app) => { app.audio.setScene('main'); };  // cross-fades music + ambience, decodes the scene set
 app.audio.stinger('theme_end');  // one-shot cue that ducks the music
-app.audio.setLowpass('pause');  // 'off' | 'pause' | 'underwater' | Hz
+app.audio.setLowpass('pause');  // 'off' | 'pause' | 'underwater' | Hz | { hz: 1800, q: 4 } = a small speaker
 app.audio.duck(0.35, 1);  // dip the music to 35 % for 1 s
 ```
 
@@ -211,6 +203,7 @@ app.audio.duck(0.35, 1);  // dip the music to 35 % for 1 s
 | `stream: true` | a long, rare one-shot played through a media element: no decoded memory, may start a few tens of ms late |
 | `sets.core` | decoded before the first gesture and never evicted. The first jump, landing and hit are the real sample. |
 | `sets.common`, `scenes.<id>.sfx` | decoded on `setScene` |
+| `scenes.<id>.reverb` | the scene's room, `'cave'`; `null` = open air, absent = no change |
 | `sets.<name>` (any other) | on demand: the first request for one member decodes the whole set |
 | `aliases` | other names for an id |
 
@@ -372,18 +365,15 @@ node $S/scripts/record.mjs index.html --out out/loop.mp4 --seconds 6 --audio --t
 # record: --twice audio OK: WAV byte-identical
 ```
 
-| field | what |
-|---|---|
-| `loop` | seconds. Cue times repeat every `loop`; `every` snaps to `loop / n`; a part that does not repeat a whole number of times per loop throws at creation (the seam would jump) |
-| `beds: [{ id, gain }]` | steady loops from t = 0: the synth beds `hum machine rain wind water fire` (any other id: a soft noise bed) or a manifest sfx with `loop: true` |
-| `cues: [{ at, every?, play \| note, … }]` | `play`: a sound id (manifest sfx, or a recipe by name: `whoosh hit step ignite pickup splash …`) with `gain pitch pan`; `note`: a voice from `SYNTH_VOICES` with `n` ('E5' or MIDI) and `len`. `vary` 0–0.5 = a per-hit pitch and gain spread, the same every loop |
-| `parts: [seq]` | anything with `update(t, audio)` and `seek(t)`: a `createSequencer`. Its pattern length × step must divide `loop` (120 bpm 16ths: 8 steps = 1 s) |
+Every field of a cue, a bed and a part: `ref.mjs api audio/score createScore`. `every` snaps to `loop / n`; a part whose pattern does not
+divide `loop` throws, since the seam would jump (120 bpm 16ths: 8 steps = 1 s).
 
-- **Seamless by construction.** When `--seconds` is a whole number of loops, the render starts 2 s early (tails and
-  beds are already sounding at the first sample) and the 0.5 s after the end is cross-faded into the head, so the
-  last sample runs into the first. Other lengths render plainly and record says the audio is NOT seamless.
+- **Seamless by construction** when `--seconds` is a whole number of loops: tails and beds already sound at the first sample, and the
+  last runs into it. Other lengths render plainly and record says the audio is NOT seamless.
 - **Sync to the picture** by sharing numbers: the cue at `at` is frame `at × fps`; a hit that matches a motion
   `pulse(t, T, n, phase)` sits at `at: phase * T / n` with `every: T / n`.
+- **Motion on the beat:** `scoreMotion(score, [{ on: 'pluck', rise: 0.12 }])` is a motion for `createDriver`: a channel
+  peaks on its notes, can start before them, and loops. Prefer it to copying cue times into `pulse()`.
 - **Levels:** the same buses as a game (§1, §7). A score of beds + a few cues lands near −24 dBFS RMS; set beds
   0.2–0.6 and cues 0.3–0.8, then deliver at −14 to −16 LUFS-I if the clip goes to the web with `record … --audio
   --loudness -16`: it measures the WAV and applies ONE constant gain (true peak capped at −1 dBFS), so the loop seam
@@ -409,13 +399,9 @@ the render starts, and at each event the render waits for the decodes it started
 for being late. The same render in the page: `__px.audio.render({ from, seconds })` (add `score: true` for the
 score).
 
-**Byte-identical renders.** Chrome adds up three or more connections into one audio node in an order
-that changes from run to run; the float rounding then flips a few 16-bit samples. Every engine connection goes
-through `plug()` (`audio/mix.js`),
-which on an offline context chains the inputs so no node sums more than two; `--twice` compares the WAV byte for byte.
-If it differs (your own nodes connected with `.connect` into a shared
-node), record prints how many samples differ and by how much: up to 2 LSB is that rounding; more means the two runs
-played different sounds — compare `__px.audio.events()` of two runs.
+**Byte-identical renders.** `--twice` compares the WAV byte for byte. If it differs, record prints how many samples and by how much: up to
+2 LSB is Chrome's rounding where three or more of your own nodes meet in one (`plug()` of `audio/mix.js` in place of `.connect`); more
+means the two runs played different sounds — compare `__px.audio.events()` of two runs.
 
 - **For a looping clip, the audio must be exactly the loop length** (6.000 s for 6.000 s of video), or the seam
   clicks on every repeat. GIFs carry no sound.

@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "fx_burst04",
+  "type": "vfx",
+  "style": "effects",
+  "cell": [64, 96],
+  "pivot": [32, 88],
+  "animations": [
+    { "name": "ignite", "fps": 20, "frames": 11, "layers": [
+      { "kind": "matter04", "material": "fire", "ramp": "fire", "radius": 10 }
+    ] },
+    { "name": "smoke", "fps": 12, "frames": 23, "lit": true, "layers": [
+      { "kind": "matter04", "material": "smoke", "ramp": "smoke", "radius": 8 }
+    ] }
+  ]
+}

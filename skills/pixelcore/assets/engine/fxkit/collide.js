@@ -11,8 +11,11 @@
 // allocate nothing; rects live in one Float32Array (rows of 4: x, y, w, h; x, y = top-left).
 
 import { unitOf } from '../core/scale.js';
+import { takes } from '../core/options.js';
 
 /** @typedef {import('../live/core.js').Collider} Collider @typedef {{ x: number, y: number, w: number, h: number }} Box */
+
+const OPTIONS = takes('createCollider', 'tilemap heightfields rects water mask spare reach');
 
 /**
  * @param {{ tilemap?: { solidAt: (x: number, y: number) => boolean, waterAt?: (x: number, y: number) => boolean } | null,
@@ -26,6 +29,7 @@ import { unitOf } from '../core/scale.js';
  *   rects: Float32Array, rectCount: number, waterRects: Float32Array, waterCount: number }}
  */
 export function createCollider(o = {}) {
+  OPTIONS(o);
   const tm = o.tilemap ?? null, tmWater = tm && typeof tm.waterAt === 'function' ? tm : null;
   const hfs = o.heightfields ?? [], mask = o.mask ?? null, spare = o.spare ?? 16, reach = o.reach ?? 256 * unitOf();
   const fill = (/** @type {ArrayLike<any> | undefined} */ src) => {
@@ -43,6 +47,8 @@ export function createCollider(o = {}) {
   };
   const col = {
     rects: R, rectCount: o.rects ? o.rects.length : 0, waterRects: W, waterCount: o.water ? o.water.length : 0,
+    /** the tilemap's size in px, 0 without one (live/shelter.js covers that much of the world) */
+    pxW: tm ? /** @type {any} */ (tm).pxW || 0 : 0, pxH: tm ? /** @type {any} */ (tm).pxH || 0 : 0,
     /** Is the px that holds (x, y) solid? @param {number} x @param {number} y */
     solidAt(x, y) {
       const ix = Math.floor(x) | 0, iy = Math.floor(y) | 0;
@@ -78,7 +84,7 @@ export function createCollider(o = {}) {
     },
     /** Move solid rect i (a platform that travels). */
     moveRect(/** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ y) { if (i >= 0 && i < col.rectCount) { R[i * 4] = x; R[i * 4 + 1] = y; } },
-    /** A body of water (a pool, the band under a createWaterSurface); returns its row, -1 when the table is full. */
+    /** A body of water (a pool, the band under a surface cut through); returns its row, -1 when the table is full. */
     addWater(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h) {
       if ((col.waterCount + 1) * 4 > W.length) return -1;
       const i = col.waterCount++;
@@ -88,3 +94,16 @@ export function createCollider(o = {}) {
   };
   return col;
 }
+
+/**
+ * Row of the first solid at or below (x, y), `reach` px down at most; from inside a solid its top. NO_GROUND when there is none. (surfaceY
+ * answers y itself then, and looks only as far as the collider's own reach.) For what reads a whole floor once: a cover, the landings of stages.
+ * @param {{ surfaceY: (x: number, y: number) => number, solidAt: (x: number, y: number) => boolean }} col @param {number} x @param {number} y @param {number} [reach]
+ */
+export function groundBelow(col, x, y, reach = 1500) {
+  if (col.solidAt(x, y)) return col.surfaceY(x, y);
+  for (let k = 0, row = Math.floor(y); k < reach; k++, row++) if (col.solidAt(x, row + 1)) { const s = col.surfaceY(x, row); return s > row ? s : row + 1; }      // (a line's own height, not its row)
+  return NO_GROUND;
+}
+/** what groundBelow answers where nothing solid is */
+export const NO_GROUND = 1e6;
