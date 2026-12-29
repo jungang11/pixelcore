@@ -7,6 +7,7 @@ import path from 'node:path';
 import { loadSchema, validate, formatErrors } from './schema.mjs';
 import { loadStyle } from './spec.mjs';
 import { rampsOf } from './render.mjs';
+import { lightness, toOklch } from './color.mjs';
 import { textToFrames } from './trace.mjs';
 import { PxaError, EXIT, isId, jsonHash, lf } from './util.mjs';
 
@@ -85,14 +86,160 @@ export function renderSprite(E, model, order) {
   return out;
 }
 
-/** what can be measured of a drawn figure: colours, lone px, size steps between frames */
+/** 색과 실루엣의 약점을 찾는 참고값. 출력 게이트에는 영향을 주지 않는다. */
 export function spriteQuality(model, rows, colours) {
-  const [W, H] = model.cell; let lone = 0, px = 0;
-  for (const r of rows) for (const f of r.frames) for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
-    const i = (y * W + x) * 4; if (!f.data[i + 3]) continue; px++;
-    let same = false; for (let dy = -1; dy <= 1 && !same; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const j = i + (dy * W + dx) * 4; if (f.data[j + 3] && f.data[j] === f.data[i] && f.data[j + 1] === f.data[i + 1] && f.data[j + 2] === f.data[i + 2]) { same = true; break; } }
-    if (!same) lone++;
+  const [w, h] = model.cell, cache = new Map(), q = { S1: { value: colours, want: '<= 32 colours', ok: colours <= 32 } };
+  const round = (n) => +n.toFixed(2);
+  const tones = new Map();
+  let lone = 0, pixels = 0, tested = 0, found = 0, firstMissed;
+  rows.forEach(({ frames }, ri) => {
+    const { anim, view } = model.rows[ri];
+    const moving = ['idle', 'walk', 'run'].includes(anim.name);
+    let previous, first;
+    frames.forEach(({ data }, fi) => {
+      const frame = `${anim.name}.${view}.${fi}`;
+      const rgb = new Int32Array(w * h).fill(-1), values = [];
+      const at = (x, y) => x < 0 || x >= w || y < 0 || y >= h ? -1 : rgb[y * w + x];
+      let top = h, bottom = -1, left = w, right = -1;
+      for (let i = 0; i < rgb.length; i++) {
+        const j = i * 4;
+        if (!data[j + 3]) continue;
+        const c = rgb[i] = data[j] << 16 | data[j + 1] << 8 | data[j + 2];
+        if (!cache.has(c)) {
+          cache.set(c, lightness(c));
+          const [L, C, hue] = toOklch(c);
+          tones.set(c, {
+            red: (hue < 30 || hue >= 350) && C >= 0.1,
+            brown: hue >= 8 && hue <= 75 && C >= 0.035 && C < 0.1 && L < 0.69,
+            skin: L >= 0.68 && C >= 0.05 && hue > 25 && hue < 85,
+            ink: L < 0.34,
+          });
+        }
+        values.push(cache.get(c));
+        const x = i % w, y = Math.floor(i / w);
+        top = Math.min(top, y); bottom = Math.max(bottom, y); left = Math.min(left, x); right = Math.max(right, x);
+      }
+      if (!values.length) return;
+      const center = [Math.floor((left + right) / 2), Math.floor((top + bottom) / 2)];
+      const worst = (key, value, limit, label, point = center, min = false) => {
+        if (q[key] && (min ? value >= q[key].value : value <= q[key].value)) return;
+        q[key] = { value, want: (min ? '>= ' : '<= ') + limit + ' ' + label, ok: min ? value >= limit : value <= limit, frame, at: point };
+      };
+      let isolated = 0, tips = 0, rim = 0, lit = 0, shade = 0, dark = 0, bright = 0;
+      let dot, tip, dim, pale, edge, highlight;
+      const band = Math.ceil((bottom - top + 1) / 5);
+      // 어깨나 망토가 들어와도 중심이 밀리지 않게 꼭대기 세 줄에서 기준점을 잡는다.
+      let sumX = 0, count = 0;
+      if (moving || view === 'front') for (let y = top; y < top + 3; y++) for (let x = left; x <= right; x++) {
+        if (at(x, y) >= 0) { sumX += x; count++; }
+      }
+      const cx = count ? Math.round(sumX / count) : center[0], head = [];
+      const tone = (x, y) => tones.get(at(x, y)), eyes = [];
+      let turned;
+      let bleed = 0, stain;
+      for (let y = top; y <= bottom; y++) for (let x = left; x <= right; x++) {
+        const c = at(x, y); if (c < 0) continue;
+        if (moving && y < top + band && Math.abs(x - cx) <= band) head.push([x, y - top, c]);
+        const sides = [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)];
+        // 머리카락이나 턱과 이어진 검은 선은 눈만 남은 경우보다 3×3 안에서 더 많은 칸을 차지한다.
+        const upper = y <= top + (bottom - top) * 0.4;
+        if (view !== 'back' && (upper || view === 'side') && tones.get(c).ink && tones.get(sides[0])?.skin) {
+          let width = 1;
+          while (width < 3 && tone(x + width, y)?.ink) width++;
+          const mid = x + Math.floor(width / 2);
+          if (tone(x + width, y)?.skin) for (const dy of upper ? [1] : [1, -1]) {
+            const cheek = at(mid, y + dy);
+            if (!tones.get(cheek)?.skin) continue;
+            let size = width;
+            for (let j = 1; j <= 2; j++) {
+              let row = 0;
+              for (let i = mid - 1; i <= mid + 1; i++) if (tone(i, y - j * dy)?.ink) row++;
+              if (!row) break;
+              size += row;
+            }
+            // 손가락, 신발 장식과 구분할 때는 볼과 같은 색의 넓이와 이마 쪽의 불투명한 면을 본다.
+            let face = 0, same = 0, brow = 0;
+            for (let v = -4; v <= 4; v++) for (let u = mid - 4; u <= mid + 4; u++) {
+              const colour = at(u, y + v * dy), t = tones.get(colour);
+              if (t?.skin) { face++; if (colour === cheek) same++; }
+              else if (v < 0 && t && !t.ink) brow++;
+            }
+            const eye = { x: mid, y, size, same };
+            if (upper) eyes.push(eye);
+            else if (face >= 12 && brow >= 5 && (!turned || same > turned.same)) turned = eye;
+          }
+        }
+        if (!sides.includes(c) && ![at(x - 1, y - 1), at(x + 1, y - 1), at(x - 1, y + 1), at(x + 1, y + 1)].includes(c)) {
+          isolated++; dot ??= [x, y];
+        }
+        if (!sides.includes(-1)) continue;
+        rim++;
+        // 넓은 붉은 옷은 제외하고 갈색 면에 붙은 가느다란 진홍 테두리만 센다.
+        if (tones.get(c).red) {
+          let red = 0, brown = 0;
+          for (let j = y - 2; j <= y + 2; j++) for (let i = x - 2; i <= x + 2; i++) {
+            const t = tone(i, j);
+            if (t?.red) red++;
+            if (t?.brown) brown++;
+          }
+          if (brown >= 4 && red <= 5 && brown > red) { bleed++; stain ??= [x, y]; }
+        }
+        if (sides.filter((v) => v >= 0).length <= 1) { tips++; tip ??= [x, y]; }
+        const L = cache.get(c);
+        if (Math.abs(L - 15) >= 15) dark++; else dim ??= [x, y];
+        if (Math.abs(L - 70) >= 15) bright++; else pale ??= [x, y];
+        const inner = sides[sides.indexOf(-1) ^ 1];
+        if (inner < 0) continue;
+        const delta = L - cache.get(inner);
+        if (delta >= 5) { lit++; highlight ??= [x, y]; }
+        if (delta <= -5) { shade++; edge ??= [x, y]; }
+      }
+      pixels += values.length; lone += isolated;
+      worst('S2', 100 * isolated / values.length, 1.5, '% lone px', dot);
+      worst('S3', 100 * tips / rim, 6, '% 외곽 돌기', tip);
+      values.sort((a, b) => a - b);
+      worst('S4', values[Math.floor(values.length * 0.9)] - values[Math.floor(values.length * 0.1)], 25, 'L* P90-P10', center, true);
+      worst('S5', 100 * Math.min(dark, bright) / rim, 30, '% 배경 대비', dark <= bright ? dim : pale, true);
+      worst('S6', 100 * lit / rim, 5, '% 밝은 외곽', edge, true);
+      worst('S7', 100 * shade / rim, 15, '% 어두운 외곽', highlight, true);
+      worst('S10', bleed, 0, 'px 갈색 외곽의 진홍', stain);
+      if (view !== 'back') {
+        tested++;
+        // 오른쪽을 보는 옆모습에서는 앞쪽 눈을 고른다. 회전 후보는 상단에 얼굴이 없거나 근거가 약할 때만 쓴다.
+        const line = eyes.filter((e) => e.y <= eyes[0].y + 1);
+        line.sort(view === 'front' ? (a, b) => Math.abs(a.x - cx) - Math.abs(b.x - cx) : (a, b) => b.x - a.x);
+        // 대기·걷기·달리기는 상단에 눈이 있으면 몸 앞을 지나는 맨팔을 얼굴로 바꾸지 않는다.
+        if (turned && (!line.length || (!moving && line[0].same < 12 && turned.same >= 12 && turned.same > line[0].same + 4))) line.unshift(turned);
+        if (line.length) found++;
+        else firstMissed ??= frame;
+        for (const e of line.slice(0, view === 'front' ? 2 : 1)) worst('S11', e.size, 2, 'px 눈 주위 먹색', [e.x, e.y]);
+      }
+      if (moving && head.length) {
+        const current = { at, top, cx, band, area: values.length, count: head.length };
+        first ??= current;
+        const compare = (other) => {
+          worst('S8', 100 * Math.abs(current.area - other.area) / other.area, 20, '% 면적 변화');
+          // 바운스와 좌우 이동을 빼고 상단 1/5의 색과 모양을 비교한다.
+          let best = 0;
+          for (let dx = -3; dx <= 3; dx++) {
+            let same = 0;
+            for (const [x, y, c] of head) if (y < other.band && Math.abs(x - cx + dx) <= other.band && c === other.at(x - cx + other.cx + dx, y + other.top)) same++;
+            best = Math.max(best, same);
+          }
+          worst('S9', 100 * (1 - 2 * best / (head.length + other.count)), 35, '% 상단 변화', [cx, top + Math.floor(band / 2)]);
+        };
+        if (previous) compare(previous);
+        if (anim.loop && fi === frames.length - 1 && previous) compare(first);
+        previous = current;
+      }
+    });
+  });
+  for (const metric of Object.values(q)) metric.value = round(metric.value);
+  if (q.S11) Object.assign(q.S11, { found, tested, firstMissed });
+  if (q.S2) {
+    q.S2.peak = q.S2.value;
+    q.S2.value = round(100 * lone / pixels);
+    q.S2.ok = lone / pixels <= 0.015;
   }
-  const share = px ? lone / px : 0;
-  return { tier: 'sprite', proportion: 'drawn', q: { S1: { value: colours, want: '<= 32 colours', ok: colours <= 32 }, S2: { value: +(share * 100).toFixed(2), want: '<= 1.5 % lone px', ok: share <= 0.015 } }, masks: {} };
+  return { tier: 'sprite', proportion: 'drawn', q, masks: {} };
 }

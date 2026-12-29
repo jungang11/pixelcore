@@ -170,6 +170,11 @@ async function main(argv) {
         if (x.quality) {
           const q = Object.entries(x.quality.q).sort(([a], [b]) => a.slice(1) - b.slice(1));
           lines.push(`     quality (${x.quality.tier}/${x.quality.proportion}): ${q.map(([k, v]) => `${k} ${v.ok ? 'ok' : 'MISS'}`).join(' · ')}`);
+          const eyes = x.quality.q.S11;
+          if (eyes?.firstMissed) lines.push(`     S11 눈 후보 ${eyes.found}/${eyes.tested}장, 첫 미검출 ${eyes.firstMissed}`);
+          for (const [key, m] of q.filter(([, v]) => v.frame && (!v.ok || v.peak > 1.5)).slice(0, 3)) {
+            lines.push(`     ${key} ${m.frame} (${m.at.join(',')}) ${m.peak ?? m.value}  목표 ${m.want}`);
+          }
         }
         if (x.scene) {   // M3 scenes: elements, recompose error vs the full render, texture memory
           const R = x.scene.recompose, M = x.scene.memory;
@@ -207,7 +212,7 @@ async function main(argv) {
     const dir = await wsDir(), { traceAsset } = await import('./lib/trace.mjs'), { loadWorkspace } = await import('./lib/spec.mjs');
     const { png } = await (await import('./lib/engine.mjs')).loadEngine(dir);
     const r = await traceAsset(loadWorkspace(dir), pos[0], png, { only: flags.only?.split(','), force: !!flags.force, palette: !!flags.palette });
-    out({ ok: true, ...r }, [...r.said, `cell ${r.cell.join('x')}, pivot ${r.pivot.join(',')}: next \`pxa build ${pos[0]}\` and \`pxa look ${pos[0]}\`, then correct the frames by hand`]);
+    out({ ok: true, ...r }, [...r.said, `cell ${r.cell.join('x')}, pivot ${r.pivot.join(',')}: pxa check ${pos[0]} → pxa look ${pos[0]} --frames <동작.방향.번호>`]);
     return EXIT.OK;
   }
 

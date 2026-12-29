@@ -1,11 +1,11 @@
 // `pxa trace <id>`: from a picture that only LOOKS like pixel art (an image model's pose sheet, a scan) to real pixels.
 // The figures are cut from a plain ground, their colours are found once for the whole asset, every figure is put on a true
 // grid of the size the game needs, and the result is written as TEXT frames (assets/<id>/frames/<animation>.txt) that a
-// person or an agent corrects by hand. The picture itself is never part of the asset.
+// person or an agent can review. The picture itself is never part of the asset.
 //
 // assets/<id>/trace.json:
 // { "height": 72, "colours": 24, "ground": "#00b140",
-//   "ramps": { "skin": 3, … }                              optional: how many steps each hue group may keep
+//   "pixelArt": true, "skin": "#fac594",
 //   "sheets": [ { "file": "<picture>", "standing": 232, "poses": [ { "name": "run", "from": 0, "count": 8, "fps": 14, "loop": true } ],
 //                 "anchor": "tunic", "order": "rows" } ] }
 import fs from 'node:fs';
@@ -18,11 +18,13 @@ const lab = (r, g, b) => toOklab((r << 16) | (g << 8) | b);
 const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
 
 /** the picture as OKLab, and which px are figure (not the ground colour, holes between the legs included) */
-export function cutOut(img, ground, tolerance = 0.075) {
+export function cutOut(img, ground, tolerance = 0.075, pixelArt = false) {
   const { width: W, height: H, data } = img, L = new Float32Array(W * H * 3), mask = new Uint8Array(W * H);
   const g = ground ?? cornerColour(img), G = lab(...g), green = g[1] > g[0] + 50 && g[1] > g[2] + 50;
   for (let i = 0; i < W * H; i++) {
-    const r = data[i * 4], gg = data[i * 4 + 1], b = data[i * 4 + 2], p = lab(r, green ? Math.min(gg, Math.max(r, b)) : gg, b);     // green light of the ground is taken out of the edges
+    const r = data[i * 4], gg = data[i * 4 + 1], b = data[i * 4 + 2];
+    const spill = green && (!pixelArt || gg > Math.max(r, b) * 1.15);
+    const p = lab(r, spill ? Math.min(gg, Math.max(r, b)) : gg, b);
     L[i * 3] = p[0]; L[i * 3 + 1] = p[1]; L[i * 3 + 2] = p[2];
     if (data[i * 4 + 3] < 128) continue;
     // on a green ground everything greener than any cloth is ground too (soft edges, shadows on it)
@@ -116,7 +118,7 @@ export function toGrid(cut, ids, id, box, scale, colours, o = {}) {
     let b = 0; for (let c = 1; c < colours.length; c++) if (vote[c] > vote[b]) b = c;
     px[j * w + i] = b;
   }
-  return tidyGrid({ w, h, px });
+  return tidyGrid({ w, h, px }, o.pixelArt ? 1 : 2);
 }
 
 /** px that have no equal neighbour join the commonest colour round them; single px in the air go, single holes close */
@@ -170,6 +172,186 @@ export function edges(g, info, o = {}) {
   return { w, h, px };
 }
 
+function litEdges(g, info, dark) {
+  const { w, h, px } = g, out = px.slice();
+  const at = (x, y) => x < 0 || x >= w || y < 0 || y >= h ? -1 : px[y * w + x];
+  for (let i = 0; i < px.length; i++) {
+    const c = px[i]; if (c < 0) continue;
+    const x = i % w, y = Math.floor(i / w);
+    const top = at(x, y - 1) < 0, bottom = at(x, y + 1) < 0;
+    const left = at(x - 1, y) < 0, right = at(x + 1, y) < 0;
+    if (!(top || bottom || left || right)) continue;
+    if ((top && bottom) || (left && right)) {
+      // 3칸이 꽉 찬 평평한 면에서 한 칸만 튀어나온 경우. 대각선과 가는 끈은 남긴다.
+      if ([top, bottom, left, right].filter(Boolean).length === 3) {
+        const dx = Number(left) - Number(right), dy = Number(top) - Number(bottom);
+        if (at(x + dx - dy, y + dy - dx) === c && at(x + dx + dy, y + dy + dx) === c) out[i] = -1;
+      }
+      continue;
+    }
+    const inner = top ? at(x, y + 1) : bottom ? at(x, y - 1) : at(x + (left ? 1 : -1), y);
+    // 갈색 가죽·머리카락과 붉은 천이 닿는 곳은 안쪽 재질을 따라간다.
+    const warm = [info[c].ramp, info[inner].ramp];
+    const base = info[c].L < 0.29 || (warm.includes('red') && warm.includes('brown')) ? inner : c;
+    const lit = top || (left && !bottom && at(x - 1, y - 1) < 0 && at(x + 2, y) >= 0);
+    const target = lit ? info[base].L + (top ? 0.135 : 0.075) : Math.max(0.2, info[base].L - (bottom ? 0.4 : 0.29));
+    let best = dark;
+    for (let j = 0; j < info.length; j++) if (info[j].ramp === info[base].ramp && Math.abs(info[j].L - target) < Math.abs(info[best].L - target)) best = j;
+    out[i] = lit || info[best].L < info[c].L ? best : c;
+  }
+  const clean = tidyGrid({ w, h, px: out }, 1), shaded = clean.px.slice();
+  for (let i = 0; i < px.length; i++) {
+    const c = shaded[i];
+    if (c < 0 || i < w || px[i - w] >= 0 || !(px[i + w] >= 0) || i % w === w - 1 || shaded[i + 1] < 0 || info[shaded[i + 1]].ramp !== info[c].ramp) continue;
+    const next = info.findIndex((q) => q.ramp === info[c].ramp && q.L > info[c].L + 0.055 && q.L < info[c].L + 0.22);
+    if (next >= 0) clean.px[i] = clean.px[i + 1] = next;
+  }
+  const result = tidyGrid(clean, 1);
+  // 천에서 떨어져 갈색 면에 둘러싸인 작은 진홍 조각에는 비슷한 명도의 갈색을 쓴다.
+  const red = new Set(info.flatMap((p, i) => p.ramp === 'red' && p.C >= 0.1 ? [i] : []));
+  if (red.size && info.some((p) => p.ramp === 'brown')) {
+    const seen = new Set();
+    for (let i = 0; i < px.length; i++) {
+      if (!red.has(result.px[i]) || seen.has(i)) continue;
+      const island = [i], next = new Set();
+      seen.add(i);
+      for (const j of island) for (const [dx, dy] of N4) {
+        const u = j % w + dx, k = j + dx + dy * w;
+        if (u < 0 || u >= w || seen.has(k)) continue;
+        const c = result.px[k];
+        if (red.has(c)) { island.push(k); seen.add(k); }
+        else if (info[c]?.ramp === 'brown') next.add(c);
+      }
+      if (island.length <= 6 && next.size) for (const j of island) {
+        const L = info[result.px[j]].L;
+        result.px[j] = [...next].reduce((a, b) => Math.abs(info[b].L - L) < Math.abs(info[a].L - L) ? b : a);
+      }
+    }
+  }
+  return result;
+}
+
+// 축소 전의 어두운 동공을 찾는다. 좌우와 아래에 피부가 있어야 머리카락과 턱을 피할 수 있다.
+function pinEye(cut, id, box, scale, g, skin, { darkest: dark, colours }, phase = [0, 0], { view, turnHair }, freckles) {
+  const { W, L } = cut, own = new Set(box.ids), r = Math.max(1, Math.round(scale));
+  const flesh = (i) => own.has(id[i]) && d2(L.subarray(i * 3, i * 3 + 3), skin) < 0.14 ** 2;
+  const hair = turnHair && toOklab(parseInt(turnHair.slice(1), 16));
+  const axes = hair ? N4 : [[1, 0]], hits = [];
+  const upper = box.y0 + (box.y1 - box.y0) * 0.4, end = hair ? box.y1 + 1 : upper;
+  for (let y = box.y0; y < end; y++) for (let x = box.x0 + r; x <= box.x1 - r; x++) {
+    const i = y * W + x;
+    if (!own.has(id[i]) || L[i * 3] > 0.38) continue;
+    for (const [a, b] of axes) {
+      const right = a + b * W, down = a * W - b;
+      if (!flesh(i + r * down) || !flesh(i - r * right) || !flesh(i + r * right)) continue;
+      let score = 0;
+      for (let dx = -r; dx <= r; dx++) for (let dy = 0; dy <= r; dy++) if (flesh(i + dx * right + dy * down)) score++;
+      if (score < r * r * 1.4) continue;
+      if (view !== 'front') {
+        // 구르는 동안 손가락과 귀를 피하려면 양 볼과 턱, 이마 방향에 몰린 머리색이 함께 있어야 한다.
+        let left = 0, face = 0, chin = 0, brow = 0;
+        for (let u = -5; u <= 5; u++) for (let v = -5; v <= 5; v++) {
+          const sx = x + r * (u * a - v * b);
+          if (sx < box.x0 || sx > box.x1) continue;
+          const j = i + r * (u * right + v * down);
+          if (flesh(j)) { face++; if (u < 0) left++; if (v > 0) chin++; }
+          else if (hair && own.has(id[j]) && d2(L.subarray(j * 3, j * 3 + 3), hair) < 0.125 ** 2) brow += v < 0 ? 1 : -1;
+        }
+        if (face < 12 || (hair && brow <= 0)) continue;
+        if (hair) score = 10 * score / (r * r) + face + 2 * Math.min(left, face - left) + Math.min(chin, 14) + Math.min(brow, 16);
+      }
+      hits.push({ x, y, score, a, b });
+    }
+  }
+  if (!hits.length) return;
+  hits.sort((a, b) => b.score - a.score);
+  // 직립 얼굴에서 같은 동공을 두 축으로 찾으면 눈의 방향을 유지한다.
+  let hit = hits[0];
+  if (hit.y < upper && hit.a !== 1) hit = hits.find((q) => q.a === 1 && Math.hypot(q.x - hit.x, q.y - hit.y) <= r) ?? hit;
+  const { a, b } = hit;
+  const x0 = box.x0 + phase[0], y0 = box.floor + 1 - Math.ceil((box.floor + 1 - box.y0) / scale) * scale + phase[1];
+  const y = Math.floor((hit.y - y0) / scale), xs = [Math.floor((hit.x - x0) / scale)];
+  if (view === 'front') {
+    const pair = hits.find((q) => Math.abs(q.y - hit.y) <= r && Math.abs(q.x - hit.x) >= 2.5 * scale && Math.abs(q.x - hit.x) <= 8 * scale);
+    if (!pair) return;
+    xs.push(Math.floor((pair.x - x0) / scale));
+    xs.sort((a, b) => a - b);
+  }
+  const index = (x, dx, dy) => {
+    const u = x + a * dx - b * dy, v = y + b * dx + a * dy;
+    return u < 0 || v < 0 || u >= g.w || v >= g.h ? -1 : v * g.w + u;
+  };
+  if (xs.some((x) => x <= 0 || x >= g.w - 1 || !(g.px[index(x, 0, 0)] >= 0 && g.px[index(x, 0, 1)] >= 0))) return;
+  const light = colours.reduce((j, c, k) => d2(c, skin) < d2(colours[j], skin) ? k : j, 0);
+  if (d2(colours[light], skin) > 0.13 ** 2) return;
+  const shade = colours.reduce((j, c, k) => c[0] < colours[light][0] - 0.06 && d2(c, skin) < d2(colours[j], skin) ? k : j, dark);
+  const blush = d2(colours[shade], skin) < 0.24 ** 2 ? shade : light;
+  for (const x of xs) {
+    // 얼굴 방향을 기준으로 눈 위와 양옆을 비우고 동공을 한 열에 최대 두 칸 남긴다.
+    for (let dy = -2; dy <= 0; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const j = index(x, dx, dy);
+      if (!(g.px[j] >= 0)) continue;
+      if (!dx && dy !== -2) g.px[j] = dark;
+      else if (dy === 0 || (dy === -1 && dx < 0)) g.px[j] = light;
+      else if (colours[g.px[j]][0] < 0.34) g.px[j] = blush;
+    }
+    g.px[index(x, 0, 1)] = light;
+    // 직립 얼굴의 볼과 턱은 원화에서 피부가 적게 남은 칸만 한 단계 어둡게 한다.
+    if (a === 1 && blush !== light) for (let dy = 1; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+      const u = x + dx, v = y + dy, j = v * g.w + u;
+      if (u < 0 || u >= g.w || g.px[j] !== light) continue;
+      const sx = Math.round(x0 + (u + 0.5) * scale), sy = Math.round(y0 + (v + 0.5) * scale);
+      if (sx >= W || !flesh(sy * W + sx) || (dy >= 2 && (u === g.w - 1 || g.px[j + 1] < 0 || g.px[j + g.w] < 0))) g.px[j] = blush;
+    }
+    if (freckles) {
+      const c = [skin[0] - 0.26, skin[1] + 0.02, skin[2] - 0.01], dot = colours.reduce((j, p, k) => d2(p, c) < d2(colours[j], c) ? k : j, 0);
+      const inward = x === xs[0] ? 1 : -1;
+      const cheek = xs.length === 1 ? [-1, 1] : [xs[1] - xs[0] >= 4 ? inward : -inward];
+      if (d2(colours[dot], c) < 0.11 ** 2) for (const dx of cheek) {
+        const j = index(x, dx, 1);
+        if (g.px[j] === light || g.px[j] === blush) g.px[j] = dot;
+      }
+    }
+  }
+  return [Math.round((xs[0] + xs.at(-1)) / 2), y];
+}
+
+// 눈을 맞춘 뒤 다른 장들과 가장 닮은 머리를 고른다. 뒤를 볼 땐 정수리 아래의 중심을 쓴다.
+function steadyHead(grids, view) {
+  if (view === 'back') for (const grid of grids) {
+    const { g } = grid, top = Math.floor(g.px.findIndex((c) => c >= 0) / g.w);
+    let sum = 0, count = 0;
+    for (let i = (top + 3) * g.w; i < (top + 8) * g.w; i++) if (g.px[i] >= 0) { sum += i % g.w; count++; }
+    if (count) grid.eye = [Math.round(sum / count), top + 9];
+  }
+  const [left, right] = view === 'back' || view === 'front' ? [-9, 9] : [-11, 6];
+  const heads = grids.filter(({ eye }) => eye);
+  if (heads.length < 3) return;
+  const sample = ({ g, eye: [x, y] }, dx, dy) => {
+    const u = x + dx, v = y + dy;
+    return u < 0 || u >= g.w || v < 0 || v >= g.h ? -1 : g.px[v * g.w + u];
+  };
+  const scores = heads.map(() => 0);
+  for (let y = -12; y <= 2; y++) for (let x = left; x <= right; x++) {
+    const row = heads.map((h) => sample(h, x, y));
+    const counts = new Map();
+    for (const c of row) counts.set(c, (counts.get(c) ?? 0) + 1);
+    row.forEach((c, i) => {
+      const different = heads.length - counts.get(c);
+      scores[i] += different + (c < 0 ? different : counts.get(-1) ?? 0);
+    });
+  }
+  const ref = heads[scores.indexOf(Math.min(...scores))];
+  for (const { g, eye: [x, y] } of heads) {
+    for (let dy = -12; dy <= 2; dy++) for (let dx = left; dx <= right; dx++) {
+      const u = x + dx, v = y + dy;
+      if (u < 0 || u >= g.w || v < 0 || v >= g.h) continue;
+      const c = sample(ref, dx, dy);
+      if (dy < 1 || dx >= 0 || (c >= 0 && g.px[v * g.w + u] >= 0)) g.px[v * g.w + u] = c;
+    }
+  }
+}
+
 /** the eye of a face of a few px: the darkest place of the picture inside the topmost skin, one or two px, always kept */
 export function findEye(cut, ids, id, box, scale, g, skin, dark) {
   if (!skin.size) return []; const { w, h } = g, own = new Set(ids), y0 = box.floor + 1 - h * scale;
@@ -186,8 +368,12 @@ export function findEye(cut, ids, id, box, scale, g, skin, dark) {
 
 const LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+*=%&@$?!';
 /** colours sorted into ramps by hue, dark to light; names say what they look like */
-export function toRamps(list) {
+export function toRamps(list, separate = false) {
   const items = list.map(({ c, n }, i) => { const C = Math.hypot(c[1], c[2]), h = (Math.atan2(c[2], c[1]) * 180 / Math.PI + 360) % 360; return { i, c, n, C, h, group: C < 0.022 ? 'grey' : HUES.find(([, a, b]) => (a <= b ? h >= a && h < b : h >= a || h < b))[0] }; });
+  if (separate && items.some((p) => p.group === 'brown') && items.some((p) => p.group === 'red' && p.C >= 0.1)) {
+    // 명도순으로만 묶으면 저채도 적갈색 바로 다음 단계가 선명한 진홍이 된다.
+    for (const p of items) if (p.group === 'red' && p.C < 0.09 && p.h >= 8 && p.h < 38) p.group = 'brown';
+  }
   const ramps = {}, keys = {}, char = new Array(list.length); let next = 0;
   for (const name of [...new Set(items.map((x) => x.group))].sort()) {
     const g = items.filter((x) => x.group === name).sort((a, b) => a.c[0] - b.c[0]);
@@ -226,44 +412,117 @@ const trimmed = (g, char) => {
  * @returns the style ramps, the keys and the frames of every animation
  */
 export function trace(png, dir, conf, file = (p) => path.resolve(dir, p), fixed = null) {
+  if (conf.pixelArt !== undefined && typeof conf.pixelArt !== 'boolean') throw new PxaError('trace.json: pixelArt는 불리언이어야 합니다', EXIT.USAGE);
+  if (conf.lockFeet !== undefined && (typeof conf.lockFeet !== 'boolean' || (conf.lockFeet && !conf.pixelArt))) throw new PxaError('trace.json: lockFeet는 pixelArt 전용 불리언입니다', EXIT.USAGE);
+  if (conf.freckles !== undefined && (typeof conf.freckles !== 'boolean' || (conf.freckles && !(conf.pixelArt && conf.skin)))) throw new PxaError('trace.json: freckles는 불리언이며 사용하려면 pixelArt와 skin이 필요합니다', EXIT.USAGE);
+  if (conf.pixelArt && conf.skin !== undefined && !/^#[0-9a-f]{6}$/i.test(conf.skin)) throw new PxaError('trace.json: skin은 #rrggbb 형식이어야 합니다', EXIT.USAGE);
   const parse = (s) => (s ? [1, 3, 5].map((k) => parseInt(s.slice(k, k + 2), 16)) : null), sheets = conf.sheets.map((s) => {
+    if (conf.pixelArt && (!(conf.height > 0) || !(s.standing > 0) || !Number.isFinite(s.standing / conf.height))) throw new PxaError('trace.json: height와 standing은 양수여야 합니다', EXIT.USAGE);
     let img; try { img = png.decodePNG(fs.readFileSync(file(s.file))); } catch (e) { throw new PxaError(`trace.json: ${s.file}: ${e.message}`, EXIT.USAGE); }
-    const cut = cutOut(img, parse(s.ground ?? conf.ground), s.tolerance ?? conf.tolerance), f = figures(cut, s);
-    return { s, cut, f };
+    const ground = parse(s.ground ?? conf.ground), tolerance = s.tolerance ?? conf.tolerance;
+    const cut = cutOut(img, ground, tolerance, conf.pixelArt), f = figures(cut, s);
+    const legacy = conf.lockFeet ? cutOut(img, ground, tolerance) : null;
+    return { s, cut, f, legacy };
   });
   // the colours: an even sample of every figure of every sheet, so that a small sheet counts as much as a big one
-  const samples = [];
-  for (const { cut, f } of sheets) { const all = []; for (let i = 0; i < cut.mask.length; i++) if (cut.mask[i] && f.id[i]) all.push(i); const step = Math.max(1, Math.floor(all.length / (24000 / sheets.length))); for (let k = 0; k < all.length; k += step) { const q = all[k] * 3; samples.push([cut.L[q], cut.L[q + 1], cut.L[q + 2]]); } }
+  const samples = [], original = [];
+  for (const { cut, f, legacy } of sheets) {
+    const all = [];
+    for (let i = 0; i < cut.mask.length; i++) if (cut.mask[i] && f.id[i]) all.push(i);
+    const step = Math.max(1, Math.floor(all.length / (24000 / sheets.length)));
+    for (let k = 0; k < all.length; k += step) {
+      const q = all[k] * 3;
+      samples.push([cut.L[q], cut.L[q + 1], cut.L[q + 2]]);
+      if (legacy) original.push([legacy.L[q], legacy.L[q + 1], legacy.L[q + 2]]);
+    }
+  }
+  if (!samples.length) throw new PxaError('trace.json: 배경과 분리된 그림이 없습니다', EXIT.USAGE);
   let named, colours;
   if (fixed) {
     const char = Object.keys(fixed.keys);
     colours = char.map((c) => { const [r, k] = fixed.keys[c].split(':'); return toOklab(parseInt(fixed.ramps[r].keys[+k].slice(1), 16)); });
     named = { ramps: fixed.ramps, keys: fixed.keys, char };
-  } else { const list = palette(samples, conf.colours ?? 24, conf); colours = list.map((x) => x.c); named = toRamps(list); }
-  const anims = [], notes = [], info = colours.map((c, i) => ({ ramp: named.keys[named.char[i]].split(':')[0], L: c[0] })), darkest = info.reduce((b, c, i) => (c.L < info[b].L ? i : b), 0);
-  const skin = new Set(conf.skin ? colours.flatMap((c, i) => (Math.sqrt(d2(c, lab(...parse(conf.skin)))) < 0.11 ? [i] : [])) : []);
-  for (const { s, cut, f } of sheets) {
+  } else {
+    const list = palette(samples, conf.colours ?? 24, conf.pixelArt ? { twin: 0.053, ...conf } : conf);
+    if (conf.pixelArt) {
+      // 검정에 가까운 단계는 한 잉크로 모으고 그림자는 차갑게, 빛은 따뜻하게 둔다.
+      for (const item of list) {
+        const [L, a, b] = item.c;
+        item.c = L < 0.26 ? lab(28, 22, 38) : lab(...labToRgb([L + Math.max(-0.02, (L - 0.47) * 0.11), a * 1.13, b * 1.05 + Math.min(0, L - 0.55) * 0.08]));
+      }
+      for (let i = list.length - 1; i > 0; i--) if (list.findIndex((p) => d2(p.c, list[i].c) === 0) < i) list.splice(i, 1);
+    }
+    if (!list.length) throw new PxaError('trace.json: 사용할 색이 없습니다', EXIT.USAGE);
+    named = toRamps(list, conf.pixelArt);
+    // 재실행 시 저장된 keys 순서가 동률 투표의 우선순위가 된다.
+    colours = conf.pixelArt ? Object.keys(named.keys).map((ch) => list[named.char.indexOf(ch)].c) : list.map((x) => x.c);
+    if (conf.pixelArt) named.char = Object.keys(named.keys);
+  }
+  const anims = [], notes = [], tone = conf.skin && lab(...parse(conf.skin));
+  const describe = (named, colours) => {
+    const info = colours.map((c, i) => ({ ramp: named.keys[named.char[i]].split(':')[0], L: c[0], C: Math.hypot(c[1], c[2]) }));
+    const darkest = info.reduce((b, c, i) => (c.L < info[b].L ? i : b), 0);
+    const skin = new Set(tone ? colours.flatMap((c, i) => Math.sqrt(d2(c, tone)) < 0.11 ? [i] : []) : []);
+    return { info, darkest, skin, colours, char: named.char };
+  };
+  const paint = describe(named, colours);
+  let body;
+  if (conf.headRamp !== undefined) {
+    const eligible = paint.info.flatMap(({ ramp }, i) => ramp !== conf.headRamp ? [i] : []);
+    if (!conf.pixelArt || !eligible.length || eligible.length === colours.length) throw new PxaError('trace.json: headRamp에는 pixelArt의 머리 전용 경사 이름이 필요합니다', EXIT.USAGE);
+    body = colours.map((c, i) => paint.info[i].ramp !== conf.headRamp ? i : eligible.reduce((j, k) => d2(colours[k], c) < d2(colours[j], c) ? k : j));
+  }
+  let reference;
+  if (conf.lockFeet) {
+    const base = palette(original, conf.colours ?? 24, conf);
+    reference = describe(toRamps(base), base.map(({ c }) => c));
+    reference.remap = reference.colours.map((c) => colours.reduce((j, q, k) => d2(q, c) < d2(colours[j], c) ? k : j, 0));
+  }
+  for (const { s, cut, f, legacy } of sheets) {
+    if (conf.pixelArt && s.view !== undefined && !['side', 'front', 'back'].includes(s.view)) throw new PxaError('trace.json: view는 side, front, back 중 하나입니다', EXIT.USAGE);
+    if (s.turnHair !== undefined && (!(conf.pixelArt && tone) || (s.view && s.view !== 'side') || !/^#[0-9a-f]{6}$/i.test(s.turnHair))) throw new PxaError('trace.json: turnHair는 옆모습의 머리색 #rrggbb이며 pixelArt와 skin이 필요합니다', EXIT.USAGE);
     const scale = s.standing / conf.height;
     notes.push(`${s.file}: ${f.list.length} figures, 1 px = ${scale.toFixed(2)} px of the picture`);
     for (const p of s.poses) {
+      if (p.steadyHead !== undefined && (typeof p.steadyHead !== 'boolean' || (p.steadyHead && !(conf.pixelArt && tone)))) throw new PxaError('trace.json: steadyHead는 불리언이며 사용하려면 pixelArt와 skin이 필요합니다', EXIT.USAGE);
       // floor: 'row' (the line the figures of a row stand on), 'own' (each on its lowest px: jumps, the game lifts them), or a number
       // (px of the middle of the body over the feet line: a somersault turns about its middle)
       const list = f.list.slice(p.from ?? 0, (p.from ?? 0) + p.count).map((b) => (p.floor === undefined || p.floor === 'row' ? b : { ...b, floor: b.y1 }));
       if (list.length < p.count) throw new PxaError(`trace.json: "${p.name}" wants ${p.count} figures from ${p.from ?? 0}, ${s.file} has ${f.list.length}`, EXIT.USAGE);
+      const draw = (b, { colours, info, skin, darkest }, pixelArt) => {
+        const source = pixelArt ? cut : legacy ?? cut;
+        let g = toGrid(source, b.ids, f.id, b, scale, colours, { ...(pixelArt ? { cover: 0.32, ink: 1.1 } : {}), ...conf, ...s, pixelArt });
+        // 직립 시트에서 머리 전용 경사가 무릎이나 장화의 그림자로 쓰이지 않게 한다.
+        if (pixelArt && body) for (let j = Math.ceil(g.h / 3) * g.w; j < g.px.length; j++) if (g.px[j] >= 0) g.px[j] = body[g.px[j]];
+        const keep = new Set(pixelArt ? [] : findEye(source, b.ids, f.id, b, scale, g, skin, darkest));
+        g = mergeSmall(g, conf.least ?? (pixelArt ? 2 : 3), (i) => keep.has(i));
+        if (conf.edges !== false) g = pixelArt ? litEdges(g, info, darkest) : edges(g, info, { drop: conf.edge });
+        return g;
+      };
       const grids = list.map((b) => {
-        let g = toGrid(cut, b.ids, f.id, b, scale, colours, { ...conf, ...s });
-        const eye = new Set(findEye(cut, b.ids, f.id, b, scale, g, skin, darkest));
-        g = mergeSmall(g, conf.least ?? 3, (i) => eye.has(i));
-        if (conf.edges !== false) g = edges(g, info, { drop: conf.edge });
-        return { b, g };
+        const g = draw(b, paint, conf.pixelArt);
+        const eye = conf.pixelArt && tone && s.view !== 'back' && pinEye(cut, f.id, b, scale, g, tone, paint, s.phase ?? conf.phase, s, conf.freckles);
+        return { b, g, eye };
       });
-      const mark = p.anchor ?? s.anchor ?? conf.anchor, set = new Set(list.length && mark ? Object.keys(named.keys).filter((c) => named.keys[c].startsWith(mark + ':')).map((c) => named.char.indexOf(c)) : []);
+      if (p.steadyHead) {
+        steadyHead(grids, s.view);
+        const missed = grids.flatMap(({ eye }, i) => eye ? [] : [i]);
+        if (missed.length) notes.push(`${p.name}: 눈 미검출 ${missed.join(', ')} (머리 보정 제외)`);
+      }
+      const mark = p.anchor ?? s.anchor ?? conf.anchor, layout = reference ?? paint;
       anims.push({ ...p, frames: grids.map(({ b, g }, i) => {
-        const t = trimmed(g, named.char);
-        // across: the middle of the anchor's colour (a tunic) stands on the pivot; without one, the middle of the figure
-        let sum = 0, n = 0; if (set.size) for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) if (set.has(g.px[y * g.w + x])) { sum += x; n++; }
-        const mid = n ? sum / n : (t.x0 + t.x1) / 2, up = Math.round((b.floor + 1 - b.y0) / scale), shift = p.shift?.[i] ?? [0, 0];
-        const lift = typeof p.floor === 'number' ? Math.round(p.floor - (t.y1 - t.y0 + 1) / 2) : 0;
+        const orig = reference ? draw(b, reference, false) : g;
+        const bounds = trimmed(orig, layout.char);
+        // 같은 원화로 기본 변환했을 때의 중심과 마지막 두 줄의 접지 마스크만 고정한다.
+        if (reference) for (let j = Math.max(0, (bounds.y1 - 1) * g.w); j < g.px.length; j++) {
+          if (orig.px[j] < 0) g.px[j] = -1;
+          else if (g.px[j] < 0) g.px[j] = reference.remap[orig.px[j]];
+        }
+        const t = reference ? trimmed(g, named.char) : bounds;
+        let sum = 0, n = 0;
+        if (mark) for (let j = 0; j < orig.px.length; j++) if (layout.info[orig.px[j]]?.ramp === mark) { sum += j % orig.w; n++; }
+        const mid = n ? sum / n : (bounds.x0 + bounds.x1) / 2, up = Math.round((b.floor + 1 - b.y0) / scale), shift = p.shift?.[i] ?? [0, 0];
+        const lift = typeof p.floor === 'number' ? Math.round(p.floor - (bounds.y1 - bounds.y0 + 1) / 2) : 0;
         return { at: [t.x0 - Math.round(mid) + shift[0], -g.h + t.y0 + shift[1] - lift], rows: t.rows, up };
       }) });
     }
