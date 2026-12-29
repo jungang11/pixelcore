@@ -17,7 +17,7 @@ upstream 원본 문서는 `skills/pixelcore/`(SKILL.md, references/)에 있다. 
 
 - [원작 0.4.0으로 불·연기 시트 만들기와 장면 미리보기](../../skills/pxa/references/pixelcore-04.md)
 - 기본 엔진은 `skills/pxa/engine-0.3/`의 0.3.0+pxa.9다. 원작 0.4.0은 `skills/pixelcore/`에 별도로 둔다([이력](../../UPSTREAM.md)). 테스트: `node --test skills/pxa/test`, Unity EditMode.
-- 원작 0.4.0은 나란히 두는 방식으로 가져올 예정이다 (`09` D-40, 순서는 `WORK_LOG.md` (53)).
+- 원작 0.4.0은 2026-12-29에 나란히 두는 방식으로 합쳤다 (`09` D-40, `WORK_LOG.md` (55)).
 - 지난 단계(M0–M6)의 요약은 `HISTORY.md`, 날짜별 기록은 `WORK_LOG.md`.
 - 다음: `WORK_LOG.md` 맨 위 항목의 "다음".
 

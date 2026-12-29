@@ -5,19 +5,19 @@
 by, or an official product of the pixelcore authors.** The product name and the package ID are
 provisional. The new code is © 2026 jungang11.
 
-원작 `skills/pixelcore/`는 0.4.0(`d136d71`) 그대로다. 최상위 README에는 포크 안내만 덧붙였다.
-PXA는 0.3.0(`8c77ab4`)의 엔진 6개 파일에 패치를 적용한 보존본을 기본으로 사용한다.
-패치와 동기화 이력은 [UPSTREAM.md](UPSTREAM.md)에 있다.
+The original skill under `skills/pixelcore/` is pixelcore 0.4.0 (`d136d71`), unmodified. The root `README.md` only gains a fork note.
+PXA uses its own copy of the 0.3.0 engine (`8c77ab4`) with six patched files, under `skills/pxa/engine-0.3/`.
+See [UPSTREAM.md](UPSTREAM.md) for the patches and the sync history.
 
 ## Licence and ownership boundaries
 
 | Path | Origin | Licence | Copyright |
 |---|---|---|---|
-| `skills/pixelcore/**` | 원작 0.4.0 | MIT ([LICENSE](LICENSE)) | © 2026 Shikhar |
+| `skills/pixelcore/**` | upstream 0.4.0, unmodified | MIT ([LICENSE](LICENSE)) | © 2026 Shikhar |
 | `skills/pxa/engine-0.3/**` | 0.3.0 + P1–P22 | MIT ([LICENSE](LICENSE)) | © 2026 Shikhar; patches © 2026 jungang11 |
 | `LICENSE`, `CHANGELOG.md`, `.gitignore` | upstream, unmodified | MIT ([LICENSE](LICENSE)) | © 2026 Shikhar |
 | `README.md` | upstream; fork note and quick-start links added | MIT ([LICENSE](LICENSE)) | © 2026 Shikhar; additions © 2026 jungang11 |
-| `skills/pxa/**` (보존본 제외) | new (CLI + agent skill) | MIT ([skills/pxa/LICENSE](skills/pxa/LICENSE)) | © 2026 jungang11 |
+| `skills/pxa/**` (except `engine-0.3`) | new (CLI + agent skill) | MIT ([skills/pxa/LICENSE](skills/pxa/LICENSE)) | © 2026 jungang11 |
 | `unity/com.pixelcoreunity.pxa/**` | new (Unity Editor package, **provisional ID**, skeleton only) | MIT (`LICENSE.md` in the package) | same as above |
 | `unity-sample/**` | new (sample project written by `tools/unity-sample.mjs`) | MIT ([unity-sample/LICENSE](unity-sample/LICENSE)) | same as above |
 | `examples/**` | new | MIT ([examples/LICENSE](examples/LICENSE)) | same as above |

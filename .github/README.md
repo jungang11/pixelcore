@@ -65,7 +65,7 @@ FLUX.2 Klein 4B fp8 generated these five pose sheets. PXA traced them into sprit
 
 - Use your own drawings, or pose sheets generated for your project. Do not import other people's art or game screenshots.
 - AI output needs a look: tools can change shape between poses. The checks point at frames to review.
-- The engine here is pixelcore 0.3.0 with [listed patches](../UPSTREAM.md). Bringing in 0.4.0 is planned.
+- The original skill is included as pixelcore 0.4.0, unmodified. PXA keeps its own [patched 0.3.0 engine](../UPSTREAM.md), so existing art builds the same, and uses 0.4.0 for [new optional effects](../skills/pxa/references/pixelcore-04.md).
 - New code is MIT, © 2026 jungang11. See [NOTICE](../NOTICE.md) for what belongs to whom.
 
 [Report a problem](https://github.com/jungang11/pixelcore/issues) with your OS, the version and the shortest command that fails.
