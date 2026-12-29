@@ -65,7 +65,7 @@ test('agents writes its part of AGENTS.md and leaves the rest alone', () => {
 test('the packed package holds the CLI, the engine, the examples and works from there', () => {
   const out = path.join(tmpDir('pack'), 'pkg');
   pack(out);
-  for (const f of ['package.json', 'Editor/PxaStudioWindow.cs', 'Tools~/LICENSE', 'Tools~/skills/pxa/SKILL.md', 'Tools~/skills/pixelcore/assets/engine/pixelcore.js', 'Tools~/examples/vfx/assets/fx_hit/asset.json']) assert.ok(fs.existsSync(path.join(out, f)), f);
+  for (const f of ['package.json', 'Editor/PxaStudioWindow.cs', 'Tools~/LICENSE', 'Tools~/skills/pxa/SKILL.md', 'Tools~/skills/pxa/engine-0.3/assets/engine/anim/body.js', 'Tools~/skills/pxa/engine-0.3/LICENSE', 'Tools~/skills/pixelcore/assets/engine/pixelcore.js', 'Tools~/examples/vfx/assets/fx_hit/asset.json']) assert.ok(fs.existsSync(path.join(out, f)), f);
   assert.equal(fs.existsSync(path.join(out, 'Tools~/skills/pxa/test')), false);
   const other = path.join(tmpDir('packed'), 'ws'), pxa = path.join(out, 'Tools~/skills/pxa/scripts/pxa.mjs');
   assert.equal(cli(['init', other], { script: pxa }).code, 0);

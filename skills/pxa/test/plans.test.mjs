@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { build } from '../scripts/lib/build.mjs';
-import { decodePNG } from '../../pixelcore/scripts/lib/png.mjs';
+import { decodePNG } from '../engine-0.3/scripts/lib/png.mjs';
 import { EXIT } from '../scripts/lib/util.mjs';
 import { exampleWorkspace, readJSON, writeJSON } from './helpers.mjs';
 

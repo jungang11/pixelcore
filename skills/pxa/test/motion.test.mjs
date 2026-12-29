@@ -124,7 +124,7 @@ test('spec pass 3: motion.stride is for walk only; upright / tilt / steadyShade 
   for (const k of ['upright', 'steadyShade', 'poseFolds']) assert.match(err((a) => { a.body.options = { ...a.body.options, [k]: 1 }; }), new RegExp(k));
 });
 
-const ENGINE = path.join(REPO, 'skills/pixelcore/assets/engine');
+const ENGINE = path.join(REPO, 'skills/pxa/engine-0.3/assets/engine');
 const engine = () => import(pathToFileURL(path.join(ENGINE, 'pixelcore.js')).href);
 const RAMP = (E) => ({
   skin: E.rampFrom([0x2c1810, 0x6e4030, 0xb07858, 0xdcaa84, 0xf6dcc0], 6), top: E.rampFrom([0x2a0c14, 0x6a1c2c, 0xb03a48, 0xe0707a, 0xf8b8b0], 6),

@@ -110,7 +110,14 @@ export function pngTexts(buf) {
  * @param {string} text
  */
 export function localPatches(text) {
-  const sec = text.split(/^## Local patches[ \t]*\r?$/m)[1];
+  return patchRows(text.split(/^## Local patches[ \t]*\r?$/m)[1]);
+}
+
+export function enginePatches(text) {
+  return patchRows(text.split(/^## Engine patches[ \t]*\r?$/m)[1]);
+}
+
+function patchRows(sec) {
   if (!sec) return [];
   const rows = [];
   for (const line of sec.split(/^## /m)[0].split(/\r?\n/)) {
@@ -184,7 +191,7 @@ export function checkUpstream(git, upstreamText) {
     }
   } catch (e) { return { error: `git diff against ${synced} failed: ${e.message.split('\n')[0]}` }; }
   // each listed commit: an `upstream-patch:` commit that touches upstream paths (and UPSTREAM.md) only
-  for (const h of listedCommits) {
+  for (const h of [...listedCommits, ...enginePatches(upstreamText).flatMap(p => p.commits)]) {
     let subject, files;
     try {
       subject = git('log', '-1', '--format=%s', h).trim();
@@ -251,6 +258,13 @@ function run() {
   if (up.error) fail(up.error);
   const synced = up.synced;
   for (const x of up.findings) add(x.rule, x.file, 0, x.text);
+
+  // D-40. 보존본은 원작 허용 목록에 넣지 않고 분리 당시 트리와 별도 비교한다.
+  const frozen = 'skills/pxa/engine-0.3';
+  for (const f of git('diff', '--name-only', '8a7e3d2', '--', frozen).split('\n').filter(Boolean))
+    add('engine-changed', f, 0, '보존한 0.3.0+pxa.9와 다릅니다');
+  for (const f of git('ls-files', '-o', '--exclude-standard', '--', frozen).split('\n').filter(Boolean))
+    add('engine-changed', f, 0, '보존본에 추적되지 않은 파일이 있습니다');
 
   const result = { ok: findings.length === 0, synced, files: files.length, scanned, pngs, findings, allowed: info };
   if (JSON_OUT) process.stdout.write(JSON.stringify(result, null, 2) + '\n');

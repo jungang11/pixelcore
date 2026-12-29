@@ -11,7 +11,7 @@ import { despill } from '../scripts/lib/despill.mjs';
 import { frameStats } from '../scripts/lib/frame-stats.mjs';
 import { guide } from '../guide/index.mjs';
 import { checkGpu, comfy } from '../extras/comfy.mjs';
-import * as png from '../../pixelcore/scripts/lib/png.mjs';
+import * as png from '../engine-0.3/scripts/lib/png.mjs';
 import { trace, toRamps, sheetIssues } from '../scripts/lib/trace.mjs';
 
 test('배경이 묻은 테두리만 안쪽 색을 되찾고 보라색 면은 보존한다',()=>{

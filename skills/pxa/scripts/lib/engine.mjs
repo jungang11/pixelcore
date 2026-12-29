@@ -13,22 +13,23 @@ export const PXA_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)
 export const PINNED_TOOLS = ['scripts/lib/png.mjs'];
 
 /**
- * The upstream pixelcore skill folder: env PXA_PIXELCORE, else the sibling `../pixelcore` of skills/pxa.
+ * The upstream pixelcore skill folder: PXA 보존본 우선. 별도 설치 시 PXA_PIXELCORE로 호환 엔진을 지정한다.
  * @returns {{ root: string, engine: string, version: string }}
  */
 export function upstream() {
-  const cands = [process.env.PXA_PIXELCORE, path.resolve(PXA_ROOT, '../pixelcore')].filter(Boolean);
+  const cands = [path.join(PXA_ROOT, 'engine-0.3'), process.env.PXA_PIXELCORE].filter(Boolean);
   for (const root of cands) {
     const engine = path.join(root, 'assets/engine');
     if (fs.existsSync(path.join(engine, 'pixelcore.js'))) {
       let version = '0.0.0';
       try { version = /version:\s*"?([0-9][^"\s]*)"?/.exec(fs.readFileSync(path.join(root, 'SKILL.md'), 'utf8'))?.[1] ?? version; } catch { /* no SKILL.md */ }
+      if (version !== '0.3.0') continue;
       const patches = localPatches(engine);
       return { root, engine, version: patches.length ? `${version}+pxa.${patches.length}` : version, base: version, patches };
     }
   }
-  throw new PxaError('pixelcore skill not found (expected next to skills/pxa as skills/pixelcore, or set PXA_PIXELCORE)', EXIT.ENV,
-    { hint: 'install the pixelcore skill beside pxa, or point PXA_PIXELCORE at its folder' });
+  throw new PxaError('pixelcore skill not found (expected skills/pxa/engine-0.3 or PXA_PIXELCORE)', EXIT.ENV,
+    { hint: 'restore engine-0.3 or set PXA_PIXELCORE to a compatible pixelcore 0.3.0 folder' });
 }
 
 /**

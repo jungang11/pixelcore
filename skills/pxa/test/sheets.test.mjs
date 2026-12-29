@@ -7,7 +7,7 @@ import { initWorkspace } from '../scripts/lib/workspace.mjs';
 import { separate } from '../scripts/lib/separate.mjs';
 import { cells } from '../scripts/lib/cells.mjs';
 import { frameStats } from '../scripts/lib/frame-stats.mjs';
-import { encodePNG, decodePNG } from '../../pixelcore/scripts/lib/png.mjs';
+import { encodePNG, decodePNG } from '../engine-0.3/scripts/lib/png.mjs';
 
 const black=[0,0,0], white=[255,255,255], green=[0,180,64], clear=[0,0,0,0];
 function canvas(bg, width=48, height=48) {
