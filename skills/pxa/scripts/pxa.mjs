@@ -41,6 +41,9 @@ const HELP = `pxa ${PXA_VERSION} — procedural 2D game assets on the pixelcore 
                                                   --rebuild renders them again
   pxa check [<id>…] | --all [--json]              render and run the gates, write nothing
   pxa preview <id> [--scale <n>] [--no-gif]       build/<id>.preview.png (1x + 4x), .preview.gif with ffmpeg
+  pxa trace <id> [--only <name,…>] [--force] [--palette]
+                                                  a pose picture → true pixels as text frames (assets/<id>/trace.json)
+                                                  --palette replaces the style even when shared
   pxa look <id>… [--frames <list>] [--scale <n>] [--out <png>]
                                                   chosen frames side by side, feet on one line (idle.side.0,
                                                   attack.side.2-6, walk); default: a short overview
@@ -55,8 +58,8 @@ const HELP = `pxa ${PXA_VERSION} — procedural 2D game assets on the pixelcore 
 
 /** minimal flag parser: --flag, --key value, -C value; everything else positional */
 export function parseArgs(argv) {
-  const VALUE = new Set(['--unity', '--style', '--from', '--scale', '--frames', '--out', '--cols', '--view', '--anchor', '-C']);
-  const BOOL = new Set(['--json', '--all', '--force', '--adopt', '--no-write', '--cpu', '--no-gif', '--no-gpu', '--update-engine', '--rebuild', '--accept', '--help', '-h', '--version']);
+  const VALUE = new Set(['--only', '--unity', '--style', '--from', '--scale', '--frames', '--out', '--cols', '--view', '--anchor', '-C']);
+  const BOOL = new Set(['--json', '--all', '--force', '--adopt', '--no-write', '--cpu', '--no-gif', '--no-gpu', '--update-engine', '--rebuild', '--accept', '--palette', '--help', '-h', '--version']);
   const pos = [], flags = {};
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -196,6 +199,15 @@ async function main(argv) {
       ...(r.gif || r.still || flags['no-gif'] ? [] : [`gif skipped (${r.ffmpeg ? 'ffmpeg failed' : 'ffmpeg not found'})`]),
       ...(r.failed.length ? [`gates failing: ${r.failed.join(', ')} (preview written anyway)`] : []),
     ]);
+    return EXIT.OK;
+  }
+
+  if (cmd === 'trace') {
+    if (pos.length !== 1) throw new PxaError('usage: pxa trace <id> [--only <name,…>] [--force] [--palette]', EXIT.USAGE);
+    const dir = await wsDir(), { traceAsset } = await import('./lib/trace.mjs'), { loadWorkspace } = await import('./lib/spec.mjs');
+    const { png } = await (await import('./lib/engine.mjs')).loadEngine(dir);
+    const r = await traceAsset(loadWorkspace(dir), pos[0], png, { only: flags.only?.split(','), force: !!flags.force, palette: !!flags.palette });
+    out({ ok: true, ...r }, [...r.said, `cell ${r.cell.join('x')}, pivot ${r.pivot.join(',')}: next \`pxa build ${pos[0]}\` and \`pxa look ${pos[0]}\`, then correct the frames by hand`]);
     return EXIT.OK;
   }
 

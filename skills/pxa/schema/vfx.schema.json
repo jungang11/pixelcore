@@ -16,6 +16,7 @@
     "padding": { "type": "integer", "minimum": 0, "maximum": 16 },
     "seed": { "type": "integer", "minimum": 0, "maximum": 2147483647, "default": 1 },
     "animations": { "type": "array", "items": { "$ref": "#/$defs/animation" }, "minItems": 1, "maxItems": 32 },
+    "normal": { "type": "boolean", "description": "also write <id>__normal.png: form for the lights of the game" },
     "notes": { "type": "string" }
   },
   "$defs": {

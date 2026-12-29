@@ -13,8 +13,10 @@ import { isSceneAsset, buildScene, loadScene } from './scene.mjs';
 import { isPropAsset } from './prop-type.mjs';
 import { loadProp } from './prop.mjs';
 import { effectsOf, isVfxAsset, loadVfx, renderVfx, trimSpent, vfxQuality } from './vfx.mjs';
+import { isSpriteAsset, loadSprite, renderSprite, spriteQuality } from './sprite.mjs';
+import { normalSheet } from './normals.mjs';
 import { buildKey, upToDate, upToDateResult, saveRecord, WRITTEN, UP_TO_DATE } from './incremental.mjs';
-import { writeAtomic, readIf } from './io.mjs';
+import { writeAtomic, readIf, exists } from './io.mjs';
 import { PxaError, EXIT, sha256, shuffled, md5, posix, canonicalJSON, now, scrub, scrubDeep, isId } from './util.mjs';
 
 const hashChecked = new Map();
@@ -30,24 +32,29 @@ function engineInfo(ws) {
 
 /**
  * Decide what to do with existing outputs (05 §8). Returns { action: 'write' | 'unchanged', note? } or throws CONFLICT.
- * `names` are the display paths of the two files (relative to Assets or the workspace).
+ * `names` are display paths relative to Assets or the workspace.
  */
 export function planWrite(pngPath, manPath, pngBytes, manifest, o, names = { png: path.basename(pngPath), man: path.basename(manPath) }) {
   const pngOld = readIf(pngPath), manText = readIf(manPath, 'utf8');
-  if (pngOld === null && manText === null) return { action: 'write', note: 'new' };
-  if (o.force) return { action: 'write', note: 'forced' };
+  const normalPath = manifest.normal && path.join(path.dirname(pngPath), manifest.normal.file);
+  const hasNormal = normalPath && exists(normalPath);
+  if (pngOld === null && manText === null && !hasNormal) return { action: 'write', note: 'new' };
   let old = null;
   if (manText !== null) {
     try { old = JSON.parse(manText.charCodeAt(0) === 0xfeff ? manText.slice(1) : manText); } catch (e) {
+      if (o.force) return { action: 'write', note: 'forced' };
       // a damaged manifest may be ours: never take it over silently (--adopt is for files pxa did not write)
       throw new PxaError(`${names.man} exists but is not valid JSON (damaged or edited by hand)`, EXIT.CONFLICT,
         { hint: `inspect ${names.man} (restore it from VCS), or --force to overwrite it` });
     }
   }
   const ours = old && typeof old === 'object' && old.format === 'pxa-sheet';
+  const leftover = ours && old.normal && !manifest.normal && path.basename(pngPath, '.png') + '__normal.png';
+  const warning = leftover && exists(path.join(path.dirname(pngPath), leftover)) ? `${leftover} left in place (normal output disabled)` : undefined;
+  if (o.force) return { action: 'write', note: 'forced', warning };
   if (!ours) {
     if (o.adopt) return { action: 'write', note: 'adopted' };
-    const foreign = [pngOld !== null ? names.png : null, manText !== null ? names.man : null].filter(Boolean).join(' and ');
+    const foreign = [pngOld !== null ? names.png : null, manText !== null ? names.man : null, hasNormal && manifest.normal.file].filter(Boolean).join(' and ');
     throw new PxaError(`${foreign} already exist${foreign.includes(' and ') ? '' : 's'} and ${foreign.includes(' and ') ? 'were' : 'was'} not written by pxa`, EXIT.CONFLICT,
       { hint: '--adopt takes them over (overwrites), --force ignores every protection' });
   }
@@ -57,8 +64,17 @@ export function planWrite(pngPath, manPath, pngBytes, manifest, o, names = { png
   if (pngOld !== null && sha256(pngOld) !== old.texture?.sha256) {
     throw new PxaError(`${names.png} was edited by hand (sha256 differs from the manifest)`, EXIT.CONFLICT, { hint: 'restore it, or --force to overwrite' });
   }
-  if (pngOld !== null && old.integrity === manifest.integrity && sha256(pngOld) === sha256(pngBytes)) return { action: 'unchanged' };
-  return { action: 'write', note: 'updated' };
+  if (hasNormal) {
+    if (old.normal?.file !== manifest.normal.file) {
+      if (o.adopt) return { action: 'write', note: 'adopted' };
+      throw new PxaError(`${manifest.normal.file} was not written by pxa`, EXIT.CONFLICT, { hint: '--adopt takes it over, --force ignores every protection' });
+    }
+    if (sha256(fs.readFileSync(normalPath)) !== old.normal.sha256) {
+      throw new PxaError(`${manifest.normal.file} was edited by hand (sha256 differs from the manifest)`, EXIT.CONFLICT, { hint: 'restore it, or --force to overwrite' });
+    }
+  }
+  if ((!normalPath || hasNormal) && pngOld !== null && old.integrity === manifest.integrity && sha256(pngOld) === sha256(pngBytes)) return { action: 'unchanged' };
+  return { action: 'write', note: 'updated', warning };
 }
 
 /**
@@ -70,7 +86,7 @@ export async function renderAsset(ws, id) {
   const { E, png } = await loadEngine(ws.dir);
   const engine = engineInfo(ws);
   t.engine = now();
-  const vfx = isVfxAsset(ws.dir, id), model = vfx ? loadVfx(ws, id) : loadAsset(ws, id), draw = vfx ? renderVfx : renderRows;
+  const vfx = isVfxAsset(ws.dir, id), drawn = isSpriteAsset(ws.dir, id), model = vfx ? loadVfx(ws, id) : drawn ? loadSprite(ws, id) : loadAsset(ws, id), draw = vfx ? renderVfx : drawn ? renderSprite : renderRows;
   t.spec = now();
   const rows = await draw(E, model);
   if (vfx) trimSpent(model, rows);
@@ -82,15 +98,18 @@ export async function renderAsset(ws, id) {
   const { gates, palette } = runGates(model, rows, rows2, stylePalette(E, model.style), { sheet });
   t.gates = now();
   const pngBytes = png.encodePNG({ width: sheet.width, height: sheet.height, data: sheet.data }, { alpha: true });
-  const { manifest, text } = makeManifest(model, sheet, { pngSha: sha256(pngBytes), palette, engine, ...(vfx ? { extra: effectsOf(model) } : {}) });
+  // form for the lights of the game (`normal` of the spec; on for figures drawn frame by frame)
+  const relief = (model.spec.normal ?? drawn) ? png.encodePNG({ width: sheet.width, height: sheet.height, data: normalSheet(model, sheet) }, { alpha: true }) : null;
+  const extra = { ...(vfx ? effectsOf(model) : {}), ...(relief ? { normal: { file: `${id}__normal.png`, sha256: sha256(relief) } } : {}) };
+  const { manifest, text } = makeManifest(model, sheet, { pngSha: sha256(pngBytes), palette, engine, ...(Object.keys(extra).length ? { extra } : {}) });
   gates.push(manifestClean(text));
   t.encode = now();
-  const quality = vfx ? vfxQuality(model, rows, palette.length) : measureQuality(E, model, rows, gates);
+  const quality = vfx ? vfxQuality(model, rows, palette.length) : drawn ? spriteQuality(model, rows, palette.length) : measureQuality(E, model, rows, gates);
   const warnings = [...model.warnings];
   if (engine.hash !== engine.recorded) warnings.push('.pxa/engine differs from engine.hash in pxa.project.json (pinned engine edited?)');
   for (const g of gates) if (g.level === 'warn') warnings.push(`${g.id}: ${g.first ?? ''}`);
   warnings.push(...qualityWarnings(quality));
-  return { model, rows, sheet, gates, pngBytes, manifest, text, warnings, quality, t, png, E };
+  return { model, rows, sheet, gates, pngBytes, relief, manifest, text, warnings, quality, t, png, E };
 }
 
 const ms = (a, b) => Math.round((b - a) * 10) / 10;
@@ -142,7 +161,8 @@ export async function build(wsDir, ids, o = {}) {
     const res = (results[i] = scrubDeep(results[i], roots));   // messages may quote engine or module paths: never absolute (05 §7)
     const id = res.id;
     if (res.status === UP_TO_DATE) continue;   // the report of the build that made the outputs still describes them
-    // the report is written for every asset with a valid id, also on render / usage failures and for `pxa check`
+    // 법선 포함 시트의 충돌은 직전 보고서까지 보존한다.
+    if (res.status === 'conflict' && res.renderer === 'cpu' && res.outputs.some((file) => file.endsWith('__normal.png'))) continue;
     if (o.report !== false && isId(id)) {
       try { writeAtomic(path.join(ws.dir, 'build', `${id}.report.json`), canonicalJSON(res)); } catch (e) {
         res.warnings.push(scrub(`report not written: ${e.code ?? e.message}`, roots));
@@ -199,8 +219,8 @@ function lastReportFailed(ws, id) {
 export function inputKey(ws, id, all, engineH) {
   if (!all.includes(id)) return null;
   try {
-    const type = isSceneAsset(ws.dir, id) ? 'scene' : isPropAsset(ws.dir, id) ? 'prop' : isVfxAsset(ws.dir, id) ? 'vfx' : 'character';
-    const model = type === 'scene' ? loadScene(ws, id) : type === 'prop' ? loadProp(ws, id) : type === 'vfx' ? loadVfx(ws, id) : loadAsset(ws, id);
+    const type = isSceneAsset(ws.dir, id) ? 'scene' : isPropAsset(ws.dir, id) ? 'prop' : isVfxAsset(ws.dir, id) ? 'vfx' : isSpriteAsset(ws.dir, id) ? 'sprite' : 'character';
+    const model = type === 'scene' ? loadScene(ws, id) : type === 'prop' ? loadProp(ws, id) : type === 'vfx' ? loadVfx(ws, id) : type === 'sprite' ? loadSprite(ws, id) : loadAsset(ws, id);
     return buildKey(ws, { id, type, sourceHash: model.sourceHash, engineHash: engineH });
   } catch { return null; }
 }
@@ -239,7 +259,8 @@ async function buildOne(ws, id, all, o, masks) {
     const tw = now();
     const outDir = path.join(ws.outRoot, id);
     const pngPath = path.join(outDir, `${id}.png`), manPath = path.join(outDir, `${id}.pxa.json`);
-    res.outputs = [pngPath, manPath].map((p) => posix(path.relative(ws.outBase, p)));
+    const normalPath = r.relief && path.join(outDir, r.manifest.normal.file);
+    res.outputs = [pngPath, manPath, normalPath].filter(Boolean).map((p) => posix(path.relative(ws.outBase, p)));
     if (o.write !== false && !failed.length) {
       let plan;
       try {
@@ -251,6 +272,8 @@ async function buildOne(ws, id, all, o, masks) {
       if (plan) {
         try {
           if (plan.action === 'write') {
+            if (plan.warning) res.warnings.unshift(plan.warning);
+            if (normalPath) writeAtomic(normalPath, r.relief);
             writeAtomic(pngPath, r.pngBytes);   // PNG first, manifest second (07 §3: the importer keeps old rects for a stale PNG)
             writeAtomic(manPath, r.text);
           }

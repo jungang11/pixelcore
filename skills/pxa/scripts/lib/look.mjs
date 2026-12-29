@@ -8,6 +8,7 @@ import { loadEngine } from './engine.mjs';
 import { renderRows, standingRig } from './render.mjs';
 import { ANCHORS } from './patch.mjs';
 import { isVfxAsset, loadVfx, renderVfx, trimSpent } from './vfx.mjs';
+import { isSpriteAsset, loadSprite, renderSprite } from './sprite.mjs';
 import { writeAtomic } from './io.mjs';
 import { PxaError, EXIT } from './util.mjs';
 
@@ -49,7 +50,7 @@ function defaultFrames(model) {
 export async function look(wsDir, ids, o = {}) {
   const ws = loadWorkspace(wsDir), { E, png } = await loadEngine(ws.dir), k = o.scale ?? 3, cells = [];
   for (const id of ids) {
-    const vfx = isVfxAsset(ws.dir, id), model = vfx ? loadVfx(ws, id) : loadAsset(ws, id), rows = await (vfx ? renderVfx : renderRows)(E, model);
+    const vfx = isVfxAsset(ws.dir, id), drawn = isSpriteAsset(ws.dir, id), model = vfx ? loadVfx(ws, id) : drawn ? loadSprite(ws, id) : loadAsset(ws, id), rows = await (vfx ? renderVfx : drawn ? renderSprite : renderRows)(E, model);
     if (vfx) trimSpent(model, rows);
     for (const f of pickFrames(model, o.frames ?? (vfx ? model.anims.map((a) => a.name).join(',') : defaultFrames(model)))) {
       const d = rows[f.row].frames[f.i].data, [w, h] = model.cell;

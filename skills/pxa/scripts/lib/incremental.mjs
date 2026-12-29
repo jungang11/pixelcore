@@ -48,6 +48,10 @@ export function upToDate(ws, id, key) {
   for (const o of rec.outputs) {
     const b = readIf(path.join(ws.outBase, o.file));
     if (b === null || sha256(b) !== o.sha256) return null;
+    // 이전 기록에는 manifest에 선언된 법선 파일이 빠져 있을 수 있다.
+    if (rec.outputs.length === 2 && o.file.endsWith('.pxa.json')) {
+      try { if (JSON.parse(b.toString('utf8')).normal) return null; } catch { return null; }
+    }
   }
   return rec;
 }
