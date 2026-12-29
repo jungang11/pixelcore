@@ -63,6 +63,10 @@ function layer(name,w,h){
 const tower=layer('tower',466,209),low=layer('low',240,78),middle=layer('middle',120,24);
 const ship=layer('ship',174,115), rotor=layer('rotor',24,24);
 const beacon=layer('beacon',79,79),isle=layer('isle',60,50),pier=layer('pier',480,55);
+// 깃발 안의 투명한 점으로 뒤쪽 구름이 비치지 않아야 한다.
+for(const x of [44,192,352])for(let y=21;y<=32;y++){
+  assert.ok(pier.buf.subarray(y*W+x-7,y*W+x+8).every(c=>c>=0));
+}
 for(const island of [isle,beacon])island.buf.forEach((c,i)=>{if(c>=0)island.buf[i]=mix(c,0xabd4fa,island===isle ? .32 : .15)});
 const front=canvas(W,H),deck=canvas(W,H);
 for(let y=0;y<pier.h;y++)for(let x=0;x<W;x++){

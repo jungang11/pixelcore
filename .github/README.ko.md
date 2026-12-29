@@ -7,7 +7,7 @@
 
 ![구름 위 부두에서 비행선 수리공이 태엽 딱정벌레에 렌치 3연타를 날리는 장면](../skills/pxa/showcase.gif)
 
-**구름 위의 항구** · 비행선 수리공이 렌치를 세 번 휘두르고 태엽 딱정벌레의 반격을 피합니다. Codex에서 두 인물의 전신 자세를 생성하고 픽셀을 다듬어 PXA `trace`와 `build`로 변환했습니다. [예제 폴더](../examples/showcase/README.md)의 글자 프레임을 고쳐 시트 네 장을 다시 빌드할 수 있습니다.
+**구름 위의 항구** · 비행선 수리공이 렌치를 세 번 휘두르고 태엽 딱정벌레의 반격을 피합니다. Codex에서 전신 자세와 배경 소재를 생성하고 PXA `trace`와 `build`로 변환했습니다. 배경 여덟 겹에 pixelcore 0.4.0의 조명과 PXA 효과 시트 다섯 장을 더했습니다. [글자 프레임을 고치거나](../examples/showcase/README.md) [6초짜리 장면을 다시 만들 수 있습니다](../examples/showcase/scene/README.md).
 
 ![수리공의 렌치 공격, 날아오르는 조종사, 태엽 딱정벌레와 항구의 아이템 여덟 개](../skills/pxa/showcase.png)
 
