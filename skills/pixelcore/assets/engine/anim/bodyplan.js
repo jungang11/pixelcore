@@ -1,12 +1,15 @@
 // @ts-check
 // anim/bodyplan — BODY PLANS for the general state machine (states.js createBodyStates): the poses of one kind of body
-// and how a pose vector is written to its rig. createHero({ rig, plan }) runs any of them from a controller's anim
+// and how a pose vector is written to its rig. createHero({ body, plan }) runs any of them from a controller's anim
 // record, exactly as it runs the biped.
 //
-//   const Q = createQuadruped({ L: 22, coat: COAT, outline: INK });
-//   const hero = createHero({ rig: Q, plan: quadrupedPlan(Q) });
+//   const Q = createBody({ built: onFour(), row: FOX, size: 26 });                     // or drawn from the side, by nine numbers
+//   const hero = createHero({ body: Q, plan: quadrupedPlan(Q) });
 //   // each fixed tick, after ctl.update(dt, input):   hero.update(dt, ctl.anim);      in render:   hero.draw(r);
-//   hero.act('shake', 0.5);                              // a one-off from plan.poses (yours: quadrupedPlan(Q, { poses }))
+//   hero.act('sit', 0.5);                                // a one-off: a pose of the plan, or yours: quadrupedPlan(Q, { poses })
+//
+// This plan is for a hero that runs, jumps and climbs from a controller; Q.live() and Q.take() are for one that rests, rises, turns
+// and walks about by itself.
 //
 // A plan is plain data: { size, poses: { state: (vec, S) => void }, stride, speed, …, apply(rig, S, a) }. To write one
 // for a body of your own (six legs, a tail-walker, a floating thing with fins): decide what the numbers of the pose
@@ -24,6 +27,7 @@
 
 import { footCycle, createFootSample, noSlideCycle, GAITS } from './gait.js';
 import { BS } from './states.js';
+import { takes } from '../core/options.js';
 import { unitOf } from '../core/scale.js';
 
 const TAU = Math.PI * 2;
@@ -33,36 +37,35 @@ const Q_PITCH = 8, Q_LIFT = 9, Q_SY = 10, Q_TAIL = 11, Q_HEAD = 12, Q_EAR = 13, 
 /** slots of the four-legged pose vector, for poses of your own (quadrupedPlan(Q, { poses })) */
 export const QUAD_POSE = Object.freeze({ FEET: 0, PITCH: Q_PITCH, LIFT: Q_LIFT, SY: Q_SY, TAIL: Q_TAIL, HEAD: Q_HEAD, EAR: Q_EAR, SIZE: Q_SIZE });
 
+const OPTIONS = takes('quadrupedPlan', 'speed walk run wallAt poses unit');
+
 /**
- * The plan of a four-legged body (body.js createQuadruped, pose.mode 'free'): idle · travel (a walk that lengthens
+ * The plan of a body on four legs (createBody with onFour(), drawn 'solid' or 'side'; pose.mode 'free'): idle · travel (a walk that lengthens
  * into a bounding run with a gathered flight, by speed) · air (the jump: nose up and stretched rising, level at the
  * apex, nose down with the forelegs reaching for the ground falling) · land (a crouch, deepest at once) · slide (the
  * haunches down, the forelegs braced ahead) · wall (a cling: the body upright, the forepaws high on the wall, the
  * hind feet braced under) · climb (the same hold, the paws alternating with the distance climbed) · swim (low and
  * level, the legs paddling) · sit (the rig's own sit). Every length is a share of the body length L, so it holds at
  * any size; `speed` (px/s of a full run) follows the frame.
- * @param {{ L: number, pose: any }} Q a createQuadruped (not a createDog: that one is posed with its own act(), and
- *   this throws a message that says so)
+ * @param {{ L: number, pose: any, vec?: any }} Q the body (one drawn 'small' is posed by its acts: refused)
  * @param {{ speed?: number, walk?: number, run?: number, wallAt?: number, poses?: Record<string, (pose: Float64Array, S: any) => void>, unit?: number }} [o]
  *   walk / run: half stride / L at a walk (0.13) and at full speed (0.3) · wallAt: px from the root to the face of
  *   a wall it clings to or climbs (0.6 L: set it to half the controller's body width + the snout) · poses: extra poses for hero.act()
  * @returns {import('./states.js').BodyPlan}
  */
 export function quadrupedPlan(Q, o = {}) {
-  // the dog (body.js createDog) has act() and a pose record of its own with no `feet`, `pitch` or `lift` to write:
-  // under this plan it threw "Cannot set properties of undefined" in hero.reset()
-  if (Q && typeof (/** @type {any} */ (Q).act) === 'function' && Q.pose && typeof Q.pose === 'object' && Q.pose.feet === undefined && 'paw' in Q.pose) {
-    throw new Error('quadrupedPlan: this rig is a createDog. The dog is posed with act(): D.act(name, t) each frame, then D.build() and D.draw(r, x, y); it is not driven by a plan or by createHero. quadrupedPlan writes pose.feet, pitch and lift, which only createQuadruped has: for a four-legged hero make the body with createQuadruped');
-  }
+  OPTIONS(o);
+  if (Q?.pose && Q.pose.feet === undefined && 'paw' in Q.pose) throw new Error("quadrupedPlan: a body with drawn: 'small' is posed by its acts, set('trot', t), and has no feet to place: give drawn: 'side' or 'solid', or a plan of your own whose apply() calls set()");
   const L = Q.L, k = o.unit ?? unitOf(), FS = createFootSample();
   const hw = (o.walk ?? 0.13) * L, hr = (o.run ?? 0.3) * L, stW = 0.68, stR = 0.3;   // stance share: three feet down at a walk; under 0.4 the gallop has its two flights
   const slow = noSlideCycle(hw, stW), fast = noSlideCycle(hr, stR);
-  const WALK = GAITS.walk, RUN = GAITS.gallop;
+  // the solid one walks as animals do, a hind foot and then the fore foot of its side, and keeps its tail still
+  const solid = !!Q.vec, WALK = solid ? GAITS.lateral : GAITS.walk, RUN = GAITS.gallop;
   // the wall face, px ahead of the root: where the forepaws go in a cling or a climb (the standing forefoot is 0.275 L ahead)
   const wallU = (o.wallAt ?? 0.6 * L) - 0.275 * L;
   /** @type {Record<string, (pose: Float64Array, S: any) => void>} */
   const poses = {
-    idle: (p, S) => { p[Q_TAIL] = 0.5 * Math.sin(S.v[BS.TIME] * 1.3); p[Q_EAR] = Math.sin(S.v[BS.TIME] * 0.7) > 0.96 ? 1 : 0; },
+    idle: (p, S) => { p[Q_TAIL] = solid ? 0 : 0.5 * Math.sin(S.v[BS.TIME] * 1.3); p[Q_EAR] = Math.sin(S.v[BS.TIME] * 0.7) > 0.96 ? 1 : 0; },
     travel: (p, S) => {
       const ph = S.v[BS.PHASE], sk = S.v[BS.SPEEDK], g = sk < 0.35 ? 0 : sk > 0.65 ? 1 : (sk - 0.35) / 0.3, e = g * g * (3 - 2 * g);
       const stance = stW + (stR - stW) * sk, half = (S.v[BS.STRIDE] * stance) / 2, lift = (0.07 + 0.11 * sk) * L;

@@ -24,6 +24,8 @@
 // with slow motion. Hard landing (fall ≥ 48 px) → a 2–4 px downward kick. Drive footstep sounds from the rig's
 // foot contacts, not a timer; classify landings by fall height.
 
+import { takes } from '../core/options.js';
+
 /**
  * @typedef {Object} FeelEntry
  * @property {string | ((e: any) => string | null | undefined)} [sfx]          sound id (or a function of the payload)
@@ -45,10 +47,13 @@
  * @property {boolean} [enabled]
  */
 
+const OPTIONS = takes('createFeel', 'table events audio camera loop burst enabled');
+
 /**
  * @param {FeelOptions} opts
  */
 export function createFeel(opts) {
+  OPTIONS(opts);
   const table = opts.table;
   let trauma = 0, hitstop = 0, kx = 0, ky = 0, kk = 0, smScale = 1, smTicks = 0;
   /** @type {Array<() => void>} */

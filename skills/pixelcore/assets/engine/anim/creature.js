@@ -9,8 +9,6 @@
 //                by the ACCELERATION of their root; kick them on footfalls.
 //   TENTACLE     createTentacle: 3 sprung control points → cubic Bézier from the root, resampled to N nodes by
 //                arc length, plus a travelling wave; draw with batch.polyline(xs, ys, n, widths, colour).
-//   FLOCK        createFlock / flockStep: SoA boids (seek / orbit a point, separation, heading noise, speed cap,
-//                optional tile probe) for swarms; re-evaluate shared "brain" decisions every N ticks, not per boid.
 //   WINGS        wingPhase(tick, ticksPerPose): two hand-picked poses toggled at ~10 Hz read better than a
 //                smooth flap at this resolution.
 //   TELEGRAPH    createTelegraph / telegraphStart / telegraphTick: a wind-up with a lock moment and a minimum
@@ -18,6 +16,7 @@
 
 import { unitOf } from '../core/scale.js';
 import { hash1 } from '../core/rng.js';
+import { takes } from '../core/options.js';
 
 const TAU = Math.PI * 2;
 
@@ -89,6 +88,8 @@ export const facesCamera = (F, nx, nz) => F.sin * nx + F.cos * nz > 0;
  * @property {number} prevVx @property {number} prevVy @property {boolean} init
  */
 
+const STRAND_BANK_OPTIONS = takes('createStrandBank', 'zeta fHz gravity maxAngle unit');
+
 /**
  * Independent pendulums. Each strand's frequency comes from its length: f = fHz(len) (default 4.5 − 0.62·len Hz,
  * clamped ≥ 0.8 — short strands flick, long ones sway), so a fringe never moves as one block.
@@ -98,6 +99,7 @@ export const facesCamera = (F, nx, nz) => F.sin * nx + F.cos * nz > 0;
  * @returns {StrandBank}
  */
 export function createStrandBank(lengths, o = {}) {
+  STRAND_BANK_OPTIONS(o);
   const n = lengths.length;
   // lengths are px of the frame: the default pitch (shorter = quicker) and gravity are for 640 × 360 and follow the frame (core/scale.js)
   const UK = /** @type {any} */ (o).unit ?? unitOf();
@@ -156,11 +158,14 @@ export function strandTip(B, i, rx, ry, out) {
  * @property {boolean} init
  */
 
+const TENTACLE_OPTIONS = takes('createTentacle', 'f z');
+
 /**
  * @param {number} [n] nodes (default 20) @param {{ f?: number, z?: number }} [o]  defaults 1.6 Hz / 0.75
  * @returns {Tentacle}
  */
 export function createTentacle(n = 20, o = {}) {
+  TENTACLE_OPTIONS(o);
   return {
     n, x: new Float32Array(n), y: new Float32Array(n),
     cx: new Float32Array(3), cy: new Float32Array(3), cvx: new Float32Array(3), cvy: new Float32Array(3),
@@ -239,85 +244,6 @@ export function taper(out, w0, w1) {
   const n = out.length;
   for (let i = 0; i < n; i++) out[i] = w0 + (w1 - w0) * (n > 1 ? i / (n - 1) : 0);
   return out;
-}
-
-// =====================================================================================================
-// flock
-// =====================================================================================================
-
-/**
- * @typedef {Object} Flock
- * @property {number} n
- * @property {Float32Array} x @property {Float32Array} y @property {Float32Array} vx @property {Float32Array} vy
- * @property {Float32Array} ph   per-boid phase 0..1 (heading noise, wing timing)
- */
-
-/**
- * @param {number} n @param {number} cx @param {number} cy @param {number} [spread] px @param {number} [seed]
- * @returns {Flock}
- */
-export function createFlock(n, cx, cy, spread = 12, seed = 1) {
-  const F = { n, x: new Float32Array(n), y: new Float32Array(n), vx: new Float32Array(n), vy: new Float32Array(n), ph: new Float32Array(n) };
-  for (let i = 0; i < n; i++) {
-    F.x[i] = cx + (hash1(i, seed) - 0.5) * 2 * spread;
-    F.y[i] = cy + (hash1(i, seed + 1) - 0.5) * 2 * spread;
-    F.ph[i] = hash1(i, seed + 2);
-  }
-  return F;
-}
-
-/**
- * @typedef {Object} FlockParams
- * @property {number} tx @property {number} ty   goal point
- * @property {number} [orbit]      >0: circle the goal at this radius instead of seeking it
- * @property {number} [maxSpeed]   px/s (default 60)
- * @property {number} [accel]      px/s² steering limit (default 520)
- * @property {number} [sepDist]    px (default 7) @property {number} [sepK] (default 14)
- * @property {number} [noise]      heading noise px/s² (default 40)
- * @property {number} [t]          time (s) for the noise
- * @property {((x: number, y: number) => boolean) | null} [solid]   blocked points (tilemap.solidAt): boids stop at walls
- */
-
-/**
- * One tick for every boid: seek/orbit + separation (`(sepDist − d)·sepK / d` inside sepDist) + heading noise,
- * steering clamped to accel, speed capped. O(n²) separation — fine for swarms of ≤ ~40.
- * @param {Flock} F @param {number} dt @param {FlockParams} p
- */
-export function flockStep(F, dt, p) {
-  const UK = unitOf();                                      // px defaults at 640 × 360, following the frame (core/scale.js)
-  const maxV = p.maxSpeed ?? 60 * UK, acc = p.accel ?? 520 * UK, sd = p.sepDist ?? Math.max(2, 7 * UK), sk = p.sepK ?? 14, nz = p.noise ?? 40 * UK, t = p.t ?? 0;
-  const orbit = p.orbit ?? 0;
-  for (let i = 0; i < F.n; i++) {
-    let dx = p.tx - F.x[i], dy = p.ty - F.y[i];
-    const d = Math.sqrt(dx * dx + dy * dy) || 1;
-    let gx, gy;
-    if (orbit > 0) {
-      const radial = (d - orbit) / orbit;          // inward when outside the ring
-      gx = (dx / d) * radial * maxV - (dy / d) * maxV;
-      gy = (dy / d) * radial * maxV + (dx / d) * maxV;
-    } else { gx = (dx / d) * maxV; gy = (dy / d) * maxV; }
-    let sx = 0, sy = 0;
-    for (let j = 0; j < F.n; j++) {
-      if (j === i) continue;
-      const ex = F.x[i] - F.x[j], ey = F.y[i] - F.y[j];
-      const e2 = ex * ex + ey * ey;
-      if (e2 < sd * sd && e2 > 1e-6) { const e = Math.sqrt(e2); sx += (ex / e) * (sd - e) * sk; sy += (ey / e) * (sd - e) * sk; }
-    }
-    const ang = (F.ph[i] + t * 0.8) * TAU;
-    const wantX = gx + sx + Math.sin(t * 5.1 + F.ph[i] * TAU) * nz * 0.25;
-    const wantY = gy + sy + Math.cos(ang) * nz * 0.25;
-    dx = wantX - F.vx[i]; dy = wantY - F.vy[i];
-    const dv = Math.sqrt(dx * dx + dy * dy), lim = acc * dt;
-    if (dv > lim) { dx *= lim / dv; dy *= lim / dv; }
-    F.vx[i] += dx; F.vy[i] += dy;
-    const v = Math.sqrt(F.vx[i] * F.vx[i] + F.vy[i] * F.vy[i]);
-    if (v > maxV) { F.vx[i] *= maxV / v; F.vy[i] *= maxV / v; }
-    const nx = F.x[i] + F.vx[i] * dt, ny = F.y[i] + F.vy[i] * dt;
-    if (p.solid) {
-      if (!p.solid(nx, F.y[i])) F.x[i] = nx; else F.vx[i] = -F.vx[i] * 0.3;
-      if (!p.solid(F.x[i], ny)) F.y[i] = ny; else F.vy[i] = -F.vy[i] * 0.3;
-    } else { F.x[i] = nx; F.y[i] = ny; }
-  }
 }
 
 // =====================================================================================================

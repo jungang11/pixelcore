@@ -26,10 +26,14 @@
 //                         and grade (plain data), or null
 //   __px.state()          game state for debugging: { scene, tick, sceneTick, time, paused, cam, ...scene.inspect(app) }
 //                         (give the scene an inspect(app) member that returns plain data: hero x/y/vx, flags, score...)
-//   __px.boxes()          actor boxes from scene.boxes(app) ([{ name, x, y, w, h, role?, state? }] world px), each with
-//                         vx, vy = view px at the current camera (shot.mjs --box <name> crops a capture to one). role:
-//                         'hero' turns the face test of the lit-frame check on for that box (figures() and round.mjs);
-//                         state: what the actor is doing now ('run', 'haul'): the checks over a clip are per state
+//   __px.boxes()          actor boxes from scene.boxes(app) ([{ name, x, y, w, h, kind?, role?, state?, hero? }] world px), each
+//                         with vx, vy = view px at the current camera (shot.mjs --box <name> crops a capture to one).
+//                         kind: 'figure' (the default) is put to the figure checks; 'prop', 'light', 'fx', 'far' … is
+//                         cropped and followed as a mover, never judged as a figure. role: 'hero' turns the face test
+//                         of the lit-frame check on for that box (figures() and round.mjs); state: what the actor is
+//                         doing now ('run', 'haul'): the checks over a clip are per state. hero: true marks what the
+//                         picture is about, a person, a lamp or a bridge: the squint test (preview.mjs --squint,
+//                         round.mjs) says whether it wins the frame
 //   __px.figures()        the lit-frame figure check (anim/readable.js checkActorsLit) on every actor the last frame
 //                         reported with actorBoxFrom, with its exact silhouette: [{ name, ok, problems, edge, sep, range,
 //                         faceMark, faceSep, parts: { head, body, legs: { px, contrast } }, … }], or null when no actor
@@ -47,6 +51,7 @@
 //
 // Everything returns plain data or a Promise of plain data (Runtime.evaluate with awaitPromise works).
 
+import { often, takes } from '../core/options.js';
 import { renderAudioTrace, renderScore, encodeWav, audioLevels } from '../audio/offline.js';
 import { actorBoxes, actorFigure } from '../anim/sheet.js';
 import { checkActorsLit } from '../anim/readable.js';
@@ -93,6 +98,8 @@ export function plainData(v, depth = 0, seen = new Set()) {
  * @property {any} app
  */
 
+const INSTALL_PAGE_CONTRACT_OPTIONS = takes('installPageContract', 'name target');
+
 /**
  * Install `target[name]` (default window.__px).
  * @param {any} app  an App from createApp()
@@ -100,6 +107,7 @@ export function plainData(v, depth = 0, seen = new Set()) {
  * @returns {PageContract}
  */
 export function installPageContract(app, o = {}) {
+  INSTALL_PAGE_CONTRACT_OPTIONS(o);
   const target = o.target ?? globalThis;
   const name = o.name ?? '__px';
   /** @type {Uint8Array | null} the last rendered trace as a WAV file */
@@ -132,7 +140,9 @@ export function installPageContract(app, o = {}) {
       if (!s || typeof s.boxes !== 'function') return [];
       return (s.boxes(app) || []).map((/** @type {any} */ b) => ({ name: String(b.name), x: +b.x, y: +b.y, w: +b.w, h: +b.h,
         vx: Math.round(+b.x - Math.floor(cam.x)), vy: Math.round(+b.y - Math.floor(cam.y)),       // the renderer draws at X − floor(cam)
+        ...(b.kind ? { kind: String(b.kind) } : null),                                            // kind: 'prop', 'light' … = no figure check
         ...(b.role ? { role: String(b.role) } : null),                                            // role: 'hero' = the face test too
+        ...(b.hero ? { hero: true } : null),                                                      // hero: true = what the eye goes to first (the squint test)
         ...(b.state ? { state: String(b.state) } : null) }));                                     // state: what the actor is doing (checks per state)
     },
     figures() {
@@ -146,8 +156,10 @@ export function installPageContract(app, o = {}) {
       app.loop.step(0);
       const cam = app.camera || { x: 0, y: 0 }, s = app.scene;
       /** @type {Record<string, string>} */ const roles = {};                                     // boxes() rows that carry a role
-      if (s && typeof s.boxes === 'function') for (const b of s.boxes(app) || []) if (b && b.role) roles[String(b.name)] = String(b.role);
-      return plainData(checkActorsLit(r.capture('final'), { camX: cam.x, camY: cam.y, names, roles }));
+      const rows = s && typeof s.boxes === 'function' ? s.boxes(app) || [] : [];
+      for (const b of rows) if (b && b.role) roles[String(b.name)] = String(b.role);
+      const judged = names.filter((n) => !rows.some((/** @type {any} */ b) => b && String(b.name) === n && b.kind && b.kind !== 'figure'));
+      return judged.length ? plainData(checkActorsLit(r.capture('final'), { camX: cam.x, camY: cam.y, names: judged, roles })) : null;
     },
     bake() {
       if (!app.bake) return app.enterMs ? { scene: app.sceneName, enterMs: round1(app.enterMs), stages: [], totalMs: 0, msPerScreen: 0, warnings: [] } : null;
@@ -224,7 +236,7 @@ export function installPageContract(app, o = {}) {
         if (o.score) {
           const sc = topScore();
           if (!sc) return { error: 'the scene has no score (give it score: createScore({ … }), sound.md §9)' };
-          const r = await renderScore(sc, { from: o.from ?? 0, seconds: o.seconds, manifest: a.manifest, manifestUrl: a.manifestUrl, volumes, seed: a.seed });
+          const r = await renderScore(sc, { from: o.from ?? 0, seconds: o.seconds, manifest: a.manifest, manifestUrl: a.manifestUrl, volumes, seed: a.seed, reverb: a.reverb });
           wav = encodeWav(r.buffer);
           return { bytes: wav.length, chunks: Math.ceil(wav.length / WAV_CHUNK), sampleRate: r.buffer.sampleRate, channels: r.buffer.numberOfChannels,
             events: r.events, seamless: r.seamless, xfade: r.xfade, loop: sc.loop, ...audioLevels(r.buffer) };
@@ -253,6 +265,8 @@ export function installPageContract(app, o = {}) {
 
 const DBG = new Float32Array(2);
 
+const DEBUG_FIELD_OPTIONS = often(takes('debugField', 'step gain color alpha'));
+
 /**
  * Draw a displacement field as vectors: one 1 px line from each grid point to where the field pushes it (x `gain`),
  * with a dot at the foot. Call it in drawFx while tuning a field; nothing in a shipped frame should call it. The marks
@@ -264,6 +278,7 @@ const DBG = new Float32Array(2);
  * @param {{ step?: number, gain?: number, color?: number, alpha?: number }} [o] step: px between samples (w / 16)
  */
 export function debugField(fx, field, x, y, w, h, o = {}) {
+  DEBUG_FIELD_OPTIONS(o);
   const step = Math.max(2, Math.round(o.step ?? Math.max(w, h) / 16)), gain = o.gain ?? 3, color = o.color ?? 0x40ffd0, alpha = o.alpha ?? 0.9;
   let n = 0;
   for (let j = y + (step >> 1); j < y + h; j += step) {
@@ -278,12 +293,15 @@ export function debugField(fx, field, x, y, w, h, o = {}) {
   return n;
 }
 
+const DEBUG_PARTS_OPTIONS = often(takes('debugParts', 'color alpha ox oy'));
+
 /**
  * Draw the pivots of parts (createPart): a cross on each pivot, a line to its tip, a line to its parent's pivot.
  * `ox, oy`: add to the parts' coordinates (a part on a plane: plane.off).
  * @param {any} fx @param {ArrayLike<any>} parts @param {{ color?: number, alpha?: number, ox?: number, oy?: number }} [o]
  */
 export function debugParts(fx, parts, o = {}) {
+  DEBUG_PARTS_OPTIONS(o);
   const color = o.color ?? 0xff40c0, alpha = o.alpha ?? 0.9, ox = o.ox ?? 0, oy = o.oy ?? 0;
   for (let i = 0; i < parts.length; i++) {
     const p = parts[i], x = Math.round(p.pos[0]) + ox, y = Math.round(p.pos[1]) + oy;

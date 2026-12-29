@@ -7,7 +7,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { scanText, pngTexts, localRule, RULES, localPatches, checkUpstream, sizeLimit } from '../../../tools/check-public.mjs';
+import { scanText, pngTexts, localRule, RULES, localPatches, enginePatches, checkUpstream, sizeLimit } from '../../../tools/check-public.mjs';
 import { LOCAL_PATCHES } from '../scripts/lib/engine.mjs';
 import { expected, guidOf } from '../../../tools/unity-meta.mjs';
 import { REPO, tmpDir } from './helpers.mjs';
@@ -79,11 +79,13 @@ test('check-public: UPSTREAM.md "Local patches" rows (hashes and files in backti
   ]);
   assert.deepEqual(localPatches('# no section'), []);
   // the repository's own table names the body.js patch
-  const own = localPatches(fs.readFileSync(path.join(REPO, 'UPSTREAM.md'), 'utf8'));
+  const actual = fs.readFileSync(path.join(REPO, 'UPSTREAM.md'), 'utf8');
+  assert.deepEqual([...new Set(localPatches(actual).flatMap(p => p.files))], ['README.md']);
+  const own = enginePatches(actual);
   assert.ok(own.some((p) => p.files.includes('skills/pixelcore/assets/engine/anim/body.js')));
   // pxa's patch level (pinned version `<upstream>+pxa.<n>`) counts the same patches as the table
   const engine = own.filter((p) => p.files.some((f) => f.startsWith('skills/pixelcore/')));      // not a note in the README
-  assert.equal(engine.length, LOCAL_PATCHES.length, 'skills/pxa/scripts/lib/engine.mjs LOCAL_PATCHES and UPSTREAM.md "Local patches" disagree');
+  assert.equal(engine.length, LOCAL_PATCHES.length, 'skills/pxa/scripts/lib/engine.mjs LOCAL_PATCHES and UPSTREAM.md "Engine patches" disagree');
 });
 
 // ---- the upstream rule on a throw-away repository: history, listed patches, evil merges ---------------------------

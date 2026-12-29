@@ -17,6 +17,7 @@
 
 import { scaleOf } from '../core/scale.js';
 import { hash2, valueNoise } from '../core/rng.js';
+import { takes } from '../core/options.js';
 
 /**
  * z-tested put for decoration whose OCCLUDER follows a mask: over a solid px (mask ≠ 0) it blocks light, in the air it
@@ -34,6 +35,8 @@ export function decoPut(pb, x, y, color, solid) {
   pb.occ = occ;
 }
 
+const STRAND_OPTIONS = takes('strand', 'solid w sway seed');
+
 /**
  * One hanging strand from (x, y), 1 px wide, `len` px: colours[0] on the upper 45 %, colours[1] below, colours[2] on
  * the 2 px tip (strands ≥ 6 px). `sway` = chance per 2 px to step sideways (0 = plumb), stepping through an edge.
@@ -44,6 +47,7 @@ export function decoPut(pb, x, y, color, solid) {
  * @param {{ solid?: Uint8Array | null, w?: number, sway?: number, seed?: number }} [o]
  */
 export function strand(pb, x, y, len, colors, o = {}) {
+  STRAND_OPTIONS(o);
   const solid = o.solid || null, W = o.w ?? pb.w, sway = o.sway ?? 0, seed = o.seed ?? 0;
   const c0 = colors[0], c1 = colors[1] ?? c0, c2 = colors[2] ?? c1;
   const nx = pb.nx, ny = pb.ny;
@@ -66,6 +70,8 @@ export function strand(pb, x, y, len, colors, o = {}) {
   return drawn;
 }
 
+const DRIP_OPTIONS = takes('drip', 'solid w');
+
 /**
  * Tapered drip / beard: `w0` px wide at the root narrowing to 1 (1–3: stepped; 4+: smooth taper), the left column in
  * the lit colour, the rest shaded, a 2 px tip. Same stop rule as strand(). Non-occluding in air.
@@ -74,6 +80,7 @@ export function strand(pb, x, y, len, colors, o = {}) {
  * @param {{ solid?: Uint8Array | null, w?: number }} [o]
  */
 export function drip(pb, x, y, len, w0, colors, o = {}) {
+  DRIP_OPTIONS(o);
   const solid = o.solid || null, W = o.w ?? pb.w;
   const cLit = colors[0], cSh = colors[1] ?? cLit, cTip = colors[2] ?? cSh;
   const nx = pb.nx, ny = pb.ny;
@@ -91,6 +98,8 @@ export function drip(pb, x, y, len, w0, colors, o = {}) {
   pb.nx = nx; pb.ny = ny;
 }
 
+const CABLE_OPTIONS = takes('cable', 'sag color solid thick');
+
 /**
  * Slack line between two anchors (cable, rope, vine loop, chain silhouette, a line of hung cloth): a parabola that sags `sag`
  * px at its middle, 1 px, the vertical steps filled so it stays connected, z-tested with pb's brush.
@@ -98,6 +107,7 @@ export function drip(pb, x, y, len, w0, colors, o = {}) {
  * @param {{ sag?: number, color: number, solid?: Uint8Array | null, thick?: number }} o thick 2 = a second row under it
  */
 export function cable(pb, x0, y0, x1, y1, o) {
+  CABLE_OPTIONS(o);
   const sag = o.sag ?? Math.abs(x1 - x0) * 0.12, color = o.color, solid = o.solid || null, th = o.thick ?? 1;
   if (x1 < x0) { let t = x0; x0 = x1; x1 = t; t = y0; y0 = y1; y1 = t; }
   const n = Math.max(1, Math.round(x1 - x0));
@@ -114,6 +124,8 @@ export function cable(pb, x0, y0, x1, y1, o) {
   }
 }
 
+const ROOTS_OPTIONS = takes('roots', 'len w0 forks spread color tip seed dir solid w unit');
+
 /**
  * Root / tendril / crack that grows DOWN (or along `dir`) from (x, y) and forks: each segment wanders by a slow noise,
  * thins by `taper` per fork, and stops at `len` px or at the next solid (with `solid`). Width w0 px at the start
@@ -124,6 +136,7 @@ export function cable(pb, x0, y0, x1, y1, o) {
  *   len px (24 at 640 × 360, scaled with the frame) · w0 px (2: a line weight, whole px)
  */
 export function roots(pb, x, y, o) {
+  ROOTS_OPTIONS(o);
   const len = o.len ?? scaleOf(o.unit ?? pb).px(24), forks = o.forks ?? 2, spread = o.spread ?? 0.7, seed = o.seed ?? 0;
   const col = o.color, tip = o.tip ?? col, solid = o.solid || null, W = o.w ?? pb.w;
   const dx0 = o.dir ? o.dir[0] : 0, dy0 = o.dir ? o.dir[1] : 1;
@@ -152,6 +165,8 @@ export function roots(pb, x, y, o) {
   }
 }
 
+const HANG_UNDER_OPTIONS = takes('hangUnder', 'colors density min max scale lock seed x0 x1 y0 y1 from unit');
+
 /**
  * Clusters of hanging strands under EVERY underside already in a buffer (px filled with empty below), in a window.
  * A slow mask along x gathers them (rests between clusters), lengths are long-tailed, long ones taper (2 px wide
@@ -167,6 +182,7 @@ export function roots(pb, x, y, o) {
  * @returns {number} strands drawn
  */
 export function hangUnder(pb, o) {
+  HANG_UNDER_OPTIONS(o);
   const SC = scaleOf(/** @type {any} */ (o).unit ?? pb);
   const density = o.density ?? 0.35, min = o.min ?? 2, max = o.max ?? SC.px(12, 4), sc = o.scale ?? 0.06 / SC.k, seed = o.seed ?? 0, lock = o.lock ?? 0.3;
   const body = o.colors[0], tip = o.colors[1] ?? body;

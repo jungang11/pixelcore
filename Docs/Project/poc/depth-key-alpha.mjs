@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const { decodePNG, encodePNG } = await import(pathToFileURL(path.join(ROOT, 'skills/pixelcore/scripts/lib/png.mjs')).href);
+const { decodePNG, encodePNG } = await import(pathToFileURL(path.join(ROOT, 'skills/pxa/engine-0.3/scripts/lib/png.mjs')).href);
 
 const [fin, dep, out, fin2, dep2] = process.argv.slice(2);
 if (!fin || !dep || !out) { console.error('usage: depth-key-alpha.mjs final.png depth.png out.png [final2.png depth2.png]'); process.exit(2); }

@@ -5,18 +5,19 @@
 by, or an official product of the pixelcore authors.** The product name and the package ID are
 provisional. The new code is © 2026 jungang11.
 
-The pixelcore engine, scripts and references under `skills/pixelcore/` come from upstream commit `8c77ab4`
-(pixelcore 0.3.0) **with local patches**: six engine files and `README.md` are modified. [UPSTREAM.md](UPSTREAM.md) lists
-every patch with its reason, the sync history and the procedure.
+The original skill under `skills/pixelcore/` is pixelcore 0.4.0 (`d136d71`), unmodified. The root `README.md` only gains a fork note.
+PXA uses its own copy of the 0.3.0 engine (`8c77ab4`) with six patched files, under `skills/pxa/engine-0.3/`.
+See [UPSTREAM.md](UPSTREAM.md) for the patches and the sync history.
 
 ## Licence and ownership boundaries
 
 | Path | Origin | Licence | Copyright |
 |---|---|---|---|
-| `skills/pixelcore/**` | upstream; 6 engine files patched (see [UPSTREAM.md](UPSTREAM.md)) | MIT ([LICENSE](LICENSE)) | © 2026 Shikhar; patches © 2026 jungang11 |
+| `skills/pixelcore/**` | upstream 0.4.0, unmodified | MIT ([LICENSE](LICENSE)) | © 2026 Shikhar |
+| `skills/pxa/engine-0.3/**` | 0.3.0 + P1–P22 | MIT ([LICENSE](LICENSE)) | © 2026 Shikhar; patches © 2026 jungang11 |
 | `LICENSE`, `CHANGELOG.md`, `.gitignore` | upstream, unmodified | MIT ([LICENSE](LICENSE)) | © 2026 Shikhar |
 | `README.md` | upstream; fork note and quick-start links added | MIT ([LICENSE](LICENSE)) | © 2026 Shikhar; additions © 2026 jungang11 |
-| `skills/pxa/**` | new (CLI + agent skill) | MIT ([skills/pxa/LICENSE](skills/pxa/LICENSE)) | © 2026 jungang11 |
+| `skills/pxa/**` (except `engine-0.3`) | new (CLI + agent skill) | MIT ([skills/pxa/LICENSE](skills/pxa/LICENSE)) | © 2026 jungang11 |
 | `unity/com.pixelcoreunity.pxa/**` | new (Unity Editor package, **provisional ID**, skeleton only) | MIT (`LICENSE.md` in the package) | same as above |
 | `unity-sample/**` | new (sample project written by `tools/unity-sample.mjs`) | MIT ([unity-sample/LICENSE](unity-sample/LICENSE)) | same as above |
 | `examples/**` | new | MIT ([examples/LICENSE](examples/LICENSE)) | same as above |

@@ -10,11 +10,11 @@
 // A new backdrop is a still of its own: build it as the still page says (`ref.mjs --route still`), then lay the UI
 // over it. REPLACE the theme tones (4 to 8 from your palette, ONE accent), the labels and the layout below.
 import plan from './plan.json' with { type: 'json' };
-import { createApp, setFrame, withUrlEnv, bakeScene, blockoutScene, planShapeBox, buildPalette, registerPalette, hexToLinear,
+import { createApp, setFrame, setStyle, withUrlEnv, bakeScene, blockoutScene, planShapeBox, buildPalette, registerPalette, hexToLinear,
   createUiTheme, createUiHits, panel, uiText, drawButton, drawPointer } from './engine/pixelcore.js';
 
 const [W, H] = plan.size;
-setFrame(W, H);                                              // every default length follows the plan's frame
+setFrame(W, H); setStyle({ seed: plan.seed });              // every default length follows the plan's frame
 const B = blockoutScene(plan, { view: [W, H] });
 registerPalette('plan', buildPalette({ colors: B.colors }));
 // no bloom halo and lamp bodies at emissive 90–130 keep a lamp a lamp; lights.dither over .02 speckles a pool

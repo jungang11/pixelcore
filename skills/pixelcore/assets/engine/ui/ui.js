@@ -34,6 +34,7 @@
 import { draw as drawText, measure, FONT_UI, FONT_TINY, FONT_BOLD, createTypewriter } from './font.js';
 import { clamp, lerp, dampTo, approachRate, ease } from '../core/math.js';
 import { frameScale, scaleOf } from '../core/scale.js';
+import { often, takes } from '../core/options.js';
 
 /** @typedef {import('./uimock.js').UiBatch} UiBatch */
 /** @typedef {import('./font.js').Font} Font */
@@ -215,6 +216,9 @@ export const DEFAULT_UI_COLORS = Object.freeze({
   barFrom: 0x6a6a72, barTo: 0xb4b4bc, ghost: 0xf0f0f0, keyCap: 0xc4c4cc, keyLip: 0x7a7a82, keyLegend: 0x1c1c20,
 });
 
+const UI_THEME_OPTIONS = takes('createUiTheme', 'ink fill fillAlpha cell frame frameLo inner text textHi textDim textOff accent barFrom barTo ghost keyCap keyLip keyLegend font fontBold '
+  + 'fontTiny shadow keyLabels actions cursor panels', '', { actions: 'up down left right confirm cancel', panels: 'window tag cell strip' });
+
 /**
  * Build a UI theme. Colours you omit come from DEFAULT_UI_COLORS; panel styles derive from the colours.
  * @param {Partial<UiThemeColors> & { font?: Font, fontBold?: Font, fontTiny?: Font, shadow?: number|null,
@@ -223,6 +227,7 @@ export const DEFAULT_UI_COLORS = Object.freeze({
  * @returns {UiTheme}
  */
 export function createUiTheme(o = {}) {
+  UI_THEME_OPTIONS(o);
   const c = { ...DEFAULT_UI_COLORS, ...o };
   /** @type {UiTheme['panels']} */
   const panels = {
@@ -250,12 +255,15 @@ export const DEFAULT_UI_THEME = createUiTheme();
 // Panels
 // ---------------------------------------------------------------------------------------------
 
+const PANEL_STYLE_OPTIONS = often(takes('panel: its style', 'fill fillAlpha frame side frameLo inner innerFlat cut notch ornament accent'));
+
 /**
  * Procedural nine-slice style panel.
  * @param {UiBatch} ui @param {number} x @param {number} y @param {number} w @param {number} h
  * @param {PanelStyle} [style] @param {number} [alpha]
  */
 export function panel(ui, x, y, w, h, style = DEFAULT_UI_THEME.panels.window, alpha = 1) {
+  PANEL_STYLE_OPTIONS(style);
   x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
   if (w < 3 || h < 3 || alpha <= 0) return;
   const cut = style.cut === undefined ? 1 : style.cut;
@@ -320,6 +328,8 @@ function cornerOrnament(ui, x, y, c, a) {
  */
 export function measureText(text, font = FONT_UI) { return measure(text, font); }
 
+const STAMP_PANEL_OPTIONS = takes('stampPanel', 'z frame face border bevel recess tilt lip');
+
 /**
  * A panel the scene's light reaches: bake it into a layer's PixelBuf (scene.enter), not into the UI. A frame `border`
  * px wide around a recessed face. The frame's outer `bevel` px face outward and its inner `bevel` px face the centre,
@@ -339,6 +349,7 @@ export function measureText(text, font = FONT_UI) { return measure(text, font); 
  * @returns {{ x: number, y: number, w: number, h: number }} the face box (where content goes)
  */
 export function stampPanel(pb, x, y, w, h, o) {
+  STAMP_PANEL_OPTIONS(o);
   x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
   const b = Math.max(1, Math.min(o.border ?? 3, (Math.min(w, h) >> 1) - 1)), bv = Math.max(1, Math.min(o.bevel ?? 1, b));
   const k = o.tilt ?? 0.8, d = Math.SQRT1_2 * k, recess = o.recess ?? 0.02;
@@ -549,12 +560,15 @@ const _kt = { font: FONT_TINY, color: 0, align: 'center', alpha: 1 };
  * @property {number} [alpha]
  */
 
+const PROGRESS_BAR_OPTIONS = often(takes('progressBar', 'from to track steps segments gapColor ghost ghostColor tip gloss alpha'));
+
 /**
  * Gradient progress bar (no frame: draw a `panel` behind it).
  * @param {UiBatch} ui @param {number} x @param {number} y @param {number} w @param {number} h
  * @param {number} frac 0..1 @param {BarOpts} o
  */
 export function progressBar(ui, x, y, w, h, frac, o) {
+  PROGRESS_BAR_OPTIONS(o);
   x = Math.round(x); y = Math.round(y);
   const alpha = o.alpha === undefined ? 1 : o.alpha;
   const f = clamp(frac, 0, 1);
@@ -588,12 +602,15 @@ export function progressBar(ui, x, y, w, h, frac, o) {
   }
 }
 
+const BAR_OPTIONS = often(takes('bar', 'ghost segments alpha'));
+
 /**
  * Theme-coloured bar in a cell panel: the common "health / progress" read. `ghost` (optional) is the lagging value.
  * @param {UiBatch} ui @param {number} x @param {number} y @param {number} w @param {number} h @param {number} frac
  * @param {UiTheme} [theme] @param {{ ghost?: number, segments?: number, alpha?: number }} [o]
  */
 export function bar(ui, x, y, w, h, frac, theme = DEFAULT_UI_THEME, o = {}) {
+  BAR_OPTIONS(o);
   const a = o.alpha ?? 1;
   panel(ui, x - 2, y - 2, w + 4, h + 4, theme.panels.cell, a);
   _bo.from = theme.barFrom; _bo.to = theme.barTo; _bo.track = theme.cell; _bo.ghost = o.ghost; _bo.ghostColor = theme.ghost;
@@ -610,12 +627,15 @@ const _bo = { from: 0, to: 0, track: 0, gloss: true, alpha: 1 };
 /** @type {TextOpts} */
 const _tx = { font: FONT_UI, color: 0, alpha: 1, align: 'left', shadow: null };
 
+const UI_TEXT_OPTIONS = often(takes('uiText', 'align:left|right|center color alpha font maxWidth maxChars'));
+
 /**
  * Themed text (body font, theme text colour, 1 px shadow in the theme ink). Returns the y after the text.
  * @param {UiBatch} ui @param {string} str @param {number} x @param {number} y @param {UiTheme} [theme]
  * @param {{ align?: 'left'|'center'|'right', color?: number, alpha?: number, font?: Font, maxWidth?: number, maxChars?: number }} [o]
  */
 export function uiText(ui, str, x, y, theme = DEFAULT_UI_THEME, o = {}) {
+  UI_TEXT_OPTIONS(o);
   _tx.font = o.font ?? theme.font; _tx.color = o.color ?? theme.text; _tx.alpha = o.alpha ?? 1;
   _tx.align = o.align ?? 'left'; _tx.shadow = theme.shadow; _tx.maxWidth = o.maxWidth ?? 0; _tx.maxChars = o.maxChars;
   return drawText(ui, str, x, y, _tx);
@@ -679,6 +699,9 @@ export function backPressed(input, theme = DEFAULT_UI_THEME) { return uiPressed(
  * @property {(index: number) => void} select
  */
 
+const MENU_OPTIONS = takes('createMenu', 'index wrap theme');
+const MENU_DRAW_OPTIONS = often(takes('menu.draw', 'align:left|center lineHeight width font alpha disabledColor shadow outline'));
+
 /**
  * Vertical menu list with a cursor, key repeat (0.36 s, then every 0.11 s) and value editing
  * (sliders/toggles/choices). Reads the theme's action names (up/down/left/right/confirm/cancel).
@@ -688,6 +711,7 @@ export function backPressed(input, theme = DEFAULT_UI_THEME) { return uiPressed(
  * @returns {Menu}
  */
 export function createMenu(items, opts = {}) {
+  MENU_OPTIONS(opts);
   const wrapAround = opts.wrap !== false;
   const TH = opts.theme ?? DEFAULT_UI_THEME, ACT = TH.actions, CURSOR = TH.cursor;
   let repeat = 0, repeatDir = '';
@@ -803,6 +827,7 @@ export function createMenu(items, opts = {}) {
       return null;
     },
     draw(ui, x, y, o) {
+      MENU_DRAW_OPTIONS(o);
       const align = (o && o.align) || 'center';
       const font = (o && o.font) || TH.font;
       const u = font.scale;
@@ -891,6 +916,8 @@ export function createMenu(items, opts = {}) {
  * @property {() => void} close
  */
 
+const DIALOGUE_BOX_OPTIONS = takes('createDialogueBox', 'theme cps onChar');
+
 /**
  * Dialogue window with a typewriter (speeds up ×4 while confirm is held; first confirm completes the line,
  * the next returns 'next'). onChar(code, index) is called per revealed non-space character (its char code, its
@@ -899,6 +926,7 @@ export function createMenu(items, opts = {}) {
  * @returns {DialogueBox}
  */
 export function createDialogueBox(o = {}) {
+  DIALOGUE_BOX_OPTIONS(o);
   const TH = o.theme ?? DEFAULT_UI_THEME;
   const tw = createTypewriter({ cps: o.cps ?? 42, onChar: o.onChar });
   let t = 0;
@@ -951,12 +979,15 @@ export function createDialogueBox(o = {}) {
  * @property {() => void} clear
  */
 
+const TOASTS_OPTIONS = takes('createToasts', 'theme max seconds');
+
 /**
  * Short messages that slide in, hold and fade (save notices, pickups). At most `max` visible; older drop.
  * @param {{ theme?: UiTheme, max?: number, seconds?: number }} [o]
  * @returns {Toasts}
  */
 export function createToasts(o = {}) {
+  TOASTS_OPTIONS(o);
   const TH = o.theme ?? DEFAULT_UI_THEME, MAX = o.max ?? 3, DUR = o.seconds ?? 2.2;
   /** @type {{ msg: string, t: number, dur: number }[]} */
   const list = [];
@@ -1008,6 +1039,8 @@ export function createToasts(o = {}) {
  * @property {(x: number, y: number) => string|null} at   topmost enabled region at view px
  */
 
+const UI_HITS_OPTIONS = takes('createUiHits', 'theme keys unit');
+
 /**
  * Hit regions for UI screens and menus built from your own layout: hover, press, click and keyboard focus with
  * one state per region. Keys: the theme's up / down / left / right move the focus to the nearest region in that
@@ -1019,6 +1052,7 @@ export function createToasts(o = {}) {
  * @returns {UiHits}
  */
 export function createUiHits(o = {}) {
+  UI_HITS_OPTIONS(o);
   const ACT = (o.theme ?? DEFAULT_UI_THEME).actions, KEYS = o.keys !== false, HU = Math.max(1, Math.round(o.unit ?? 1));
   /** @type {{ id: string, x: number, y: number, w: number, h: number, disabled: boolean }[]} */
   const list = [];

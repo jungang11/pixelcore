@@ -1,17 +1,13 @@
 // @ts-check
-// routes — what each deliverable reads, skips and is judged by, as data: ref.mjs prints it, round.mjs and
-// new-project.mjs follow it, SKILL.md's Start table repeats it and the tests hold them together.
-//   KINDS, ALIASES   the deliverable kinds and the other words a brief uses; kindFor(word) resolves both
-//   ROUTES[kind]     { page, steps, na, complete, look }: page is a file of assets/pages/; steps are
-//                    [{ id, refs, oneOf?, when? }] in reading order, id one of plan forms light motion format
-//                    figure body views loops (oneOf: read ONE of the refs; when: only then); na: what the kind
-//                    skips; complete: what a complete version asserts; look: LOOK ids
-//   LOOK[id]         { rule, shows, ref, measured, kinds }: rule (200 characters at most) is what must hold, shows
-//                    where to look, ref the pointer to read; measured: a check gates it. lookLine prints one.
-//   CAP_*            byte limits: the plan step, any step, a whole route, the first page
-//   resolveRef       the text a pointer names; sectionsOf lists a file; stepBytes sizes a step
-// A pointer is "<file> <§>" (the section with its children) or "<file> <§> --own" (its text up to the first
-// child heading): "light 14", "characters 0 --own". <file> is references/<file>.md.
+// routes — what each deliverable reads, skips and is judged by, as data: ref.mjs prints it, round.mjs and new-project.mjs use it.
+//   KINDS, ALIASES   the kinds and the other words for them; kindFor(word) resolves both
+//   ROUTES[kind]     { page (of assets/pages/), steps [{ id, refs, oneOf?, when? }] in reading order (oneOf: ONE of the
+//                    refs; when: only then), na: what it skips, complete: what a complete version asserts, look: LOOK ids }
+//   VIEWS, routeFor  a game from above, a toy: its page, the look items it skips; the route with them. viewOf(word)
+//   LOOK[id]         { rule: what must hold (200 characters), shows: where to look, ref: what to read, measured, kinds }
+//   resolveRef       the text a pointer names; sectionsOf lists a file, passagesOf splits it; stepBytes sizes a step
+// A pointer is "<file> <§>" (the section with its children) or "<file> <§> --own" (up to its first child): "light 14",
+// "characters 0 --own". <file> is references/<file>.md.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -27,24 +23,32 @@ const SKILL_DIR = path.dirname(path.dirname(path.dirname(fileURLToPath(import.me
 /** @type {readonly Kind[]} */
 export const KINDS = Object.freeze(['still', 'loop', 'film', 'game', 'character', 'ui']);
 /** @type {Readonly<Record<string, Kind>>} */
-export const ALIASES = Object.freeze({ poster: 'still', sheet: 'character' });
+export const ALIASES = Object.freeze({ poster: 'still', sheet: 'character', toy: 'game' });
+/** A game of another make: from above (--view, plan.view), a toy (the word): its page, the look items it has no use for, what complete asserts.
+ *  @type {Readonly<Record<'above' | 'toy', { page: string, skip: readonly string[], complete?: string }>>} */
+export const VIEWS = Object.freeze({ above: { page: 'above.js', skip: ['plane-shares', 'sky-built', 'ground-face', 'walks-through', 'mirror-strip'] },
+  toy: { page: 'toy.js', skip: ['walks-through'], complete: 'every element of the brief at its place and lit, the scripted hand (?demo=1) touches each thing that answers' } });
 
-/** The kind a word names ("Poster" is still), or null. @param {unknown} word @returns {Kind | null} */
+/** The kind a word names. @param {unknown} word @returns {Kind | null} */
 export function kindFor(word) {
   const w = String(word ?? '').trim().toLowerCase();
   return KINDS.find((k) => k === w) ?? (Object.hasOwn(ALIASES, w) ? ALIASES[w] : null);
 }
+/** The view a word names: 'toy'. @param {unknown} word */
+export const viewOf = (word) => (String(word ?? '').trim().toLowerCase() === 'toy' ? 'toy' : undefined);
 
-/** Bytes: the plan step, any one step, a whole route (a one-of step counts its largest), the first page. */
+/** Bytes: the guide, the plan step, any step, a route (a one-of step counts its largest), the first page. */
+export const CAP_GUIDE = 8192;
 export const CAP_FIRST = 13000;
 export const CAP_STEP = 16000;
 /** @type {Readonly<Record<Kind, number>>} */
-export const CAP_ROUTE = Object.freeze({ still: 50000, loop: 62000, film: 62000, game: 66000, character: 40000, ui: 12000 });
+export const CAP_ROUTE = Object.freeze({ still: 50000, loop: 62000, film: 62000, game: 67000, character: 44000, ui: 17000 });
 /** @type {Readonly<Record<Kind, number>>} */
 export const CAP_PAGE = Object.freeze({ still: 5120, loop: 6144, film: 6144, game: 16384, character: 6144, ui: 6144 });
 
 /** @type {Kind[]} */ const SCENE = ['still', 'loop', 'film', 'game'];
 /** @type {Kind[]} */ const MOVING = ['loop', 'film', 'game'];
+/** @type {Kind[]} */ const CLIP = ['loop', 'film'];
 /** @type {Kind[]} */ const GAME = ['game'];
 /** @type {Kind[]} */ const SHEET = ['character'];
 /** @type {(measured: boolean, kinds: Kind[], ref: string, rule: string, shows: string) => Look} */
@@ -52,6 +56,9 @@ const look = (measured, kinds, ref, rule, shows) => ({ rule, shows, ref, measure
 
 /** @type {Readonly<Record<string, Look>>} */
 export const LOOK = Object.freeze({
+  hero: look(true, ['still', 'loop', 'film'], 'style 9.1',
+    'at a squint nothing in the frame is louder than the hero, and it has the share and the tone of the Hero line; a picture without one says what the eye does first',
+    'the SQUINT line, and the seven greys beside the frame: pink the hero, amber what is louder'),
   'two-values': look(true, SCENE, 'surfaces 10',
     'a mass over 2.5 % of the frame shows a lit and a shade side in the light view; a lone face gets relief, ridges or a second surface',
     'the light view: every large mass in two tones'),
@@ -59,8 +66,8 @@ export const LOOK = Object.freeze({
     'no material sits at litClamp over its whole lit side; pale bodies are painted mid-ramp',
     'the prelut view beside the frame: lit sides keep their tone steps'),
   'plane-shares': look(true, SCENE, 'primitives 4',
-    'each plane behind the play plane shows 8 %+ of the frame; sky plus play plane 85 % at most; a near plane of 10–20 % in 2–3 tones, edge broken',
-    'the depth view and the round\'s light-by-plane row'),
+    'each plane behind the play plane shows 8 %+ of the frame (through a window: of the window); sky + play plane 85 % at most; in front 20 % at most, 2–3 tones, edge broken; no dark corners unasked',
+    'the depth view, the round\'s light-by-plane row'),
   'sky-built': look(false, SCENE, 'scenes 8.9',
     'a sky that shows is painted on its own layer in 6–8 tones; smoke, steam and cloud are connected, tapering masses',
     'the albedo view: the sky layer and every soft mass in it'),
@@ -71,7 +78,7 @@ export const LOOK = Object.freeze({
     'a form caster\'s shadow is as long as its body: keyLight sets the throw; a roof over an open side is a cover (OCC_COVER); a mass taller than the cap gets its own baked cast',
     'the shadow view: no named thing more than half dark'),
   'reads-at-1x': look(true, SCENE, 'translate 4',
-    'each person, animal and named prop reads by silhouette at 1×: a body plan at its size floor, acting, moving 2+ px; parts sized from one unit',
+    'each person, animal and named prop reads by silhouette at 1×: a body plan at its size floor, acting, moving 2+ px; parts sized from one unit; no figure: kind: \'prop\' in its boxes() row',
     'the frame at 1×: each box named without its label. A hand-built mover returns a boxes() row: without one nothing measures it'),
   'ground-face': look(false, SCENE, 'surfaces 8',
     'ground in section is 12 % of the frame at most or shows strata; no ruled edge over a quarter of it',
@@ -82,6 +89,9 @@ export const LOOK = Object.freeze({
   cadence: look(true, MOVING, 'motion 3',
     'every period divides the loop; a turning part takes whole frames per step; pinned thin cloth is wave cloth; a mover in baked shade is lifted from it',
     'the recording frame by frame, across the loop point'),
+  event: look(true, CLIP, 'formats 5',
+    'something happens one can name: three things answer within half a second, then rest; the change peaks at 3 × its median',
+    'the change curve of record.mjs --check'),
   'opening-view': look(true, GAME, 'formats 3',
     'the first view holds the hero and the subjects the brief names',
     'the first frame, before any input'),
@@ -111,7 +121,7 @@ export const LOOK = Object.freeze({
     'each cell: the shadow under the feet, none on the backdrop'),
 });
 
-/** A broken rule in one line, printed after "WARNING: ". @param {string} id @param {string} measure "2.6 % (limit 1 %)" */
+/** A broken rule in one line. @param {string} id @param {string} measure "2.6 % (limit 1 %)" */
 export function lookLine(id, measure) {
   if (!Object.hasOwn(LOOK, id)) throw new Error(`no look item "${id}"`);
   return `${id} — ${measure}: ${LOOK[id].rule} (ref.mjs ${LOOK[id].ref})`;
@@ -120,10 +130,13 @@ export function lookLine(id, measure) {
 /** @param {Kind} k */
 const lookFor = (k) => Object.keys(LOOK).filter((id) => LOOK[id].kinds.includes(k));
 const LIT = 'every element of the brief at its place and lit';
+/** @type {Step} */
+const APART = { id: 'apart', refs: ['apart 1', 'apart 2', 'apart 3'] };
 /** @type {Step[]} */
 const SCENE_STEPS = [
-  { id: 'plan', refs: ['translate 7', 'primitives 3', 'primitives 4'] },
-  { id: 'forms', refs: ['surfaces 1', 'surfaces 3', 'surfaces 6', 'primitives 8'] },
+  APART,
+  { id: 'plan', refs: ['translate 7', 'primitives 4'] },
+  { id: 'forms', refs: ['surfaces 1', 'surfaces 3', 'surfaces 6'] },
   { id: 'light', refs: ['light 3', 'light 14', 'light 21'] },
 ];
 /** @type {Step} */
@@ -146,25 +159,30 @@ export const ROUTES = Object.freeze({
     na: ['the seam check'],
     complete: `${LIT}, the hero plays from start to goal on the autopilot`, look: lookFor('game') },
   character: { page: 'character.js',
-    steps: [{ id: 'plan', refs: ['characters 0 --own', 'characters 1'] },
-      { id: 'body', refs: ['characters 0.4', 'characters 0.7', 'characters 16'], oneOf: true },
+    steps: [APART, { id: 'plan', refs: ['characters 0 --own', 'characters 1'] },
+      { id: 'body', refs: ['characters 0.4', 'characters 0.7', 'characters 0.11', 'characters 16'], oneOf: true },
       { id: 'views', refs: ['characters 19', 'characters 0.6'] },
       { id: 'loops', refs: ['motion 7', 'formats 6'] }],
     na: ['plan.json, the blockout and the test strip', 'the spec lines PLANES to LIGHT (VIEWS, CELLS, PARTS, LOOPS instead)',
       'rigid.mjs', 'look.mjs', 'regions', 'the light view'],
     complete: 'every view drawn and lit, every loop a whole cycle', look: lookFor('character') },
-  ui: { page: 'ui.js', steps: [{ id: 'plan', refs: ['formats 7'] }],
+  ui: { page: 'ui.js', steps: [APART, { id: 'plan', refs: ['formats 7'] }],
     na: ['planes, light and motion beyond the backdrop'],
     complete: 'every element on screen in its four states', look: lookFor('ui') },
 });
+
+/** The route of a kind in a view. @param {string} kind @param {unknown} [view] plan.view, or viewOf(word) @returns {Route} */
+export function routeFor(kind, view) {
+  const R = Object.hasOwn(ROUTES, kind) ? ROUTES[/** @type {Kind} */ (kind)] : ROUTES.still, V = kind === 'game' && (view === 'above' || view === 'toy') ? VIEWS[view] : null;
+  return V ? { ...R, page: V.page, complete: V.complete ?? R.complete, look: R.look.filter((id) => !V.skip.includes(id)) } : R;
+}
 
 /** @typedef {{ sec: string, level: number, heading: string, start: number, end: number, own: number }} Section */
 /** @type {Map<string, { text: string, heads: Section[] }>} */
 const parsed = new Map();
 
 /**
- * A reference file split at its headings (fenced code skipped). A section with its children is
- * text.slice(start, end); its own text ends at `own`.
+ * A reference file split at its headings (not in fenced code). A section: start to end; its own text: to `own`.
  * @param {string} name "light", "light.md" or "references/light.md" @param {string} root the skill folder
  */
 function parse(name, root) {
@@ -201,7 +219,17 @@ export function sectionsOf(file, root = SKILL_DIR) {
 }
 
 /**
- * The text a pointer names. Throws when the file or the § does not exist, or when two headings carry the §.
+ * Every heading of a reference file with its own text. @param {string} file @param {string} [root]
+ * @returns {{ file: string, sec: string, heading: string, text: string }[]} sec: its §, or the § it stands under
+ */
+export function passagesOf(file, root = SKILL_DIR) {
+  const p = parse(file, root);
+  let sec = '';
+  return p.heads.map((h) => ({ file: p.file, sec: (sec = h.sec || sec), heading: h.heading, text: p.text.slice(h.start, h.own) }));
+}
+
+/**
+ * The text a pointer names. Throws when the file or the § does not exist or two headings carry it.
  * @param {string} pointer "<file> <§> [--own]" ("§14" and "light.md" are read too) @param {string} [root] the skill folder
  * @returns {{ file: string, sec: string, own: boolean, heading: string, text: string, bytes: number }}
  *   file: "references/light.md"; heading: "14. Mix ramps: the colours light makes"; text ends with one newline
@@ -218,8 +246,7 @@ export function resolveRef(pointer, root = SKILL_DIR) {
 }
 
 /**
- * The bytes a step asks for: the sum of its pointers, the largest of a one-of step. A pointer that does not
- * resolve counts 0 and is named in `missing`.
+ * The bytes of a step: the sum of its pointers, the largest of a one-of step; `missing`: those that do not resolve.
  * @param {Step} step @param {string} [root] the skill folder @returns {{ bytes: number, missing: string[] }}
  */
 export function stepBytes(step, root = SKILL_DIR) {

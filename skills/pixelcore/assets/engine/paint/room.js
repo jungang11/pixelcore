@@ -4,7 +4,7 @@
 // and the two side walls are the trapezoids between it and the frame, all receding to one vanishing point. Every px
 // gets the depth z, the normal and the surface coordinates of the plane it lies on, so the engine's light models the
 // planes (a lamp lights the side wall that faces it), actors stand at the right z on any floor row, and patterns
-// (planks, tiles, courses, joists) recede by themselves.
+// (planks, tiles, courses, joists) recede by themselves. The look is yours: your function is asked for every px, with its plane and its place on it.
 //
 //   const room = createRoom({ view: [640, 360], back: [230, 90, 450, 250], vp: [330, 160] });
 //   paintRoom(P, room, (q, x, y) => q.surf === SURF.FLOOR ? (Math.floor(q.b / 24) % 2 ? A : B) : WALL);   // z, normal set
@@ -16,6 +16,7 @@
 // same units. A point at depth b is drawn k = 1 / s times larger, s = 1 − b / focal. `focal` sets how wide the lens
 // is (0.5·W: a wide photo with steep side walls; 1.2·W: a long lens, shallow walls).
 
+import { takes } from '../core/options.js';
 import { formFlat, formPlane } from './form-frame.js';
 import { shapeFn } from './form-shape.js';
 
@@ -32,6 +33,9 @@ export const SURF = Object.freeze({ NONE: 0, BACK: 1, FLOOR: 2, CEIL: 3, LEFT: 4
  *   frac(b / L) · L < pb (along the depth)
  */
 
+const ROOM_OPTIONS = takes('createRoom', 'view back vp focal zBack zNear slant floor ceiling left right backWall');
+const ROOM_FORM_OPTIONS = takes('room.form', 'pitch yaw unit');
+
 /**
  * Build a one-point stage. Planes you switch off (`floor: false`, `ceiling: false` for a street's sky, `backWall:
  * false` for an open far end) read as SURF.NONE: leave those px empty and the layers behind show there.
@@ -44,6 +48,7 @@ export const SURF = Object.freeze({ NONE: 0, BACK: 1, FLOOR: 2, CEIL: 3, LEFT: 4
  *   from the viewer
  */
 export function createRoom(o) {
+  ROOM_OPTIONS(o);
   const W = o.view[0], H = o.view[1], B = o.back;
   const x0 = B[0], y0 = B[1], x1 = B[2], y1 = B[3];
   const vx = o.vp ? o.vp[0] : (x0 + x1) / 2, vy = o.vp ? o.vp[1] : (y0 + y1) / 2;
@@ -95,6 +100,7 @@ export function createRoom(o) {
      * @param {number} surf SURF id @param {{ pitch?: number, yaw?: number, unit?: any }} [f] the tilt the normals take (60 / 55)
      */
     form(surf, f = {}) {
+      ROOM_FORM_OPTIONS(f);
       if (surf === SURF.FLOOR) return formPlane({ origin: [vx, H], horizon: vy, vanish: vx, pitch: f.pitch ?? 60, unit: f.unit });
       if (surf === SURF.CEIL) return formPlane({ origin: [vx, 0], horizon: vy, vanish: vx, pitch: -(f.pitch ?? 60), unit: f.unit });
       if (surf === SURF.LEFT) return formPlane({ origin: [0, vy], vanish: [vx, vy], yaw: -(f.yaw ?? 55), unit: f.unit });
@@ -125,6 +131,8 @@ export function createRoom(o) {
   return room;
 }
 
+const PAINT_ROOM_OPTIONS = takes('paintRoom', 'x y w h occ emis dz');
+
 /**
  * Paint every px of a room plane with the colour fn returns (−1 / undefined: leave the px). Sets the brush per px:
  * z of the plane at that px (+ `dz(q)` bytes if given: recesses, lips), its normal, occ `occ` (0: walls and floors
@@ -136,6 +144,7 @@ export function createRoom(o) {
  * @returns {number} px written
  */
 export function paintRoom(pb, room, fn, o = {}) {
+  PAINT_ROOM_OPTIONS(o);
   const X0 = o.x ?? 0, Y0 = o.y ?? 0, X1 = Math.min(pb.w, X0 + (o.w ?? pb.w)), Y1 = Math.min(pb.h, Y0 + (o.h ?? pb.h));
   const keep = { zb: pb.zb, occ: pb.occ, emis: pb.emis, nx: pb.nx, ny: pb.ny };
   /** @type {RoomPx} */ const q = { surf: 0, s: 1, b: 0, X: 0, Y: 0, z: 0, nx: 0, ny: 0, px: 1, pb: 1 };
@@ -156,6 +165,8 @@ export function paintRoom(pb, room, fn, o = {}) {
   return n;
 }
 
+const SHAFT_FAN_OPTIONS = takes('shaftFan', 'along:h|v|diag spread fill');
+
 /**
  * A FAN of beams from a near opening (a window or a door close to the viewer: its beams spread, they are not
  * parallel stripes). Each beam leaves the opening at one of n evenly spaced points (between the glazing bars) along
@@ -173,6 +184,7 @@ export function paintRoom(pb, room, fn, o = {}) {
  * @returns {number} n
  */
 export function shaftFan(out, win, src, len, n, o = {}) {
+  SHAFT_FAN_OPTIONS(o);
   const along = o.along ?? 'diag', spread = o.spread ?? 1.6, fill = o.fill ?? 0.7;
   const slot = along === 'h' ? win.w / n : along === 'v' ? win.h / n : Math.hypot(win.w, win.h) / n;
   for (let k = 0; k < n; k++) {

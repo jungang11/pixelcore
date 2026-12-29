@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { cli, tmpDir, readJSON, writeJSON, exampleWorkspace } from './helpers.mjs';
-import { encodePNG, decodePNG } from '../../pixelcore/scripts/lib/png.mjs';
+import { encodePNG, decodePNG } from '../engine-0.3/scripts/lib/png.mjs';
 import { loadAsset, loadWorkspace } from '../scripts/lib/spec.mjs';
 import { renderAsset } from '../scripts/lib/build.mjs';
 import { qualityWarnings } from '../scripts/lib/quality.mjs';

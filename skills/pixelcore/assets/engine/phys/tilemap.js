@@ -12,7 +12,8 @@
 //   side 'left' | 'right' with rows from..to inclusive, side 'up' | 'down' with columns from..to):
 //   a passable side / up exit is a gap in that wall / ceiling so an actor can leave through it.
 //   Use exitAt(x, y, w, h) each tick to find out when a box has left through an exit.
-//   Pass { openExits: false } for a closed box, { walls: false } for no outer walls at all.
+//   Pass { openExits: false } for a closed box, { walls: false } for no outer walls at all, { pit: false } for a
+//   map seen from above: closed below too, open only across a 'down' exit.
 // - THE OUTER SIDE WALLS STOP THE BODY, NOT THE FIGURE. A body 8 px wide comes to rest with its centre 4 px from the
 //   world's end, and the camera clamps at that same end: a figure drawn wider than its body is cut by the frame
 //   there. { inset: px } moves the faces of both side walls that many px INTO the grid (the left wall's face stands
@@ -33,6 +34,7 @@
 // - The tilemap owns a private copy of the kind grid: crumbling and breakable tiles change here
 //   and `grid.kinds` stays pristine (reset() restores it). Timings are options (defaults below).
 
+import { takes } from '../core/options.js';
 import { TILE, TILE_SIZE, isSolidKind } from '../world/grid.js';
 
 export { TILE, TILE_SIZE };
@@ -76,6 +78,7 @@ const { EMPTY, SOLID, ONEWAY, LADDER, SLOPE_R, SLOPE_L, HAZARD, WATER, WATER_SUR
  * @typedef {Object} TilemapOptions
  * @property {boolean} [openExits]      default true: exits are gaps in the outer wall / ceiling (false = closed box)
  * @property {boolean} [walls]          default true: the outside is walls + ceiling; false = outside is empty everywhere
+ * @property {boolean} [pit]            default true: below the grid is empty; false = a wall there as well (a top-down map)
  * @property {number} [inset]           px the two outer SIDE walls stand inside the grid (0): the left face at x = inset,
  *                                      the right at pxW − inset, open where a side exit is. Stops a body before the
  *                                      world's end, so a figure wider than its body is not cut by the frame there
@@ -85,7 +88,13 @@ const { EMPTY, SOLID, ONEWAY, LADDER, SLOPE_R, SLOPE_L, HAZARD, WATER, WATER_SUR
  * @property {number} [crumbleRespawn]  s, default CRUMBLE_RESPAWN
  * @property {number} [breakHits]       default BREAK_HITS
  * @property {number} [hazardDepth]     px, default HAZARD_DEPTH
+ * @property {(x: number, y: number, w: number, h: number) => boolean} [solid]
+ *           more solid px than the tiles: true where this whole-px rect touches one (it may reach past the grid). For a
+ *           drawn level whose walls do not follow the tiles, e.g. a px mask of the footprints on a slanted floor.
+ *           Bodies and solidAt meet it; rays and floors to stand on (raycast, groundBelow) know the tiles alone
  */
+
+const OPTIONS = takes('createTilemap', 'openExits walls pit inset exitOpen crumbleDelay crumbleRespawn breakHits hazardDepth solid');
 
 /**
  * @param {{ w: number, h: number, pxW: number, pxH: number, kinds: Uint8Array, mats: Uint8Array, exits?: Array<Record<string, any>> }} room
@@ -93,6 +102,7 @@ const { EMPTY, SOLID, ONEWAY, LADDER, SLOPE_R, SLOPE_L, HAZARD, WATER, WATER_SUR
  * @param {TilemapOptions} [opts]
  */
 export function createTilemap(room, opts = {}) {
+  OPTIONS(opts);
   const w = room.w, h = room.h;
   const kinds = room.kinds.slice();
   const mats = room.mats;
@@ -100,7 +110,7 @@ export function createTilemap(room, opts = {}) {
   const RESPAWN_T = opts.crumbleRespawn ?? CRUMBLE_RESPAWN;
   const HITS = Math.max(1, opts.breakHits ?? BREAK_HITS);
   const HZ = Math.max(1, Math.min(8, opts.hazardDepth ?? HAZARD_DEPTH));
-  const WALLS = opts.walls !== false;
+  const WALLS = opts.walls !== false, PIT = opts.pit !== false, more = opts.solid;
   // the faces of the outer side walls (px): the grid's own ends, or `inset` px inside them
   const INSET = WALLS ? Math.max(0, Math.min(Math.floor((room.pxW - 1) / 2), Math.round(opts.inset ?? 0))) : 0;
   const WALL_L = INSET, WALL_R = room.pxW - INSET;
@@ -108,7 +118,7 @@ export function createTilemap(room, opts = {}) {
   const exits = room.exits || [];
   const exitOpenFn = typeof opts.exitOpen === 'function' ? opts.exitOpen : null;
   // rows where the outer wall is open (side exits), columns where the ceiling is open (up exits)
-  // and columns where the pit below the room is closed (sealed down exits)
+  // and columns where the pit below the room is closed (sealed down exits; without a pit all but the open ones)
   const openL = new Uint8Array(h), openR = new Uint8Array(h), openTop = new Uint8Array(w), shutBottom = new Uint8Array(w);
   let exitStamp = -1;          // checksum of the seal states the arrays were built from
 
@@ -133,7 +143,7 @@ export function createTilemap(room, opts = {}) {
     if (stamp === exitStamp) return false;
     const first = exitStamp === -1;
     exitStamp = stamp;
-    openL.fill(0); openR.fill(0); openTop.fill(0); shutBottom.fill(0);
+    openL.fill(0); openR.fill(0); openTop.fill(0); shutBottom.fill(PIT ? 0 : 1);
     if (opts.openExits === false) return !first;
     for (let i = 0; i < exits.length; i++) {
       const ex = exits[i];
@@ -146,8 +156,8 @@ export function createTilemap(room, opts = {}) {
         if (!exitPassable(ex)) continue;
         for (let tx = Math.max(0, ex.from | 0); tx <= Math.min(w - 1, ex.to | 0); tx++) openTop[tx] = 1;
       } else if (side === 'down') {
-        if (!exitSealed(ex)) continue;
-        for (let tx = Math.max(0, ex.from | 0); tx <= Math.min(w - 1, ex.to | 0); tx++) shutBottom[tx] = 1;
+        if (PIT ? !exitSealed(ex) : !exitPassable(ex)) continue;
+        for (let tx = Math.max(0, ex.from | 0); tx <= Math.min(w - 1, ex.to | 0); tx++) shutBottom[tx] = PIT ? 1 : 0;
       }
     }
     return !first;
@@ -204,6 +214,7 @@ export function createTilemap(room, opts = {}) {
   function solidAt(px, py) {
     const ix = Math.floor(px), iy = Math.floor(py);
     if (INSET > 0 && insetAt(ix, iy)) return true;
+    if (more && more(ix, iy, 1, 1)) return true;
     const tx = ix >> 3, ty = iy >> 3;
     const k = kind(tx, ty);
     if (k === EMPTY) return false;
@@ -219,6 +230,7 @@ export function createTilemap(room, opts = {}) {
    * @param {number} x @param {number} y @param {number} rw @param {number} rh
    */
   function rectSolid(x, y, rw, rh) {
+    if (more && more(x, y, rw, rh)) return true;
     const tx0 = x >> 3, tx1 = (x + rw - 1) >> 3;
     const ty0 = y >> 3, ty1 = (y + rh - 1) >> 3;
     const right = x + rw - 1, bottom = y + rh - 1;
@@ -523,6 +535,21 @@ export function createTilemap(room, opts = {}) {
   }
 
   /**
+   * Put a tile that was authored BREAKABLE back, with `hits` strikes taken (0 = whole): a wall repaired, a rewind.
+   * Notifies with reason 'respawn'. False when the grid has no BREAKABLE tile there, or it stands like that already.
+   * @param {number} tx @param {number} ty @param {number} [hits]
+   */
+  function mendTile(tx, ty, hits = 0) {
+    if (tx < 0 || tx >= w || ty < 0 || ty >= h) return false;
+    const i = ty * w + tx, was = kinds[i], n = Math.max(0, Math.min(HITS - 1, hits | 0));
+    if (room.kinds[i] !== BREAKABLE || (was === BREAKABLE && (cracked.get(i) || 0) === n)) return false;
+    kinds[i] = BREAKABLE;
+    if (n) cracked.set(i, n); else cracked.delete(i);
+    notify(tx, ty, BREAKABLE, was, 'respawn');
+    return true;
+  }
+
+  /**
    * One strike (damageTile) on every BREAKABLE tile overlapping the rect. Fills `out.broke` (tiles
    * that burst) and `out.cracked` (tiles struck but still standing) and returns out.broke.
    * @param {number} x @param {number} y @param {number} rw @param {number} rh
@@ -726,6 +753,8 @@ export function createTilemap(room, opts = {}) {
     /** px the outer side walls stand inside the grid (opts.inset; 0 = at the grid's own ends) */
     inset: INSET,
     tileSize: T,
+    /** strikes a BREAKABLE tile takes before it bursts (opts.breakHits) */
+    breakHits: HITS,
     /** live kind grid (row-major); differs from grid.kinds once tiles crumble/break */
     kinds,
     mats,
@@ -743,7 +772,7 @@ export function createTilemap(room, opts = {}) {
     isSolidTile: (/** @type {number} */ tx, /** @type {number} */ ty) => isSolidKind(kind(tx, ty)),
     solidAt, rectSolid, oneWayTop, oneWayAt, slopeY, groundBelow, ceilingAbove,
     overlapKind, ladderAt, climbAt, waterAt, waterSurfaceY, waterDepth, hazardAt, hazardDir,
-    touchCrumble, standOn, crumbleProgress, breakTile, breakRect, damageTile, damageRect, breakStage, update, reset,
+    touchCrumble, standOn, crumbleProgress, breakTile, breakRect, damageTile, damageRect, breakStage, mendTile, update, reset,
     raycast, lineOfSight, exitAt, exitSealed, exitPassable, refreshExits,
     /** the grid's exits */
     exits,

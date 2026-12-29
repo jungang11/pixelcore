@@ -1,157 +1,57 @@
 // @ts-check
-// createPlan: a body plan from parts for anything that is not a person or a four-legged mammal: a squat body on
-// short folded legs, a small body high on backward-kneed legs, six legs round a shell, a machine on pistons, a
-// one-eyed dome with telescoping arms. It is PLUMBING, not a character: you give the masses and the limbs as numbers
-// (rest px, u forward, v up, z across: + is the side nearer the camera in profile), it does the views, the IK, the
-// gait, the draw order per view, the eyes and a contact shadow.
+// anim/plan — the inside of the way onMany (../body/onMany.js): a body put together from masses and limbs, for whatever is no person and no four-legged
+// animal: a small body on eight legs, a squat one on short folded legs, one high on backward knees, a table that walks, a machine on pistons, a dome with one
+// eye and telescoping arms. It does the views, the bones, the gait, what lies before what in each view, the eyes and the shadow.
 //
-//   const R = createPlan({
-//     outline: 0x0c0a10, name: 'walker',
-//     body: { ramp: SHELL, v: 16, ru: 9, rv: 7, across: 1.3 },               // the trunk: an ellipsoid
-//     head: { ramp: SKIN, u: 7, v: 6, ru: 5, rv: 4.5 },                       // relative to the body centre
-//     eyes: { u: 3, v: 1, spread: 2.5 },                                     // on the head, z ± spread
-//     limbs: [{ kind: 'leg', ramp: SKIN, at: [3, -4, 4], len: [6, 7], bend: -1, r: [2, 1.4, 1.1], foot: [3, 1.2] }],
-//     gait: { table: GAITS.biped, halfStride: 4, lift: 2 },
-//   });
-//   // every frame: R.pose.mode = 'walk'; R.pose.stride = cycle(t, T, 4); R.pose.yaw = VIEWS.threeQuarter;
-//   R.build(); R.draw(r, x, floorY);             // figure, eyes, contact shadow, actor box; draw(r, x, y, z) per call
+// A ROW FOR onMany(). Rest px at size 1: u forward, v up, z across, + the side nearer the camera in profile. Everything grows with `size`
+//   body     { ramp, u, v: its middle over the floor, ru, rv: half its depth and height, across: width / depth (1.2), tilt, finish 'matte' | 'metal' | 'gloss',
+//            base, pattern(u, v) => steps to add }: the trunk
+//   head     { the same, u, v from the middle of the body, neck: a radius or { r, bend: px it bows forward, or [a third up, two thirds up] },
+//            snout: { len, r, drop, ramp, front: the share of len it hangs down seen from the front (0.35) } }
+//   eyes     { u, v on the head (or the body), spread: z to each side, 0 one eye, w, h, color, glint, emis, emisGI (0: it glows and lights nothing) }. They are
+//            pulled inside the outline: spread + w / 2 up to head.ru x across - 1, clear of the snout
+//   limbs    a list; each stands for a pair, mirrored to -z, unless pair: false. Near, far, near, far ... as the tables of gait.js count them
+//     kind   'leg' puts a foot on the floor · 'arm' goes where pose.hands says, or hangs and swings
+//     at [u, v, z] its root from the middle of the body · len [upper, lower] · bend 1: the joint points forward, -1 back · r [root, joint, tip]
+//     foot [len, r, across]: seen from the front and back it is `across` px wide (from its radius and length) · hand: a radius · splay: the foot stands
+//            this much farther out · home: its u at rest, or [near, far]
+//     far { dim, ramp }: the one on the far side is `dim` steps darker (2 for a thin limb, else 1). Thin limbs that cross fuse with less
+//     extend: px the lower part slides out to reach a hand target, as nested tubes · caps: true: a cap on the joint in colors.trim · foot ramp: footRamp
+//   gait     { table: a name of GAITS (gait.js) or a list, stance, halfStride, lift, bob, hop: true: the whole body leaves the floor, stagger: px the feet of a
+//            pair stand apart at rest (the foot's radius; 0 = feet side by side), smooth: true: it rides without rounding: for a large body near the eye }
+//   hands    where the arms are at rest: two numbers for each, u and v from the root (they hang)
+//   parts    more masses by name: { ramp, layer: 'back' | 'body' | 'head' | 'front', finish, dim, flat, seam } (createFigure); what they look like say
+//   shapes   [{ part, on: 'body' | 'head', or one for each point, line: [[u, v, z], …], r: a radius for each point, 0 a line of 1 px, pair: true: on both sides,
+//            u then may be [near, far] } or { part, on, ball: [u, v], r: [ru, rv], across, tilt }]. side 'rear': behind the body when it faces you ·
+//            'fore': hidden from behind
+//   marks    [{ on: 'body' | 'head' | a part, step, above, below: between two heights, every: [period, width]: stripes, bent: [v, slope]: they bend there }],
+//            in the row's px; on a part in px of the picture, so that stripes keep their grain at any size
+//   colors   coat, legs (the coat), trim, and what ramp: 'name' asks for, dark to light; a list in place of a name stands for itself
 //
-// LIMBS: each entry is one limb, mirrored to −z when `pair` (default true): instances run near, far, near, far …,
-// the same order as the GAITS tables (L1, R1, L2, R2 …). kind 'leg' plants a foot on the ground (stand / walk /
-// crouch / hop); kind 'arm' reaches R.pose.hands targets (rest space, two numbers per arm instance) or hangs and swings.
-//   at [u, v, z]   the root, relative to the body centre      len [l1, l2]   bone lengths      bend +1 knee forward, −1 back
-//   r [r0, r1, r2] radii at root, joint, tip                  hand  a hand radius
-//   foot [len, r, across]   a foot or claw: `len` forward, radius `r`, and `across` px wide seen from the front and the
-//                  back (default max(2 r + 2, the shank tip's width + 3, 0.6 len)): a foot is a capsule along u, so
-//                  without a width across it would be an ankle-wide dot in those views
-//   splay          the foot sits this much further out in z (insect and spider legs)
-//   home           foot u offset at rest: one number for both of a pair, or [near, far] for a staggered stand
-//   far { dim, ramp }   the limb on the FAR side of the body (the mirrored twin of a pair; an unpaired limb rooted at
-//                  −z): `dim` steps darker (default 2 when the limb's joint radius is under 3 px, else 1) or a ramp
-//                  of its own. Thin limbs that cross need two steps or another hue between near and far, or they
-//                  fuse into one shape; on a ramp of 3–4 colours two steps down is the ramp's darkest tone, flat.
-//                  Parts: limb<k> near, limb<k>B the far one (while the view has a far side), and on such a limb
-//                  limb<k>M (one step down) for a limb that is behind the body without being the far one: both legs
-//                  seen from the back. A limb with no far instance (unpaired, z ≥ 0) uses limb<k>B, one step down,
-//                  behind the body. Two unpaired legs at ±z are a pair to the limb-split rule (fig.rig.pairs)
-//   extend         px the fore part may telescope to reach a far hand target (drawn as nested tubes with collars)
-//   ramp / finish / pattern / footRamp   materials; `trim` (plan option) colours knee caps and collars
-// HEAD: `neck` is a radius (one straight capsule from the body) or { r, bend }: bend px the neck bows along u at its
-// middle, or [b1, b2] at a third and two thirds (an S). `snout: { len, r, drop, ramp, front }`: from the side a
-// capsule along u; toward the front it hangs down from the face by `front` × len (default 0.35), a wedge under the
-// eye line, not a disc on the face; from behind it is drawn BEHIND the head (part `snoutB`). EYES sit centred on their
-// spot (u, v on the head, z ± spread) and are pulled inside the head's outline; keep
-// spread + w / 2 ≤ head.ru × head.across − 1, and clear of the snout's radius.
-// GAIT: { table, stance, halfStride, lift, bob, hop, stagger, smooth }. The body rides in WHOLE px: the walk bob (`bob`
-// px), `pose.bob`, the crouch drop and the hop arc are rounded together, feet step in whole px, the breath lifts the
-// body's top in held 1 px steps and the head's look / nod offsets are whole px, so J.* anchors move in whole px and
-// small rigid parts hung on them (marks, buckles, straps, seals) keep one silhouette; give those parts whole-px
-// offsets from J. `smooth: true` turns the rounding off (a large close-up body that should roll; under 80 px the
-// figure check reports it). `stagger`: px the near foot of a pair stands ahead and the far foot behind in 'stand'
-// and 'crouch' (default the foot's radius, at least 1; 0 = feet side by side, the far leg hidden in a strict profile).
-// SCALE: `scale: k` multiplies every rest number above (body, head, eyes, limbs, the gait numbers you give) and hands
-// patterns the unscaled coordinates: design at one size, draw at another. `add` and J work in the scaled px (R.scale).
-// POSE (R.pose, mutate in place):
-//   mode 'stand' | 'walk' | 'crouch'      stride  walk phase 0..1      halfStride  px (default gait.halfStride)
-//   lift    px a swinging foot rises (NaN = gait.lift): a high step or a tuck without a second rig
-//   feet    Float64Array, two numbers per LEG instance (near, far, near, far …): u offset from the foot's rest place
-//           and v height above the ground; NaN = the mode places that foot. A one-leg rest: feet[2] = 0, feet[3] = 12
-//   yaw (radians, VIEWS) or turn      dx  sub-pixel x      sy  squash      lean  shear
-//   breath −1..1      bob  px up      crouch 0..1 (the body drops 30 % of its height)
-//   look  px the head shifts forward      nod  radians      blink 0 | 1
-//   hands   two numbers per arm instance, rest space (NaN = the arm hangs)      swing  arm swing while walking, rad (0.35)
-// VIEWS: R.pose.yaw (radians; VIEWS in sheet.js) or R.pose.turn. Every limb is drawn behind or in front of the
-// body by its depth in that view (fig.depth): from the front the hind legs go behind and the forelegs in front, from
-// the back the reverse, and the head goes behind the body; an eye shows while its spot faces the camera.
-// DRAW ORDER of one build (later shapes cover earlier ones; `add(fig, J, layer)` is called once per layer):
-//   add 'back' → the limbs behind the body in this view → [neck, head, snout, add 'head' when the head is behind the
-//   body] → body → add 'body' → [neck, head, snout, add 'head' when the head is in front] → the limbs in front →
-//   add 'front'. The 'head' layer follows the head. A part that belongs to the back (a shell, a pack) is drawn in
-//   'back', and in 'front' while fig.front < −0.2. Inside one add call your own shapes cover each other in call order.
-// J (after build): bodyU/V, headU/V, and per limb instance hipU/V/Z, jointU/V, tipU/V/Z: anchors for tools, lights
-// and chains (fig.z(J.tipZ[i]) then R.at(J.tipU[i], J.tipV[i], out)). They move in whole px (GAIT above).
-// BOXES: draw(r, x, y, z, name) reports the actor box under `name` for this call (default the `name` option): one rig
-// drawn in several sheet cells names a box per cell, `<name>:<view>`. `shadow: 'full'` draws the whole contact
-// ellipse (a floor seen from above); the default stays on the floor from the ground row down; false = none.
-//
-// Deterministic, Node-import-safe. Nothing is kept from tick to tick (typed scratch, hoisted styles); a build() does make short-lived heap numbers
-// (about 1.5 KB per figure, measured: floats handed to its shape calls are boxed where a call is not inlined).
+// THE RIDE. The body moves in whole px: the walk's bob, the crouch, the hop are rounded together, feet step in whole px, a breath lifts the top of the body
+// by held steps of 1 px. So what hangs on it keeps one outline. Under 80 px leave gait.smooth alone.
+// ORDER of one build, back to front: 'back' → limbs behind the body → [head, 'head' when the head is behind] → body → 'body' → [head, 'head'] → limbs in
+// front → 'front'. In each layer the shapes, then add(fig, J, layer, k) of createBody: J has every joint in px, k is the scale; its own numbers times k.
 
 import { createFigure } from './figure.js';
 import { footCycle, legPhase, createFootSample, GAITS } from './gait.js';
-import { contactShadow } from './shadow.js';
+import { bodyShadow } from './shadow.js';
 import { actorBoxFrom } from './sheet.js';
 import { liveStyle } from '../gfx/batch.js';
 import { Z } from '../gfx/depth.js';
-import { unitOf } from '../core/scale.js';
+import { styled } from '../core/style.js';
+import { wordOf } from '../core/options.js';
 
 const TAU = Math.PI * 2;
 
-/**
- * @typedef {Object} PlanMass
- * @property {ArrayLike<number>} ramp   dark → light
- * @property {number} [u]   centre: the body's from the root (default 0); the head's from the body centre
- * @property {number} [v]   centre height: the body's above the ground; the head's from the body centre
- * @property {number} ru @property {number} rv   half depth (along u) and half height, rest px
- * @property {number} [across]   width across / depth (default 1.2 body, 1 head): 1.4 squat, 0.6 a narrow keel
- * @property {number} [tilt]     radians
- * @property {'matte' | 'metal' | 'gloss'} [finish] @property {number} [base]
- * @property {((u: number, v: number) => number) | null} [pattern]
- */
-
-/**
- * @typedef {Object} PlanLimb
- * @property {'leg' | 'arm'} kind
- * @property {[number, number, number]} at      root (u, v, z) from the body centre
- * @property {[number, number]} len             bone lengths
- * @property {number} bend                      +1 the joint points forward, −1 backward
- * @property {[number, number, number]} r       radii root, joint, tip
- * @property {ArrayLike<number>} ramp
- * @property {boolean} [pair]                   mirror to −z (default true)
- * @property {[number, number] | [number, number, number]} [foot]   foot or claw: length forward, radius, width
- *                                              across (seen from the front and back; default from the radius)
- * @property {{ dim?: number, ramp?: ArrayLike<number> }} [far]   the far-side instance (a pair's twin, an unpaired
- *                                              limb at −z): steps darker (default 2 for a thin limb, joint radius
- *                                              under 3 px; else 1) or its own ramp
- * @property {ArrayLike<number>} [footRamp]
- * @property {number} [hand]                    hand radius (arms)
- * @property {number} [splay]                   the foot sits this much further out in z
- * @property {number | [number, number]} [home]   foot u offset from the root at rest; [near, far] staggers a pair
- * @property {number} [extend]                  px the fore part may telescope (arms)
- * @property {boolean} [caps]                   a cap on the joint in the trim ramp
- * @property {'matte' | 'metal' | 'gloss'} [finish]
- * @property {((u: number, v: number) => number) | null} [pattern]
- */
-
-/**
- * @typedef {Object} PlanOptions
- * @property {number} outline
- * @property {PlanMass & { v: number }} body
- * @property {(PlanMass & { neck?: number | { r: number, bend?: number | [number, number] },
- *   snout?: { len: number, r: number, drop?: number, ramp?: ArrayLike<number>, front?: number } }) | null} [head]
- *           neck: a radius, or { r, bend } (px it bows along u: one number, or [a third up, two thirds up]);
- *           snout.front: share of len it hangs down seen from the front (default 0.35)
- * @property {{ u: number, v: number, spread?: number, w?: number, h?: number, color?: number, emis?: number, emisGI?: number, glint?: number }} [eyes]
- *           on the head (or the body without one), from its centre; spread 0 = one eye on the centre line; glint = a
- *           1 px catch-light colour in the eye's corner toward the light (eyes 2 px or more); emis glows (emisGI
- *           default 0: it lights nothing; carry a light, characters.md §11, for a lamp that lights the room)
- * @property {PlanLimb[]} [limbs]
- * @property {{ table?: ReadonlyArray<number>, stance?: number, halfStride?: number, lift?: number, bob?: number, hop?: boolean,
- *   stagger?: number, smooth?: boolean }} [gait]   stagger: px the feet of a pair stand apart in u at rest (default the
- *           foot's radius, ≥ 1); smooth: true = no whole-px rounding of the body's ride (large close-up bodies)
- * @property {number} [scale]                   multiplies every rest number (default 1); patterns keep the unscaled (u, v)
- * @property {ArrayLike<number>} [trim]         knee caps, collars
- * @property {[number, number]} [light] @property {number} [z] @property {string} [name]
- * @property {boolean | 'full'} [shadow]        the contact shadow: true (default) on the floor from the ground row down,
- *                                              'full' the whole ellipse centred on the ground row, false none
- * @property {[number, number]} [size]          grid override (default from the extents)
- * @property {Record<string, import('./body.js').ExtraPart>} [parts]
- * @property {(fig: import('./figure.js').Figure, J: PlanJoints, layer: 'back' | 'body' | 'head' | 'front') => void} [add]
- */
+/** what the drawing reads: a row with its ramps found, its marks as patterns, every number in px
+ * @typedef {{ kind?: 'leg' | 'arm', at: [number, number, number], len: [number, number], bend: number, r: [number, number, number], ramp: ArrayLike<number>, pair?: boolean,
+ *   foot?: number[], far?: { dim?: number, ramp?: ArrayLike<number> }, footRamp?: ArrayLike<number>, hand?: number, splay?: number, home?: number | [number, number],
+ *   extend?: number, caps?: boolean, finish?: any, pattern?: any }} PlanLimb */
 
 /**
  * @typedef {Object} PlanJoints
- * @property {number} n   limb instances
+ * @property {number} n   limbs, each side counted
  * @property {number} bodyU @property {number} bodyV @property {number} headU @property {number} headV   they move in
  *           whole px from their rest places (unless gait.smooth)
  * @property {Float64Array} hipU @property {Float64Array} hipV @property {Float64Array} hipZ
@@ -199,7 +99,7 @@ function scaleMass(m, k) {
     pattern: pf ? (/** @type {number} */ u, /** @type {number} */ v) => pf(u / k, v / k) : null };
 }
 
-/** the options with every rest number × k (createPlan's `scale`) @param {PlanOptions} o @param {number} k @returns {PlanOptions} */
+/** a row with every number × k @param {any} o @param {number} k @returns {any} */
 function scaleOptions(o, k) {
   const times = (/** @type {any} */ a) => (Array.isArray(a) ? a.map((x) => x * k) : a === undefined ? undefined : a * k);
   /** @type {any} */ const out = { ...o, scale: 1, body: scaleMass(o.body, k) };
@@ -218,19 +118,69 @@ function scaleOptions(o, k) {
   });
   if (o.gait) out.gait = { ...o.gait, halfStride: times(o.gait.halfStride), lift: times(o.gait.lift), bob: times(o.gait.bob), stagger: times(o.gait.stagger) };
   if (o.size) out.size = [Math.ceil(o.size[0] * k), Math.ceil(o.size[1] * k)];
+  if (o.hands) out.hands = Array.from(o.hands, (x) => x * k);
   return out;
 }
 
+/** the steps the marks of a row add to one mass, by its name; null: it has none @param {any[]} marks @param {string} on */
+function markOf(marks, on) {
+  const list = marks.filter((m) => m.on === on);
+  if (!list.length) return null;
+  return (/** @type {number} */ u, /** @type {number} */ v) => {
+    for (const m of list) {
+      if ((m.above !== undefined && !(v > m.above)) || (m.below !== undefined && !(v < m.below))) continue;
+      if (m.every) { const x = m.bent ? u + Math.abs(v - m.bent[0]) * m.bent[1] : u; if (!(((x % m.every[0]) + m.every[0]) % m.every[0] < m.every[1])) continue; }
+      return m.step;
+    }
+    return 0;
+  };
+}
+
 /**
- * @param {PlanOptions} o
+ * A row as the drawing reads it. @param {Record<string, any>} row @param {Record<string, any>} colors @param {any} more parts of the caller's own
  */
-export function createPlan(o) {
-  const K = o.scale ?? 1;
+function readRow(row, colors, more) {
+  const { body, head, limbs = [], gait = {}, marks = [], eyes, hands, grid, parts = {} } = row;
+  const ramp = (/** @type {any} */ r, usual = 'coat') => {
+    if (r && typeof r !== 'string') return r;
+    const c = colors[r ?? usual] ?? (r === undefined || r === 'legs' ? colors.coat : undefined);
+    if (!c) throw new Error(`onMany: no ramp "${r ?? usual}" in colors (have: ${Object.keys(colors).join(', ') || 'none'})`);
+    return c;
+  };
+  const mass = (/** @type {any} */ m, /** @type {string} */ on) => ({ ...m, ramp: ramp(m.ramp), pattern: m.pattern ?? markOf(marks, on) });
+  return {
+    body: mass(body, 'body'), head: head ? { ...mass(head, 'head'), ...(head.snout ? { snout: { ...head.snout, ramp: head.snout.ramp && ramp(head.snout.ramp) } } : {}) } : null, eyes, hands, size: grid, trim: colors.trim,
+    limbs: limbs.map((/** @type {any} */ l) => ({ ...l, ramp: ramp(l.ramp, 'legs'), footRamp: l.footRamp && ramp(l.footRamp), far: l.far && { ...l.far, ramp: l.far.ramp && ramp(l.far.ramp) } })),
+    gait: { ...gait, table: typeof gait.table === 'string' ? GAITS[wordOf('onMany: gait.table', gait.table, Object.keys(GAITS))] : gait.table },
+    parts: Object.fromEntries(Object.entries({ ...parts, ...more }).map(([k, p]) => [k, { ...p, ramp: ramp(p.ramp), pattern: p.pattern ?? markOf(marks, k) }])),
+  };
+}
+
+/**
+ * The shapes of a row, for drawing: every point as [on the head, u near, u far, v, z], × k. A shape lies in the layer of its part.
+ * @param {any[]} list @param {number} k @param {Record<string, any>} parts
+ */
+const readShapes = (list, k, parts) => list.map((s) => {
+  if (!parts[s.part]) throw new Error(`onMany: a shape of "${s.part}", which parts does not have (have: ${Object.keys(parts).join(', ') || 'none'})`);
+  const on = (/** @type {number} */ i) => ((Array.isArray(s.on) ? s.on[i] : s.on) === 'head' ? 1 : 0), two = (/** @type {any} */ u) => (Array.isArray(u) ? u : [u, u]);
+  const pts = (s.line ?? [s.ball]).map((/** @type {any[]} */ p, /** @type {number} */ i) => [on(i), two(p[0])[0] * k, two(p[0])[1] * k, p[1] * k, (p[2] ?? 0) * k]);
+  const r = (/** @type {number} */ i) => { const v = Array.isArray(s.r) ? s.r[i] : s.r; return v === 0 ? 0.5 : v * k; };
+  return { part: s.part, layer: parts[s.part].layer ?? 'front', side: s.side, pair: s.pair === true, ball: !!s.ball, across: s.across ?? 1, tilt: s.tilt ?? 0, pts, r: pts.map((/** @type {any} */ _, /** @type {number} */ i) => r(i)), rv: s.ball ? s.r[1] * k : 0 };
+});
+
+/**
+ * A body from masses and limbs, scale 1 at `k` 1. What a row says: the header.
+ * @param {{ row: Record<string, any>, colors: Record<string, any>, size?: number, k?: number, light?: ArrayLike<number>, outline?: number | null, edge?: any, mat?: any,
+ *   shadow?: boolean | 'full', z?: number, name?: string, parts?: Record<string, any>, add?: (fig: import('./figure.js').Figure, J: PlanJoints, layer: string, k: number) => void }} q
+ */
+export function rigMany(q) {
+  const UK = q.k ?? 1, K = q.size === undefined ? UK : Math.round((q.size / (q.row.body.v + q.row.body.rv)) * 1e9) / 1e9;
+  /** @type {any} */ let o = readRow(q.row, q.colors, q.parts);
   if (K !== 1) o = scaleOptions(o, K);
+  o = styled({ ...o, outline: q.outline, light: q.light, edge: q.edge, mat: q.mat, shadow: q.shadow, z: q.z, name: q.name }, o.body.ramp, o.head && o.head.ramp);
+  const add = q.add, SHAPES = readShapes(q.row.shapes ?? [], K, o.parts);
   const body = o.body, head = o.head ?? null, specs = o.limbs ?? [], gt = o.gait ?? {};
-  // the gait's px defaults (half stride 3, lift 2, bob 1 at 640 × 360) follow the frame (core/scale.js; `unit`
-  // overrides); give your own from the body's leg length for a body that is large or small in its frame
-  const UK = /** @type {any} */ (o).unit ?? unitOf();
+  // (the gait's own px, half stride 3, lift 2, bob 1 at 640 x 360, follow the frame; give your own from the length of the legs)
   const table = gt.table ?? GAITS.biped, stance = gt.stance ?? 0.62, lift = gt.lift ?? Math.max(1, 2 * UK), bobA = gt.bob ?? Math.max(1, UK);
   const hop = gt.hop === true, smooth = gt.smooth === true;
   const bodyAcross = body.across ?? 1.2, headAcross = head?.across ?? 1;
@@ -238,7 +188,7 @@ export function createPlan(o) {
   /** @type {number[]} */ const inst = [];
   specs.forEach((sp, k) => { inst.push(k); if (sp.pair !== false) inst.push(k); });
   const n = inst.length;
-  if (n > 16) throw new Error('createPlan: at most 16 limb instances');
+  if (n > 16) throw new Error('onMany: at most 16 limbs, each side counted');
   const SIDE = new Float64Array(n), LEG = new Int8Array(n), ARM = new Int8Array(n);
   { let legI = 0, armI = 0; const seen = new Uint8Array(specs.length);
     for (let i = 0; i < n; i++) {
@@ -309,7 +259,7 @@ export function createPlan(o) {
     top = Math.max(top, body.v + sp.at[1] + L);
   }
   const GW = o.size ? o.size[0] : Math.ceil(ext * 2) + 14, GH = o.size ? o.size[1] : Math.ceil(top + lift * 3) + 12;
-  const fig = createFigure({ size: [GW, GH], outline: o.outline, light: o.light ?? [-0.6, -0.8], parts, root: [GW >> 1, GH - 4] });
+  const fig = createFigure({ size: [GW, GH], outline: o.outline, ownLine: o.ownLine, edge: o.edge, light: o.light ?? [-0.6, -0.8], parts, root: [GW >> 1, GH - 4] });
   const P = fig.part;
   const LB = new Uint8Array(NS), LM = new Uint8Array(NS), LF = new Uint8Array(NS), FB = new Uint8Array(NS), FM = new Uint8Array(NS), FF = new Uint8Array(NS), SPLIT = new Uint8Array(NS);
   specs.forEach((sp, k) => {
@@ -320,16 +270,16 @@ export function createPlan(o) {
   const TB = o.trim ? P.trimB : 0, TF = o.trim ? P.trim : 0;
 
   const zz = o.z ?? Z.ACTOR;
-  const S_FIG = liveStyle({ z: zz, occ: 0, emis: 0, emisGI: null, outline: null, shade: 'flat' });
+  const S_FIG = liveStyle({ z: zz, occ: 0, emis: 0, emisGI: null, outline: null, shade: 'flat', mat: o.mat ?? 0 });
   // a glowing eye glows but lights nothing (emisGI 0): an eye with emisGI above 0 lights a pale disc round the figure
-  const S_EYE = liveStyle({ z: zz - 0.004, occ: 0, emis: o.eyes?.emis ?? 0, emisGI: o.eyes?.emisGI ?? 0, outline: null, shade: 'flat' });
+  const S_EYE = liveStyle({ z: zz - 0.004, occ: 0, emis: o.eyes?.emis ?? 0, emisGI: o.eyes?.emisGI ?? 0, outline: null, shade: 'flat', mat: o.mat ?? 0 });
   const ZS = new Float64Array([zz]);
 
   const pose = {
     /** @type {'stand' | 'walk' | 'crouch'} */ mode: 'stand',
     stride: 0, halfStride: gt.halfStride ?? 3 * UK, lift: NaN, yaw: NaN, turn: 1, dx: 0, sy: 1, lean: 0,
-    breath: 0, bob: 0, crouch: 0, look: 0, nod: 0, blink: 0, swing: 0.35,
-    hands: new Float64Array(Math.max(2, nArms * 2)).fill(NaN),
+    breath: 0, bob: 0, crouch: 0, look: 0, nod: 0, blink: 0, swing: 0.35, /** radians the walk goes off the way it faces: a crab's is a quarter turn */ way: 0,
+    hands: new Float64Array(Math.max(2, nArms * 2)).fill(NaN).map((v, i) => o.hands?.[i] ?? v),
     /** two numbers per leg instance: u offset from the foot's rest place, v height above the ground (NaN = the mode's) */
     feet: new Float64Array(Math.max(2, nLegs * 2)).fill(NaN),
   };
@@ -344,7 +294,10 @@ export function createPlan(o) {
   const FS = createFootSample(), A = new Float64Array(2), RL = new Float64Array(3);
   const DEP = new Float64Array(n), ORD = new Int8Array(n), BB = new Float64Array(4), HS = new Float64Array(4);
   const ex = o.eyes, eyes = { n: 0, x: new Int32Array(2), y: new Int32Array(2), on: new Uint8Array(2), h: ex?.h ?? 2, w: ex?.w ?? 1 };
-  const eyeCol = ex?.color ?? o.outline, LX = new Float64Array(o.light ?? [-0.6, -0.8]);
+  const eyeCol = ex?.color ?? o.outline;
+  /** the eyes as they are drawn over the figure, px from its root */
+  const marks = { n: 0, x: new Int16Array(4), y: new Int16Array(4), w: new Uint8Array(4), h: new Uint8Array(4), c: new Int32Array(4) };
+  const mark = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ c) => { const k = marks.n++; marks.x[k] = x; marks.y[k] = y; marks.w[k] = w; marks.h[k] = h; marks.c[k] = c; };
   let mode = /** @type {string} */ ('stand');
   // the neck: a radius and up to two bows along u (a third and two thirds of the way up)
   const nk = head ? head.neck : undefined, neckR = typeof nk === 'object' ? nk.r : nk ?? 0;
@@ -418,6 +371,25 @@ export function createPlan(o) {
     } else if (sp.hand) { fig.z(tz); fig.ellipse(tu, tv, sp.hand, sp.hand * 0.95, fpart); }
   }
 
+  /** the shapes of the row in a layer, then the caller's own @param {string} layer */
+  function more(layer) {
+    for (let i = 0; i < SHAPES.length; i++) {
+      const s = SHAPES[i], id = P[s.part];
+      if ((s.side === 'rear' && fig.front > 0.3 ? 'back' : s.layer) !== layer || (s.side === 'fore' && !(fig.front > -0.3))) continue;
+      for (let e = s.pair ? -1 : 1; e <= 1; e += 2) {
+        const w = e < 0 ? 2 : 1;
+        for (let j = s.ball ? 0 : 1; j < s.pts.length; j++) {
+          const b = s.pts[j], ub = (b[0] ? J.headU : J.bodyU) + b[w], vb = (b[0] ? J.headV : J.bodyV) + b[3], zb = e * b[4];
+          if (s.ball) { fig.z(zb); fig.solid(s.across); fig.ellipse(ub, vb, s.r[0], s.rv, id, s.tilt); fig.solid(0); continue; }
+          const a = s.pts[j - 1], ua = (a[0] ? J.headU : J.bodyU) + a[w], va = (a[0] ? J.headV : J.bodyV) + a[3], za = e * a[4];
+          if (za === zb) { fig.z(za); fig.capsule(ua, va, ub, vb, s.r[j - 1], s.r[j], id); } else fig.capsuleZ(ua, va, za, ub, vb, zb, s.r[j - 1], s.r[j], id);
+        }
+      }
+      fig.z(0);
+    }
+    if (add) add(fig, J, layer, K);
+  }
+
   function build() {
     const p = pose;
     mode = p.mode;
@@ -447,14 +419,15 @@ export function createPlan(o) {
       if (LEG[i] >= 0) {
         const g = LEG[i], pu = p.feet[2 * g], pv = p.feet[2 * g + 1], walk = mode === 'walk';
         // at rest the feet of a pair stand apart in u (HOME holds near and far); a walk starts from the spec's own home
-        let fu = hu + (walk ? (HOME[2 * k] + HOME[2 * k + 1]) * 0.5 : HOME[2 * k + (sd < 0 ? 1 : 0)]), fv = (sp.foot ? sp.foot[1] : sp.r[2]) + 0.2;
+        let fu = hu + (walk ? (HOME[2 * k] + HOME[2 * k + 1]) * 0.5 : HOME[2 * k + (sd < 0 ? 1 : 0)]), fv = (sp.foot ? sp.foot[1] : sp.r[2]) + 0.2, fz = 0;
         if (pu === pu && pv === pv) { fu = hu + (HOME[2 * k] + HOME[2 * k + 1]) * 0.5 + pu; fv += pv; }      // a foot target
         else if (walk) {
           footCycle(FS, legPhase(p.stride, table, g), stance, p.halfStride, liftNow);
-          const du = FS.x, dv = hop ? hopLift * 0.5 - FS.y * 0.3 : -FS.y;
+          const du = p.way ? FS.x * Math.cos(p.way) : FS.x, dv = hop ? hopLift * 0.5 - FS.y * 0.3 : -FS.y;
+          if (p.way) { fz = FS.x * Math.sin(p.way); if (!smooth) fz = Math.round(fz); }
           fu += smooth ? du : Math.round(du); fv += smooth ? dv : Math.round(dv);
         }
-        J.tipU[i] = fu; J.tipV[i] = fv; J.tipZ[i] = hz + sd * (sp.splay ?? 0);
+        J.tipU[i] = fu; J.tipV[i] = fv; J.tipZ[i] = hz + sd * (sp.splay ?? 0) + fz;
       } else {
         const a = ARM[i];
         let tu = p.hands[2 * a], tv = p.hands[2 * a + 1];
@@ -474,7 +447,7 @@ export function createPlan(o) {
       while (j >= 0 && DEP[ORD[j]] > d) { ORD[j + 1] = ORD[j]; j--; }
       ORD[j + 1] = v;
     }
-    if (o.add) o.add(fig, J, 'back');
+    more('back');
     for (let j = 0; j < n; j++) { const i = ORD[j]; if (DEP[i] < -0.01) limb(i, false); }
     // ---- head position (its look and nod offsets in whole px) ----
     let hU = 0, hV = 0, headBehind = false;
@@ -484,18 +457,18 @@ export function createPlan(o) {
       headBehind = fig.depth(head.u ?? 0, 0) < -0.5;
       J.headU = hU; J.headV = hV;
       HS[0] = hU; HS[1] = hV; HS[2] = bu; HS[3] = bv;
-      if (headBehind) { headShapes(); if (o.add) o.add(fig, J, 'head'); }     // the 'head' layer follows the head
+      if (headBehind) { headShapes(); more('head'); }     // the 'head' layer follows the head
     }
     // ---- body ----
     fig.z(0); fig.solid(bodyAcross);
     fig.ellipse(bu, bv + br * 0.5, body.ru, brv, P.body, body.tilt ?? 0);
     fig.solid(0);
-    if (o.add) o.add(fig, J, 'body');
+    more('body');
     if (head && !headBehind) headShapes();
-    if (o.add && !headBehind) o.add(fig, J, 'head');
+    if (!headBehind) more('head');
     for (let j = 0; j < n; j++) { const i = ORD[j]; if (DEP[i] >= -0.01) limb(i, true); }
     fig.z(0);
-    if (o.add) o.add(fig, J, 'front');
+    more('front');
     fig.finish();
     // ---- eyes: each shows while its spot faces the camera; the rect is centred on the spot and kept inside the head ----
     eyes.n = 0;
@@ -522,6 +495,14 @@ export function createPlan(o) {
         eyes.x[e] = x; eyes.y[e] = y; eyes.on[e] = vis ? 1 : 0; if (vis) eyes.n++;
       }
       fig.z(0);
+    }
+    marks.n = 0;
+    if (eyes.n) for (let e = 0; e < 2; e++) {
+      if (!eyes.on[e]) continue;
+      const x = eyes.x[e], y = eyes.y[e], w = eyes.w;
+      if (pose.blink) { mark(x, y + eyes.h - 1, w + 1, 1, o.outline); continue; }
+      mark(x, y, w, eyes.h, eyeCol);
+      if (ex.glint !== undefined && w > 1) mark(x + (fig.lit[0] < 0 ? 0 : w - 1), y, 1, 1, ex.glint);
     }
   }
 
@@ -567,7 +548,7 @@ export function createPlan(o) {
 
   /** @param {number} hU @param {number} hV @param {number} part */
   function snoutShape(hU, hV, part) {
-    const sn = /** @type {NonNullable<NonNullable<PlanOptions['head']>['snout']>} */ (/** @type {any} */ (head).snout);
+    const sn = /** @type {any} */ (head).snout;
     const f = fig.front > 0 ? fig.front * fig.front * fig.front : 0, d = sn.drop ?? 0, hu = /** @type {any} */ (head).ru * 0.5;
     fig.capsule(hU + hu, hV - d, hU + hu + sn.len, hV - d - sn.len * (0.1 + (sn.front ?? 0.35) * f), sn.r, sn.r * 0.75, part);
   }
@@ -582,20 +563,16 @@ export function createPlan(o) {
     b.style(S_FIG); fig.draw(b, rx, ry);
     if (eyes.n) {
       b.style(S_EYE);
-      for (let e = 0; e < 2; e++) {
-        if (!eyes.on[e]) continue;
-        if (pose.blink) b.rect(rx + eyes.x[e], ry + eyes.y[e] + eyes.h - 1, eyes.w + 1, 1, o.outline);
-        else {
-          b.rect(rx + eyes.x[e], ry + eyes.y[e], eyes.w, eyes.h, eyeCol);
-          if (ex && ex.glint !== undefined && eyes.w > 1) b.rect(rx + eyes.x[e] + (LX[0] < 0 ? 0 : eyes.w - 1), ry + eyes.y[e], 1, 1, ex.glint);
-        }
-      }
+      for (let k = 0; k < marks.n; k++) b.rect(rx + marks.x[k], ry + marks.y[k], marks.w[k], marks.h[k], marks.c[k]);
     }
-    if (o.shadow !== false && r.fx) contactShadow(r.fx, rx, ry, body.ru * 2.2, zn + 0.004, 0, 0.5, 3, 0x000000, o.shadow === 'full');
+    if (o.shadow !== false && r.fx) bodyShadow(r, fig, rx, ry, zn + 0.004, o.shadow, body.ru * 2.2);
     const nm = name ?? o.name;
     if (nm) actorBoxFrom(nm, fig, rx, ry, r.time ?? 0);
   }
   const at = (/** @type {number} */ u, /** @type {number} */ v, /** @type {Float64Array | number[]} */ out) => fig.at(u, v, out);
   const bounds = (/** @type {number} */ x, /** @type {number} */ y) => fig.bounds(Math.round(x), Math.round(y), BB);
-  return { pose, J, fig, part: P, build, draw, at, bounds, eyes, scale: K, styles: { fig: S_FIG, eye: S_EYE } };
+  return { pose, J, fig, part: P, build, draw, at, bounds, eyes, faceMarks: marks, shapes: SHAPES, scale: K, styles: { fig: S_FIG, eye: S_EYE }, colors: [...fig.colors.slice(1), ...(ex ? [eyeCol, ex.glint ?? eyeCol] : [])],
+    /** px a whole stride carries it, and which limbs are legs, which arms, in the order of the tables */
+    pace: () => (2 * pose.halfStride) / stance, legs: inst.flatMap((_, i) => (LEG[i] >= 0 ? [i] : [])), arms: inst.flatMap((_, i) => (ARM[i] >= 0 ? [i] : [])),
+    /** px a leg's tip is over where it stands @param {number} i */ over: (i) => J.tipV[i] - ((specs[inst[i]].foot?.[1] ?? specs[inst[i]].r[2]) + 0.2), /** px wide its foot is @param {number} i */ sole: (i) => 2 * (specs[inst[i]].foot?.[1] ?? specs[inst[i]].r[2]) };
 }

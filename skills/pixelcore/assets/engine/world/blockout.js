@@ -1,6 +1,6 @@
 // @ts-check
 // world/blockout — a PLAN becomes a first render. A plan is plain JSON that says what a picture is made of, from any
-// source (a reference read by scripts/refkit.mjs plan, or a text brief filled in by hand): depth PLANES, the big
+// source (a reference read by refkit.mjs plan, or a text brief): depth PLANES, the big
 // SHAPES on each plane as simple geometry with a FORM and a MATERIAL, the LIGHT (key, fill, haze, local sources,
 // mirrors) and where things MOVE. Nothing in a plan is px of one frame: places and boxes are fractions of the scene
 // box, lengths (cell, period, amp, radius) are fractions of the frame's SHORTER side, so one plan builds at any size.
@@ -14,12 +14,12 @@
 //   const grid = planGrid(plan, [W, H]);                        // a game: collision from the same plan (bakeScene({ grid, … }))
 //
 // The blockout is the composition at the right size with flat masses in the right tones, simple forms (a normal per
-// form kind) and the lights placed: a START the builder refines shape by shape with the surface primitives, and
-// compares region by region (refkit regions). It is not final art, and it never reads the reference's px.
+// form kind) and the lights placed: a START, refined shape by shape with the surface primitives and compared region by
+// region (refkit regions). It never reads the reference's px.
 //
 // What the first frame gets without being asked:
-//   the sky     a box on the 'sky' plane is painted in PLAN_SKY_TONES tones of its ramp, darkest at its top, with
-//               seams that undulate along the layer's own px (tones: 'seen' keeps the flat fill a picture gave)
+//   the sky     shows the plan's own tones (unlit, unless a shape has `light` or `emis`): a box in PLAN_SKY_TONES tones
+//               of its ramp, darkest at its top, their seams wavy (tones: 'seen' keeps a picture's flat fill)
 //   B.colors    the palette of the first frame: the plan's colours, the sky's tones and, for every lit material, what
 //               the light makes of it: its tones under the fill, under the key at every level and, inside a lamp's
 //               radius, under the lamp at every level WITH the key at every level (the key held while the lamp falls
@@ -32,20 +32,22 @@
 // Plan (version 1; every field of a shape is optional except id, plane, shape):
 //   tones 'local' | 'seen'  local (default): a material's own colour, the haze and light come on top · seen: read from a
 //                          picture, both are already in the tones, so the stack loads with no depth fog
+//   view 'above'           the play plane is a floor seen from above
 //   size [w, h]            the frame the plan was written for · scene [w, h] the scene box in px of that frame (≥ size)
 //   start [x, y]           a scene larger than the frame: the point the FIRST VIEW is centred on, as fractions of the
 //                          scene (a game: where the hero stands). Default: the scene's left end, at its foot
 //   palette { colors, ramps: { name: [0xRRGGBB dark → light] } }          at most 256 colours in all
 //   planes [{ name, depth, parallax?, haze?, value: [lo, hi] }]            depth 0 = the play plane, 0 … 1 behind it
-//                          (1 farthest; a plane named 'sky' is the open backdrop), < 0 in front. value = L ×100 it spans.
-//   shapes [{ id, plane, shape, form?, material?, role?, tone?, group?, figure? }]
+//                          (1 farthest; 'sky' is the open backdrop), < 0 in front. value = L ×100 it spans.
+//   shapes [{ id, plane, shape, form?, material?, role?, tone?, group?, figure?, hero? }]
 //     shape    { box: [x, y, w, h], kind?: 'rect' | 'ellipse' } | { outline: [[x, y], …] } | { mask, index }, + edge?
 //     form     { kind: 'flat' | 'plane' | 'round' | 'relief', pitch?, yaw?, horizon?, of?, bands?, ridged?, facet? }   (degrees)
-//     material { ramp: name | [colours], body?, pattern?: { kind, cell }, wear?, emis?, cast?, light?: { receive, gloss, transl, reflect, unlit } }
+//     material { ramp: name | [colours], body?, pattern?: { kind, cell }, wear?, emis?, cast?, light?: LightProps (gfx/material.js) }
 //              cast 'none' (light lands on it) | 'form' (keeps its own light, throws a short shadow: the default a brief gives a
 //              mass on the play plane) | 'slab' (lit top, its face in its own umbra: ground or a ledge seen in section)
-//     role     'mass' | 'opening' | 'accent' | 'light' · group: shapes that are instances of one kind of object
+//     role     'mass' | 'opening' | 'accent' | 'light' · group: shapes of one kind of object
 //     figure   true: the box of a person or an animal (its height is the figure's height); never a caster
+//     hero     true: what the picture is about
 //   light  { key: { azimuth, elevation, behind?, color, intensity }, fill: { near, far }, haze: { color, from, to },
 //            lamps: [{ x, y, plane, color, radius }], mirrors: [{ axis: 'x' | 'y', line, plane }] }
 //            azimuth: the screen angle the key COMES FROM (0 = from the right, 90 = from above, 180 = from the left);
@@ -54,22 +56,25 @@
 //            ambient = linear(fill), tinted toward the haze colour (its strongest channel keeps the whole value, a
 //            channel the haze lacks keeps half): fill 0.2 → ambient 0.03, 0.4 → 0.13, 0.5 → 0.21. An env.ambient.near
 //            of .10–.20 is a fill.near of 0.35–0.48; under fill 0.25 (ambient 0.05) the shade is close to black.
-//   motion [{ shape, op: 'move' | 'turn' | 'warp' | 'flow' | 'cycle' | 'flicker', field?, amp?, period? }]
-//            one row per shape and op: two rows that move one shape the same way are a contradiction
+//   motion [{ shape, op: 'move' | 'turn' | 'warp' | 'flow' | 'cycle' | 'flicker', field?, amp?, period?, pin? }]
+//            one row per shape and op · pin [u, v]: where it is held, shares of its box
 //   regions [{ name, box, shape?, L?, expect? }]                            what the region checks compare. L: the tone
 //            (Oklab L x 100) or the [low, high] band the region is meant to hold, when the plan's light cannot say;
 //            expect: 'shade' = it is meant to lie in cast shadow (the own-shadow look item leaves it out)
 //
-// No import from paint/ or live/: the painters are handed in (`paint`). The key is the engine's one key convention
-// (gfx/lightenv.js keyLight: the same two angles give the same env fields here and in a scene written by hand).
+// No painter is imported from paint/ or live/: they are handed in (`paint`). The key is the engine's one key convention
+// (gfx/lightenv.js keyLight: the same two angles give the env fields of a scene written by hand).
 
 import { layerStack, STACK_MAX_PLANES } from './stack.js';
 import { parseGrid, TILE, TILE_SIZE } from './grid.js';
 import { scaleOf } from '../core/scale.js';
 import { hexToOklab, oklabToHex } from '../core/math.js';
+import { takes } from '../core/options.js';
 import { keyLight } from '../gfx/lightenv.js';
 import { gradeColor } from '../gfx/palette.js';
 import { OCC_CAST } from '../gfx/pixelbuf.js';
+import { quietField } from '../paint/quiet.js';
+import { seenIn } from './bake.js';
 
 export const PLAN_VERSION = 1;
 /** most colours one palette holds (gfx/palette.js) */
@@ -80,11 +85,13 @@ export const PLAN_ROUND = Object.freeze(['sphere', 'dome', 'cylinder', 'cylinder
 export const PLAN_PATTERNS = Object.freeze(['courses', 'boards', 'panels', 'tiles', 'scales', 'weave', 'clumps', 'streaks', 'cells', 'grain', 'marks', 'none']);
 export const PLAN_OPS = Object.freeze(['move', 'turn', 'warp', 'flow', 'cycle', 'flicker']);
 /** the field kinds of live/field.js createField (FIELD_KINDS there; no import from live/: keep the two lists equal) */
-export const PLAN_FIELDS = Object.freeze(['wind', 'wave', 'ripple', 'noise', 'pulse', 'disturb']);
+export const PLAN_FIELDS = Object.freeze(['wind', 'wave', 'ripple', 'noise', 'pulse', 'disturb', 'vortex', 'curl', 'orbit', 'home', 'front']);
 export const PLAN_ROLES = Object.freeze(['mass', 'opening', 'accent', 'light']);
 export const PLAN_EDGES = Object.freeze(['wobble', 'chip', 'scallop', 'step']);
 /** the tones a sky box is painted in, top to bottom (a sky is 6 to 8 tones, never one fill) */
 export const PLAN_SKY_TONES = 7;
+/** what no light falls on shows as painted: the grade would press the light tones of a sky together */
+const SKY_LIGHT = { unlit: true };
 /** what a lamp's pool reaches: its colour × this (a point light of intensity 1: lights.k 3 × about .5) */
 export const PLAN_LAMP_REACH = 1.5;
 /** the farthest (Oklab) a lit tone of the first frame may lie from a palette entry while the palette has room */
@@ -113,6 +120,28 @@ export function planShapeBox(d) {
 }
 
 /**
+ * Is a point inside a plan shape: its outline, its ellipse or its box? u, v and the shape are fractions of one box.
+ * @param {any} d a shape description @param {number} u @param {number} v
+ */
+function shapeHas(d, u, v) {
+  const b = planShapeBox(d);
+  if (!b) return false;
+  if (Array.isArray(d.outline)) return inOutline(d.outline, u, v);
+  const x = (2 * (u - b[0])) / b[2] - 1, y = (2 * (v - b[1])) / b[3] - 1;   // -1 .. 1 across the box
+  return d.kind === 'ellipse' ? x * x + y * y <= 1 : x >= -1 && x < 1 && y >= -1 && y < 1;
+}
+
+/** How createWarp (live/painted.js) holds a thing at a pin [u, v]: by the side of its box the pin lies nearest to. Held at
+ *  the left or right its columns move, and a wind lifts them by a quarter of what it pushes: hence the gain. null without a
+ *  pin and for one in the middle. @param {any} p */
+function heldAt(p) {
+  if (!isPair(p)) return null;
+  const d = { top: p[1], bottom: 1 - p[1], left: p[0], right: 1 - p[0] };
+  const pin = /** @type {(keyof typeof d)[]} */ (Object.keys(d)).reduce((a, b) => (d[b] < d[a] ? b : a));
+  return d[pin] >= 0.5 ? null : pin === 'left' || pin === 'right' ? { axis: 'cols', pin, gain: 4 } : { axis: 'rows', pin, gain: 1 };
+}
+
+/**
  * What a plan lacks or contradicts. Each line starts with `missing:`, `invalid:` or `contradiction:` and names the
  * field. An empty list means blockoutScene can load it.
  * @param {any} plan @returns {string[]}
@@ -126,6 +155,7 @@ export function validatePlan(plan) {
   if (plan.tones != null && plan.tones !== 'seen' && plan.tones !== 'local') bad(`tones is "${plan.tones}": 'local' (a material's own colour; the haze and the light come on top) or 'seen' (read from a picture: both are already in them)`);
   if (plan.scene != null && !isPair(plan.scene)) bad('scene must be [w, h] px of the frame in `size`');
   else if (isPair(plan.scene) && isPair(plan.size) && (plan.scene[0] < plan.size[0] || plan.scene[1] < plan.size[1])) con(`scene ${plan.scene.join('x')} is smaller than the frame ${plan.size.join('x')}: a scene is one frame or more`);
+  if (plan.view != null && plan.view !== 'side' && plan.view !== 'above') bad(`view is "${plan.view}": 'side' (the default) or 'above' (the play plane is a floor seen from above)`);
   if (plan.start != null && !(isPair(plan.start) && in01(plan.start[0]) && in01(plan.start[1]))) bad('start is [x, y]: the point the first view is centred on, as fractions of the scene (0..1)');
   // palette
   const ramps = plan.palette && plan.palette.ramps && typeof plan.palette.ramps === 'object' ? plan.palette.ramps : null;
@@ -168,7 +198,7 @@ export function validatePlan(plan) {
   // shapes
   const shapes = Array.isArray(plan.shapes) ? plan.shapes : [];
   if (!shapes.length) miss('shapes: the big masses of each plane, each { id, plane, shape, form, material }');
-  const ids = new Set(), reflectOn = new Set();
+  const ids = new Set(), reflectOn = new Set(), /** @type {Map<any, { at: number, ids: string[] }>} plane nobody made -> its line and its shapes */ lost = new Map();
   let onPlay = 0;
   const playName = (planes.find((/** @type {any} */ p) => p && p.depth === 0 && p.name !== 'sky') || {}).name;
   for (const s of shapes) {
@@ -176,7 +206,7 @@ export function validatePlan(plan) {
     if (!id) { bad('a shape has no id'); continue; }
     if (ids.has(id)) bad(`two shapes have the id "${id}"`);
     ids.add(id);
-    if (!names.has(s.plane)) bad(`shapes.${id}.plane "${s.plane}" is not a plane`);
+    if (!names.has(s.plane)) { const l = lost.get(s.plane); if (l) l.ids.push(id); else { lost.set(s.plane, { at: out.length, ids: [id] }); bad(`shapes.${id}.plane "${s.plane}" is not a plane`); } }
     if (s.plane === playName) onPlay++;
     const d = s.shape;
     if (!d || typeof d !== 'object') miss(`shapes.${id}.shape: { box: [x, y, w, h] } or { outline: [[x, y], …] } in fractions of the scene`);
@@ -220,17 +250,19 @@ export function validatePlan(plan) {
       if (m.cast != null && !CASTS.includes(m.cast)) bad(`shapes.${id}.material.cast "${m.cast}" (${CASTS.join(', ')})`);
       const lp = m.light;
       if (lp != null) {
-        for (const k of ['receive', 'gloss', 'transl', 'reflect']) if (lp[k] != null && !in01(lp[k])) bad(`shapes.${id}.material.light.${k} is 0..1`);
+        for (const k of ['receive', 'gloss', 'transl', 'reflect', 'key', 'lamps']) if (lp[k] != null && !in01(lp[k])) bad(`shapes.${id}.material.light.${k} is 0..1`);
         if (lp.unlit && (lp.gloss > 0 || lp.reflect > 0 || lp.transl > 0)) con(`shapes.${id}.material.light is unlit and also glossy, reflective or translucent: an unlit surface shows its own tone and takes no light`);
         if (lp.reflect > 0) reflectOn.add(s.plane);
       }
     }
     if (s.role != null && !PLAN_ROLES.includes(s.role)) bad(`shapes.${id}.role "${s.role}" (${PLAN_ROLES.join(', ')})`);
     if (s.figure != null && typeof s.figure !== 'boolean') bad(`shapes.${id}.figure is true or false (true: the box of a person or an animal)`);
+    if (s.hero != null && typeof s.hero !== 'boolean') bad(`shapes.${id}.hero is true or false (true: what the eye goes to first)`);
     if (s.figure === true && m && (m.cast === 'slab' || m.cast === 'form')) con(`shapes.${id} is a figure and its material casts (cast '${m.cast}'): a figure is drawn by the figure kit and throws its own contact shadow; the loader paints its stand-in with cast 'none'`);
     if (s.role === 'light' && m && !(m.emis > 0)) con(`shapes.${id} has the role light but its material emits nothing (material.emis)`);
     if ((s.role === 'light' || s.role === 'opening') && m && (m.cast === 'slab' || m.cast === 'form')) con(`shapes.${id} is ${s.role === 'light' ? 'a light source' : 'an opening'} and its material casts (cast '${m.cast}'): a light source and a hole in a mass do not block light; the loader paints them with cast 'none'`);
   }
+  for (const [p, l] of lost) if (l.ids.length > 1) out[l.at] = `invalid: ${l.ids.length} shapes stand on "${p}", which is not a plane (have: ${[...names].join(', ')}): ${l.ids.slice(0, 6).join(', ')}${l.ids.length > 6 ? ' …' : ''}`;
   if (shapes.length && playName && !onPlay) miss(`a shape on the play plane "${playName}": the plane the eye and any actor stand on has nothing`);
   // light
   const L = plan.light;
@@ -278,6 +310,15 @@ export function validatePlan(plan) {
     if (mo.field != null && !PLAN_FIELDS.includes(mo.field)) bad(`motion[${i}].field "${mo.field}" (${PLAN_FIELDS.join(', ')})`);
     if ((mo.op === 'warp' || mo.op === 'flow') && mo.field == null) miss(`motion[${i}].field: a ${mo.op} follows a field (${PLAN_FIELDS.join(', ')})`);
     if (mo.period != null && !(mo.period > 0)) bad(`motion[${i}].period is seconds > 0`);
+    if (mo.pin != null && !isPair(mo.pin)) bad(`motion[${i}].pin is [u, v], shares of the shape's own box ([0.5, 0.5] holds it at its centre)`);
+  }
+  if (plan.event) {
+    const e = plan.event, share = (/** @type {any} */ v) => v == null || (isNum(v) && v >= 0 && v <= 1);
+    if (typeof e !== 'object' || Array.isArray(e)) bad('event is a row { kind, at, x, y } (live/cue.js), or false: nothing happens');
+    else {
+      if (!share(e.x) || !share(e.y)) bad('event.x and event.y are shares of the scene, 0 to 1');
+      if (e.at != null && ![].concat(e.at).every((v) => isNum(v) && v >= 0)) bad('event.at is a second of the loop, or a list of them');
+    }
   }
   const rn = new Set();
   for (const [i, r] of (plan.regions || []).entries()) {
@@ -331,6 +372,11 @@ export function planStack(plan) {
 const lin1 = (/** @type {number} */ c) => { const v = c / 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
 const linOf = (/** @type {number} */ hex) => [lin1((hex >> 16) & 255), lin1((hex >> 8) & 255), lin1(hex & 255)];
 
+/** Is the plan lit by its lamps: a dark fill and a key that hardly lights a front? @param {any} plan */
+const night = (plan) => { const L = plan.light || {}, k = L.key; return !!(L.lamps && L.lamps.length) && (!L.fill || !(L.fill.near > 0.42)) && !(k && (isNum(k.intensity) ? k.intensity : 1) * Math.sin(((isNum(k.elevation) ? k.elevation : 45) * Math.PI) / 180) > 0.35); };
+/** The scene px over which the camera stands to see px `L` of a layer of parallax p in its middle (kept inside the scene): the way back of seenIn. @param {number} p @param {number} L @param {number} v @param {number} size */
+const worldOf = (p, L, v, size) => { const over = size - v; if (over <= 0) return L; const cam = p > 0 ? Math.max(0, Math.min(over, (L - v / 2) / p)) : 0; return L - cam * p + cam; };
+
 /** Body tone of a plan shape. @param {any} s @param {Record<string, number[]>} ramps @returns {number} 0xRRGGBB */
 export function planTone(s, ramps) {
   const m = s.material || {}, ramp = Array.isArray(m.ramp) ? m.ramp : ramps[m.ramp];
@@ -358,31 +404,45 @@ export function blockoutNormal(form, u, v, out) {
   }
 }
 
+const BLOCKOUT_SCENE_OPTIONS = takes('blockoutScene', 'view seed figures spare quiet paint');
+
 /**
  * Load a plan: the layer stack, one bake stage per plane, the light as an env patch, and the lamps, mirrors, motion
  * and regions in px of this view. Throws when validatePlan finds a problem that stops the load (no size, no planes).
  * @param {any} plan
- * @param {{ view?: [number, number], seed?: number, figures?: boolean, spare?: number,
+ * @param {{ view?: [number, number], seed?: number, figures?: boolean, spare?: number, quiet?: boolean,
  *   paint?: { shapeOf: Function, formOf: Function, materialOf: Function, paintSurface: Function } | null }} [o]
  *   view: the frame to build at (default plan.size; any size: the plan is fractions) · paint: the surface primitives
  *   (paint/form-*.js); without them every shape is a flat fill in its body tone with the normal of its form kind ·
+ *   quiet: false paints everything alike; else, where a shape says hero: true, patterns, marks and tones give way with the
+ *   distance from it (paint/quiet.js; the field stays on the layers for the stages that paint after these) ·
  *   figures: false leaves the figure: true shapes unpainted (the real figures draw there) · spare: the colours of the
  *   palette kept free for the page's own ramps (default 40): `colors` holds PLAN_MAX_COLORS − spare at most
  * @returns {{ stack: import('./stack.js').LayerStack, stages: import('./bake.js').StageDef[], size: [number, number], view: [number, number], seed: number,
  *   env: Record<string, any>, key: Record<string, any> | null, layerOf: Record<string, string>, layerBox: Record<string, [number, number]>,
  *   lamps: { x: number, y: number, layer: string, color: number, radius: number, emis?: number }[],
  *   mirrors: { axis: 'x' | 'y', line: number, layer: string }[],
- *   motion: { shape: string, layer: string, op: string, field: string | null, amp: number, period: number | null, box: number[] }[],
+ *   motion: { shape: string, layer: string, op: string, field: string | null, amp: number, period: number | null, box: number[],
+ *     pin: number[] | null, held: { axis: string, pin: string, gain: number } | null }[],
+ *   event: Record<string, any> | false,
  *   regions: { name: string, shape: string | null, box: number[] }[],
- *   figures: { id: string, layer: string, box: number[] }[], colors: number[], start: [number, number], first: [number, number, number, number],
+ *   figures: { id: string, layer: string, box: number[] }[], things: { id: string, layer: string, rate: number[], box: number[] }[],
+ *   seenAt: (x: number, y: number, cam?: { x: number, y: number }, least?: number) => { id: string, layer: string, rate: number[], box: number[] } | undefined,
+ *   colors: number[], start: [number, number], first: [number, number, number, number],
  *   warnings: string[] }}
  *   A place in a plan is a fraction of ITS PLANE'S own box, so x, y, line and the box of a motion row or a figure are
- *   px of that plane's layer (layerBox[layer]: the scene's size on the play plane, smaller behind it); regions are px
+ *   px of that plane's layer (layerBox[layer]: the scene's size on the play plane, smaller behind it); a row's pin stays in
+ *   shares of its box and may lie outside it (null: the page that reads the row has a default); held is what createWarp
+ *   takes to hold it there (null: no pin, or one in the middle); regions are px
  *   of the scene; radius and amp are px of this view. colors: the palette of the first frame (the plan's colours, the
- *   sky's tones, the lit tones: see the header). start: the point the first view is centred on, first: that view as
+ *   sky's tones, the lit tones: see the header). things: every shape with a box, in the order they are painted (far planes
+ *   first, on a plane the large ones first); rate: how far its layer goes with the camera. seenAt(x, y, cam, least): the
+ *   one seen at a point of the play plane under that camera, on whatever plane it stands; a thing under `least` px counts
+ *   as `least` px, so a finger finds a star. start: the point the first view is centred on, first: that view as
  *   [x, y, w, h], both px of the scene
  */
 export function blockoutScene(plan, o = {}) {
+  BLOCKOUT_SCENE_OPTIONS(o);
   if (!plan || !isPair(plan.size)) throw new Error('blockoutScene: the plan has no size (run validatePlan)');
   const view = /** @type {[number, number]} */ (o.view ?? [plan.size[0], plan.size[1]]), S = scaleOf(view);
   const sc = isPair(plan.scene) ? plan.scene : plan.size;
@@ -411,15 +471,18 @@ export function blockoutScene(plan, o = {}) {
   /** @type {Record<string, number>} a plane's level of detail (StackPlane.detail; 1 on the play plane and in front) */ const detailOf = {};
   for (const p of back) detailOf[p.name] = stack.planes.find((q) => q.name === p.name.toLowerCase())?.detail ?? 1;
 
+  /** the light props of a material for a brush: `ramp: true` is the ramp it is painted in (paintSurface knows that by itself) @param {any} m @param {number} tone */
+  const lightOf = (m, tone) => { const own = Array.isArray(m.ramp) ? m.ramp : ramps[m.ramp]; return m.light && m.light.ramp === true ? { ...m.light, ramp: own && own.length ? own : [tone] } : m.light || 0; };
+
   /** flat fill of one shape, with the normal of its form kind */
-  const flat = (/** @type {any} */ ctx, /** @type {any} */ pb, /** @type {string} */ layer, /** @type {any} */ s) => {
+  const flat = (/** @type {any} */ ctx, /** @type {any} */ pb, /** @type {string} */ layer, /** @type {any} */ s, /** @type {any} */ m) => {
     const d = s.shape, b = planShapeBox(d);
     if (!b) return;
     // a place on a plane is a fraction of THAT PLANE'S own box (its layer buffer): one frame at parallax 1 or 0.3 alike
     const X = (/** @type {number} */ fx) => fx * pb.w, Y = (/** @type {number} */ fy) => fy * pb.h;
     const x0 = Math.round(X(b[0])), y0 = Math.round(Y(b[1])), x1 = Math.round(X(b[0] + b[2])), y1 = Math.round(Y(b[1] + b[3]));
-    const tone = planTone(s, ramps), m = s.material || {}, f = s.form || null, bw = Math.max(1, x1 - x0), bh = Math.max(1, y1 - y0);
-    pb.brush({ emis: m.emis ? Math.round(m.emis) : 0, nx: 0, ny: 0, mat: m.light || 0 });
+    const tone = planTone(s, ramps), f = s.form || null, bw = Math.max(1, x1 - x0), bh = Math.max(1, y1 - y0);
+    pb.brush({ emis: m.emis ? Math.round(m.emis) : 0, nx: 0, ny: 0, mat: lightOf(m, tone) });
     const modelled = f && (f.kind === 'plane' || f.kind === 'round');
     // what this shape writes = the px that hold its tone after the fill and did not before
     const before = modelled ? snapshot(pb, x0, y0, bw, bh) : null;
@@ -437,6 +500,25 @@ export function blockoutScene(plan, o = {}) {
     }
   };
 
+  // the hero of the plan: everything else is painted quieter with its distance from it (paint/quiet.js). One that walks through a
+  // scene wider than the frame is everywhere: the planes behind it give up a step instead
+  const heroes = o.quiet === false ? [] : shapes.filter((/** @type {any} */ s) => s.hero === true && planShapeBox(s.shape)), roams = (W > view[0] || H > view[1]) && heroes.some((/** @type {any} */ s) => s.figure === true);
+  const lampsOf = (/** @type {string} */ plane) => (night(plan) ? (plan.light.lamps || []).filter((/** @type {any} */ l) => l.plane === plane && isNum(l.x) && isNum(l.y)) : []);
+  /** @param {any} pb @param {any} pl @param {any} def */
+  const quietOf = (pb, pl, def) => {
+    if (!heroes.length || pb.quiet) return;
+    if (roams) { if (pl.depth > 0) pb.quiet = quietField([1, ...(toKey ? [{ key: toKey }] : [])]); return; }
+    // a place of the hero's own plane → the scene → this layer
+    const round = heroes.map((/** @type {any} */ s) => {
+      const b = /** @type {number[]} */ (planShapeBox(s.shape)), hp = stack.layers.find((l) => l.name === layerOf[s.plane]), par = hp ? (Array.isArray(hp.parallax) ? hp.parallax : [hp.parallax, hp.parallax]) : [1, 1];
+      const lw0 = view[0] + (W - view[0]) * par[0], lh0 = view[1] + (H - view[1]) * par[1], w = b[2] * lw0, h = b[3] * lh0, cx = (b[0] + b[2] / 2) * lw0, cy = (b[1] + b[3] / 2) * lh0;
+      const cam = [worldOf(par[0], cx, view[0], W), worldOf(par[1], cy, view[1], H)], x = seenIn(def.px, cam[0], view[0], W), y = seenIn(def.py, cam[1], view[1], H);
+      return [x - w / 2, y - h / 2, w, h];
+    });
+    const lamps = lampsOf(pl.name).map((/** @type {any} */ l) => ({ x: l.x * pb.w, y: l.y * pb.h, radius: Math.max(2, (l.radius || 0.15) * side) }));
+    pb.quiet = quietField({ round, ...(toKey ? { key: toKey } : {}), ...(lamps.length ? { lamps } : {}) }, { unit: S });
+  };
+
   /** @type {import('./bake.js').StageDef[]} */ const stages = [];
   const order = [...(sky ? [sky] : []), ...back.slice().reverse(), play, ...front];
   for (const pl of order) {
@@ -448,29 +530,32 @@ export function blockoutScene(plan, o = {}) {
       const pb = ctx.layers[layer];
       if (!pb) { ctx.warn(`blockout: no layer "${layer}" for plane "${pl.name}"`); return; }
       const def = ctx.defs[layer], solid = pl === play || front.includes(pl);
+      quietOf(pb, pl, def);
       const box = [0, 0, pb.w, pb.h];                       // the plane's own box: plan places are fractions of it
       for (const s of mine) {
         // a shape that IS a light source, and an opening (a hole in a mass), never block light, whatever their
         // material says: a lamp painted as an occluder would shut its own light in
-        const m0 = s.material || {}, open = s.role === 'light' || s.role === 'opening' || m0.emis > 0 || s.figure === true;
+        const own = s.material || {}, m0 = pl === sky && !own.light && !(own.emis > 0) ? { ...own, light: SKY_LIGHT } : own, open = s.role === 'light' || s.role === 'opening' || m0.emis > 0 || s.figure === true;
         const m = open && m0.cast !== 'none' ? { ...m0, cast: 'none' } : m0;
         // cast as materialOf reads it: 'slab' = a solid that sits in its own umbra under its lit top (ground seen in
         // section), 'form' = a mass that keeps its own light and throws a short shadow, none = light lands on it
-        pb.brush({ z: def.z, occ: !solid ? 0 : m.cast === 'slab' ? 255 : m.cast === 'form' ? OCC_CAST : 0, emis: 0, nx: 0, ny: 0 });
+        pb.brush({ z: def.z, occ: !solid ? 0 : m.cast === 'slab' ? 255 : m.cast === 'form' ? OCC_CAST : 0, emis: 0, nx: 0, ny: 0, mat: 0 });
         const tones = skyOf.get(s.id);
-        if (tones) { skyBands(pb, /** @type {number[]} */ (planShapeBox(s.shape)), tones, side, seed); continue; }
+        if (tones) { pb.brush({ mat: lightOf(m, planTone(s, ramps)) }); skyBands(pb, /** @type {number[]} */ (planShapeBox(s.shape)), tones, side, seed); continue; }
         if (o.paint) {
           try {
             const P = o.paint, po = { short: side, seed: seed + stages.length * 131 + mine.indexOf(s) };
             const shape = P.shapeOf(s.shape, box, po), form = P.formOf(s.form || { kind: 'flat' }, box, { ...po, shape, light: toKey });
             const mat = P.materialOf(m.ramp != null ? m : { ...m, ramp: [planTone(s, ramps)] }, ramps, { ...po, detail: detailOf[pl.name] });
+            // (the hero, and the bars of an opening: what tells it from a hole in the wall)
+            if (s.hero === true || s.role === 'opening' || s.role === 'light') mat.quiet = false;
             // painter's order within a plane (large first): a small shape lies over the mass it belongs to even where
             // that mass's form bulges a few depth bytes nearer (an opening or a lamp on a round body)
             P.paintSurface(pb, shape, form, mat, { z: def.z, ztest: false });
             continue;
           } catch (e) { ctx.warn(`blockout: shape "${s.id}" fell back to a flat fill (${/** @type {any} */ (e).message})`); }
         }
-        flat(ctx, pb, layer, s);
+        flat(ctx, pb, layer, s, m);
       }
       pb.brush({ z: def.z, occ: 0, emis: 0, nx: 0, ny: 0, mat: 0 });
     } });
@@ -527,10 +612,21 @@ export function blockoutScene(plan, o = {}) {
   const byId = new Map(shapes.map((/** @type {any} */ s) => [s.id, s]));
   const motion = (plan.motion || []).filter((/** @type {any} */ m) => byId.has(m.shape)).map((/** @type {any} */ m) => {
     const s = byId.get(m.shape);
-    return { shape: m.shape, layer: layerOf[s.plane], op: m.op, field: m.field ?? null, amp: Math.max(1, Math.round((m.amp ?? 0.006) * side)), period: m.period ?? null, box: pxBox(planShapeBox(s.shape) || [0, 0, 1, 1], layerOf[s.plane]) };
+    return { shape: m.shape, layer: layerOf[s.plane], op: m.op, field: m.field ?? null, amp: Math.max(1, Math.round((m.amp ?? 0.006) * side)), period: m.period ?? null, pin: isPair(m.pin) ? [m.pin[0], m.pin[1]] : null, held: heldAt(m.pin), box: pxBox(planShapeBox(s.shape) || [0, 0, 1, 1], layerOf[s.plane]) };
   });
   const regions = (plan.regions || []).filter((/** @type {any} */ r) => r && Array.isArray(r.box)).map((/** @type {any} */ r) => ({ name: r.name, shape: r.shape ?? null, box: pxBox(r.box) }));
   const figures = every.filter((/** @type {any} */ s) => s.figure === true && planShapeBox(s.shape)).map((/** @type {any} */ s) => ({ id: s.id, layer: layerOf[s.plane], box: pxBox(/** @type {number[]} */ (planShapeBox(s.shape)), layerOf[s.plane]) }));
+
+  // ---- what is seen at a point: the shapes in the order they are painted, so the last one that fits is on top
+  const shapeOf = new Map(every.map((/** @type {any} */ s) => [s.id, s.shape]));
+  const things = stack.layers.flatMap(({ name, parallax }) => every.filter((/** @type {any} */ s) => layerOf[s.plane] === name && planShapeBox(s.shape)).map((/** @type {any} */ s) => (
+    { id: s.id, layer: name, rate: Array.isArray(parallax) ? parallax : [parallax, parallax], box: pxBox(/** @type {number[]} */ (planShapeBox(s.shape)), name) }
+  )).sort((/** @type {any} */ a, /** @type {any} */ b) => b.box[2] * b.box[3] - a.box[2] * a.box[3]));
+  const seenAt = (/** @type {number} */ x, /** @type {number} */ y, cam = { x: 0, y: 0 }, least = 0) => things.findLast(({ id, layer, rate, box: [bx, by, bw, bh] }) => {
+    const u = x - cam.x * (1 - rate[0]), v = y - cam.y * (1 - rate[1]);     // the same spot of the view, in px of this layer
+    return shapeHas(shapeOf.get(id), u / lw(layer), v / lh(layer))
+      || ((bw < least || bh < least) && Math.abs(u - bx - bw / 2) * 2 < Math.max(bw, least) && Math.abs(v - by - bh / 2) * 2 < Math.max(bh, least));
+  });
 
   // ---- the colours of the first frame: the plan's own, the sky's tones, and what the light makes of each material.
   // Every lit shape gives a CLOUD of graded colours: the steps it paints under fill + key × a + lamp × b, with a and b
@@ -540,6 +636,11 @@ export function blockoutScene(plan, o = {}) {
   for (const c of (plan.palette && plan.palette.colors) || []) if (isColor(c)) colors.add(c);
   for (const r of Object.values(ramps)) if (Array.isArray(r)) for (const c of r) if (isColor(c)) colors.add(c);
   for (const t of skyOf.values()) for (const c of t) colors.add(c);
+  for (const s of shapes) {
+    const m = s.material || {}, tone = planTone(s, ramps);
+    if (s.plane === 'sky' || (m.light && m.light.unlit)) colors.add(tone);                                     // (a sun, a moon: shown as it is)
+    if (m.light && m.light.ramp) for (const c of lightOf(m, tone).ramp.flat()) colors.add(c);                  // (what keeps to a ramp shows any step of it)
+  }
   const room = PLAN_MAX_COLORS - Math.max(0, o.spare ?? 40), amb = env.ambient || { near: [0.1, 0.1, 0.1], far: [0.1, 0.1, 0.1] };
   const keyMax = env.sun ? env.sun.color.map((/** @type {number} */ c) => c * (env.sun.intensity ?? 1) * 1.75) : null;
   const fogOf = new Map(stack.planes.map((p) => [p.name, p]));
@@ -612,7 +713,11 @@ export function blockoutScene(plan, o = {}) {
     entry(cHex[far]);
   }
   const { start, first } = planFirstView(plan, view);
-  return { stack, stages, size: [W, H], view, seed, env, key: k, layerOf, layerBox, lamps, mirrors, motion, regions, figures, colors: [...colors], start, first, warnings };
+  // what happens in it (plan.event), as a row for life.cue: its place in px of the scene, its dust in the tones of the widest thing on the play plane. false: nothing
+  const wide = (/** @type {any} */ s) => (planShapeBox(s.shape) || [0, 0, 0, 0])[2], ground = shapes.filter((/** @type {any} */ s) => s.plane === play.name && !(s.material && s.material.emis > 0)).sort((/** @type {any} */ a, /** @type {any} */ b) => wide(b) - wide(a))[0];
+  const gm = (ground && ground.material) || {}, soil = ground ? (Array.isArray(gm.ramp) ? gm.ramp : ramps[gm.ramp]) || [planTone(ground, ramps)] : [], pale = soil.length ? hexToOklab(soil[soil.length - 1]) : null, ev = plan.event || {};
+  const event = plan.event === false ? false : { ...(pale ? { dust: [soil[soil.length >> 1], soil[soil.length - 1], oklabToHex(Math.min(0.95, pale[0] + 0.16), pale[1], pale[2])] } : {}), ...ev, ...(isNum(ev.x) ? { x: Math.round(ev.x * W) } : {}), ...(isNum(ev.y) ? { y: Math.round(ev.y * H) } : {}) };
+  return { stack, stages, size: [W, H], view, seed, env, key: k, layerOf, layerBox, lamps, mirrors, motion, event, regions, figures, things, seenAt, colors: [...colors], start, first, warnings };
 }
 
 /**
@@ -677,18 +782,22 @@ function skyBands(pb, b, tones, side, seed) {
   }
 }
 
+const PLAN_GRID_OPTIONS = takes('planGrid', 'ends slopes gaps');
+
 /**
  * The collision grid of a plan (a game): the plan's scene box at this view size in 8 px tiles, solid where the play
  * plane's `cast: 'slab'` shapes are (ground and ledges seen in section; a box by its rounded edges, an ellipse or an
  * outline where a tile's centre lies inside it). Hand it to bakeScene({ grid, … }) and createTilemap(grid): picture and
  * collision then come from one plan.
  * @param {any} plan @param {[number, number]} [view] the frame the page runs at (default plan.size)
- * @param {{ ends?: number, slopes?: boolean }} [o] ends: solid columns that close each end of the world, top to
+ * @param {{ ends?: number, slopes?: boolean, gaps?: boolean }} [o] gaps: true = the openings of the play plane are HAZARD tiles, a
+ *   gap in a floor seen from above that one falls into (map.hazardAt) · ends: solid columns that close each end of the world, top to
  *   bottom (default 0; the grid's own ends stop the 8 px body, so a figure drawn wider than that is cut by the frame:
  *   2 keeps it whole) · slopes: true = where the ground steps up by one tile the step is a slope a walker climbs
  * @returns {import('./grid.js').Grid}
  */
 export function planGrid(plan, view, o = {}) {
+  PLAN_GRID_OPTIONS(o);
   if (!plan || !isPair(plan.size)) throw new Error('planGrid: the plan has no size (run validatePlan)');
   const v = view ?? plan.size, sc = isPair(plan.scene) ? plan.scene : plan.size;
   const W = Math.max(v[0], Math.round((sc[0] / plan.size[0]) * v[0])), H = Math.max(v[1], Math.round((sc[1] / plan.size[1]) * v[1]));
@@ -696,12 +805,13 @@ export function planGrid(plan, view, o = {}) {
   /** @type {string[][]} */ const g = Array.from({ length: rows }, () => new Array(cols).fill('.'));
   for (const s of plan.shapes || []) {
     const m = s && s.material, b = s && planShapeBox(s.shape);
-    if (!b || !play || s.plane !== play.name || !m || m.cast !== 'slab' || s.role === 'light' || s.role === 'opening' || s.figure === true) continue;
+    const gap = o.gaps === true && !!s && s.role === 'opening';
+    if (!b || !play || s.plane !== play.name || !m || s.figure === true || (!gap && (m.cast !== 'slab' || s.role === 'light' || s.role === 'opening'))) continue;
     const d = s.shape, tx0 = Math.max(0, Math.round((b[0] * W) / TILE_SIZE)), ty0 = Math.max(0, Math.round((b[1] * H) / TILE_SIZE));
     const tx1 = Math.min(cols, Math.max(tx0 + 1, Math.round(((b[0] + b[2]) * W) / TILE_SIZE))), ty1 = Math.min(rows, Math.max(ty0 + 1, Math.round(((b[1] + b[3]) * H) / TILE_SIZE)));
     for (let ty = ty0; ty < ty1; ty++) for (let tx = tx0; tx < tx1; tx++) {
       const u = ((tx + 0.5) * TILE_SIZE) / W, w = ((ty + 0.5) * TILE_SIZE) / H;
-      if (Array.isArray(d.outline) ? inOutline(d.outline, u, w) : d.kind === 'ellipse' ? ((u - b[0] - b[2] / 2) / (b[2] / 2)) ** 2 + ((w - b[1] - b[3] / 2) / (b[3] / 2)) ** 2 <= 1 : true) g[ty][tx] = '#';
+      if (Array.isArray(d.outline) ? inOutline(d.outline, u, w) : d.kind === 'ellipse' ? ((u - b[0] - b[2] / 2) / (b[2] / 2)) ** 2 + ((w - b[1] - b[3] / 2) / (b[3] / 2)) ** 2 <= 1 : true) { if (!gap) g[ty][tx] = '#'; else if (g[ty][tx] !== '#') g[ty][tx] = '!'; }
     }
   }
   const ends = Math.max(0, Math.min(cols >> 2, Math.round(o.ends ?? 0)));
@@ -715,7 +825,7 @@ export function planGrid(plan, view, o = {}) {
       else if (at(tx - 1, ty) === '#' && at(tx - 1, ty - 1) === '.' && at(tx + 1, ty) === '.') g[ty][tx] = '\\';
     }
   }
-  return parseGrid(g.map((r) => r.join('')), { '/': [TILE.SLOPE_R, 1], '\\': [TILE.SLOPE_L, 1] }, { seed: plan.seed ?? 1 });
+  return parseGrid(g.map((r) => r.join('')), { '/': [TILE.SLOPE_R, 1], '\\': [TILE.SLOPE_L, 1], '!': [TILE.HAZARD, 1] }, { seed: plan.seed ?? 1 });
 }
 
 /** Is (x, y) inside a polygon (even-odd)? @param {number[][]} pts @param {number} x @param {number} y */

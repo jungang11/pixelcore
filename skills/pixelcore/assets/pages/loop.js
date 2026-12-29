@@ -1,27 +1,25 @@
 // @ts-check
-// A loop or a film (`new-project --kind loop` or film copies this file as main.js): the still page plus a loop
-// length T and the plan's motion rows as movers under ONE life manager.
-//   turn             the shape's px turn on their centre: whole turns per loop, each step held whole frames at 60,
-//                    30 and 25 fps where the turn allows (never 3, 3, 4). A flat face is ONE tone at every step:
-//                    a shape that is not a plane or round turns as a BAR in three facets
-//   warp, flow, move its rows shift in the scene's ONE wind, the foot pinned (pin: 'top' for a thing that hangs;
-//                    thin cloth pinned on a pole is createWaveCloth, not a warp)
-//   cycle, flicker   yours to write: inspect().todo names them
-// Every period divides T: `record.mjs … --seconds <T> --check` says so. A film lists its beats; a mover on a
-// plane under 8 % of the frame is not worth one.
+// A loop or a film (`new-project --kind loop`, film): the still page plus a loop length T and
+// the plan's motion rows as movers under ONE life manager.
+//   turn             its px turn on their centre, or the row's `pin`: whole turns per loop, in held steps. A flat face is
+//                    ONE tone at every step: a shape that is not a plane or round turns as a BAR in three facets
+//   warp, flow, move its rows shift in the scene's ONE wind, held at the foot or at its `pin`
+//   cycle, flicker   yours to write (inspect().todo)
+// ONE THING HAPPENS: the plan's `event` (left out: a gust, false: nothing). All feel it (ref.mjs api life.cue)
+// Every period divides T: `record.mjs … --seconds <T> --check` says so. A film lists its beats
 import plan from './plan.json' with { type: 'json' };
-import { createApp, setFrame, withUrlEnv, STEP, bakeScene, blockoutScene, buildPalette, registerPalette, hexToLinear,
+import { createApp, setFrame, setStyle, withUrlEnv, STEP, bakeScene, blockoutScene, buildPalette, registerPalette, hexToLinear,
   createWind, createLife, createField, createPart, createWarp, liftArt, planShapeBox } from './engine/pixelcore.js';
 
 const T = 8;  // THE LOOP, seconds
-const [W, H] = plan.size, S = setFrame(W, H);
+const [W, H] = plan.size, S = setFrame(W, H); setStyle({ seed: plan.seed });
 const SHAPES = /** @type {any[]} */ (plan.shapes), TURNS = (plan.motion ?? []).map((/** @type {any} */ m) => m.op === 'turn' && m.shape);
 const B = blockoutScene({ ...plan, shapes: SHAPES.map((s) => {
   const b = planShapeBox(s.shape);
   return !b || !TURNS.includes(s.id) || /plane|round/.test(s.form?.kind) ? s : { ...s, form: { kind: 'round', of: b[2] * W < b[3] * H ? 'cylinder' : 'cylinderX', bands: 3 } };
 }) }, { view: [W, H] });
 registerPalette('plan', buildPalette({ colors: B.colors }));
-// loop: T: the engine's own drifts repeat too. Lamp bodies at emissive 90–130, no bloom halo.
+// loop: T: the engine's own drifts repeat too. Lamp bodies at emissive 90–130, no bloom halo
 const ENV = withUrlEnv(B.stack.apply({ ...B.env, palette: 'plan', loop: T, bloom: { halo: 0 }, lights: { dither: 0.02 } }));
 /** The plan's lamps. One on a pane or opening that lies on a wall is SOFT at .3: plain, its pool is hard rings (ref.mjs light 7). */
 const LIGHTS = B.lamps.map((l, i) => {
@@ -55,12 +53,12 @@ function createMovers(baked, events) {
     if (!layer) continue;
     const on = { layer, name: m.layer, ...(plane ? { plane } : {}) };
     if (m.op === 'turn') {
-      const frames = Math.round((T * 60) / Math.max(1, Math.round(T / (m.period ?? T)))), n = turnSteps(frames);
-      turns.push({ n, hold: frames / n, part: life.add(createPart({ ...on, art: liftArt(layer, x, y, w, h), x: x + (w >> 1), y: y + (h >> 1), pivot: [w >> 1, h >> 1], angles: n })) });
+      const frames = (T * 60) / Math.max(1, Math.round(T / (m.period ?? T))), n = turnSteps(frames), q = m.pin ?? [0.5, 0.5], p = [(w * q[0]) | 0, (h * q[1]) | 0];
+      turns.push({ n, hold: frames / n, part: life.add(createPart({ ...on, art: liftArt(layer, x, y, w, h), x: x + p[0], y: y + p[1], pivot: p, angles: n })) });
     } else if (m.op === 'cycle' || m.op === 'flicker') todo.push(m.shape);
-    else life.add(createWarp({ ...on, x, y, w, h, field: air, pin: 'bottom', amp: m.amp }));
+    else life.add(createWarp({ ...on, x, y, w, h, field: air, pin: 'bottom', ...m.held, amp: m.amp }));
   }
-  return { life, turns, todo };
+  return { life, turns, todo, cue: B.event && life.cue({ at: T * 0.4, kind: 'gust', ...B.event }) };
 }
 
 /** @type {ReturnType<typeof createMovers>} */ let M;
@@ -70,7 +68,7 @@ const scene = (app) => {
   /** dt 0 places the movers: frame 0 */
   const step = (/** @type {number} */ dt) => {
     if (dt > 0) tick++;
-    for (const t of M.turns) t.part.turnTo((Math.floor(tick / t.hold) % t.n) * (360 / t.n));
+    for (const t of M.turns) t.part.turnTo((Math.floor(tick / t.hold + 1e-6) % t.n) * (360 / t.n));
     M.life.update(dt, scene.camera);
   };
   const scene = {
@@ -92,7 +90,7 @@ const scene = (app) => {
       M.life.draw(r.batch, 1);
       M.life.drawFx(r.fx);
       M.life.lights(r);
-      for (const l of LIGHTS) r.addLight(l);
+      for (const l of LIGHTS) r.addLight(M.cue ? M.cue.lit(l) : l);
     },
     inspect: () => ({ warnings: [...B.warnings, ...M.life.warnings], lamps: LIGHTS.length, motion: B.motion.length, todo: M.todo, regions: B.regions.length, loop: T, life: { ...M.life.stats } }),
     boxes: () => B.figures.map((f) => ({ name: f.id, x: f.box[0], y: f.box[1], w: f.box[2], h: f.box[3] })),

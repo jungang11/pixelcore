@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { launch, DEFAULT_HOOK, HOLD_FRAMES } from '../harness.mjs';
+import { UsageError } from './cli.mjs';
 import { decodePNG } from './png.mjs';
 import { isNoResponse, busyMessage } from './busy.mjs';
 import { kindOf } from './kind.mjs';
@@ -64,21 +65,21 @@ export const PAGE_PARAM_OPTS = Object.freeze(['extra', 'params', 'env']);
 
 /**
  * Read a scripted-input timeline file for --input: a JSON array of steps, or { "steps": [...] }. Each step names a
- * tick (`at`) or seconds (`t`) and what happens then (hold / release / tap / click / pointer / down / stick; see
- * core/input.js). Throws a readable error on a bad file.
+ * tick (`at`) or seconds (`t`) and what happens then (hold / release / tap / click / pointer / down / stick, and the
+ * ticks a move takes: glide; see core/input.js). Throws a readable error on a bad file.
  * @param {string} file
  * @returns {any[]}
  */
 export function loadTimeline(file) {
   let j;
-  try { j = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { throw new Error(`--input ${file}: ${/** @type {any} */ (e).message}`); }
+  try { j = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { throw new UsageError(`--input ${file}: ${/** @type {any} */ (e).message}`); }
   const steps = Array.isArray(j) ? j : j && Array.isArray(j.steps) ? j.steps : null;
-  if (!steps) throw new Error(`--input ${file}: expected a JSON array of steps or { "steps": [...] }`);
-  const KNOWN = new Set(['at', 't', 'hold', 'release', 'tap', 'ticks', 'pointer', 'down', 'click', 'stick', 'note']);
+  if (!steps) throw new UsageError(`--input ${file}: expected a JSON array of steps or { "steps": [...] }`);
+  const KNOWN = new Set(['at', 't', 'hold', 'release', 'tap', 'ticks', 'pointer', 'down', 'click', 'stick', 'glide', 'ease', 'note']);
   steps.forEach((s, i) => {
-    if (!s || typeof s !== 'object') throw new Error(`--input ${file}: step ${i} is not an object`);
-    if (s.at === undefined && s.t === undefined) throw new Error(`--input ${file}: step ${i} needs "at" (ticks) or "t" (seconds)`);
-    for (const k of Object.keys(s)) if (!KNOWN.has(k)) throw new Error(`--input ${file}: step ${i} has an unknown key "${k}" (known: ${[...KNOWN].join(' ')})`);
+    if (!s || typeof s !== 'object') throw new UsageError(`--input ${file}: step ${i} is not an object`);
+    if (s.at === undefined && s.t === undefined) throw new UsageError(`--input ${file}: step ${i} needs "at" (ticks) or "t" (seconds)`);
+    for (const k of Object.keys(s)) if (!KNOWN.has(k)) throw new UsageError(`--input ${file}: step ${i} has an unknown key "${k}" (known: ${[...KNOWN].join(' ')})`);
   });
   return steps;
 }
@@ -102,38 +103,47 @@ export async function openPx(url, o = {}) {
   });
   try {
     if (o.hold) await page.addInitScript(HOLD_FRAMES);
-    await page.goto(url, { timeout: o.timeout ?? 30000 });
-    const t0 = Date.now(), timeout = o.timeout ?? 30000;
-    const expr = `(() => { const h = ${H(hook)}; return h ? (h.ready ? 'ready' : 'wait') : 'none'; })()`;
-    let silentSince = 0, warned = false;
-    for (;;) {
-      let s;
-      try { s = await page.eval(expr, { timeout: 2000, diagnose: false }); silentSince = 0; } catch (e) {
-        if (isNoResponse(e)) { s = 'busy'; if (!silentSince) silentSince = Date.now() - 2000; } else s = 'none';
-      }
-      if (s === 'ready') break;
-      if (page.errors.length) throw new Error(`page threw before ${hook}.ready: ${page.errors[0].split('\n')[0]}`);
-      if (s === 'busy' && !warned && Date.now() - silentSince >= 6000) {
-        warned = true;
-        console.error(`[busy] the page has not answered for ${Math.round((Date.now() - silentSince) / 1000)} s (main thread blocked: a bake stage or init still running); waiting up to ${Math.round(timeout / 1000)} s`);
-      }
-      if (Date.now() - t0 > timeout) {
-        if (s === 'busy') {
-          const info = await page.diagnoseBusy((Date.now() - silentSince) / 1000);
-          const err = new Error(busyMessage(info, `window.${hook}.ready on ${url}`));
-          /** @type {any} */ (err).busy = info;
-          throw err;
-        }
-        throw new Error(s === 'none'
-          ? `window.${hook} never appeared on ${url} (the page answered, but did not install the pixelcore page contract: is createApp called? use --hook to rename)`
-          : `${hook}.ready did not become true within ${timeout} ms (the page answered; its first frame never settled)`);
-      }
-      if (s !== 'busy') await page.wait(50);
-    }
+    await gotoPx(page, url, o);
     return page;
   } catch (e) {
     await page.close().catch(() => {});
     throw e;
+  }
+}
+
+/**
+ * Open `url` in a page that is up (openPx) and wait until `<hook>.ready` is true.
+ * @param {import('../harness.mjs').Page} page @param {string} url @param {{ hook?: string, timeout?: number }} [o]
+ */
+export async function gotoPx(page, url, o = {}) {
+  const hook = o.hook || DEFAULT_HOOK, timeout = o.timeout ?? 30000;
+  await page.goto(url, { timeout });
+  const t0 = Date.now();
+  const expr = `(() => { const h = ${H(hook)}; return h ? (h.ready ? 'ready' : 'wait') : 'none'; })()`;
+  let silentSince = 0, warned = false;
+  for (;;) {
+    let s;
+    try { s = await page.eval(expr, { timeout: 2000, diagnose: false }); silentSince = 0; } catch (e) {
+      if (isNoResponse(e)) { s = 'busy'; if (!silentSince) silentSince = Date.now() - 2000; } else s = 'none';
+    }
+    if (s === 'ready') return;
+    if (page.errors.length) throw new Error(`page threw before ${hook}.ready: ${page.errors[0].split('\n')[0]}`);
+    if (s === 'busy' && !warned && Date.now() - silentSince >= 6000) {
+      warned = true;
+      console.error(`[busy] the page has not answered for ${Math.round((Date.now() - silentSince) / 1000)} s (main thread blocked: a bake stage or init still running); waiting up to ${Math.round(timeout / 1000)} s`);
+    }
+    if (Date.now() - t0 > timeout) {
+      if (s === 'busy') {
+        const info = await page.diagnoseBusy((Date.now() - silentSince) / 1000);
+        const err = new Error(busyMessage(info, `window.${hook}.ready on ${url}`));
+        /** @type {any} */ (err).busy = info;
+        throw err;
+      }
+      throw new Error(s === 'none'
+        ? `window.${hook} never appeared on ${url} (the page answered, but did not install the pixelcore page contract: is createApp called? use --hook to rename)`
+        : `${hook}.ready did not become true within ${timeout} ms (the page answered; its first frame never settled)`);
+    }
+    if (s !== 'busy') await page.wait(50);
   }
 }
 
@@ -250,8 +260,9 @@ export function isDelivery(out, cwd = process.cwd()) {
 }
 
 /**
- * Print the capture gate of a project with a budget clock as a tool's first line (lib/clock.mjs gateLine: SAFETY COPY
- * before the capture mark, FINAL CAPTURE from it); nothing without a clock. Never changes an exit code.
+ * Print the capture gate of a project with a started budget clock, now (lib/clock.mjs gateLine: SAFETY COPY before the
+ * capture mark, FINAL CAPTURE from it): record's last line, the first of shot and build-single; nothing without a
+ * clock. Never changes an exit code.
  * @param {string} tool "record", "shot", "build-single" @param {string} [cwd] @returns {string} the line printed, or ''
  */
 export function printGate(tool, cwd = process.cwd()) {

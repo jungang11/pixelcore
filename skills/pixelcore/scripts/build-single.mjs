@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { parseArgs, runMain, UsageError, fmtBytes, isMain } from './lib/cli.mjs';
+import { parseArgs, runMain, UsageError, fmtBytes, isMain, checkOutputs } from './lib/cli.mjs';
 import { ffmpegBin } from './lib/ffmpeg.mjs';
 import { gateLine } from './lib/clock.mjs';
 
@@ -32,7 +32,7 @@ Warnings: non-literal import(), import.meta.url (relative URLs against it break 
 remote specifiers (kept as they are), fetches of files that were not embedded.
 With a budget clock (round.mjs --start) in the current folder the first line says whether this build is a SAFETY COPY
 or the FINAL CAPTURE; it never changes the exit code.
-Exit codes: 0 ok (warnings allowed) · 1 build error (missing module, unreadable html) · 2 bad arguments.
+Exit codes: 0 ok (warnings allowed) · 1 build error (missing module, unreadable html) · 2 bad arguments (--out is no .html, or a file the build reads).
 `;
 
 const AUDIO_EXT = new Set(['.mp3', '.ogg', '.oga', '.opus', '.wav', '.flac', '.m4a', '.aac']);
@@ -62,13 +62,15 @@ export function stripComments(src) {
 const isRelative = (spec) => spec.startsWith('./') || spec.startsWith('../') || spec.startsWith('/');
 
 /**
- * Build the single HTML. Returns { html, modules, assets, warnings, bytes }.
+ * Build the single HTML. Returns { html, modules, assets, warnings, bytes, inputs: every file it read }.
  * @param {{ html: string, title?: string, embed?: string[], audio?: boolean, audioBitrate?: string, exclude?: string[], keepComments?: boolean }} o
  */
 export function buildSingle(o) {
   const htmlFile = path.resolve(o.html);
   const root = path.dirname(htmlFile);
-  let html = fs.readFileSync(htmlFile, 'utf8');
+  /** @type {string[]} */ const inputs = [];
+  const text = (/** @type {string} */ f) => { inputs.push(f); return fs.readFileSync(f, 'utf8'); };
+  let html = text(htmlFile);
   /** @type {string[]} */ const warnings = [];
   const warn = (/** @type {string} */ m) => { if (!warnings.includes(m)) warnings.push(m); };
   const exclude = o.exclude ?? [];
@@ -144,7 +146,7 @@ export function buildSingle(o) {
     if (srcM && !/^(https?:)?\/\//.test(srcM[1]) && !srcM[1].startsWith('data:')) {
       const abs = resolveSpec(root, srcM[1].startsWith('.') || srcM[1].startsWith('/') ? srcM[1] : './' + srcM[1]);
       if (!fs.existsSync(abs)) throw new Error(`html: missing script ${srcM[1]}`);
-      const code = fs.readFileSync(abs, 'utf8').replace(/<\/script/gi, '<\\/script');
+      const code = text(abs).replace(/<\/script/gi, '<\\/script');
       const rest = attrs.replace(/\bsrc\s*=\s*["'][^"']*["']/i, '');
       return `<script${rest}>${code}</script>`;
     }
@@ -156,7 +158,7 @@ export function buildSingle(o) {
     if (modules.has(rel)) continue;
     const abs = path.join(root, rel);
     modules.set(rel, ''); // reserve (cycles)
-    modules.set(rel, rewrite(fs.readFileSync(abs, 'utf8'), path.dirname(abs), rel));
+    modules.set(rel, rewrite(text(abs), path.dirname(abs), rel));
   }
   // 3. links: drop modulepreload, inline local stylesheets
   html = html.replace(/<link\b[^>]*\brel\s*=\s*["']?modulepreload["']?[^>]*>\s*/gi, '');
@@ -165,7 +167,7 @@ export function buildSingle(o) {
     if (!href || /^(https?:)?\/\//.test(href[1]) || href[1].startsWith('data:')) return whole;
     const abs = resolveSpec(root, href[1].startsWith('.') || href[1].startsWith('/') ? href[1] : './' + href[1]);
     if (!fs.existsSync(abs)) { warn(`stylesheet ${href[1]} not found - link kept`); return whole; }
-    return `<style>${fs.readFileSync(abs, 'utf8').replace(/<\/style/gi, '<\\/style')}</style>`;
+    return `<style>${text(abs).replace(/<\/style/gi, '<\\/style')}</style>`;
   });
   if (o.title !== undefined) {
     const t = o.title.replace(/[<&]/g, (c) => (c === '<' ? '&lt;' : '&amp;'));
@@ -185,6 +187,7 @@ export function buildSingle(o) {
         if (ent.isDirectory()) { walk(f); continue; }
         const ext = path.extname(f).toLowerCase();
         if (AUDIO_EXT.has(ext) && !o.audio) continue;
+        inputs.push(f);
         let buf = fs.readFileSync(f), type = MIME[/** @type {keyof typeof MIME} */ (ext)] || 'application/octet-stream';
         if (AUDIO_EXT.has(ext) && o.audioBitrate) {
           const r = spawnSync(ffmpegBin() || 'ffmpeg', ['-hide_banner', '-loglevel', 'error', '-i', f, '-c:a', 'libmp3lame', '-b:a', o.audioBitrate, '-f', 'mp3', 'pipe:1'], { maxBuffer: 1 << 28 });
@@ -237,7 +240,7 @@ export function buildSingle(o) {
   }
   let moduleBytes = 0; for (const s of modules.values()) moduleBytes += Buffer.byteLength(s);
   const assetBytes = assets.reduce((s, a) => s + a.bytes, 0);
-  return { html, modules: [...modules.keys()], moduleBytes, assets, assetBytes, warnings, bytes: Buffer.byteLength(html) };
+  return { html, modules: [...modules.keys()], moduleBytes, assets, assetBytes, warnings, inputs, bytes: Buffer.byteLength(html) };
 }
 
 async function main() {
@@ -252,6 +255,7 @@ async function main() {
   try { gate = gateLine(process.cwd(), 'build-single'); } catch { gate = ''; }
   if (gate) console.log(gate);
   const r = buildSingle({ html: pos[0], title: opt.title, embed: opt.embed, audio: !!opt.audio, audioBitrate: opt['audio-bitrate'], exclude: opt.exclude, keepComments: !!opt['keep-comments'] });
+  checkOutputs([['--out', opt.out, ['.html', '.htm']]], r.inputs);
   fs.mkdirSync(path.dirname(path.resolve(opt.out)), { recursive: true });
   fs.writeFileSync(opt.out, r.html);
   for (const w of r.warnings) console.log(`build-single: WARNING ${w}`);

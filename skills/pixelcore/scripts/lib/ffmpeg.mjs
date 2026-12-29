@@ -106,19 +106,32 @@ export function chromaNote(n, pixFmt = 'yuv420p') {
 }
 
 /**
+ * The input and filter arguments of a whole-number nearest upscale of f_00000.png … in `dir`, with the filters `then` after
+ * it. With `scan` (env.screen.scan: the frames as their scan lines show them in a folder, and beside them a mask of the file's size)
+ * the last row of every art px comes from there, px for px.
+ * @param {string} dir @param {number} fps @param {number} n @param {string} then @param {string | null} [scan] the mask's file
+ * @returns {string[]}
+ */
+export function upscaleArgs(dir, fps, n, then, scan = null) {
+  const rate = ['-framerate', String(fps)], up = `scale=iw*${n}:ih*${n}:flags=neighbor`, art = [...rate, '-i', path.join(dir, 'f_%05d.png')];
+  if (!scan) return [...art, '-vf', `${up},${then}`];
+  return [...art, ...rate, '-i', path.join(path.dirname(scan), 'f_%05d.png'), ...rate, '-loop', '1', '-i', scan, '-filter_complex',
+    `[0:v]${up},format=gbrp[art];[1:v]${up},format=gbrap[dim];[2:v]format=gray[mask];[dim][mask]alphamerge[rows];[art][rows]overlay=format=gbrp:shortest=1,${then}`];
+}
+
+/**
  * ffmpeg arguments that encode the PNG sequence f_00000.png … of `dir` as H.264: whole-number nearest upscale, padded
  * to the output size (4:2:0: at an even offset, so the pad does not shift the art off the colour grid), BT.709.
  * @param {string} dir @param {number} fps @param {string} out @param {{ n: number, outW: number, outH: number }} g
  * @param {number} crf @param {string} [pixFmt] one of PIX_FMTS
+ * @param {string | null} [scan] scan lines: the mask scanMask() wrote (see upscaleArgs)
  * @returns {string[]}
  */
-export function mp4Args(dir, fps, out, g, crf, pixFmt = 'yuv420p') {
+export function mp4Args(dir, fps, out, g, crf, pixFmt = 'yuv420p', scan = null) {
   if (!PIX_FMTS.includes(pixFmt)) throw new Error(`pixel format "${pixFmt}" is not one of ${PIX_FMTS.join(', ')}`);
   const at = pixFmt === 'yuv420p' ? 'trunc((ow-iw)/4)*2:trunc((oh-ih)/4)*2' : '(ow-iw)/2:(oh-ih)/2';
-  const vf = `scale=iw*${g.n}:ih*${g.n}:flags=neighbor,pad=${g.outW}:${g.outH}:${at}:black,`
-    + `scale=out_color_matrix=bt709:out_range=tv:flags=neighbor,format=${pixFmt}`;
-  return ['-y', '-hide_banner', '-loglevel', 'error', '-framerate', String(fps), '-i', path.join(dir, 'f_%05d.png'),
-    '-vf', vf, '-c:v', 'libx264', '-preset', 'slow', '-crf', String(crf), '-pix_fmt', pixFmt,
+  const then = `pad=${g.outW}:${g.outH}:${at}:black,scale=out_color_matrix=bt709:out_range=tv:flags=neighbor,format=${pixFmt}`;
+  return ['-y', '-hide_banner', '-loglevel', 'error', ...upscaleArgs(dir, fps, g.n, then, scan), '-c:v', 'libx264', '-preset', 'slow', '-crf', String(crf), '-pix_fmt', pixFmt,
     '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-movflags', '+faststart', out];
 }
 

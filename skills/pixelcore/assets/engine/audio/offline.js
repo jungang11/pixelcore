@@ -19,7 +19,9 @@
 // WAV is byte-identical run to run. Events before `from` are applied at `from` (loops, music, volume,
 // listener); one-shots more than 0.25 s before `from` are dropped. Only works in a browser (OfflineAudioContext).
 
+import { takes } from '../core/options.js';
 import { createAudio } from './audio.js';
+import { reverbSeconds } from './reverb.js';
 
 /**
  * @typedef {import('./audio.js').AudioEvent} AudioEvent
@@ -33,10 +35,14 @@ import { createAudio } from './audio.js';
  * @property {string} [manifestUrl]         fetch the manifest from here instead (files are relative to it)
  * @property {Record<string, number>} [volumes]   bus volumes (master music ambience sfx ui) of the live audio
  * @property {number} [seed]                variation seed (the live audio's, for the same pitch / variant picks)
+ * @property {string | import('./reverb.js').ReverbOptions | null} [reverb]   the room to start in (audio.reverb; reverb.js). A
+ *                                          trace taken by createAudio carries its own room and every change of it
  * @property {number} [tickEvery]           seconds between audio.update() calls (default 0.1)
  */
 
 const ONE_SHOTS = new Set(['play', 'stinger', 'duck', 'stopv', 'note']);
+
+const RENDER_AUDIO_TRACE_OPTIONS = takes('renderAudioTrace', 'seconds from sampleRate channels manifest manifestUrl volumes seed reverb tickEvery');
 
 /**
  * Render a trace to an AudioBuffer.
@@ -44,6 +50,7 @@ const ONE_SHOTS = new Set(['play', 'stinger', 'duck', 'stopv', 'note']);
  * @returns {Promise<AudioBuffer>}
  */
 export async function renderAudioTrace(events, o) {
+  RENDER_AUDIO_TRACE_OPTIONS(o);
   const OAC = /** @type {any} */ (globalThis).OfflineAudioContext;
   if (typeof OAC !== 'function') throw new Error('renderAudioTrace: no OfflineAudioContext (browser only)');
   const sr = o.sampleRate ?? 44100, from = o.from ?? 0, seconds = Math.max(0.05, o.seconds);
@@ -52,7 +59,7 @@ export async function renderAudioTrace(events, o) {
   const ctx = new OAC(o.channels ?? 2, length, sr);
   // with a manifest URL the manifest is fetched again: a muted capture page (?mute=1) never loaded it
   const audio = createAudio({ context: ctx, manifest: o.manifestUrl ? undefined : o.manifest ?? {}, manifestUrl: o.manifestUrl || undefined,
-    storageKey: null, seed: o.seed, pauseWhenHidden: false });
+    storageKey: null, seed: o.seed, pauseWhenHidden: false, reverb: o.reverb });
   if (o.volumes) for (const [k, v] of Object.entries(o.volumes)) audio.setVolume(k, v);
   await audio.unlock();
   await audio.preloadAsync();
@@ -92,6 +99,7 @@ export async function renderAudioTrace(events, o) {
       case 'note': audio.note(id, e.a, e.o); break;
       case 'duck': audio.duck(e.a, e.b, e.c, e.d); break;
       case 'lowpass': audio.setLowpass(e.a, e.b); break;
+      case 'reverb': audio.setReverb(e.a, e.b); break;
       case 'volume': audio.setVolume(id, e.a); break;
       case 'muted': audio.setMuted(e.a); break;
       case 'listener': audio.setListener(e.a, e.b); break;
@@ -126,12 +134,15 @@ export async function renderAudioTrace(events, o) {
  * @property {number} seconds        length of the output
  * @property {number} [from]         scene time of the first sample (default 0)
  * @property {number} [pre]          seconds rendered before `from` and dropped, so tails and beds are already sounding
- *                                   at the first sample (default 2)
+ *                                   at the first sample (default 2, or the length of the reverb's tail when that is longer)
  * @property {number} [xfade]        seam cross-fade (s) for a whole number of loops (default 0.5, at most seconds / 4)
  * @property {number} [sampleRate]   default 44100
  * @property {any} [manifest]        @property {string} [manifestUrl]
  * @property {Record<string, number>} [volumes]   @property {number} [seed]
+ * @property {string | import('./reverb.js').ReverbOptions | null} [reverb]   the room (audio.reverb; reverb.js)
  */
+
+const RENDER_SCORE_OPTIONS = takes('renderScore', 'seconds from pre xfade sampleRate manifest manifestUrl volumes seed reverb');
 
 /**
  * Render a score (score.js) offline for [from, from + seconds). When `seconds` is a whole number of the score's
@@ -142,15 +153,16 @@ export async function renderAudioTrace(events, o) {
  * @returns {Promise<{ buffer: { sampleRate: number, numberOfChannels: number, length: number, getChannelData: (c: number) => Float32Array }, seamless: boolean, xfade: number, events: number }>}
  */
 export async function renderScore(score, o) {
+  RENDER_SCORE_OPTIONS(o);
   const sr = o.sampleRate ?? 44100, from = o.from ?? 0, seconds = Math.max(0.05, o.seconds);
-  const pre = Math.max(0, o.pre ?? 2);
+  const pre = Math.max(0, o.pre ?? Math.max(2, reverbSeconds(o.reverb)));
   const reps = score.loop > 0 ? seconds / score.loop : 0;
   const seamless = reps > 0 && Math.abs(reps - Math.round(reps)) < 1e-6;
   const X = seamless ? Math.min(o.xfade ?? 0.5, seconds / 4) : 0;
   const t0 = from - pre, t1 = from + seconds + X;
   const events = score.events(t0, t1, t0);
   const raw = await renderAudioTrace(events, { from: 0, seconds: t1 - t0, sampleRate: sr, manifest: o.manifest, manifestUrl: o.manifestUrl,
-    volumes: o.volumes, seed: o.seed });
+    volumes: o.volumes, seed: o.seed, reverb: o.reverb });
   const P = Math.round(pre * sr), N = Math.round(seconds * sr), XN = Math.round(X * sr);
   /** @type {Float32Array[]} */
   const chans = [];

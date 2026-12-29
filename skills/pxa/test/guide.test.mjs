@@ -6,7 +6,7 @@ import { cli, tmpDir, readJSON } from './helpers.mjs';
 import { initWorkspace } from '../scripts/lib/workspace.mjs';
 import { figures } from '../scripts/lib/trace.mjs';
 import { guide, readGuide } from '../guide/index.mjs';
-import * as png from '../../pixelcore/scripts/lib/png.mjs';
+import * as png from '../engine-0.3/scripts/lib/png.mjs';
 
 test('시점과 머리 크기별 밑그림의 순서, 동작과 여백',()=>{
   const dir=tmpDir('guide');

@@ -26,8 +26,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { isMain } from './lib/cli.mjs';
+import { checkOutputs, isMain, num, pageFiles, tempBase, UsageError } from './lib/cli.mjs';
 import { framesOf, busyMessage, isNoResponse } from './lib/busy.mjs';
+import { perfExpr, perfLines, perfRow } from './lib/perf.mjs';
 import { rootHash } from './serve.mjs';
 
 const SCRIPTS_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -95,6 +96,8 @@ const BASE_FLAGS = [
 export const UNCAPPED_FLAG = '--disable-frame-rate-limit';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** The file of picture i of a shotSeq. @param {{ prefix: string, digits?: number }} s @param {number} i */
+const shotName = ({ prefix, digits = 4 }, i) => `${prefix}${String(i).padStart(digits, '0')}.png`;
 
 /**
  * JS expression that captures a renderer view through the page contract: `<hook>.capture(view, scale)` returns a
@@ -638,7 +641,7 @@ export class Page {
   }
 
   /** Screenshot sequence: prefix0000.png ... at a fixed cadence. Returns [{ file, t }] (t = ms since start). */
-  async shotSeq({ prefix, count, everyMs = 100, digits = 4 }) {
+  async shotSeq({ prefix, count, everyMs = 100, digits }) {
     const out = [];
     const t0 = performance.now();
     for (let i = 0; i < count; i++) {
@@ -646,7 +649,7 @@ export class Page {
       const now = performance.now();
       if (due > now) await sleep(due - now);
       const t = performance.now() - t0;
-      const file = `${prefix}${String(i).padStart(digits, '0')}.png`;
+      const file = shotName({ prefix, digits }, i);
       await this.shot(file);
       out.push({ file, t: Math.round(t) });
     }
@@ -720,6 +723,17 @@ export class Page {
     else if (!this.uncapped && this.raf && !this.raf.ok) res.warning = `launch rAF check failed (${this.raf.fps} fps on about:blank): these vsync frame times do not show headroom`;
     if (raw.pc !== undefined && raw.pc !== null) res.stats = raw.pc; // <hook>.stats() at the end of the run
     return res;
+  }
+
+  /**
+   * What a frame costs, a slow page apart from a busy machine: `frames` times one tick, its drawing and a wait for the
+   * GPU, on the page as it stands (it is paused and stepped on). The numbers, and how to read them: lib/perf.mjs.
+   * @param {{ frames?: number, warm?: number }} [o]
+   * @returns {Promise<import('./lib/perf.mjs').PerfVisit>}
+   */
+  async perfWait(o = {}) {
+    const visit = await this.eval(perfExpr(this.hook, o), { timeout: 60000 });
+    return { ...visit, load: os.loadavg()[0] / os.cpus().length };
   }
 
   /**
@@ -852,7 +866,7 @@ class Browser {
 async function launchOnce(opts, gpuMode) {
   const chrome = findChrome(opts.chromePath);
   if (!chrome) throw new Error(`Chrome/Chromium not found (macOS app paths, /usr/bin, PATH); set CHROME=/path/to/chrome`);
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), PROFILE_PREFIX));
+  const dir = fs.mkdtempSync(path.join(tempBase(), PROFILE_PREFIX));
   const extra = [...(opts.args ?? [])];
   if (opts.uncapped && !extra.includes(UNCAPPED_FLAG)) extra.push(UNCAPPED_FLAG);
   if (process.platform === 'linux' && typeof process.getuid === 'function' && process.getuid() === 0) extra.push('--no-sandbox');
@@ -943,13 +957,18 @@ export async function launch(options = {}) {
   sweepStale();
   if (opts.gpu !== 'auto') {
     if (!(opts.gpu in GPU_FLAGS)) throw new Error(`unknown gpu mode "${opts.gpu}" (auto|${Object.keys(GPU_FLAGS).join('|')})`);
-    return launchOnce(opts, opts.gpu);
+    for (let i = 0; ; i++) try { return await launchOnce(opts, opts.gpu); } catch (e) { if (i || !/^Chrome (exited|did not)/.test(e.message)) throw e; }
   }
-  let page = null, firstErr = null;
-  try { page = await launchOnce(opts, 'hardware'); } catch (e) { firstErr = e; }
-  if (page && page.gpu?.webgl2) return page;
-  if (page) await page.close();
-  if (opts.print) opts.print(`[harness] hardware WebGL2 unavailable (${firstErr ? firstErr.message.split('\n')[0] : 'no webgl2 context'}); falling back to SwiftShader`);
+  // One hardware start can fail on a busy machine (Chrome crashed or killed before it was up, or slow, no context yet). SwiftShader draws the same
+  // picture many times slower and loads every core, so it takes two failures to end up there.
+  let why = '';
+  for (let i = 0; i < 2; i++) {
+    let page = null;
+    try { page = await launchOnce(opts, 'hardware'); } catch (e) { why = e.message.split('\n')[0]; }
+    if (page?.gpu?.webgl2) return page;
+    if (page) { why = 'no webgl2 context'; await page.close(); }
+  }
+  if (opts.print) opts.print(`[harness] hardware WebGL2 unavailable, tried twice (${why}); falling back to SwiftShader`);
   return launchOnce(opts, 'swiftshader');
 }
 
@@ -984,14 +1003,28 @@ export function padScript(pad) {
   })()`;
 }
 
+/** A step under its own name. @param {any} step */
+function plainStep(step) {
+  if (step && typeof step === 'object') for (const [a, b] of Object.entries(STEP_ALIASES)) if (a in step && !(b in step)) { const { [a]: v, ...rest } = step; step = { [b]: v, ...rest }; }
+  return step;
+}
+
+/** The files a script writes, for checkOutputs. @param {any[]} steps @returns {[string, any, string?][]} */
+function stepFiles(steps) {
+  return steps.map(plainStep).flatMap((step, i) => {
+    const tag = `step ${i + 1}`, s = step?.shotSeq;
+    if (step?.shot) return [[tag, step.shot, '.png']];
+    if (step?.capture) return [[tag, step.capture, '.png']];
+    if (step?.evalToFile) return [[tag, step.evalToFile.out]];
+    return s ? Array.from({ length: Number(s.count) || 0 }, (_, k) => [tag, shotName(s, k), '.png']) : [];
+  });
+}
+
 /** Run an array of script steps (listed in --help) against a page. */
 export async function runSteps(page, steps, { log = console.log } = {}) {
   const results = [];
   for (let i = 0; i < steps.length; i++) {
-    let step = steps[i];
-    if (step && typeof step === 'object') {
-      for (const [a, b] of Object.entries(STEP_ALIASES)) if (a in step && !(b in step)) { const { [a]: v, ...rest } = step; step = { [b]: v, ...rest }; }
-    }
+    const step = plainStep(steps[i]);
     const tag = `[step ${i + 1}/${steps.length}]`;
     if (typeof step !== 'object' || step === null) throw new Error(`${tag} step must be an object`);
     if (step.comment !== undefined && Object.keys(step).length === 1) continue;
@@ -1034,11 +1067,17 @@ export async function runSteps(page, steps, { log = console.log } = {}) {
       } else if ('evalToFile' in step) {
         const n = await page.evalToFile(step.evalToFile.expr, step.evalToFile.out);
         log(`${tag} evalToFile ${step.evalToFile.out} (${n} bytes)`);
+      } else if ('perf' in step && step.perf && step.perf.wait) {
+        const r = perfRow('perf wait', [await page.perfWait({ frames: Math.max(10, Math.round(Number(step.perf.frames) || 240)) })]);
+        for (const line of perfLines([r])) log(`${tag} ${line}`);
+        log(JSON.stringify(r));
+        results.push({ step: i + 1, perf: r });
       } else if ('perf' in step) {
         const seconds = typeof step.perf === 'object' ? step.perf.seconds ?? 5 : Number(step.perf) || 5;
         const r = await page.perf(seconds);
         log(`${tag} perf ${seconds}s${r.uncapped ? ' (uncapped: ms per frame = real cost)' : ' (vsync)'}: ${r.avgMs} ms/frame avg  p50 ${r.p50Ms}  p95 ${r.p95Ms}  p99 ${r.p99Ms}  max ${r.maxMs} ms  = ${r.fps} fps  (${r.frames} frames, ${r.over20ms} >20ms)`);
         if (r.warning) log(`${tag} perf WARNING: ${r.warning}`);
+        if (!r.uncapped && r.fps > 0 && r.fps < 55) log(`${tag} a slow page, or a busy machine? { "perf": { "wait": true } } tells them apart; shot.mjs <url> <url2> --perf compares pages`);
         log(JSON.stringify(r));
         results.push({ step: i + 1, perf: r });
       } else if ('viewport' in step) {
@@ -1080,6 +1119,9 @@ const HELP = `harness — headless Chrome (CDP) driver, zero dependencies
         {"shot": "out.png"}                     {"shotSeq": {"prefix": "dir/name_", "count": N, "everyMs": k}}
         {"evalToFile": {"expr": "<expr returning a data: URL or string>", "out": "path"}}
         {"perf": {"seconds": 5}}  (rAF frame-time stats + <hook>.stats() when present)
+        {"perf": {"wait": true, "frames": 240}}  p50 and p95 in ms of one tick, its frame and a wait for the GPU, and
+                                                whether the machine is busy: a low frame rate alone cannot say if the
+                                                page is slow. The page stays paused. Pages compared: shot.mjs --perf
         {"capture": "out.png", "view": "final", "scale": 1}  (settled internal-frame capture via <hook>.capture)
         {"pad": {"buttons": [0], "axes": [0.8, 0]}}   a virtual standard gamepad (0 A, 1 B, 9 start, 12-15 d-pad;
                                                 axes lx ly rx ry); {"pad": null} unplugs it
@@ -1112,11 +1154,13 @@ Common options
                         (a script may also set "uncapped": true; --capped overrides it)
   --no-raf-check        skip the launch check (rAF on about:blank must be 60 +/- 1 fps, else a WARNING is printed)
 
-Chrome: found in the usual macOS / Linux locations or on PATH; override with CHROME=/path/to/chrome.
+Chrome: found in the usual macOS / Linux locations or on PATH; override with CHROME=/path/to/chrome. Its profile goes to the
+system's temp folder; TMPDIR=<dir> moves it.
 URLs: absolute (http:, file:, data:), an existing local file path, or relative to the base, e.g. --url index.html
 A step that gets no answer because the page is stuck in a loop fails with "page busy for N s", the bake stage and the
 stack (where the page's JS is spinning). Time a bake outside the browser: node scripts/node-run.mjs main.js.
-Exit codes: 0 ok, 1 harness/step failure (timeout, bad script, eval threw, page busy), 2 uncaught page exception (or --strict violation).
+Exit codes: 0 ok · 1 failure (a step failed, timeout, eval threw, page busy) · 2 bad arguments, a script that cannot be read ·
+3 the page threw uncaught exceptions (with --strict: or logged a console error, had a failed request or a GL error).
 `;
 
 const KNOWN_CLI = new Set(['allow-errors', 'strict', 'quiet', 'verbose', 'help', 'no-serve', 'uncapped', 'capped', 'no-raf-check',
@@ -1135,13 +1179,13 @@ function parseCli(argv) {
     if (bools.has(key)) val = true;
     else if (eq >= 0) val = a.slice(eq + 1);
     else {
-      if (i + 1 >= argv.length) throw new Error(`option --${key} needs a value`);
+      if (i + 1 >= argv.length) throw new UsageError(`option --${key} needs a value`);
       val = argv[++i];
     }
-    if (!KNOWN_CLI.has(key)) throw new Error(`unknown option --${key} (see --help)`);
+    if (!KNOWN_CLI.has(key)) throw new UsageError(`unknown option --${key} (see --help)`);
     if (key === 'set') {
       const j = String(val).indexOf('=');
-      if (j < 0) throw new Error('--set expects key=value');
+      if (j < 0) throw new UsageError('--set expects key=value');
       opt.set[val.slice(0, j)] = val.slice(j + 1);
     } else if (key === 'chrome-arg') opt['chrome-arg'].push(val);
     else opt[key] = val;
@@ -1150,9 +1194,7 @@ function parseCli(argv) {
 }
 
 async function cli() {
-  let parsed;
-  try { parsed = parseCli(process.argv.slice(2)); } catch (e) { console.error(`harness: ${e.message}`); process.exit(1); }
-  const { pos, opt } = parsed;
+  const { pos, opt } = parseCli(process.argv.slice(2));
   const cmd = pos[0];
   if (!cmd || opt.help || cmd === 'help') { console.log(HELP); return 0; }
   if (!['shot', 'run', 'probe'].includes(cmd)) {
@@ -1164,26 +1206,26 @@ async function cli() {
       console.error(`harness: to load a page and fail on its errors: node scripts/harness.mjs shot --url ${cmd} --out ${opt.out || 'shots/boot.png'} --wait-for "window.__px && __px.ready" --strict`);
       console.error(`harness: or the capture that checks as it shoots: node scripts/shot.mjs ${cmd} --out ${opt.out || 'shots/boot.png'} --strict`);
     }
-    return 1;
+    return 2;
   }
 
   let script = null, vars = {};
   if (cmd === 'run') {
-    if (!pos[1]) { console.error('harness: usage: run <script.json> [--set key=value]'); return 1; }
+    if (!pos[1]) throw new UsageError('usage: run <script.json> [--set key=value]');
     try {
       script = JSON.parse(fs.readFileSync(pos[1], 'utf8'));
-    } catch (e) { console.error(`harness: cannot read script ${pos[1]}: ${e.message}`); return 1; }
+    } catch (e) { throw new UsageError(`cannot read script ${pos[1]}: ${e.message}`); }
     if (Array.isArray(script)) script = { steps: script };
-    if (!Array.isArray(script.steps)) { console.error('harness: script must be an array of steps or { "steps": [...] }'); return 1; }
+    if (!Array.isArray(script?.steps)) throw new UsageError('script must be an array of steps or { "steps": [...] }');
     vars = { ...(script.vars ?? {}), ...opt.set };
     script.steps = substitute(script.steps, vars);
   }
-  if (cmd === 'shot' && (!opt.url || !opt.out)) { console.error('harness: usage: shot --url <url> --out <png> [...]'); return 1; }
+  if (cmd === 'shot' && (!opt.url || !opt.out)) throw new UsageError('usage: shot --url <url> --out <png> [...]');
+  checkOutputs(script ? stepFiles(script.steps) : [['--out', cmd === 'shot' ? opt.out : null, '.png']], [pos[1], ...(script ? script.steps.map((s) => plainStep(s)?.goto) : [opt.url]).flatMap(pageFiles)]);
 
-  const num = (v, d) => (v === undefined ? d : Number(v));
-  const width = num(opt.width, script?.width ?? 1280), height = num(opt.height, script?.height ?? 720);
-  if (!(width > 0 && height > 0)) { console.error('harness: bad --width/--height'); return 1; }
-  const timeout = num(opt.timeout, 30000);
+  const width = num(opt.width, 'width', script?.width ?? 1280), height = num(opt.height, 'height', script?.height ?? 720);
+  if (!(width > 0 && height > 0)) throw new UsageError('bad --width/--height');
+  const timeout = num(opt.timeout, 'timeout', 30000), seconds = num(opt.seconds, 'seconds', 2), wait = num(opt.wait, 'wait', 500);
 
   let page = null, code = 0;
   const t0 = Date.now();
@@ -1198,7 +1240,6 @@ async function cli() {
       (page.raf ? `  rAF ${page.raf.fps} fps${page.uncapped ? ' (uncapped)' : ''}` : ''));
 
     if (cmd === 'probe') {
-      const seconds = num(opt.seconds, 2);
       const perf = await page.perf(seconds);
       const vis = await page.eval('({ visibility: document.visibilityState, dpr: devicePixelRatio, inner: [innerWidth, innerHeight], ua: navigator.userAgent })');
       console.log(JSON.stringify({ gpuMode: page.gpuMode, gpuFlags: GPU_FLAGS[page.gpuMode], gpu: g, uncapped: page.uncapped, rafAtLaunch: page.raf, raf: perf, page: vis }, null, 2));
@@ -1210,7 +1251,7 @@ async function cli() {
         const v = await page.eval(opt.eval, { timeout });
         console.log(v === undefined ? 'undefined' : JSON.stringify(v));
       }
-      await page.wait(num(opt.wait, 500));
+      await page.wait(wait);
       const buf = await page.shot(opt.out);
       console.log(`[harness] shot ${opt.out} (${width}x${height}, ${buf.length} bytes)`);
     } else {
@@ -1227,13 +1268,13 @@ async function cli() {
     if (nErr && !opt['allow-errors']) {
       console.error(`[harness] FAIL: ${nErr} uncaught page exception(s) (use --allow-errors to ignore):`);
       for (const e of page.errors.slice(0, 10)) console.error(`  - ${e.split('\n').join('\n    ')}`);
-      code = code || 2;
+      code = code || 3;
     }
     // GL errors: the lines Chrome logs for the page's WebGL context ("WebGL: INVALID_ENUM: ..."), no debug flag needed
     const nGl = page.console.filter((c) => String(c.type).startsWith('browser:') && /^WebGL: (INVALID_|OUT_OF_MEMORY|CONTEXT_LOST)/.test(String(c.text))).length;
     if (opt.strict && (nConsoleErr || nFail || nGl)) {
       console.error(`[harness] FAIL (--strict): ${nConsoleErr} console.error message(s), ${nFail} failed request(s)${nGl ? `, ${nGl} GL error(s)` : ''}`);
-      code = code || 2;
+      code = code || 3;
     }
     await page.close().catch(() => {});
   }
@@ -1241,5 +1282,5 @@ async function cli() {
 }
 
 if (isMain(import.meta.url)) {
-  cli().then((code) => process.exit(code ?? 0), (e) => { console.error(`[harness] fatal: ${e.stack || e}`); process.exit(1); });
+  cli().then((code) => process.exit(code ?? 0), (e) => { if (e instanceof UsageError) { console.error(`harness: ${e.message}`); process.exit(2); } console.error(`[harness] fatal: ${e.stack || e}`); process.exit(1); });
 }

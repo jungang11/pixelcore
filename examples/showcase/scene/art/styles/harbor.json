@@ -1,0 +1,152 @@
+{
+  "schema": 1,
+  "id": "harbor",
+  "ppu": 32,
+  "tier": "hi",
+  "proportion": "normal",
+  "outline": "#14121c",
+  "light": [
+    -0.55,
+    -0.83
+  ],
+  "unit": 1,
+  "paletteBudget": 256,
+  "bloom": "off",
+  "ramps": {
+    "ink0": {
+      "keys": [
+        "#fff4d0",
+        "#fdfad4",
+        "#fffbd9",
+        "#ffecbe",
+        "#fde4bb",
+        "#fde5b5",
+        "#ffdbb8",
+        "#fff1d2",
+        "#fbe0c6",
+        "#fce0ac",
+        "#f7ebd0",
+        "#f3d4ce"
+      ],
+      "steps": 12
+    },
+    "ink1": {
+      "keys": [
+        "#f6d6b5",
+        "#ead4d2",
+        "#dacdda",
+        "#ffedd3",
+        "#f8eda3",
+        "#cec9e4",
+        "#b9c1ea",
+        "#bdcbec",
+        "#acbff1",
+        "#98baf4",
+        "#cedfd3",
+        "#cdd8eb"
+      ],
+      "steps": 12
+    },
+    "ink2": {
+      "keys": [
+        "#aab4e7",
+        "#aedaee",
+        "#bcbdc9",
+        "#9bc2e4",
+        "#8abff0",
+        "#ccf1e2",
+        "#bf6532",
+        "#c8996c",
+        "#9a522e",
+        "#fde599",
+        "#e5893c",
+        "#563430"
+      ],
+      "steps": 12
+    },
+    "ink3": {
+      "keys": [
+        "#f4ad3c",
+        "#85482a",
+        "#ac5b30",
+        "#a06738",
+        "#664033",
+        "#d37a37",
+        "#e3c269",
+        "#f8bb5b",
+        "#fdce42",
+        "#ffce81",
+        "#ab8156",
+        "#ffd5a7"
+      ],
+      "steps": 12
+    },
+    "ink4": {
+      "keys": [
+        "#deaf85",
+        "#36233a",
+        "#a15d36",
+        "#f6d17b",
+        "#deb398",
+        "#7c6153",
+        "#55adaf",
+        "#2086a2",
+        "#3e9aa0",
+        "#58cfe1",
+        "#4fc1e7",
+        "#6c443b"
+      ],
+      "steps": 12
+    },
+    "ink5": {
+      "keys": [
+        "#406183",
+        "#158cad",
+        "#799380",
+        "#23648d",
+        "#4b8d9b",
+        "#427d97",
+        "#88ccd0",
+        "#c3c08c",
+        "#4c4561",
+        "#8dad8b",
+        "#2c415d",
+        "#593548"
+      ],
+      "steps": 12
+    },
+    "ink6": {
+      "keys": [
+        "#4bb1ee",
+        "#8be8dd",
+        "#5fc8e1",
+        "#64d7da",
+        "#77e5dd",
+        "#9bf0dc",
+        "#678bc6",
+        "#929fb7",
+        "#194d79",
+        "#5c8bc0",
+        "#77cbd9",
+        "#263f67"
+      ],
+      "steps": 12
+    },
+    "ink7": {
+      "keys": [
+        "#bedbf9",
+        "#62a7e2",
+        "#58baeb",
+        "#275083",
+        "#4eb6ed",
+        "#1e1d3e",
+        "#2b284b",
+        "#22275c",
+        "#313664",
+        "#2d3876",
+        "#38477f"
+      ],
+      "steps": 11
+    }
+  }
+}

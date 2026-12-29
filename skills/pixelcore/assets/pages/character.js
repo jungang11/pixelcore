@@ -6,12 +6,14 @@
 //   the light     sheetEnv(): ambient and one soft key, no fog, no lamps, no cast shadows. No layerStack, no keyLight
 //   the boxes     one per cell, named figure:<view>, each from its OWN rig, so the lit-frame check reads that cell's
 //                 silhouette: `round.mjs --box figure:front`, `shot.mjs index.html --box figure:side --scale 4`
-// REPLACE the body (the table of characters.md §0 names the plan: createBiped, createQuadruped, createPlan), its ramps
+// REPLACE the body (the table of characters.md §0 names the way it is built: createBody), its row, its colors
 // and parts. A view must read as DRAWN from that side: both eyes, both legs and the feet from the front, no face from
 // behind. A figure stands 80 px or more where the cells allow, never under 40.
 import { createApp, setFrame, withUrlEnv, bakeScene, Z, rampFrom, buildPalette, registerPalette, cycle,
-  createBiped, createPoseSheet, createSheetCell, sheetCell, turnaroundView, sheetEnv, actorBoxFrom, actorBoxes,
+  createPoseSheet, createSheetCell, sheetCell, turnaroundView, sheetEnv, actorBoxFrom, actorBoxes,
   createUiTheme, uiText } from './engine/pixelcore.js';
+import { createBody } from './engine/body.js';
+import { onTwo } from './engine/body/onTwo.js';
 
 const FRAME = { width: 640, height: 360 };                   // px:size  (new-project --size rewrites this line)
 const S = setFrame(FRAME.width, FRAME.height), W = FRAME.width, H = FRAME.height;
@@ -32,7 +34,7 @@ const SHEET = createPoseSheet({ cols: VIEWS, rows: 2, view: [W, H], pad: S.px(10
 const C = createSheetCell(), V = { yaw: 0, label: '' };
 const FIG_H = Math.max(24, Math.round((SHEET.floor - SHEET.label) * 0.82));
 // no `name`: a rig's own box has ONE name, so every cell would overwrite the last; the cells report their own below
-const makeRig = () => createBiped({ H: FIG_H, skin: SKIN, top: COAT, legs: CLOTH, hair: HAIR, outline: 0x0b0a0e, belt: true, light: KEY, z: Z.ACTOR });
+const makeRig = () => createBody({ built: onTwo({ drawn: 'side' }), row: { belt: true }, size: FIG_H, colors: { skin: SKIN, top: COAT, legs: CLOTH, hair: HAIR }, outline: 0x0b0a0e, light: KEY, z: Z.ACTOR });
 const RIGS = Array.from({ length: SHEET.n }, makeRig);
 /** each cell's label and box name, fixed once */
 const CELLS = RIGS.map((_, i) => {

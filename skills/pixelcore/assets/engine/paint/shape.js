@@ -9,7 +9,7 @@
 //   blockBreak(x, y, { cell: [16, 8], coverage: 0.5, seed })                             coating that breaks by blocks
 //   (lettering baked into a layer: stampText in ui/font.js)
 //
-// Why these: soft noise masses (puffMass / crownBand) read as BUBBLES when the subject is made of many small parts with
+// Why these: soft noise masses (crownBand) read as BUBBLES when the subject is made of many small parts with
 // edges (leaves, feathers, scales, shingles, crowds of small things); a smooth noise threshold makes a coating's edge
 // a contour-map squiggle, while real coatings fail along the joints of what is underneath.
 //
@@ -18,12 +18,15 @@
 
 import { hash2, valueNoise } from '../core/rng.js';
 import { scaleOf, unitOf } from '../core/scale.js';
+import { often, takes } from '../core/options.js';
 import { rampAt } from './tone.js';
 import { clumpTone, clusterGate } from './noise.js';
 import { scatter } from './scatter.js';
 
 /** @typedef {import('../gfx/pixelbuf.js').PixelBuf} PixelBuf */
 /** @typedef {import('./plate.js').Plate} Plate */
+
+const BLADE_FAN_OPTIONS = takes('bladeFan', 'n len width spread dir droop ramp body lightX midline seed unit');
 
 /**
  * A fan of tapered BLADES from one root (x, y): outer blades first so inner ones overlap them, each a curved taper
@@ -34,16 +37,17 @@ import { scatter } from './scatter.js';
  * @param {number} x @param {number} y root (the blades start here)
  * @param {{ n?: number, len?: number | [number, number], width?: number, spread?: number, dir?: number, droop?: number,
  *           ramp: number[], body?: number, lightX?: number, midline?: boolean, seed?: number, unit?: any }} o
- *   n blades (7) · len px or [min, max] (30, scaled) · width at the base px (4, scaled) · spread: total fan angle in radians (1.6) ·
+ *   n blades (7) · len px or [min, max] (30, scaled) · width at the base px (4, scaled; under 2: grass, 1 px all along) · spread: total fan angle in radians (1.6) ·
  *   dir: centre direction in radians (−π/2 = up) · droop: px the tips sag per unit length² (0.35; 0 = straight) ·
  *   body: ramp step of the blade body (2) · lightX −1 light from the left
  */
 export function bladeFan(pb, x, y, o) {
+  BLADE_FAN_OPTIONS(o);
   const n = Math.max(1, o.n ?? 7), seed = o.seed ?? 0, dir = o.dir ?? -Math.PI / 2, spread = o.spread ?? 1.6;
   const S = scaleOf(o.unit ?? pb);
   const lens = Array.isArray(o.len) ? o.len : [o.len ?? S.px(30), o.len ?? S.px(30)], w0 = o.width ?? S.px(4, 2), droop = o.droop ?? 0.35;
   const ramp = o.ramp, body = o.body ?? 2, lx = o.lightX ?? -1;
-  const cBody = rampAt(ramp, body), cLit = rampAt(ramp, body + 1), cDark = rampAt(ramp, body - 1);
+  const cBody = rampAt(ramp, body), cLit = rampAt(ramp, body + 1), cDark = rampAt(ramp, body - 1), least = w0 < 2 ? 0.5 : 1;
   // order: outermost first, alternating sides, so the middle blades lie on top
   for (let r = 0; r < n; r++) {
     const k = r % 2 === 0 ? (r >> 1) : n - 1 - (r >> 1);
@@ -56,7 +60,7 @@ export function bladeFan(pb, x, y, o) {
       const u = s / steps, along = u * L;
       const sag = droop * along * along / Math.max(1, L) * Math.abs(ca);           // tips bend down by their reach
       const cx = x + ca * along, cy = y + sa * along + sag;
-      const half = Math.max(u > 0.9 ? 0.5 : 1, w0 * 0.5 * (1 - u * u * 0.85));      // ends in a ≥ 1–2 px tip
+      const half = Math.max(u > 0.9 ? 0.5 : least, w0 * 0.5 * (1 - u * u * 0.85));  // ends in a ≥ 1–2 px tip
       for (let q = -Math.ceil(half); q <= Math.ceil(half); q++) {
         if (Math.abs(q) > half) continue;
         const px = Math.round(cx + nx * q), py = Math.round(cy + ny * q);
@@ -67,6 +71,8 @@ export function bladeFan(pb, x, y, o) {
     }
   }
 }
+
+const SCALLOP_LINE_OPTIONS = takes('scallopLine', 'base tone seed amp rMin rMax gap lit litW lightX x0 x1 unit');
 
 /**
  * SCALLOPED silhouette: overlapping discs along x whose tops form the edge, filled down to the bottom of the plate;
@@ -80,6 +86,7 @@ export function bladeFan(pb, x, y, o) {
  * @returns {Int16Array} the top y per column (−1 = none)
  */
 export function scallopLine(P, o) {
+  SCALLOP_LINE_OPTIONS(o);
   const S = scaleOf(/** @type {any} */ (o).unit ?? P);
   const W = P.w, H = P.h, seed = o.seed, rMin = o.rMin ?? S.px(5, 2), rMax = Math.max(rMin, o.rMax ?? S.px(12));
   const x0 = Math.max(0, o.x0 ?? 0), x1 = Math.min(W - 1, o.x1 ?? W - 1), lx = o.lightX ?? -1, litW = o.litW ?? 2;
@@ -101,6 +108,8 @@ export function scallopLine(P, o) {
   return top;
 }
 
+const MARK_MASS_OPTIONS = takes('markMass', 'x y w h ramp body gapStep mark minDist density seed cell unit');
+
 /**
  * A MASS of small marks (leaves, scales, pebbles, shingles, sequins, a crowd at distance) filling a mask: a dark gap
  * fill first, then marks of `mark` px at a minimum spacing, each mark's tone from clumpTone (lit crowns, dark creases)
@@ -113,13 +122,14 @@ export function scallopLine(P, o) {
  *   mark: [w, h] px (3 × 2: the smallest legible mark, never scaled) · minDist px (2.2) · cell: clump size px (10, scaled)
  */
 export function markMass(pb, mask, o) {
+  MARK_MASS_OPTIONS(o);
   const x0 = o.x ?? 0, y0 = o.y ?? 0, seed = o.seed ?? 0, body = o.body ?? 2, ramp = o.ramp;
   const gs = o.gapStep ?? body - 2, mw = (o.mark ?? [3, 2])[0], mh = (o.mark ?? [3, 2])[1];
   if (gs >= 0) {
     const cg = rampAt(ramp, gs);
     for (let y = y0; y < y0 + o.h; y++) for (let x = x0; x < x0 + o.w; x++) if (mask(x, y)) pb.put(x, y, cg);
   }
-  const pts = scatter({ x: x0, y: y0, w: o.w, h: o.h, minDist: o.minDist ?? 2.2, density: o.density ?? 1, seed, mask: (x, y) => (mask(x | 0, y | 0) ? 1 : 0) });
+  const pts = scatter({ x: x0, y: y0, w: o.w, h: o.h, even: true, minDist: o.minDist ?? 2.2, density: o.density ?? 1, seed, mask: (x, y) => (mask(x | 0, y | 0) ? 1 : 0) });
   const copt = { cell: o.cell ?? scaleOf(o.unit ?? pb).px(10, 4), gap: 0.08 };
   for (let k = 0; k < pts.length; k += 2) {
     const px = Math.round(pts[k]), py = Math.round(pts[k + 1]);
@@ -133,6 +143,8 @@ export function markMass(pb, mask, o) {
   }
 }
 
+const BLOCK_BREAK_OPTIONS = often(takes('blockBreak', 'cell coverage seed bond scale jitter'));
+
 /**
  * Does the COATING survive at (x, y)? A coating (plaster, paint, render, growth, snow, enamel) that fails block by block:
  * the decision is made per cell of an underlying grid (running bond: every other row shifted half a cell), from a slow
@@ -143,6 +155,7 @@ export function markMass(pb, mask, o) {
  *   jitter: per-cell randomness 0..0.3 (0.07)
  */
 export function blockBreak(x, y, o = {}) {
+  BLOCK_BREAK_OPTIONS(o);
   const uk = o.cell ? 1 : unitOf(), cw = o.cell ? o.cell[0] : Math.max(4, Math.round(16 * uk)), ch = o.cell ? o.cell[1] : Math.max(2, Math.round(8 * uk)), seed = o.seed ?? 0, sc = o.scale ?? 4;
   const row = Math.floor(y / ch), col = Math.floor((x + ((o.bond ?? true) && row & 1 ? cw / 2 : 0)) / cw);
   const n = valueNoise(col / sc, row / (sc * 0.6), seed + 41) + (hash2(col, row, seed + 42) - 0.5) * 2 * (o.jitter ?? 0.07);

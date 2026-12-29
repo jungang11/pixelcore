@@ -12,6 +12,7 @@
 // ramps (sample-accurate AudioParams) hand the track over. Element start latency (a few 10 ms) only moves the
 // overlap, it cannot open a gap.
 
+import { takes, takenBy } from '../core/options.js';
 import { eqFade, makeFader, loopWindow } from './looper.js';
 import { plug } from './mix.js';
 
@@ -59,6 +60,8 @@ function release(ctx, d) {
 /** Decks ever created for a context and how many of them are idle. @param {BaseAudioContext} ctx */
 export function deckStats(ctx) { const f = idle.get(ctx); return { made: made.get(ctx) || 0, idle: f ? f.length : 0 }; }
 
+const OPTIONS = takes('createStreamLooper', 'loop xfade duration loopStart loopEnd timeout onBlocked');
+
 /**
  * @param {AudioContext} ctx @param {string} url @param {AudioNode} dest
  * @param {{ loop?: boolean, xfade?: number, duration?: number, loopStart?: number, loopEnd?: number, timeout?: number,
@@ -66,6 +69,7 @@ export function deckStats(ctx) { const f = idle.get(ctx); return { made: made.ge
  *   element): the caller should fall back to a decoded buffer
  */
 export function createStreamLooper(ctx, url, dest, o) {
+  OPTIONS(o);
   const out = ctx.createGain();
   plug(out, dest);
   const fader = makeFader(out.gain, 0);
@@ -126,7 +130,7 @@ export function createStreamLooper(ctx, url, dest, o) {
   const win = () => {
     if (fixed) return fixed;
     const L = length();
-    const w = loopWindow(L, loop, o);
+    const w = loopWindow(L, loop, takenBy('loopWindow', o));
     if (loop && w.X < 0.05) w.X = Math.min(0.05, w.E / 3); // a hard wrap still needs the two-element hand-over
     if (L > 0) fixed = w;
     return w;

@@ -11,6 +11,7 @@
 // hands over `xfade` seconds before `loopEnd`.
 
 const HALF_PI = Math.PI / 2;
+import { takes, takenBy } from '../core/options.js';
 import { plug } from './mix.js';
 
 export const LOOKAHEAD = 1.5;        // s: loop passes are scheduled this far ahead
@@ -58,17 +59,22 @@ export function makeFader(param, initial) {
   return f;
 }
 
+const LOOP_WINDOW_OPTIONS = takes('loopWindow', 'xfade loopStart loopEnd');
+
 /**
  * The loop window of a track: S = where repeats start, E = where a pass ends, X = overlap. All in seconds.
  * @param {number} length playable length @param {boolean} loop
  * @param {{ xfade?: number, loopStart?: number, loopEnd?: number }} o
  */
 export function loopWindow(length, loop, o) {
+  LOOP_WINDOW_OPTIONS(o);
   const E = loop && o.loopEnd && o.loopEnd > 0.1 && o.loopEnd < length ? o.loopEnd : length;
   const S = loop && o.loopStart && o.loopStart > 0 && o.loopStart < E - 0.2 ? o.loopStart : 0;
   const X = loop ? Math.max(0, Math.min(o.xfade || 0, (E - S) / 3)) : 0;
   return { S, E, X };
 }
+
+const LOOPER_OPTIONS = takes('createLooper', 'loop xfade duration rate loopStart loopEnd');
 
 /**
  * Buffer looper: plays `buffer` into `dest`; when looping, consecutive passes overlap by `xfade`.
@@ -76,6 +82,7 @@ export function loopWindow(length, loop, o) {
  * @param {{ loop?: boolean, xfade?: number, duration?: number, rate?: number, loopStart?: number, loopEnd?: number }} o
  */
 export function createLooper(ctx, buffer, dest, o) {
+  LOOPER_OPTIONS(o);
   const out = ctx.createGain();
   plug(out, dest);
   const fader = makeFader(out.gain, 0);
@@ -84,7 +91,7 @@ export function createLooper(ctx, buffer, dest, o) {
   const bufDur = buffer.duration;
   // loop length: the authored duration if it fits inside the decoded buffer (which may carry padding)
   const L = o.duration && o.duration > 0.05 && o.duration < bufDur ? o.duration : bufDur;
-  const { S, E, X } = loopWindow(L, loop, o);
+  const { S, E, X } = loopWindow(L, loop, takenBy('loopWindow', o));
   const firstPeriod = (E - X) / rate;      // context seconds from the start of the first pass to the next
   const period = (E - X - S) / rate;       // ... and between later passes
   const fadeT = X / rate;

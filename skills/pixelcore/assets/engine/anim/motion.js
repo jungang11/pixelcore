@@ -34,6 +34,7 @@
 // not know whether they are px, degrees or shares; amplitudes in px are px of YOUR frame (scale them yourself).
 
 import { snapPeriod } from '../core/period.js';
+import { takes } from '../core/options.js';
 import { createKeyLoop, keyLoopSlot } from './keys.js';
 
 const TAU = Math.PI * 2;
@@ -42,11 +43,12 @@ export const MOTION_EASES = Object.freeze(['sine', 'linear', 'hold', 'bounce', '
 
 /** @typedef {{ period?: number, amp?: number | ArrayLike<number>, bias?: number | ArrayLike<number>,
  *   phase?: number | ArrayLike<number>, lag?: number | ArrayLike<number>, skew?: number,
- *   ease?: string | ((c: number) => number), parts?: number, steps?: number, keys?: number[][], once?: boolean,
- *   tension?: number }} MotionDesc
+ *   ease?: string | ((c: number) => number), parts?: number, steps?: number, keys?: ArrayLike<any>[], once?: boolean,
+ *   tension?: number, wrap?: number | ArrayLike<number> }} MotionDesc
  *   period s · amp, bias in your units, per part or one for all · phase: cycles (0..1) · lag: cycles each part trails
  *   the one before (a number), or its own lag per part (an array) · skew: share of the cycle spent going out (0.5)
- *   · steps: poses per cycle (0 = smooth) · keys: rows [time s, v0, v1, …] · once: play to the last key and hold
+ *   · steps: poses per cycle (0 = smooth) · keys: rows [time s, v0, v1, …]; one that ends with { contact: true } is a blow,
+ *   and `wrap: 360` lets angles go all the way round (anim/keys.js has both) · once: play to the last key and hold
  * @typedef {{ period: number, channels: number, once: boolean, duration: number,
  *   at: (t: number, out: Float32Array | Float64Array | number[]) => any, value: (t: number, i?: number) => number,
  *   snap: (T: number) => Motion }} Motion */
@@ -70,18 +72,22 @@ function waveAt(/** @type {number} */ c, /** @type {number} */ skew, /** @type {
   return up ? 2 * e - 1 : 1 - 2 * e;
 }
 
+const MOTION_OPTIONS = takes('motionOf', 'period amp bias phase lag skew ease parts steps keys once tension wrap', 'fit');          // (what motionFromSamples says of itself)
+
 /**
  * A Motion from a description or from timed keys (see the head of this file).
  * @param {MotionDesc} d @returns {Motion}
  */
 export function motionOf(d) {
+  MOTION_OPTIONS(d);
   const fn = typeof d.ease === 'function' ? d.ease : null;
   const ease = fn ? -1 : Math.max(0, MOTION_EASES.indexOf(/** @type {string} */ (d.ease ?? 'sine')));
   if (!fn && d.ease !== undefined && MOTION_EASES.indexOf(/** @type {string} */ (d.ease)) < 0) throw new Error(`motionOf: no ease "${d.ease}" (have: ${MOTION_EASES.join(', ')}, or a function c => -1..1)`);
   const steps = Math.max(0, Math.round(d.steps ?? 0));
   const P = new Float64Array([d.period ?? 1]);
   if (d.keys && d.keys.length) {
-    const K = d.keys, n = K[0].length - 1, t0 = K[0][0], tN = K[K.length - 1][0], once = !!d.once;
+    const flags = d.keys.map((k) => { const f = k[k.length - 1]; return f !== null && typeof f === 'object' ? f : null; });
+    const K = d.keys, n = K[0].length - (flags[0] ? 2 : 1), t0 = K[0][0], tN = K[K.length - 1][0], once = !!d.once;
     if (n < 1 || !(tN > t0)) throw new Error('motionOf: `keys` needs rows [time, value, …] with rising times');
     if (!(d.period > 0)) P[0] = tN - t0;
     const lag = Array.isArray(d.lag) || ArrayBuffer.isView(d.lag) ? arr(d.lag, n, 0) : arr(0, n, 0).map((_, i) => i * +(d.lag ?? 0));
@@ -90,8 +96,13 @@ export function motionOf(d) {
     for (let i = 0; i < n; i++) any = any || lag[i] !== 0;
     // a loop: periodic keys (anim/keys.js); a closing key that repeats the first one at t = period is dropped
     const rows = [];
-    for (let i = 0; i < K.length; i++) { const c = (K[i][0] - t0) / P[0]; if (!once && c >= 1 - 1e-9) continue; rows.push([c, ...K[i].slice(1)]); }
-    const loop = once ? null : createKeyLoop(rows, { tension: d.tension ?? 0.75 });
+    for (let i = 0; i < K.length; i++) {
+      const c = (K[i][0] - t0) / P[0], end = !once && c >= 1 - 1e-9;
+      if (!end || d.wrap !== undefined || flags[i]) rows.push([end ? 1 : c, ...Array.from(K[i]).slice(1)]);     // (it says how far an angle went round, or that it strikes)
+    }
+    const loop = once ? null : createKeyLoop(rows, { tension: d.tension ?? 0.75, wrap: d.wrap });
+    /** does value i strike at key j? (a one-off: it gathers speed on the way in) */
+    const strikes = (/** @type {number} */ j, /** @type {number} */ i) => { const f = flags[j]; return f !== null && !!f.contact && (f.contact === true || f.contact.indexOf(i) >= 0); };
     // the time of the pose wanted, as a typed slot: a float handed to a call that is not inlined is a heap number
     const TQ = new Float64Array(2);
     const one = (/** @type {any} */ out) => {
@@ -102,8 +113,9 @@ export function motionOf(d) {
       while (j < K.length - 1 && tt > K[j][0]) j++;
       const a = K[j - 1], b = K[j];
       let u = tt >= b[0] ? 1 : tt <= a[0] ? 0 : (tt - a[0]) / (b[0] - a[0]);
+      const fall = u * u;
       u = ease === 1 ? u : ease === 4 ? u * u : ease === 5 ? 1 - (1 - u) * (1 - u) : u * u * (3 - 2 * u);
-      for (let i = 0; i < n; i++) out[i] = a[i + 1] + (b[i + 1] - a[i + 1]) * u;
+      for (let i = 0; i < n; i++) out[i] = a[i + 1] + (b[i + 1] - a[i + 1]) * (strikes(j, i) ? fall : u);
     };
     /** @type {Motion} */
     const M = {
@@ -136,6 +148,8 @@ export function motionOf(d) {
   return M;
 }
 
+const OPTIONS = takes('motionFromSamples', 'fps dt');
+
 /**
  * Fit a described motion to positions measured in a clip: one number per frame, or one row per frame with a number
  * per channel (tracked parts, top to tip). Finds the period (the first strong peak of the autocorrelation of the
@@ -147,6 +161,7 @@ export function motionOf(d) {
  * @returns {MotionDesc & { period: number, amp: number[], bias: number[], phase: number[], lag: number[], skew: number, fit: number }}
  */
 export function motionFromSamples(samples, o = {}) {
+  OPTIONS(o);
   const N = samples.length, dt = o.dt ?? 1 / (o.fps ?? 12);
   if (N < 6) throw new Error('motionFromSamples: needs at least 6 frames (about two cycles of the motion)');
   const multi = typeof samples[0] !== 'number', n = multi ? /** @type {any} */ (samples[0]).length : 1;

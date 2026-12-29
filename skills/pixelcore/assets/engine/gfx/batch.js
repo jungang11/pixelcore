@@ -25,6 +25,12 @@
 //   lines(buf, n[, color])                 n independent segments, LINE_STRIDE floats each:
 //                                          x0, y0, x1, y1, width, colour (0xRRGGBB stored as a float)
 //
+// WHICH WAY IT FACES — a primitive is flat to the lamps until its style says otherwise: `shade: 'round'` bends the normal of every
+// primitive by itself (a ball, a pipe), `nx, ny` give all of them ONE normal, as the brush of a PixelBuf does (-1..1; ny -1 faces
+// up). A flat circle or ellipse up to 64 px across takes ONE light, that of its middle, so a mass of discs (steam, a heap of fruit, a swarm) changes
+// its tone from disc to disc and no straight seam crosses it. With nx, ny per disc, from where it lies in the mass, the lamp also finds a side to it.
+//   const TOP = makeStyle({ z: Z.PROP, ny: -0.7 }), FOOT = makeStyle({ z: Z.PROP, ny: 0.6 });
+//
 // GLOW THAT DOES NOT FEED THE LIGHT — style option `emisGI`:
 //   makeStyle({ z: Z.PROP, emis: 200, emisGI: 120 })      or      batch.style({ emis: e, emisGI: 120 })
 // `emis` stays what the composite shades and the bloom sees (the pixel's own glow: it may breathe, flicker, pulse);
@@ -39,9 +45,11 @@
 // every other reader of that byte tests `>= 0.5` and sees a non-occluder. Baked layers may use the same bytes
 // (PixelBuf brush occ 1..15 with emis > 0).
 
+import { often, takes } from '../core/options.js';
 import { materialId } from './material.js';
 import { createProgram } from './gl.js';
 import { Z, zToByte } from './depth.js';
+import { LIGHT_CELL, isQuiet } from './lightcells.js';
 
 const DEFAULT_ZB = zToByte(Z.ACTOR);
 import {
@@ -50,7 +58,10 @@ import {
 
 const WORDS = 12;            // 32-bit words per instance
 const STRIDE = WORDS * 4;    // 48 bytes
+/** pinZ() without a foot row (the shader reads anything this far up as "none") */
+const NO_FOOT = -1e9;
 const F_OUTLINE = 64 << 16;  // style-word bits (flags0 lives in byte 2)
+const F_ONE = 64 << 24;      // a rect lit at the place in g1.zw (flags1 lives in byte 3)
 const F_ASSIST = 128 << 16;
 const F_CHAIN = 16 << 24;     // flags1 (byte 3): segment of a strip → diamond rule
 const F_SWAPPED = 32 << 24;   // flags1: thin-line endpoints were swapped into canonical order
@@ -72,12 +83,15 @@ const SCR = new Float64Array(2);
 // slots of Batch._s (the sticky style): z byte, occluder byte, emissive byte, shade mode, outline colour (-1 = none),
 // style word without the type bits, outline colour word (signed)
 const S_ZB = 0, S_OCC = 1, S_EMIS = 2, S_SHADE = 3, S_OUTLINE = 4, S_SW = 5, S_OW = 6;
+// (shade mode 3: the normal in S_N, nx | ny << 8 as an aux texel holds them; it rides where the outline colour would)
 // S_OCC is the byte every primitive packs into its colour word: the occluder the caller set (S_OCCU), or — while
 // `emisGI` is set (S_EGI >= 0) — the GI-emission sentinel 1 + step (see the header)
 const S_OCCU = 7, S_EGI = 8;
 // material id of the style (gfx/material.js) and the word a primitive without an outline stores in its place: the id
 // rides in the alpha byte of the outline word, which the shader never read
 const S_MAT = 9, S_MW = 10;
+// the depth byte pinZ() puts on every primitive (0: each has its style's own)
+const S_PIN = 11, S_N = 12, OWN_N = 3;
 /** steps of the `emisGI` level (occluder bytes 1 … 1 + EGI_STEPS mark "glow with its own light level") */
 export const EGI_STEPS = 14;
 /** emisGI (0..255) → the occluder byte that carries it */
@@ -102,12 +116,33 @@ const egiOf = (s) => (s.emisGI !== undefined ? (s.emisGI === null || s.emisGI ==
 // and call `batch.style(S_BODY)` — a handful of integer stores, nothing allocated. The object keeps its plain
 // fields, so it is still a valid BatchStyle anywhere else (MockBatch, FxBatch ignore the compiled part).
 // A depth that varies per instance: `batch.styleZ(S_BODY, zByte)` with zByte = zToByte(z) kept on the instance.
-const M_Z = 1, M_OCC = 2, M_EMIS = 4, M_SHADE = 8, M_OUTLINE = 16, M_EGI = 32, M_MAT = 64;
+const M_Z = 1, M_OCC = 2, M_EMIS = 4, M_SHADE = 8, M_OUTLINE = 16, M_EGI = 32, M_MAT = 64, M_N = 128;
+/** a component of a normal as an aux texel holds it: 128 = 0 @param {any} v */
+const nByte = (v) => (v === undefined ? 128 : Math.round(Math.max(-1, Math.min(1, v)) * 127) + 128);
+/** what makeStyle() compiles into a style (the last list of takes(): no fields of a caller's) */
+const COMPILED = '_m _zb _occ _emis _shade _outline _egi _mat _n';
+/** the fields of a batch style; those r.fx.style() reads (gfx/passes/fx.js has the same list) */
+const STYLE = takes('r.batch.style', 'z occ emis shade:flat|round|bevel nx ny outline emisGI noGI mat', COMPILED), STYLE_NOW = often(STYLE);
+const FX_STYLE = takes('makeStyle for r.fx.style', 'z blend lit gain air on absorb onMat ramp thin mark parallax', COMPILED);
+const FX_ONLY = ['blend', 'lit', 'gain', 'air', 'on', 'absorb', 'onMat', 'ramp', 'thin', 'mark', 'parallax'], OURS = ['occ', 'emis', 'shade', 'nx', 'ny', 'outline', 'emisGI', 'noGI', 'mat'];
+let said = false;
 /**
- * @param {BatchStyle} s
+ * A field there is not would change nothing, in silence: it is refused. (An object with no field of the batch but z is a style for r.fx.)
+ * @param {string} who @param {any} s
+ */
+function checkFields(who, s) {
+  (OURS.some((k) => k in s) || !Object.keys(s).some((k) => FX_ONLY.includes(k)) ? STYLE : FX_STYLE)(s);
+  if (!said && s.outline >= 0 && s.outline !== null && s.outline !== false && (s.nx !== undefined || s.ny !== undefined)) {
+    said = true;
+    console.warn(`[pixelcore] ${who}: a style holds an outline or nx, ny, not both: the outline stays, the px face the viewer`);
+  }
+}
+/**
+ * @param {BatchStyle} s its fields; one it does not know is refused
  * @returns {Readonly<BatchStyle>} the same fields, frozen, plus the compiled words `batch.style()` reads
  */
 export function makeStyle(s) {
+  checkFields('makeStyle', s);
   /** @type {any} */ const o = { ...s };
   let m = 0;
   if (s.z !== undefined) { m |= M_Z; o._zb = zToByte(s.z); }
@@ -118,6 +153,7 @@ export function makeStyle(s) {
   const eg = egiOf(/** @type {any} */ (s));
   if (eg !== -2) { m |= M_EGI; o._egi = eg; }
   if (/** @type {any} */ (s).mat !== undefined) { m |= M_MAT; o._mat = materialId(/** @type {any} */ (s).mat); }
+  if (s.nx !== undefined || s.ny !== undefined) { m |= M_N; o._n = nByte(s.nx) | (nByte(s.ny) << 8); }
   o._m = m;
   return Object.freeze(o);
 }
@@ -127,8 +163,8 @@ export function makeStyle(s) {
  *   const STY = liveStyle({ z: Z.ACTOR, occ: 0 });    …   STY.emis = Math.round(e); STY.outline = null; b.style(STY);
  * Assigning a field compiles it on the spot (setters), so style() reads integers only — the drop-in replacement
  * for a hoisted plain `const STY = { z: … }` that draw code writes to before each style() call (a plain object costs
- * 12 B per fractional field and call there, see the header). Fields: z, occ, emis, outline, shade, emisGI, noGI;
- * a field that was never assigned (or is assigned `undefined`) is left alone by style(), as with a plain object.
+ * 12 B per fractional field and call there, see the header). Fields: z, occ, emis, outline, shade, nx, ny, emisGI, noGI,
+ * mat; a field that was never assigned (or is assigned `undefined`) is left alone by style(), as with a plain object.
  * Not spreadable (`{ ...STY }` copies nothing useful): build variants with liveStyle(src) of plain fields instead.
  */
 export class LiveStyle {
@@ -136,17 +172,20 @@ export class LiveStyle {
   constructor(s) {
     // compiled words: what Batch.style() reads (the same names makeStyle() uses)
     this._m = 0; this._zb = 0; this._occ = 0; this._emis = 0; this._shade = 0; this._outline = -1; this._egi = -1;
-    this._mat = 0;
+    this._mat = 0; this._n = 0x8080;
     // the values as given, for other readers (MockBatch, tools): numbers in a typed array (no boxed field stores)
     this._v = new Float64Array(3);
     /** @type {any} */ this._sh = 'flat'; /** @type {any} */ this._ol = null; /** @type {any} */ this._eg = null;
     if (s) {
+      checkFields('liveStyle', s);
       if (s.z !== undefined) this.z = s.z;
       if (s.occ !== undefined) this.occ = s.occ;
       if (s.emis !== undefined) this.emis = s.emis;
       if (s.shade !== undefined) this.shade = s.shade;
       if (s.outline !== undefined) this.outline = s.outline;
       if (s.mat !== undefined) this.mat = s.mat;
+      if (s.nx !== undefined) this.nx = s.nx;
+      if (s.ny !== undefined) this.ny = s.ny;
       if (/** @type {any} */ (s).emisGI !== undefined) this.emisGI = /** @type {any} */ (s).emisGI;
       else if (/** @type {any} */ (s).noGI !== undefined) this.noGI = /** @type {any} */ (s).noGI;
     }
@@ -158,6 +197,10 @@ export class LiveStyle {
   set zb(v) { this._m |= M_Z; this._zb = v | 0; this._v[0] = (v | 0) / 255; }
   /** material id (set: an id or light props; gfx/material.js) @returns {any} */ get mat() { return this._m & M_MAT ? this._mat : undefined; }
   set mat(v) { if (v === undefined) { this._m &= ~M_MAT; return; } this._m |= M_MAT; this._mat = materialId(v); }
+  /** the normal of all it draws, -1..1 (`undefined` takes both components away: `shade` counts again) @returns {any} */ get nx() { return this._m & M_N ? ((this._n & 255) - 128) / 127 : undefined; }
+  set nx(v) { if (v === undefined) { this._m &= ~M_N; this._n = 0x8080; return; } this._m |= M_N; this._n = (this._n & 0xff00) | nByte(v); }
+  /** @returns {any} */ get ny() { return this._m & M_N ? ((this._n >> 8) - 128) / 127 : undefined; }
+  set ny(v) { if (v === undefined) { this._m &= ~M_N; this._n = 0x8080; return; } this._m |= M_N; this._n = (this._n & 255) | (nByte(v) << 8); }
   /** @returns {any} */ get occ() { return this._m & M_OCC ? this._v[1] : undefined; }
   set occ(v) { if (v === undefined) { this._m &= ~M_OCC; return; } this._m |= M_OCC; this._v[1] = v === true ? 255 : +v; this._occ = byte(v); }
   /** @returns {any} */ get emis() { return this._m & M_EMIS ? this._v[2] : undefined; }
@@ -189,6 +232,8 @@ export const liveStyle = (s) => /** @type {any} */ (new LiveStyle(s));
  * @property {number} [emis]     emissive 0..255 (255 = 4× albedo radiance). Default 0
  * @property {number|null} [outline]  0xRRGGBB for a 1 px inner outline band, or null
  * @property {'flat'|'round'|'bevel'} [shade]  normal mode. Default 'flat'
+ * @property {number} [nx]       one normal for every px, in place of `shade`: -1..1, right +. Not together with `outline`
+ * @property {number} [ny]       down +, so -1 faces up and takes a light from above. Sticky until a style names `shade`
  * @property {number|null} [emisGI]  0..255: the constant emissive level the 2D light (GI) is fed with instead of
  *   `emis`, which then only drives the pixel's own glow and the bloom (see the header). 0 = casts no light;
  *   null / -1 = off. Default off
@@ -218,16 +263,21 @@ export class Batch {
     // typed arrays — a load site that has seen many kinds of array boxes every float it reads
     this._lb = new Float64Array(LINE_STRIDE * 64);
     /** true once a primitive was queued that feeds the light scene: emis > 0, or emisGI > 0 when that is set (reset by clear()) */
-    this.hasEmissive = false;
+    this.hasEmissive = false; /** a mark that is lit as one was drawn: the composite reads the material bytes */ this.hasMarks = false;
+    /** the materials of what is queued, 32 ids to a word (the renderer asks for those that keep to a ramp) */ this.mats = new Int32Array(2);
     this._uploaded = 0;
+    /** lightHash(): the px of the primitive in hand, and the cells of those that block or give light */
+    this._box = new Int32Array(4); this._loud = new Uint8Array(0);
     // sticky style, in ONE Int32Array (S_ZB … S_OW): a number stored in an object field can be boxed (a field
     // that ever held a non-integer keeps a heap number per store — measured in style(): 1.3 KB of garbage per frame)
-    this._s = new Int32Array(12);
+    this._s = new Int32Array(13);
+    /** the row the primitives stand on (pinZ), or NO_FOOT; and that of every queued one, uploaded only when `_stands` */
+    this._foot = new Float32Array(1).fill(NO_FOOT); this._rows = new Float32Array(capacity); this._stands = false;
     this._s[S_OUTLINE] = -1; this._s[S_EGI] = -1;
     this.resetStyle();
     // GL
     /** @type {WebGL2RenderingContext|null} */ this._gl = null;
-    this._prog = null; this._vao = null; this._vbo = null;
+    this._prog = null; this._vao = null; this._vbo = null; this._rbo = null;
   }
 
   // ---- style ------------------------------------------------------------------------------
@@ -239,16 +289,29 @@ export class Batch {
   /** Restore the default style (the renderer calls this in begin()). */
   resetStyle() {
     this._s[S_ZB] = this._defZB; this._s[S_OCCU] = 0; this._s[S_EMIS] = 0; this._s[S_SHADE] = 0; this._s[S_OUTLINE] = -1; this._s[S_EGI] = -1;
-    this._s[S_MAT] = 0;
+    this._s[S_MAT] = 0; this._s[S_PIN] = 0; this._foot[0] = NO_FOOT;
     this._restyle();
     return this;
   }
+
+  /**
+   * Put every primitive on ONE depth byte, whatever z its style asks for, until pinZ(0) or the next frame. The parts of
+   * an actor lie a step nearer or farther than its body (eyes, a scarf); pinned, the whole actor is at one depth, its
+   * own draw calls keep its parts in order, and between two actors the one drawn later is in front (phys/topdown.js).
+   * With `footY` (a floor seen from above, env.lights.floor) zb is the depth of the FLOOR and a px h px over row footY lies
+   * h bytes nearer: whatever stands lower on the screen covers it, baked walls included, px by px and in any order. A flat
+   * primitive then faces the viewer: a lamp behind it leaves it dark.
+   * @param {number} zb depth byte 1..255 (zToByte(z)); 0 = off
+   * @param {number} [footY] world row the thing stands on: its lowest px is footY - 1
+   */
+  pinZ(zb, footY = NO_FOOT) { this._s[S_PIN] = zb | 0; this._foot[0] = zb > 0 ? footY : NO_FOOT; this._restyle(); return this; }
 
   /**
    * Set sticky style fields; omitted fields keep their value.
    * @param {BatchStyle} s
    */
   style(s) {
+    if (!s) throw new Error('batch.style: needs a style; resetStyle() puts the plain one back');
     const m = /** @type {any} */ (s)._m;
     if (m !== undefined) {                       // makeStyle(): compiled, integers only
       const c = /** @type {any} */ (s);
@@ -256,6 +319,7 @@ export class Batch {
       if (m & M_OCC) this._s[S_OCCU] = c._occ;
       if (m & M_EMIS) this._s[S_EMIS] = c._emis;
       if (m & M_SHADE) this._s[S_SHADE] = c._shade;
+      if (m & M_N) { this._s[S_SHADE] = OWN_N; this._s[S_N] = c._n; }
       if (m & M_OUTLINE) this._s[S_OUTLINE] = c._outline;
       if (m & M_EGI) this._s[S_EGI] = c._egi;
       if (m & M_MAT) this._s[S_MAT] = c._mat;
@@ -272,11 +336,13 @@ export class Batch {
     // into Math.round — 0 B in both tiers (a plain `if ('z' in p) { const z = p.z; … }` in this function is free
     // in TurboFan only).
     const p = /** @type {any} */ (s), S = this._s;
+    STYLE_NOW(p);
     const occ = p.occ, shade = p.shade, outline = p.outline, eg = p.emisGI;
     if ('z' in p) { const zb = zByteOf(p); if (zb >= 0) S[S_ZB] = zb; }
     if (occ !== undefined) S[S_OCCU] = byte(occ);
     if ('emis' in p) { const eb = emisByteOf(p); if (eb >= 0) S[S_EMIS] = eb; }
     if (shade !== undefined) S[S_SHADE] = shade === 'round' ? 1 : shade === 'bevel' ? 2 : 0;
+    if (('nx' in p && p.nx !== undefined) || ('ny' in p && p.ny !== undefined)) { S[S_SHADE] = OWN_N; S[S_N] = nByte(p.nx) | (nByte(p.ny) << 8); }
     if (outline !== undefined) S[S_OUTLINE] = (outline === null || outline === false || outline < 0) ? -1 : outline;
     if (eg !== undefined) S[S_EGI] = (eg === null || eg === false || eg < 0) ? -1 : eg > 255 ? 255 : eg | 0;
     else { const ng = p.noGI; if (ng !== undefined) S[S_EGI] = ng ? 0 : -1; }
@@ -304,11 +370,11 @@ export class Batch {
   _restyle() {
     // the byte packed beside the colour: the occluder, or the light level of a glow that keeps its own (emisGI)
     this._s[S_OCC] = this._s[S_EGI] >= 0 ? egiByte(this._s[S_EGI]) : this._s[S_OCCU];
-    this._s[S_SW] = (this._s[S_ZB] | (this._s[S_EMIS] << 8) | (this._s[S_SHADE] << 20) | (this._s[S_OUTLINE] >= 0 ? F_OUTLINE : 0)) >>> 0;
+    this._s[S_SW] = ((this._s[S_PIN] || this._s[S_ZB]) | (this._s[S_EMIS] << 8) | (this._s[S_SHADE] << 20) | (this._s[S_OUTLINE] >= 0 ? F_OUTLINE : 0)) >>> 0;
     // signed on purpose: 0xFFbbggrr as an unsigned number is no small integer and storing it would allocate;
     // the Uint32Array store takes the same 32 bits
-    // (the alpha byte carries the material id; ids are < 32, so the word stays a small integer)
-    this._s[S_MW] = this._s[S_MAT] << 24;
+    // (the alpha byte carries the material id; ids are < 64, so the word stays a small integer; below it an own normal)
+    this._s[S_MW] = (this._s[S_MAT] << 24) | (this._s[S_SHADE] === OWN_N ? this._s[S_N] : 0);
     // an outline without a material carries 255 there (the shader reads 255 as "no material")
     this._s[S_OW] = this._s[S_OUTLINE] >= 0 ? pack(this._s[S_OUTLINE], this._s[S_MAT] > 0 ? this._s[S_MAT] : 255) : this._s[S_MW];
   }
@@ -319,7 +385,12 @@ export class Batch {
   _next() {
     if (this.count === this._cap) this._grow();
     if (this._s[S_EGI] < 0 ? this._s[S_EMIS] !== 0 : this._s[S_EGI] > 0) this.hasEmissive = true;   // (what the LIGHT sees)
-    return (this.count++) * WORDS;
+    const m = this._s[S_MAT];
+    if (m > 0) this.mats[m >> 5] |= 1 << (m & 31);
+    const row = this._foot[0], i = this.count * WORDS;
+    this._rows[this.count++] = row;
+    if (row > NO_FOOT) this._stands = true;
+    return i;
   }
 
   _grow() {
@@ -327,11 +398,12 @@ export class Batch {
     const buf = new ArrayBuffer(cap * STRIDE);
     new Uint32Array(buf).set(this._u);
     this._buf = buf; this._f = new Float32Array(buf); this._u = new Uint32Array(buf); this._cap = cap;
+    const rows = new Float32Array(cap); rows.set(this._rows); this._rows = rows;
   }
 
   /**
-   * 30-bit hash of everything queued (two frames that queue the same primitives in the same
-   * order have the same hash). The renderer uses it to notice that the light scene did not change.
+   * 30-bit hash of everything queued: two frames that queue the same primitives in the same order have the same hash
+   * (tests and tools compare frames by it; what the light scene sees of them is lightHash()).
    */
   hash() {
     const u = this._u, n = this.count * WORDS;
@@ -341,12 +413,87 @@ export class Batch {
       h = Math.imul(h ^ v, 16777619);
       g = (g + Math.imul(v ^ i, 0x9e3779b1)) | 0;
     }
+    if (this._stands) for (let i = 0; i < this.count; i++) h = Math.imul(h ^ (this._rows[i] | 0), 16777619);
     // (30 bits: a number of this size is never a heap number, whatever tier the caller runs in)
     return (h ^ (g >>> 7) ^ Math.imul(g, 0x85ebca6b)) & 0x3fffffff;
   }
 
+  /**
+   * 30-bit hash of what the LIGHT SCENE sees of everything queued (lightcells.js): the primitives that block or give light, and of the quiet ones those that lie
+   * over something that does, a px of `seen` (passes/gbuffer.js lightSeen) or, to the cell, another primitive. The rest may walk, fall and flicker: this number
+   * stays, and the light of the scene rests.
+   * @param {{ data: Uint8Array, cols: number, rows: number, covers(x0: number, y0: number, x1: number, y1: number): boolean }} seen
+   * @param {number} ox @param {number} oy world px of its cell (0, 0)
+   */
+  lightHash(seen, ox, oy) {
+    const u = this._u, n = this.count, B = this._box, { data, cols } = seen;
+    let h = 0x2545f491, loud = 0;
+    for (let k = 0, i = 0; k < n; k++, i += WORDS) {
+      if (isQuiet(u[i + 8] >>> 24, (u[i + 9] >>> 8) & 255)) continue;
+      if (loud++ === 0) { if (this._loud.length !== data.length) this._loud = new Uint8Array(data.length); else this._loud.fill(0); }
+      if (!this._cover(i, ox, oy, seen)) continue;                       // out of the buffer
+      for (let r = B[1] >> 4; r <= (B[3] - 1) >> 4; r++) for (let c = B[0] >> 4; c <= (B[2] - 1) >> 4; c++) this._loud[r * cols + c] = 1;
+      for (let j = i; j < i + WORDS; j++) { h = Math.imul(h ^ u[j], 0x5bd1e995); h ^= h >>> 15; }
+      if (this._stands) h = Math.imul(h ^ (this._rows[k] | 0), 0x5bd1e995);
+    }
+    if (loud === n) return h & 0x3fffffff;
+    let before = 0;
+    for (let k = 0, i = 0; k < n; k++, i += WORDS) {
+      if (!isQuiet(u[i + 8] >>> 24, (u[i + 9] >>> 8) & 255)) { before++; continue; }
+      if (!this._cover(i, ox, oy, seen)) continue;
+      let over = false, near = false;
+      for (let r = B[1] >> 4; r <= (B[3] - 1) >> 4 && !near; r++) for (let c = B[0] >> 4; c <= (B[2] - 1) >> 4; c++) {
+        if (loud > 0 && this._loud[r * cols + c] !== 0) { near = true; break; }
+        if (data[r * cols + c] !== 0) over = true;
+      }
+      if (!near && !(over && seen.covers(B[0], B[1], B[2], B[3]))) continue;
+      h = Math.imul(h ^ before, 0x5bd1e995);
+      for (let j = i; j < i + WORDS; j++) { h = Math.imul(h ^ u[j], 0x5bd1e995); h ^= h >>> 15; }
+      if (this._stands) h = Math.imul(h ^ (this._rows[k] | 0), 0x5bd1e995);
+    }
+    return h & 0x3fffffff;
+  }
+
+  /**
+   * The px the primitive at word i may cover, in this._box: x0, y0, x1, y1 (the last ones left out), counted from (ox, oy) and cut to `seen`. A plain rect has
+   * its own; any other shape the corners the vertex shader gives it (batch.glsl.js). False when it lies outside.
+   * @param {number} i @param {number} ox @param {number} oy @param {{ cols: number, rows: number }} seen
+   */
+  _cover(i, ox, oy, seen) {
+    const f = this._f, type = (this._u[i + 9] >>> 16) & 15, B = this._box;
+    const ax = f[i], ay = f[i + 1], bx = f[i + 2], by = f[i + 3];
+    let x0 = ax, y0 = ay, x1 = ax, y1 = ay, rx = 1.5, ry = 1.5;
+    if (type === T_RECT) { x1 = bx; y1 = by; rx = ry = -0.5; x0 -= 1; y0 -= 1; }      // (a px is covered when its middle is: − .5 on both sides)
+    else if (type === T_RECT_ROT || type === T_ELLIPSE) {
+      const c = Math.abs(f[i + 4]), s = Math.abs(f[i + 5]), a = bx + 1.5, b = by + 1.5;
+      rx = c * a + s * b; ry = s * a + c * b;
+    } else if (type === T_CIRCLE) rx = ry = bx + 1.5;
+    else {
+      x0 = Math.min(ax, bx); y0 = Math.min(ay, by); x1 = Math.max(ax, bx); y1 = Math.max(ay, by);
+      if (type === T_LINE || type === T_CAPSULE) rx = ry = 1.42 * ((type === T_LINE ? 0.5 : Math.max(f[i + 4], f[i + 5])) + 1.5);
+      else { x0 = Math.min(x0, f[i + 4], f[i + 6]); y0 = Math.min(y0, f[i + 5], f[i + 7]); x1 = Math.max(x1, f[i + 4], f[i + 6]); y1 = Math.max(y1, f[i + 5], f[i + 7]); }
+    }
+    x0 -= rx; y0 -= ry; x1 += rx; y1 += ry;
+    B[0] = Math.max(0, Math.ceil(x0) - ox); B[1] = Math.max(0, Math.ceil(y0) - oy);
+    B[2] = Math.min(seen.cols * LIGHT_CELL, Math.ceil(x1) - ox); B[3] = Math.min(seen.rows * LIGHT_CELL, Math.ceil(y1) - oy);
+    return B[0] < B[2] && B[1] < B[3];
+  }
+
+  /**
+   * Does a queued primitive that blocks or gives light reach into one of `n` rectangles (x0, y0, x1, y1 each, counted as in lightHash())?
+   * @param {ArrayLike<number>} rects @param {number} n @param {number} ox @param {number} oy @param {{ cols: number, rows: number }} seen
+   */
+  loudIn(rects, n, ox, oy, seen) {
+    const u = this._u, B = this._box;
+    for (let k = 0, i = 0; k < this.count; k++, i += WORDS) {
+      if (isQuiet(u[i + 8] >>> 24, (u[i + 9] >>> 8) & 255) || !this._cover(i, ox, oy, seen)) continue;
+      for (let r = 0; r < n * 4; r += 4) if (B[0] < rects[r + 2] && B[2] > rects[r] && B[1] < rects[r + 3] && B[3] > rects[r + 1]) return true;
+    }
+    return false;
+  }
+
   /** Drop everything queued (the renderer calls this in begin()). */
-  clear() { this.count = 0; this.hasEmissive = false; return this; }
+  clear() { this.count = 0; this.hasEmissive = false; this.hasMarks = false; this._stands = false; this.mats[0] = this.mats[1] = 0; return this; }
 
   // ---- primitives -------------------------------------------------------------------------
 
@@ -385,6 +532,12 @@ export class Batch {
     f[i + 11] = 0.5;
     return this;
   }
+
+  /** A w × h block that takes the lamps' light of the place (mx, my): a run of px of a larger mark, which is lit as one (as a flat circle is by itself). Flat style, no outline. */
+  rectAt(x, y, w, h, color, mx, my) { const n = this.count; if (this.rect(x, y, w, h, color).count === n) return this; const i = n * WORDS; this._f[i + 6] = mx; this._f[i + 7] = my; this._u[i + 9] = (this._u[i + 9] | F_ONE) >>> 0; this.hasMarks = true; return this; }
+
+  /** A w × h block (≥ 1 px) with ONE normal of its own, packed as a layer's aux bytes hold it (nx | ny << 8, 128 = 0): live px that must equal baked ones (live/growth.js). Flat style, no outline. */
+  facet(x, y, w, h, color, normal) { const n = this.count; if (this.rect(x, y, w, h, color).count === n) return this; const i = n * WORDS; this._f[i + 4] = ((normal & 255) - 128) / 127; this._f[i + 5] = ((normal >> 8) - 128) / 127; return this; }
 
   /**
    * Line. width < 1.5 → Bresenham-thin (one pixel per major-axis step); wider → capsule of
@@ -457,6 +610,7 @@ export class Batch {
 
   _circle(cx, cy, r, cw, sw, ow) {
     const i = this._next(), f = this._f, u = this._u;   // _next() may reallocate: read the views after it
+    this.hasMarks = true;
     f[i] = cx; f[i + 1] = cy; f[i + 2] = r; f[i + 3] = 0;
     f[i + 4] = 0; f[i + 5] = 0; f[i + 6] = 0; f[i + 7] = 0;
     u[i + 8] = cw;
@@ -470,6 +624,7 @@ export class Batch {
     if (rx < 0.5) rx = 0.5;
     if (ry < 0.5) ry = 0.5;
     const i = this._next(), f = this._f, u = this._u;   // _next() may reallocate: read the views after it
+    this.hasMarks = true;
     f[i] = cx; f[i + 1] = cy; f[i + 2] = rx; f[i + 3] = ry;
     f[i + 4] = rot ? Math.cos(rot) : 1; f[i + 5] = rot ? Math.sin(rot) : 0; f[i + 6] = 0; f[i + 7] = 0;
     u[i + 8] = pack(color, this._s[S_OCC]);
@@ -716,6 +871,7 @@ export class Batch {
       } else if (dx * dx + dy * dy <= dr * dr + 1e-6) {
         // one disc contains the other
         const i = this._next(), f = this._f, u = this._u;
+        this.hasMarks = true;
         f[i] = r0 >= r1 ? x0 : x1; f[i + 1] = r0 >= r1 ? y0 : y1; f[i + 2] = rmax; f[i + 3] = 0;
         f[i + 4] = 0; f[i + 5] = 0; f[i + 6] = 0; f[i + 7] = 0;
         u[i + 8] = cw;
@@ -750,13 +906,22 @@ export class Batch {
       this._lb.set(/** @type {any} */ (buf));
       buf = this._lb;
     }
-    const occ = this._s[S_OCC], sw = this._s[S_SW], ow = this._s[S_OW];
+    if (!(n > 0)) return this;
+    n = Math.ceil(n);
+    const occ = this._s[S_OCC], sw = this._s[S_SW], ow = this._s[S_OW], mw = this._s[S_MW];
     const thinSw = (sw & ~(F_OUTLINE | F_ASSIST)) >>> 0;
     // the colour is made an INTEGER in each arm: `color >= 0 ? color : buf[o + 5]` is "the argument or a float", a
     // tagged value — free while the record's colour is a whole number, 16 B per segment when it is not (a record that
     // carries NaN). NaN and fractions truncate as `>>` would.
     const one = color >= 0, cw1 = one ? pack(color | 0, occ) : 0;
-    for (let k = 0; k < n; k++) {
+    // what _next() does for one record, once for all of them
+    while (this.count + n > this._cap) this._grow();
+    const f = this._f, u = this._u, row = this._foot[0];
+    if (this._s[S_EGI] < 0 ? this._s[S_EMIS] !== 0 : this._s[S_EGI] > 0) this.hasEmissive = true;
+    if (row > NO_FOOT) this._stands = true;
+    if (this._s[S_MAT] > 0) this.mats[this._s[S_MAT] >> 5] |= 1 << (this._s[S_MAT] & 31);
+    this._rows.fill(row, this.count, this.count + n);
+    for (let k = 0, i = this.count * WORDS; k < n; k++, i += WORDS) {
       const o = (start + k) * LINE_STRIDE;
       let x0 = buf[o], y0 = buf[o + 1], x1 = buf[o + 2], y1 = buf[o + 3];
       const r = buf[o + 4] * 0.5;
@@ -768,15 +933,14 @@ export class Batch {
           let t = x0; x0 = x1; x1 = t; t = y0; y0 = y1; y1 = t;
           swapped = F_SWAPPED;
         }
-        const i = this._next(), f = this._f, u = this._u;
         f[i] = x0; f[i + 1] = y0; f[i + 2] = x1; f[i + 3] = y1;
         f[i + 4] = 0; f[i + 5] = 0; f[i + 6] = 0; f[i + 7] = 0;
         u[i + 8] = cw;
         u[i + 9] = (thinSw | (T_LINE << 16) | swapped) >>> 0;
-        u[i + 10] = this._s[S_MW];
+        u[i + 10] = mw;
         f[i + 11] = 0.5;
       } else if (dx * dx + dy * dy <= 1e-6) {
-        const i = this._next(), f = this._f, u = this._u;
+        this.hasMarks = true;
         f[i] = x0; f[i + 1] = y0; f[i + 2] = r; f[i + 3] = 0;
         f[i + 4] = 0; f[i + 5] = 0; f[i + 6] = 0; f[i + 7] = 0;
         u[i + 8] = cw;
@@ -784,7 +948,6 @@ export class Batch {
         u[i + 10] = ow;
         f[i + 11] = r;
       } else {
-        const i = this._next(), f = this._f, u = this._u;
         f[i] = x0; f[i + 1] = y0; f[i + 2] = x1; f[i + 3] = y1;
         f[i + 4] = r; f[i + 5] = r; f[i + 6] = 0; f[i + 7] = 0;
         u[i + 8] = cw;
@@ -793,6 +956,7 @@ export class Batch {
         f[i + 11] = r;
       }
     }
+    this.count += n;
     return this;
   }
 
@@ -806,8 +970,11 @@ export class Batch {
     this._gl = gl;
     this._prog = createProgram(gl, BATCH_VS, BATCH_FS, 'batch');
     this._vao = gl.createVertexArray();
-    this._vbo = gl.createBuffer();
+    this._vbo = gl.createBuffer(); this._rbo = gl.createBuffer();
     gl.bindVertexArray(this._vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this._rbo);
+    gl.vertexAttribPointer(6, 1, gl.FLOAT, false, 4, 0);
+    gl.vertexAttribDivisor(6, 1);
     gl.bindBuffer(gl.ARRAY_BUFFER, this._vbo);
     const attr = (loc, size, type, norm, off, int = false) => {
       gl.enableVertexAttribArray(loc);
@@ -842,6 +1009,12 @@ export class Batch {
     // orphan + refill: no sync with last frame's draw, no garbage (WebGL2 length overload)
     gl.bufferData(gl.ARRAY_BUFFER, this._cap * STRIDE, gl.STREAM_DRAW);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this._u, 0, n * WORDS);
+    if (this._stands) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, this._rbo);
+      gl.bufferData(gl.ARRAY_BUFFER, this._cap * 4, gl.STREAM_DRAW);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, this._rows, 0, n);
+      gl.enableVertexAttribArray(6);
+    } else { gl.disableVertexAttribArray(6); gl.vertexAttrib1f(6, NO_FOOT); }
     gl.useProgram(this._prog.program);
     gl.uniform2f(this._prog.loc.u_origin, originX, originY);
     gl.uniform2f(this._prog.loc.u_bufSize, bufW, bufH);
@@ -860,6 +1033,7 @@ export class Batch {
     const gl = this._gl, n = this._uploaded < this.count ? this._uploaded : this.count;
     if (!gl || !this._prog || n === 0) return 0;
     gl.bindVertexArray(this._vao);
+    if (!this._stands) gl.vertexAttrib1f(6, NO_FOOT);
     gl.useProgram(this._prog.program);
     gl.uniform2f(this._prog.loc.u_origin, originX, originY);
     gl.uniform2f(this._prog.loc.u_bufSize, bufW, bufH);
@@ -874,6 +1048,7 @@ export class Batch {
     if (this._prog) gl.deleteProgram(this._prog.program);
     if (this._vao) gl.deleteVertexArray(this._vao);
     if (this._vbo) gl.deleteBuffer(this._vbo);
-    this._prog = null; this._vao = null; this._vbo = null; this._gl = null;
+    if (this._rbo) gl.deleteBuffer(this._rbo);
+    this._prog = null; this._vao = null; this._vbo = null; this._rbo = null; this._gl = null;
   }
 }

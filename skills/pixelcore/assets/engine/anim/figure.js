@@ -88,6 +88,7 @@
 // shape calls take floats, and a float handed to a call that is not inlined is a short-lived heap number: about 1.5 KB
 // per figure per build (measured).
 
+import { often, takes } from '../core/options.js';
 import { createSculptGrid, createAffine, poseAffine, affineApply, affineInverse, drawDisplayList } from './rig.js';
 import { createTwoBone, solveTwoBone } from './ik.js';
 
@@ -97,6 +98,8 @@ import { createTwoBone, solveTwoBone } from './ik.js';
  * @property {number} [dim]             steps darker for the whole part (far legs / far arm: 1)
  * @property {boolean} [flat]           no form shading: the mid step + dim (+ pattern)
  * @property {boolean} [seam]           draw the dark seam where a part in front touches it (default true)
+ * @property {boolean} [outline]        false: its cells on the silhouette keep their own tones. A spear, a string, a whisker, 1 or 2 px thick, would be
+ *                                      nothing but outline
  * @property {string} [join]            name of an EARLIER part this one is the same mass as (a hump on a body, a
  *                                      rump, a sleeve on an arm): no seam, no occlusion, and the light march runs
  *                                      across both, so they shade as one form
@@ -104,19 +107,22 @@ import { createTwoBone, solveTwoBone } from './ik.js';
  * @property {'matte' | 'metal' | 'gloss'} [finish]   band table of the form tones (default 'matte'); 'metal' = hard
  *                                      bands with a dark reflection band and a bounce rim, 'gloss' = matte + a narrow highlight
  * @property {((u: number, v: number) => number) | null} [pattern]   extra steps from rest space (u, v)
- * @property {boolean} [formThrough]   the light march runs on through parts drawn in FRONT of this one (an arm across a
- *                                      torso), so its light bands follow its own form and do not jump as a limb swings
- *                                      over it; a front part within 2 cells toward the light still shades it one step
- *                                      (occlusion). Default false
+ * @property {{ cells: Int8Array } | null} [cells]   extra steps by grid cell (G.w × G.h), from who puts the part's cells and knows the shade of each
  */
 
 /**
  * @typedef {Object} FigureOptions
  * @property {[number, number]} size            grid cells (w, h); ≥ the figure's box + 8 each way
  * @property {Record<string, FigurePart>} parts back → front
- * @property {number} outline                   outline colour
+ * @property {number | null} [outline]          outline colour; none (null or left out): no line, the edge cells are toned like the rest
  * @property {[number, number]} [light]         direction TO the key light in screen space (default [-0.6, -0.8])
+ * @property {boolean} [ownLine]               the line takes the darkest step of the part it borders on, not one colour (setStyle({ outline: 'own' }))
  * @property {boolean} [selout]                 lighter outline on the lit side (default: on while the drawn figure is ≥ 32 px tall)
+ * @property {number | { color: number, light?: ArrayLike<number>, inside?: boolean }[]} [edge]  colour of the silhouette's px where they face light(), at any
+ *           size, with or without an outline: a pale tone, lit like the rest, so a fire beside a dark figure draws the line of its
+ *           shoulder. LIT FROM TWO SIDES: a list, one per light: [{ color: WARM }, { color: COLD, light: [1, -0.3] }] (light: the way TO it on
+ *           the screen, read at every finish(), so it may move; left out: the figure's own light()). A px takes the one it faces most.
+ *           inside: true: the line lies within the outline, not in its place, so on a bright ground the dark line still holds the figure off it
  * @property {[number, number]} [root]          grid cell of rest (0, 0) (default: centre column, 3 cells above the bottom)
  * @property {number} [maxRects]                display list capacity (default max(512, w·h / 8)); G.list.dropped > 0 = too small
  * @property {number} [march]                   longest light march in cells (default 24)
@@ -146,9 +152,10 @@ import { createTwoBone, solveTwoBone } from './ik.js';
  * @property {(p?: FigurePose) => void} begin           clear + set the pose frame (fields read once; reuse one object)
  * @property {(p: FigurePose) => void} reframe          change the frame for the shapes that follow, without clearing (a
  *                                                     head that narrows less in a turn: reframe({ turn: f·max(|t|, 0.8) }))
- * @property {(x: number, y: number) => void} light    point the form tones at a light (screen space, toward it; x right, y DOWN):
+ * @property {(x: number, y: number, z?: number) => void} light    point the form tones at a light (screen space, toward it; x right, y DOWN; z toward the viewer: solid bodies over 80 px):
  *                                                     a figure beside a fire or a lamp, each frame before begin / build
  *                                                     (fig.light(lampX − x, lampY − headY)); the option `light` is the default
+ * @property {Float64Array} lit                          where light() points now: right, down, near (NaN: not told)
  * @property {(k: number) => void} solid                ellipses and polygons that follow are ellipsoids k (0..4) times as wide
  *                                                     across as they are deep: width × √(cos² + k² sin²) through a turn (1 a
  *                                                     head or a dome, 1.2–1.4 a torso); 0 = off (begin resets it)
@@ -163,7 +170,9 @@ import { createTwoBone, solveTwoBone } from './ik.js';
  *           limb() whose root and tip sit at different z (splayed legs): IK in (u, v), z eased root → tip (joint at 60 %)
  * @property {(u0: number, v0: number, u1: number, v1: number, r0: number, r1: number, part: number) => void} capsule
  * @property {(u: number, v: number, ru: number, rv: number, part: number, tilt?: number) => void} ellipse   axes in rest units, tilt in radians
- * @property {(us: ArrayLike<number>, vs: ArrayLike<number>, n: number, part: number) => void} poly
+ * @property {(us: ArrayLike<any>, vs: ArrayLike<number> | number, n?: number, part?: number) => void} poly   a filled outline of n points: the
+ *           us, the vs, their number, the part; or as the other surfaces take one, poly([u0, v0, u1, v1, …], part), pairs [u, v] too.
+ *           256 points at most: a longer one is drawn through 256 of them, evenly picked, and says so once on the console
  * @property {(u0: number, v0: number, u1: number, v1: number, part: number, onlyEmpty?: boolean) => void} line   1 px
  * @property {(u0: number, v0: number, tu: number, tv: number, l1: number, l2: number, bend: number, r0: number, r1: number, r2: number, part: number) => void} limb
  *           two-bone limb from (u0, v0) toward (tu, tv), all in rest space; on a limb that hangs down bend +1 = the joint
@@ -182,12 +191,14 @@ import { createTwoBone, solveTwoBone } from './ik.js';
  * @property {Uint8Array} squeezed                      per part id, since begin(): 1 = an ellipse or polygon of 4+ px was
  *                                                     put at a lateral place (fig.z) without fig.solid in a view that
  *                                                     narrows it under a third (it is 0–1 px wide there)
+ * @property {boolean} dry                               true: shapes leave no px and limbs still solve their joint (a body
+ *           plan runs its pose through once like this when marks hang on joints it comes to later)
  * @property {RigFacts | null} rig                      what a body plan says about itself for the view checks of
  *                                                     readable.js (null on a figure built by hand)
  */
 
 /**
- * @typedef {Object} RigFacts   set by createPlan / createBiped / createQuadruped on their figure; part NAMES
+ * @typedef {Object} RigFacts   set by the bodies (body.js, plan.js) on their figure; part NAMES
  * @property {string[]} legs    limb parts that stand on the ground      @property {string[]} feet   their foot parts
  * @property {string[]} head    the head's parts                         @property {string[]} face   parts that belong to
  *           the face (a snout, a bill, a muzzle): they must not show on the head from behind
@@ -208,15 +219,31 @@ import { createTwoBone, solveTwoBone } from './ik.js';
  * @property {number} dropped                  rects that did not fit (raise maxRects)
  */
 
-const MAXP = 32;
+const MAXP = 32;              // parts
+const MAXV = 256;             // points of one outline: at the 160 px a figure is drawn at, one every 2 px all round it
+/** what this module has said on the console (once a page) */
+const SAID = { points: 0 };
+/** @param {number} n points of the outline @param {string} name its part */
+function pointsNotice(n, name) {
+  SAID.points = 1;
+  if (typeof console !== 'undefined') console.warn(`[figure] fig.poly: ${n} points in part '${name}', ${MAXV} drawn (every ${(n / MAXV).toFixed(1)}th): take fewer steps along the curve, or draw it as two shapes.`);
+}
+/** A shape whose part does not exist (a misspelt name, one argument too few) would draw nothing, or take away what it covers. @param {string} call @param {any} id @param {string[]} names */
+function noPart(call, id, names) {
+  throw new Error(`createFigure: fig.${call}: ${id} is no part of this figure. The last number is one of fig.part: ${names.join(', ')}`);
+}
+
+const OPTIONS = takes('createFigure', 'size parts outline light ownLine selout edge root maxRects march');
+const POSE_OPTIONS = often(takes('fig.begin', 'sy sx shear rot turn dx dy yaw'));
 
 /**
  * @param {FigureOptions} o
  * @returns {Figure}
  */
 export function createFigure(o) {
+  OPTIONS(o);
   const [W, H] = o.size;
-  const names = Object.keys(o.parts);
+  const names = Object.keys(o.parts), nParts = names.length;
   if (names.length < 1 || names.length > MAXP - 1) throw new Error(`createFigure: 1–${MAXP - 1} parts`);
   const ox = o.root ? o.root[0] : W >> 1, oy = o.root ? o.root[1] : H - 4;
   const G = createSculptGrid(W, H, { ox, oy, maxRects: o.maxRects ?? Math.max(512, (W * H) >> 3) });
@@ -227,11 +254,12 @@ export function createFigure(o) {
   const MARCH = o.march ?? 24;
 
   // colour keys: 0 unused, 1 outline, then every part's ramp
-  /** @type {number[]} */ const colors = [0, o.outline];
+  const bare = o.outline === null || o.outline === undefined, ownLine = !bare && !!o.ownLine;
+  /** @type {number[]} */ const colors = [0, o.outline ?? 0];
   const key0 = new Uint8Array(MAXP), nSteps = new Uint8Array(MAXP), base = new Uint8Array(MAXP), dim = new Uint8Array(MAXP);
-  const flat = new Uint8Array(MAXP), seam = new Uint8Array(MAXP), group = new Uint8Array(MAXP), fin = new Uint8Array(MAXP);
+  const flat = new Uint8Array(MAXP), seam = new Uint8Array(MAXP), group = new Uint8Array(MAXP), fin = new Uint8Array(MAXP), noLine = new Uint8Array(MAXP);
   /** @type {Array<((u: number, v: number) => number) | null>} */ const pattern = new Array(MAXP).fill(null);
-  const thru = new Uint8Array(MAXP);
+  /** @type {Array<{ cells: Int8Array } | null>} */ const cellsOf = new Array(MAXP).fill(null);
   /** @type {Record<string, number>} */ const part = Object.create(null);
   names.forEach((name, i) => {
     const id = i + 1, p = o.parts[name], n = p.ramp.length;
@@ -239,9 +267,9 @@ export function createFigure(o) {
     part[name] = id;
     key0[id] = colors.length; nSteps[id] = n;
     base[id] = Math.min(n - 1, p.base ?? (n <= 4 ? 1 : 2));
-    dim[id] = p.dim ?? 0; flat[id] = p.flat ? 1 : 0; seam[id] = p.seam === false ? 0 : 1;
+    dim[id] = p.dim ?? 0; flat[id] = p.flat ? 1 : 0; seam[id] = p.seam === false ? 0 : 1; noLine[id] = bare || p.outline === false ? 1 : 0;
     fin[id] = p.finish === 'metal' ? 1 : p.finish === 'gloss' ? 2 : 0;
-    pattern[id] = p.pattern ?? null; thru[id] = p.formThrough ? 1 : 0;
+    pattern[id] = p.pattern ?? null; cellsOf[id] = p.cells ?? null;
     group[id] = id;
     if (p.join !== undefined) {
       const j = part[p.join];
@@ -250,17 +278,28 @@ export function createFigure(o) {
     }
     for (let k = 0; k < n; k++) colors.push(p.ramp[k]);
   });
+  const edges = o.edge === undefined || o.edge === null ? [] : typeof o.edge === 'number' ? [{ color: o.edge }] : Array.from(o.edge), nE = edges.length;
+  /** 1: the line of this edge lies within the outline; how many do, how many are the silhouette's own px */
+  const edgeIn = Uint8Array.from(edges, (e) => (/** @type {any} */ (e).inside ? 1 : 0)), nIn = edgeIn.reduce((a, b) => a + b, 0), nOn = nE - nIn;
+  /** per edge: its colour key, and the way to its light this build */
+  const edgeKey = Uint8Array.from(edges, (e) => {
+    if (typeof e.color !== 'number') throw new Error('createFigure: edge is a colour, or a list of { color, light: [x, y] }');
+    return colors.push(e.color) - 1;
+  }), EL = new Float64Array(nE * 2);
   if (colors.length > 255) throw new Error('createFigure: more than 254 colours');
   const order = new Uint8Array(colors.length - 1);
   for (let k = 1; k < colors.length; k++) order[k - 1] = k;
 
   // scratch
-  const A = new Float64Array(2), B = new Float64Array(2), XS = new Float64Array(MAXP), YS = new Float64Array(MAXP);
+  const A = new Float64Array(2), B = new Float64Array(2), XS = new Float64Array(MAXV), YS = new Float64Array(MAXV);
+  const US = new Float64Array(MAXV), VS = new Float64Array(MAXV);     // an outline of too many points, thinned
   const IK = createTwoBone();
   const joint = { ju: 0, jv: 0, eu: 0, ev: 0 };
   const FR = { px: ox, py: oy, sx: 1, sy: 1, shear: 0, rot: 0, turn: 1 };
   // the 8 neighbours, for the outline's facing
   const NX = [-1, 0, 1, -1, 1, -1, 0, 1], NY = [-1, -1, -1, 0, 0, 1, 1, 1];
+  // the cells two steps away, for the px just inside it
+  const FAR_X = [-1, 0, 1, -2, 2, -1, 0, 1], FAR_Y = [-1, -2, -1, 0, 0, 1, 2, 1];
   // light march offsets (rounded once): k = 1..MARCH toward the light (+) and away (−)
   const MX = new Int8Array(MARCH + 1), MY = new Int8Array(MARCH + 1);
   const setLight = () => { for (let k = 0; k <= MARCH; k++) { MX[k] = Math.round(lx * k); MY[k] = Math.round(ly * k); } };
@@ -345,9 +384,10 @@ export function createFigure(o) {
   /** @type {Figure} */
   const F = {
     part: Object.freeze(part), colors, G, M, Mi, facing: 1, turn: 1, rot: 0, front: 0, joint,
-    info: { key0, steps: nSteps, flat, dim, base }, squeezed, rig: null,
+    info: { key0, steps: nSteps, flat, dim, base }, squeezed, rig: null, dry: false, lit: new Float64Array([lx, ly, NaN]),
 
     begin(p) {
+      POSE_OPTIONS(p);
       FR.sx = p?.sx ?? 1; FR.sy = p?.sy ?? 1; FR.shear = p?.shear ?? 0; FR.rot = p?.rot ?? 0;
       const yaw = p?.yaw;
       if (yaw !== undefined && yaw === yaw) {           // a view angle: turn = cos, front = sin
@@ -368,6 +408,7 @@ export function createFigure(o) {
     },
 
     reframe(p) {
+      POSE_OPTIONS(p);
       if (p.sx !== undefined) FR.sx = p.sx; if (p.sy !== undefined) FR.sy = p.sy; if (p.shear !== undefined) FR.shear = p.shear;
       if (p.rot !== undefined) FR.rot = p.rot;
       if (p.yaw !== undefined && p.yaw === p.yaw) {
@@ -386,10 +427,11 @@ export function createFigure(o) {
 
     solid(k) { ST[SK] = k < 0 ? 0 : k > 4 ? 4 : k; },
 
-    light(x, y) {
+    light(x, y, z) {
       const l = Math.sqrt(x * x + y * y);
       if (!(l > 1e-6)) return;
       const nx = x / l, ny = y / l;
+      F.lit[0] = nx; F.lit[1] = ny; F.lit[2] = z === undefined ? NaN : z / l;
       if (nx === lx && ny === ly) return;
       lx = nx; ly = ny; setLight();
     },
@@ -403,6 +445,8 @@ export function createFigure(o) {
     },
 
     capsule(u0, v0, u1, v1, r0, r1, id) {
+      if (F.dry) return;
+      if (!(id > 0 && id <= nParts)) noPart('capsule', id, names);
       affineApply(M, u0, v0, A); affineApply(M, u1, v1, B);
       if (pattern[id] === null || (ST[Z_] === 0 && nOwn === 0)) { G.capsule(A[0], A[1], B[0], B[1], r0, r1, id); return; }
       const rm = r0 > r1 ? r0 : r1;
@@ -413,6 +457,8 @@ export function createFigure(o) {
     },
 
     ellipse(u, v, ru, rv, id, tilt = 0) {
+      if (F.dry) return;
+      if (!(id > 0 && id <= nParts)) noPart('ellipse', id, names);
       // solid: the ellipse is tested in a frame where rest u is stretched back by `sc`, so it keeps its width (and its
       // tilt) while the turn narrows u; the centre still moves with the turn
       const sc = solidScale(), isc = 1 / sc;
@@ -432,10 +478,10 @@ export function createFigure(o) {
       const xa = Math.max(1, Math.floor(x0)), xb = Math.min(W - 2, Math.ceil(x1));
       const ya = Math.max(1, Math.floor(y0)), yb = Math.min(H - 2, Math.ceil(y1));
       const iu = 1 / Math.max(0.25, ru), iv = 1 / Math.max(0.25, rv);
+      const m0 = Mi[0], m1 = Mi[1], m2 = Mi[2], m3 = Mi[3], m4 = Mi[4], m5 = Mi[5];
       for (let y = ya; y <= yb; y++) {
         for (let x = xa; x <= xb; x++) {
-          affineApply(Mi, x + 0.5, y + 0.5, A);
-          const du = (A[0] - u) * isc, dv = A[1] - v;
+          const px = x + 0.5, py = y + 0.5, du = (m0 * px + m1 * py + m2 - u) * isc, dv = m3 * px + m4 * py + m5 - v;
           const a = (du * c + dv * s) * iu, b = (-du * s + dv * c) * iv;
           if (a * a + b * b <= 1) { G.put(x, y, id); if (f >= 0) own[y * W + x] = f; }
         }
@@ -443,7 +489,21 @@ export function createFigure(o) {
     },
 
     poly(us, vs, n, id) {
-      const k = n < MAXP ? n : MAXP, sc = solidScale();
+      if (F.dry) return;
+      if (typeof vs === 'number') {                         // (points, part)
+        const two = typeof us[0] !== 'number', all = two ? us.length : us.length >> 1, m = all < MAXV ? all : MAXV;
+        id = vs; n = m;
+        for (let i = 0; i < m; i++) { const q = Math.floor((i * all) / m); US[i] = two ? us[q][0] : us[q * 2]; VS[i] = two ? us[q][1] : us[q * 2 + 1]; }
+        if (all > MAXV && !SAID.points) pointsNotice(all, names[id - 1]);
+        us = US; vs = VS;
+      }
+      if (!(id > 0 && id <= nParts)) noPart('poly', id, names);
+      if (n > MAXV) {                                       // too many: the whole shape through fewer points, never a part of it
+        if (!SAID.points) pointsNotice(n, names[id - 1]);
+        for (let i = 0; i < MAXV; i++) { const q = Math.floor((i * n) / MAXV); US[i] = us[q]; VS[i] = vs[q]; }
+        us = US; vs = VS; n = MAXV;
+      }
+      const k = n, sc = solidScale();
       let cu = 0;
       if (sc !== 1) { for (let i = 0; i < k; i++) cu += us[i]; cu /= k; }
       else if (ST[Z_] !== 0 && ST[SK] <= 0) {
@@ -465,6 +525,8 @@ export function createFigure(o) {
     },
 
     line(u0, v0, u1, v1, id, onlyEmpty = false) {
+      if (F.dry) return;
+      if (!(id > 0 && id <= nParts)) noPart('line', id, names);
       affineApply(M, u0, v0, A); affineApply(M, u1, v1, B);
       if (pattern[id] === null || (ST[Z_] === 0 && nOwn === 0)) { G.line(A[0], A[1], B[0], B[1], id, onlyEmpty); return; }
       OI[0] = ST[Z_]; OI[1] = u0 < u1 ? u0 : u1; OI[2] = u0 > u1 ? u0 : u1;
@@ -483,6 +545,8 @@ export function createFigure(o) {
     },
 
     capsuleZ(u0, v0, z0, u1, v1, z1, r0, r1, id) {
+      if (F.dry) return;
+      if (!(id > 0 && id <= nParts)) noPart('capsuleZ', id, names);
       affineApply(M, u0, v0, A); affineApply(M, u1, v1, B);
       const ax = A[0] + (z0 - ST[Z_]) * ST[SLIDE], bx = B[0] + (z1 - ST[Z_]) * ST[SLIDE];
       const zc = (z0 + z1) * 0.5;
@@ -529,6 +593,19 @@ export function createFigure(o) {
       return G.emit(1, order);
     },
 
+    /** Colour the lit edges of a grid that something else has toned (before G.emit); finish() does it by itself. */
+    edges() {
+      if (nE === 0 || bb[2] < bb[0]) return;
+      aim();
+      for (let y = bb[1]; y <= bb[3]; y++) for (let x = bb[0], i = y * W + x; x <= bb[2]; x++, i++) {
+        if (partA[i] === 0) continue;
+        const within = partA[i - 1] !== 0 && partA[i + 1] !== 0 && partA[i - W] !== 0 && partA[i + W] !== 0;
+        if (within ? nIn === 0 : nOn === 0) continue;
+        const k = edgeAt(i, within ? 1 : 0);
+        if (k !== 0) tone[i] = k;
+      }
+    },
+
     draw(batch, x, y) { drawDisplayList(batch, G.list, x, y, colors); },
 
     stats(out) {
@@ -565,9 +642,27 @@ export function createFigure(o) {
     return pf(OF[o + 6] + (OF[o] * dx + OF[o + 1] * dy) * OF[o + 7], OF[o + 3] * dx + OF[o + 4] * dy);
   }
 
+  /** the ways to the lights of `edge`, as they are now */
+  function aim() {
+    for (let q = 0; q < nE; q++) {
+      const l = /** @type {any} */ (edges[q]).light, ex = l ? +l[0] : lx, ey = l ? +l[1] : ly, len = Math.sqrt(ex * ex + ey * ey) || 1;
+      EL[q * 2] = ex / len; EL[q * 2 + 1] = ey / len;
+    }
+  }
+  /** the colour key of the lit edge cell i lies in, on the silhouette (inside 0) or right within it (1): that of the light it faces most, 0 when it faces none */
+  function edgeAt(/** @type {number} */ i, /** @type {number} */ inside) {
+    const DX = inside ? FAR_X : NX, DY = inside ? FAR_Y : NY;
+    let fx = 0, fy = 0, k = 0;
+    for (let d = 0; d < 8; d++) if (partA[i + DY[d] * W + DX[d]] === 0) { fx += DX[d]; fy += DY[d]; }
+    let best = 0.45 * Math.sqrt(fx * fx + fy * fy);
+    for (let q = 0; q < nE; q++) { if (edgeIn[q] !== inside) continue; const f = fx * EL[q * 2] + fy * EL[q * 2 + 1]; if (f > best) { best = f; k = edgeKey[q]; } }
+    return k;
+  }
+
   function classify() {
     if (bb[2] < bb[0]) return;
     const x0 = bb[0], x1 = bb[2], y0 = bb[1], y1 = bb[3];
+    aim();
     for (let y = y0; y <= y1; y++) {
       const row = y * W;
       for (let x = x0; x <= x1; x++) {
@@ -575,16 +670,18 @@ export function createFigure(o) {
         if (p === 0) continue;
         marked[i] = 0;
         // 1. silhouette outline (4-neighbour next to empty)
-        if (partA[i - 1] === 0 || partA[i + 1] === 0 || partA[i - W] === 0 || partA[i + W] === 0) {
-          let k = 1;
-          if (selout) {
+        const line = noLine[p] === 0, on = (!bare || nE > 0) && (partA[i - 1] === 0 || partA[i + 1] === 0 || partA[i - W] === 0 || partA[i + W] === 0);
+        if (nIn > 0 && !on) { const k = edgeAt(i, 1); if (k !== 0) { tone[i] = k; continue; } }
+        if (on) {
+          let k = !line ? 0 : ownLine ? key0[p] : 1;
+          if (nOn > 0) k = edgeAt(i, 0) || k;
+          else if (selout && line && nE === 0) {
             let fx = 0, fy = 0;
             for (let d = 0; d < 8; d++) if (partA[i + NY[d] * W + NX[d]] === 0) { fx += NX[d]; fy += NY[d]; }
-            const fl = Math.hypot(fx, fy);
+            const fl = Math.sqrt(fx * fx + fy * fy);
             if (fl > 0 && (fx * lx + fy * ly) / fl > 0.45) k = key0[p];
           }
-          tone[i] = k;
-          continue;
+          if (k !== 0) { tone[i] = k; continue; }              // (no line, and turned away from every light: toned like the rest)
         }
         const n = nSteps[p], gp = group[p];
         let s = base[p] - dim[p];
@@ -598,25 +695,16 @@ export function createFigure(o) {
           if (seamHere) s = 0;
           else {
             // 3. form: march toward / away from the light inside this part
-            // formThrough: a front part's cells are crossed; the part runs on past them only where its own cells
-            // show again beyond (an arm across the middle), else its edge is taken where the front part began
-            let dL = MARCH, dD = MARCH, hitL = 0, nearFront = 0, kf = 0;
-            const through = thru[p] === 1;
+            let dL = MARCH, dD = MARCH, hitL = 0;
             for (let k = 1; k <= MARCH; k++) {
               const xx = x + MX[k], yy = y + MY[k];
               const q = xx < 0 || yy < 0 || xx >= W || yy >= H ? 0 : partA[yy * W + xx];
-              if (q === 0 || group[q] !== gp) {
-                if (through && q > p) { if (k <= 2 && !nearFront) nearFront = q; if (!kf) kf = k; continue; }
-                dL = kf || k; hitL = kf ? nearFront : q; break;
-              }
-              kf = 0;
+              if (q === 0 || group[q] !== gp) { dL = k; hitL = q; break; }
             }
-            kf = 0;
             for (let k = 1; k <= MARCH; k++) {
               const xx = x - MX[k], yy = y - MY[k];
               const q = xx < 0 || yy < 0 || xx >= W || yy >= H ? 0 : partA[yy * W + xx];
-              if (q === 0 || group[q] !== gp) { if (through && q > p) { if (!kf) kf = k; continue; } dD = kf || k; break; }
-              kf = 0;
+              if (q === 0 || group[q] !== gp) { dD = k; break; }
             }
             const span = dL + dD - 1, t = (dL - 0.5) / span;
             let st = 0;
@@ -633,17 +721,18 @@ export function createFigure(o) {
               else if (t > 0.7) st = -1;
               if (span >= 7 && t > 0.88) st = -2;
               // rim: the cells right under a light-facing silhouette edge (outline cell at k = 1, empty at k = 2)
-              if (dL === 2 && hitL === 0 && span >= 4) st = 2;
+              if (dL === (line ? 2 : 1) && hitL === 0 && span >= 4) st = 2;
             }
             if (fin[p] === 2 && span >= 4 && t < 0.12) st = 2;   // gloss: a narrow highlight on the lit edge
             // occlusion: a part in FRONT lies toward the light, close by
-            if ((hitL > p && dL <= 2) || nearFront) st = st > 0 ? 0 : st - 1;
+            if (hitL > p && dL <= 2) st = st > 0 ? 0 : st - 1;
             s += st;
           }
           if (!seamHere) { const pf = pattern[p]; if (pf) { const ps = patternAt(pf, i, x, y); if (ps !== 0) { s += ps; marked[i] = 1; } } }
         } else {
-          const pf = pattern[p];
+          const pf = pattern[p], ce = cellsOf[p];
           if (pf) s += patternAt(pf, i, x, y);
+          if (ce !== null) s += ce.cells[i];
         }
         tone[i] = key0[p] + (s < 0 ? 0 : s > n - 1 ? n - 1 : s);
       }

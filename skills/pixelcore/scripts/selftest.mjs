@@ -5,11 +5,10 @@
 // (fixture capture), ffmpeg. See --help.
 
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { parseArgs, runMain, isMain } from './lib/cli.mjs';
+import { parseArgs, runMain, isMain, tempBase, UsageError } from './lib/cli.mjs';
 import { launch, findChrome } from './harness.mjs';
 import { startServer } from './serve.mjs';
 import { decodePNG, encodePNG } from './lib/png.mjs';
@@ -26,7 +25,9 @@ Checks: Node >= 22 (global WebSocket), PNG/Oklab helpers, Chrome/Chromium found 
 headless launch, WebGL2 + EXT_color_buffer_float, keyboard + mouse input reach the page, screenshots are exactly
 the viewport size and not blank, rAF ~60 Hz (warning only: battery saver halves it), the page contract
 (fixture page: __px.ready, capture('final'|'depth') decode, step/time), ffmpeg (optional: video).
-Writes screenshots to --out (default: a temp folder). Exit codes: 0 all required checks pass · 1 a check failed.
+Writes screenshots to --out (default: pixelcore-selftest in the system's temp folder). The browser's profile goes to the
+temp folder too; TMPDIR=<dir> moves both.
+Exit codes: 0 all required checks pass · 1 a check failed · 2 bad arguments.
 `;
 
 /** @param {{ width: number, height: number, data: Uint8Array }} img */
@@ -43,9 +44,10 @@ function imgStats(img) {
 async function main() {
   const { opt } = parseArgs(process.argv.slice(2), { known: ['out', 'gpu'] });
   if (opt.help) { console.log(HELP); return 0; }
-  const out = path.resolve(opt.out || path.join(os.tmpdir(), 'pixelcore-selftest'));
-  fs.mkdirSync(out, { recursive: true });
-  let fails = 0, warns = 0;
+  let fails = 0, warns = 0, temp = '', noTemp = '';
+  try { temp = tempBase(); } catch (e) { noTemp = /** @type {Error} */ (e).message; }
+  const out = path.resolve(opt.out || path.join(temp, 'pixelcore-selftest'));
+  if (opt.out || !noTemp) { try { fs.mkdirSync(out, { recursive: true }); } catch (e) { throw new UsageError(`--out ${out} cannot be made (${/** @type {any} */ (e).code})`); } }
   const ok = (/** @type {string} */ m) => console.log(`ok    ${m}`);
   const warn = (/** @type {string} */ m) => { warns++; console.log(`WARN  ${m}`); };
   const fail = (/** @type {string} */ m) => { fails++; console.log(`FAIL  ${m}`); };
@@ -68,6 +70,10 @@ async function main() {
 
   const chrome = findChrome();
   if (!check(!!chrome, `Chrome: ${chrome}`, 'Chrome/Chromium not found: install it or set CHROME=/path/to/chrome')) return 1;
+  if (noTemp) {
+    console.log(`selftest: FAIL (the browser was not started): ${noTemp}`);
+    return 1;
+  }
 
   const srv = await startServer({ port: 0, root: path.join(SCRIPTS_DIR, 'selftest'), log: () => {} });
   const base = `http://127.0.0.1:${srv.port}`;

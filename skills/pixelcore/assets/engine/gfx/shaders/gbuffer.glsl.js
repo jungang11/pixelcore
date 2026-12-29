@@ -2,8 +2,8 @@
 // G-buffer shaders: procedural sky and baked-layer quads. Both write the MRT pair
 //   location 0  gAlbedo  rgb = sRGB colour, a = occluder
 //   location 1  gAux     r = z byte, g = emissive, b/a = normal (128 = 0)
-//   location 2  gMat     r = material id (gfx/material.js; 0 = plain shading), g = ao (baked occlusion). The play
-//                        target has it; a target without it (the GI's wide one) drops the output
+//   location 2  gMat     r = material id (gfx/material.js; 0 = plain shading), g = ao (baked occlusion), b = the shade a
+//                        live layer's mass throws on itself. A target without it (the GI's wide one) drops the output
 // with gl_FragDepth = z so later draws depth-test against them.
 
 import { HEADER, SRGB, HOME_VIEW } from './common.glsl.js';
@@ -62,7 +62,7 @@ void main() {
 export const LAYER_FS = /* glsl */`${HEADER}
 uniform sampler2D u_albedo;
 uniform sampler2D u_aux;
-uniform sampler2D u_mat;    // RG8: material id, ao (bound only when u_hasMat = 1)
+uniform sampler2D u_mat;    // material id, ao, shade of a live layer's own mass (bound only when u_hasMat = 1)
 uniform int u_hasMat;
 uniform ivec2 u_off;        // buffer px of the chunk's texel (0,0)
 layout(location = 0) out vec4 o_albedo;
@@ -75,40 +75,7 @@ void main() {
   if (zb < 0.5) discard;
   o_albedo = texelFetch(u_albedo, t, 0);
   o_aux = aux;
-  o_mat = u_hasMat != 0 ? vec4(texelFetch(u_mat, t, 0).rg, 0.0, 0.0) : vec4(0.0);
+  o_mat = u_hasMat != 0 ? min(texelFetch(u_mat, t, 0), vec4(1.0, 254.0 / 255.0, 1.0, 1.0)) : vec4(0.0);   // (ao 255 is a mark of the batch: batch.glsl.js)
   gl_FragDepth = zb / 255.0;
-}
-`;
-
-// ---- 'layer' view (renderer debugView / capture('layer'); pxa fork patch, opt-in: compiled on first use) ----------
-// What drew each px of the G-buffer: r = g = b = id byte, a = 1. id 0 = sky or nothing, 1..N = baked layer i of the
-// uploaded set (far → near, gbuffer layerNames()), 255 = a Batch primitive. A layer texel claims its px when its z byte
-// equals the G-buffer's there (layers are drawn far → near, so on a tie the nearer layer wins, as in the G-buffer).
-
-/** Full-screen fill: 255 where the G-buffer holds a z byte that is neither empty (0) nor the sky (255). */
-export const ID_FILL_FS = /* glsl */`${HEADER}
-uniform sampler2D u_gAux;
-out vec4 o_id;
-void main() {
-  float zb = floor(texelFetch(u_gAux, ivec2(gl_FragCoord.xy), 0).r * 255.0 + 0.5);
-  float id = zb > 0.5 && zb < 254.5 ? 1.0 : 0.0;
-  o_id = vec4(id, id, id, 1.0);
-}
-`;
-
-/** One baked-layer chunk of the id pass: the layer's id where its texel is the one the G-buffer kept. */
-export const LAYER_ID_FS = /* glsl */`${HEADER}
-uniform sampler2D u_aux;    // the chunk's aux
-uniform sampler2D u_gAux;   // the G-buffer's aux
-uniform ivec2 u_off;
-uniform float u_id;         // id byte / 255
-out vec4 o_id;
-void main() {
-  ivec2 t = ivec2(gl_FragCoord.xy) - u_off;
-  float zb = floor(texelFetch(u_aux, t, 0).r * 255.0 + 0.5);
-  if (zb < 0.5) discard;
-  float gz = floor(texelFetch(u_gAux, ivec2(gl_FragCoord.xy), 0).r * 255.0 + 0.5);
-  if (gz != zb) discard;
-  o_id = vec4(u_id, u_id, u_id, 1.0);
 }
 `;

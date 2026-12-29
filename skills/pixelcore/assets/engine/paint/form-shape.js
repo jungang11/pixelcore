@@ -5,7 +5,9 @@
 //   Shape = { x, y, w, h, m }      a box in the buffer's own px and a mask m[w · h]: 0 = out, 1..255 = in (a part id)
 //
 //   shapeRect(x, y, w, h) · shapeEllipse(cx, cy, rx, ry) · shapePoly([x0, y0, x1, y1, …])      ruled sources
-//   shapeCurve(pts, { closed, width })       a smooth outline through points, or a stroke of a given width
+//   shapeBar(x0, y0, x1, y1, w, { ends })    a straight member at any angle, cut square, plumb, split or round
+//   shapeCurve(pts, { closed, width })       a smooth outline through points, or a stroke of a given width (shapeCurvePoints:
+//                                            the line itself)
 //   shapeProfile(cx, y, h, half)             rows of a half-width function (a turned or tapering thing, any flare)
 //   shapeBlob(cx, cy, rx, ry, { amp, lobes, seed }) · shapeLobes(cx, cy, rx, ry, { n, seed })   organic masses
 //   shapeFn(x, y, w, h, fn) · shapeMask(m, w, h, x, y) · shapeOfLayer(pb, o) · shapeOfPlate(P, o)   any other source
@@ -20,8 +22,10 @@
 // (form-material.js); paintSurface (form-surface.js) puts the three together on any plane. Sizes are px of the
 // caller's buffer; only defaults scale with the frame (core/scale.js). Everything is a function of px + seed.
 
+import { rangeOf } from '../core/math.js';
 import { hash2, valueNoise } from '../core/rng.js';
 import { scaleOf } from '../core/scale.js';
+import { takes } from '../core/options.js';
 
 /**
  * @typedef {{ dist: Uint8Array, raw: Uint16Array, up: Uint8Array, dn: Uint8Array, lf: Uint8Array, rt: Uint8Array, max: number }} ShapeFields
@@ -90,18 +94,46 @@ function flatPts(pts) {
   return out;
 }
 
+const SHAPE_BAR_OPTIONS = takes('shapeBar', 'ends wobble seed');
+
 /**
- * A SMOOTH outline through the given points (a closed Catmull-Rom curve, filled), or with `width` a STROKE along them
- * (open unless `closed`), its width a number or a function of t = 0..1 along the curve (a taper).
- * @param {ArrayLike<number> | ArrayLike<ArrayLike<number>>} pts
- * @param {{ closed?: boolean, width?: number | ((t: number) => number), tension?: number }} [o]
- *   closed (true without `width`, false with it) · tension 0..1 (0.5; 0 = straight segments)
+ * A STRAIGHT MEMBER from (x0, y0) to (x1, y1), `w` px across, at any angle: a beam, a post, a rafter, a brace, a bar.
+ * @param {number} x0 @param {number} y0 @param {number} x1 @param {number} y1 @param {number} w
+ * @param {{ ends?: string | ArrayLike<string>, wobble?: number, seed?: number }} [o] ends: 'square' (default) cut across it ·
+ *   'plumb' upright on a member nearer the level, level on one nearer the upright (a rafter against a wall, a brace on a sill) ·
+ *   'split' torn along the grain · 'round'; or [at the start, at the end] · wobble px its long sides wander, in long waves (0)
  * @returns {Shape}
  */
-export function shapeCurve(pts, o = {}) {
-  const P = flatPts(pts), n = P.length >> 1, stroke = o.width !== undefined, closed = o.closed ?? !stroke, ten = o.tension ?? 0.5;
-  if (n < 2) return blank(0, 0, 0, 0);
+export function shapeBar(x0, y0, x1, y1, w, o = {}) {
+  SHAPE_BAR_OPTIONS(o);
+  const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1e-6, ux = dx / len, uy = dy / len, h = w / 2, seed = o.seed ?? 0, wob = o.wobble ?? 0;
+  const [e0, e1] = typeof o.ends === 'string' || !o.ends ? [o.ends ?? 'square', o.ends ?? 'square'] : [o.ends[0], o.ends[1]];
+  for (const e of [e0, e1]) if (!['square', 'plumb', 'split', 'round'].includes(e)) throw new Error(`shapeBar: unknown end '${e}' (square, plumb, split, round)`);
+  const flat = Math.abs(ux) >= Math.abs(uy), m = Math.ceil(h * 2 + wob) + 2, bx = Math.floor(Math.min(x0, x1)) - m, by = Math.floor(Math.min(y0, y1)) - m;
+  // px it goes on past (or, under 0, falls short of) its end on the line v px off its middle
+  const past = (/** @type {string} */ e, /** @type {number} */ v, /** @type {number} */ way) => (e === 'plumb' ? way * v * (flat ? uy / ux : -ux / uy)
+    : e === 'split' ? -Math.floor(hash2(Math.floor(v / Math.max(1.5, w / 6)), way + 5, seed) * w * 0.7) : e === 'round' ? Math.sqrt(Math.max(0, h * h - v * v)) - h : 0);
+  return shapeTrim(shapeFn(bx, by, Math.ceil(Math.abs(dx)) + 2 * m, Math.ceil(Math.abs(dy)) + 2 * m, (px, py) => {
+    const ax = px + 0.5 - x0, ay = py + 0.5 - y0, u = ax * ux + ay * uy, v = ay * ux - ax * uy;
+    const lo = wob ? Math.round((hash2(Math.floor(u / (w * 3)), 1, seed) - 0.5) * 2 * wob) : 0, hi = wob ? Math.round((hash2(Math.floor(u / (w * 3) + 0.5), 2, seed) - 0.5) * 2 * wob) : 0;
+    return v >= -h + lo && v < h + hi && u >= -past(e0, v, -1) && u < len + past(e1, v, 1);
+  }));
+}
+
+const SHAPE_CURVE_POINTS_OPTIONS = takes('shapeCurvePoints', 'closed tension');
+
+/**
+ * The points of a SMOOTH line through the given ones: Catmull-Rom, one about every 3 px. shapeCurve fills or strokes it,
+ * formSweep (form-frame.js) wraps a round body about it.
+ * @param {ArrayLike<number> | ArrayLike<ArrayLike<number>>} pts @param {{ closed?: boolean, tension?: number }} [o]
+ *   closed (false) · tension 0..1 (0.5; 0 = straight segments)
+ * @returns {number[]} [x0, y0, x1, y1, …]; a closed line does not repeat its first point
+ */
+export function shapeCurvePoints(pts, o = {}) {
+  SHAPE_CURVE_POINTS_OPTIONS(o);
+  const P = flatPts(pts), n = P.length >> 1, closed = o.closed ?? false, ten = o.tension ?? 0.5;
   /** @type {number[]} */ const C = [];
+  if (n < 2) return P;
   const at = (/** @type {number} */ i) => (closed ? ((i % n) + n) % n : i < 0 ? 0 : i >= n ? n - 1 : i);
   const segs = closed ? n : n - 1;
   for (let s = 0; s < segs; s++) {
@@ -117,6 +149,24 @@ export function shapeCurve(pts, o = {}) {
     }
   }
   if (!closed) C.push(P[(n - 1) * 2], P[(n - 1) * 2 + 1]);
+  return C;
+}
+
+const SHAPE_CURVE_OPTIONS = takes('shapeCurve', 'closed width tension');
+
+/**
+ * A SMOOTH outline through the given points (a closed Catmull-Rom curve, filled), or with `width` a STROKE along them
+ * (open unless `closed`), its width a number or a function of t = 0..1 along the curve (a taper).
+ * @param {ArrayLike<number> | ArrayLike<ArrayLike<number>>} pts
+ * @param {{ closed?: boolean, width?: number | ((t: number) => number), tension?: number }} [o]
+ *   closed (true without `width`, false with it) · tension 0..1 (0.5; 0 = straight segments)
+ * @returns {Shape}
+ */
+export function shapeCurve(pts, o = {}) {
+  SHAPE_CURVE_OPTIONS(o);
+  const n = flatPts(pts).length >> 1, stroke = o.width !== undefined, closed = o.closed ?? !stroke;
+  if (n < 2) return blank(0, 0, 0, 0);
+  const C = shapeCurvePoints(pts, { closed, tension: o.tension });
   if (!stroke) return shapePoly(C);
   const wf = typeof o.width === 'function' ? o.width : null, w0 = wf ? 0 : /** @type {number} */ (o.width);
   const m = C.length >> 1, last = closed ? m : m - 1;
@@ -143,6 +193,8 @@ export function shapeCurve(pts, o = {}) {
   return s;
 }
 
+const SHAPE_PROFILE_OPTIONS = takes('shapeProfile', 'axis:x|y lean');
+
 /**
  * A silhouette from a PROFILE: `h` rows from y down (or columns from x right with axis 'x'), row t = 0..1 spanning
  * centre(t) ± half(t) px. Anything turned, tapering, flaring or waisted: the same call for every one of them.
@@ -152,6 +204,7 @@ export function shapeCurve(pts, o = {}) {
  * @returns {Shape}
  */
 export function shapeProfile(c, start, len, half, o = {}) {
+  SHAPE_PROFILE_OPTIONS(o);
   const n = Math.max(0, Math.round(len)), horiz = o.axis === 'x', lean = o.lean;
   let lo = Infinity, hi = -Infinity;
   const A = new Float64Array(n * 2);
@@ -170,6 +223,8 @@ export function shapeProfile(c, start, len, half, o = {}) {
   return s;
 }
 
+const SHAPE_BLOB_OPTIONS = takes('shapeBlob', 'amp lobes seed flat');
+
 /**
  * An ORGANIC outline: an ellipse whose radius wanders with the angle by seeded noise (a rounded mass with no ruled
  * arc), optionally flattened where it sits (`flat` share of the lower part cut level).
@@ -179,6 +234,7 @@ export function shapeProfile(c, start, len, half, o = {}) {
  * @returns {Shape}
  */
 export function shapeBlob(cx, cy, rx, ry, o = {}) {
+  SHAPE_BLOB_OPTIONS(o);
   const amp = o.amp ?? 0.16, lobes = Math.max(1, o.lobes ?? 5), seed = o.seed ?? 0, flat = o.flat ?? 0;
   const g = 1 + amp, s = blank(Math.floor(cx - rx * g), Math.floor(cy - ry * g), Math.ceil(rx * g * 2) + 2, Math.ceil(ry * g * 2) + 2);
   if (!(rx > 0 && ry > 0)) return s;
@@ -196,16 +252,19 @@ export function shapeBlob(cx, cy, rx, ry, o = {}) {
   return s;
 }
 
+const SHAPE_LOBES_OPTIONS = takes('shapeLobes', 'n r seed core top');
+
 /**
  * A mass of LOBES: a core ellipse with `n` discs of seeded size round it (heaped, billowing or clustered things).
  * @param {number} cx @param {number} cy @param {number} rx @param {number} ry
- * @param {{ n?: number, r?: ArrayLike<number>, seed?: number, core?: number, top?: boolean }} [o] n lobes (7) · r [min,
- *   max] lobe radius as a share of the smaller radius ([0.3, 0.55]) · core share of the ellipse filled solid (0.7) ·
- *   top: lobes only on the upper half, the base level (false)
+ * @param {{ n?: number, r?: number | ArrayLike<number>, seed?: number, core?: number, top?: boolean }} [o] n lobes (7) · r lobe
+ *   radius as a share of the smaller radius: [min, max] ([0.3, 0.55]) or one number · core share of the ellipse filled
+ *   solid (0.7) · top: lobes only on the upper half, the base level (false)
  * @returns {Shape}
  */
 export function shapeLobes(cx, cy, rx, ry, o = {}) {
-  const n = Math.max(1, o.n ?? 7), rr = o.r ?? [0.3, 0.55], seed = o.seed ?? 0, core = o.core ?? 0.7, top = !!o.top, rs = Math.min(rx, ry);
+  SHAPE_LOBES_OPTIONS(o);
+  const n = Math.max(1, o.n ?? 7), rr = rangeOf(o.r, [0.3, 0.55]), seed = o.seed ?? 0, core = o.core ?? 0.7, top = !!o.top, rs = Math.min(rx, ry);
   const pad = rs * rr[1];
   const s = blank(Math.floor(cx - rx - pad), Math.floor(cy - ry - pad), Math.ceil((rx + pad) * 2) + 2, Math.ceil((ry + pad) * 2) + 2);
   const L = new Float64Array(n * 3);
@@ -245,6 +304,8 @@ export function shapeMask(m, w, h, x = 0, y = 0) {
   return { x: Math.round(x), y: Math.round(y), w: w | 0, h: h | 0, m, f: null };
 }
 
+const SHAPE_OF_LAYER_OPTIONS = takes('shapeOfLayer', 'zMin zMax colors x y w h');
+
 /**
  * The shape of what is PAINTED in a buffer: filled px, optionally only a depth range (z, not bytes), only some albedo
  * colours, or only a box; trimmed to what it found. A drawn or imported thing becomes a shape like any other.
@@ -253,6 +314,7 @@ export function shapeMask(m, w, h, x = 0, y = 0) {
  * @returns {Shape}
  */
 export function shapeOfLayer(pb, o = {}) {
+  SHAPE_OF_LAYER_OPTIONS(o);
   const x0 = Math.max(0, o.x ?? 0), y0 = Math.max(0, o.y ?? 0), x1 = Math.min(pb.w, x0 + (o.w ?? pb.w)), y1 = Math.min(pb.h, y0 + (o.h ?? pb.h));
   const s = blank(x0, y0, Math.max(0, x1 - x0), Math.max(0, y1 - y0)), u = pb.aux, a = pb.albedo;
   const z0 = o.zMin === undefined ? 1 : Math.max(1, Math.round(o.zMin * 255)), z1 = o.zMax === undefined ? 255 : Math.min(255, Math.round(o.zMax * 255));
@@ -266,12 +328,15 @@ export function shapeOfLayer(pb, o = {}) {
   return shapeTrim(s);
 }
 
+const SHAPE_OF_PLATE_OPTIONS = takes('shapeOfPlate', 'min max x y');
+
 /**
  * The shape of a tone plate (plate.js): px whose tone index lies in min..max, placed at (x, y) of the buffer.
  * @param {{ w: number, h: number, d: Uint8Array }} P @param {{ min?: number, max?: number, x?: number, y?: number }} [o]
  * @returns {Shape}
  */
 export function shapeOfPlate(P, o = {}) {
+  SHAPE_OF_PLATE_OPTIONS(o);
   const lo = o.min ?? 1, hi = o.max ?? 255, s = blank(o.x ?? 0, o.y ?? 0, P.w, P.h);
   for (let i = 0; i < s.m.length; i++) { const v = P.d[i]; if (v >= lo && v <= hi) s.m[i] = v; }
   return s;
@@ -359,6 +424,8 @@ export function shapeInset(s, n) {
   return t;
 }
 
+const SHAPE_EDGE_OPTIONS = takes('shapeEdge', 'kind amp cell seed share sides:left|top|right|all|bottom unit');
+
 /**
  * EDGE TREATMENT: no silhouette is a ruled line. Returns a new shape with px taken OFF the edge (never added, so the
  * result stays inside the source: make the source a little generous) by a seeded rule:
@@ -374,6 +441,7 @@ export function shapeInset(s, n) {
  * @returns {Shape}
  */
 export function shapeEdge(s, o = {}) {
+  SHAPE_EDGE_OPTIONS(o);
   const S = scaleOf(o.unit), kind = o.kind ?? 'wobble', amp = Math.max(0, o.amp ?? S.px(2)), cell = Math.max(1, o.cell ?? S.px(8));
   const seed = o.seed ?? 0, sides = o.sides ?? 'all', share = o.share ?? 0.35;
   if (!['wobble', 'chip', 'scallop', 'step'].includes(kind)) throw new Error(`shapeEdge: unknown kind '${kind}' (wobble, chip, scallop, step)`);
@@ -444,6 +512,8 @@ export function shapeFill(pb, s, color) {
   return n;
 }
 
+const SHAPE_OF_OPTIONS = takes('shapeOf', 'short seed masks');
+
 /**
  * A shape from a PLAN entry (plain JSON): `{ outline: [[fx, fy], …] }` · `{ box: [fx, fy, fw, fh], kind: 'rect' |
  * 'ellipse' }` · `{ mask: name, index }` (a px of masks[name] belongs when its value equals `index`; the mask is
@@ -455,6 +525,7 @@ export function shapeFill(pb, s, color) {
  * @returns {Shape}
  */
 export function shapeOf(desc, box, o = {}) {
+  SHAPE_OF_OPTIONS(o);
   const bx = box[0], by = box[1], bw = box[2], bh = box[3], F = scaleOf(), short = o.short ?? Math.min(F.w, F.h);
   /** @type {Shape} */ let s;
   if (desc.outline) {

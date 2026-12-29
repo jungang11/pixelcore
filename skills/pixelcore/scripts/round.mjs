@@ -12,15 +12,17 @@ import { spawn } from 'node:child_process';
 import { parseArgs, num, parseXY, runMain, UsageError, isMain } from './lib/cli.mjs';
 import { createImage, loadImage, saveImage, crop, resizeNearest, resizeBox, blit, drawText, FONT_H } from './lib/image.mjs';
 import { decodePNG } from './lib/png.mjs';
-import { pixelScale, decimate, prep, lookStats, lightStats, depthZ, FLAT_LIGHT, bandsFromLayers, bandsFromDepth, bandMap, planeChecks, planeHints, valueStructure, valueGate } from './look.mjs';
+import { pixelScale, decimate, prep, lookStats, lightStats, depthZ, FLAT_LIGHT, bandsFromLayers, bandsFromDepth, bandMap, planeChecks, planeHints, rampEnds, dulledSky, valueStructure, valueGate } from './look.mjs';
 import { COVER, motionCoverage, coverageWhy, deadText, regionAt } from './lib/coverage.mjs';
 import { camExpr, camOf, actorsExpr } from './lib/cam.mjs';
-import { repetition, repetitionGate, layoutDistance, keyMotion, keyMotionGate, massMotion, farBand, midShare, figureClip, clipLine, numOf, lookChecks, LOOK_LIMITS } from './lib/measure.mjs';
+import { kitExpr, modulesOf, kitCensus, kitNames, kitCalls, kitsIssue, byHand, ownNames } from './lib/kits.mjs';
+import { repetition, repetitionGate, layoutDistance, keyMotion, keyMotionGate, massMotion, farBand, midShare, figureClip, clipLine, isFigure, numOf, lookChecks, LOOK_LIMITS, NO_FIGURE } from './lib/measure.mjs';
 import { regionCompare, objectRepetition, stampedObjects, OBJECTS } from './lib/region.mjs';
 import { NATIVE_SIDE } from './lib/frame.mjs';
 import { findClock, clocksInReach, parseClock, milestones, captureStart, clockAt, shownAt } from './lib/clock.mjs';
 import { kindFrom, noSoundOf, isTemplate, defaultBudget } from './lib/kind.mjs';
-import { ROUTES, LOOK, kindFor, lookLine, stepBytes } from './lib/routes.mjs';
+import { ROUTES, LOOK, kindFor, lookLine, routeFor, stepBytes, viewOf } from './lib/routes.mjs';
+import { squintOf, squintPicture, voiceText } from './lib/squint.mjs';
 
 // the clock of a project folder and the kind DECISIONS.md names live in lib/ (the capture tools read them too)
 export { findClock, clocksInReach, parseClock, milestones, captureStart, clockAt, shownAt, gateLine } from './lib/clock.mjs';
@@ -36,19 +38,23 @@ const SCENES = ['daylight-fog-layers', 'vertical-shaft-light-column', 'warm-inte
 const HELP = `round — one look round in one command (process.md §9)
 
   node $S/scripts/round.mjs [url] [options]          url defaults to index.html (served on $PX_PORT, as shot.mjs)
-  node $S/scripts/round.mjs --start --budget 40 --kind still   once, at the very start: start the budget clock (.t0)
-                                                     and print the ROUTE of the deliverable (what to read, by when)
+  node $S/scripts/round.mjs --start --kind still     once, at the very start: start the budget clock (.t0) and print the
+                                                     ROUTE of the deliverable (what to read, by when); --budget 40
+                                                     only when the user named 40 minutes
   node $S/scripts/round.mjs --clock                  only read the clock and print the NEXT block (no shot)
   node $S/scripts/round.mjs --note "…" "…" "…"       the 3 differences, written under the LATEST round in the LOG
+                                                     (--go: then run the next round, one call for a queue)
   node $S/scripts/round.mjs --done <lever> "why"     a lever is spent: checked against the numbers (its gap closed or moved)
   node $S/scripts/round.mjs --done <lever> --na "why"   a lever does not apply to this brief
   node $S/scripts/round.mjs --complete               mark "a complete working version exists" in the LOG: the build
                                                      phase ends at once (--complete --undo takes it back)
   node $S/scripts/round.mjs --look                   the look list of the deliverable and the state of every item
-  node $S/scripts/round.mjs --tick <id> "what shows it"   tick a look item (--tick <id> --na "why": it does not apply)
+  node $S/scripts/round.mjs --tick <id> "what shows it"   tick a look item (--tick <id> --na "why": it does not apply,
+                                                     or a measured one does not fit this subject)
   node $S/scripts/round.mjs --handover               the ONLY way to hand over: OK from the capture mark on, REFUSED
                                                      before it with what is open, one row each: "<id>: <text> → <ref>"
-                                                     (--handover --early "why" all the same)
+                                                     (minutes the user did not name also end with two rounds running
+                                                     without a visible gain; --handover --early "why" all the same)
 
 What one round does (about 1 s on a live page):
   1. shoots the frame: final, albedo, light, depth, normal, sun, shadow, prelut and material views at 1x into
@@ -64,15 +70,23 @@ What one round does (about 1 s on a live page):
      raise the key), a head with a face that is one value with no eye mark (each figure line ends with the
      value span of its part groups, p90 − p10 luma: "spans head 0.40 · body 0.24 · legs 0.04"), what lives on screen
      (the page's __px.life = () => life.stats, or the stats object) and the last recording's time (record.mjs facts)
+     · SQUINT (a scene; printed first, its picture stands beside the frame on the sheet): the frame in seven greys, and in
+       one line whether the hero wins, by how much, and where the loudest rival stands (lib/squint.mjs). The hero is the
+       row of boxes() with hero: true, the plan's shape with it, or what the Hero line of DECISIONS.md names; "Hero:
+       none, <what the eye does first>" is an answer too. Still, loop, film: a hero that loses holds the round open
      · VALUE STRUCTURE against the reference: dark share, L p5 and edge density; outside the margin it is the top lever
        (the screen region furthest off is named only against a picture of this subject: a photo, your own image)
      · LIGHT BY PLANE (normal, light, albedo, sun views): per depth plane the px that carry a normal and the range of
-       its light; a flat plane, shade painted into the albedo and a play plane without a cast shadow are named
+       its light; a flat plane, shade painted into the albedo, a play plane lit twice (its paint is light just where the
+       light falls), a play plane without a cast shadow and a surface at the end of the ramp it keeps to are named
      · LARGEST FLAT: the largest region of one colour, with its box; over 2.5 % of the frame it is a FLAT REGION
        warning and the plain lever's gap
      A character sheet has none of the scene rows: each view is a row, with its share of its cell's height.
      · MOTION COVER (game, loop, film): --still seconds more at the same camera; the share of 16x9 screen tiles and
        of every depth plane with any change, and the static regions by name. Life = live kits AND cover
+     · KITS (game, loop, film): how many of the things in the life manager are kits of the engine, and which are the
+       page's own, by name (lib/kits.mjs). When none is the engine's, or the screen moves and no kit is called, the round
+       stays open until the Calls line of DECISIONS.md says why, thing by thing
      · MOTION BY AREA: the px that ever change (a tile counts when a few px in it do), and every LARGE MASS, a plane
        over 8 % of the frame (the sea, the sky, a ground field), that barely moves or not at all, with where
      · KEY MOTION: the sun (else light) view at the start, middle and end of that sample, on px whose albedo never
@@ -93,7 +107,9 @@ What one round does (about 1 s on a live page):
   4. prints the numbers with what each means, then ONE block to read: "== NEXT … ==", at most 5 lines. Before a
      complete version exists: LOOK, READ (the steps of the route still to read, with sizes), DO, TIME. After it:
      LOOK, DO (open item 1, whole, while anything is open), LEVER (the section to READ), LIST (the look list), TIME.
-     The first line is "round 7 — kind: still (DECISIONS.md) — <clock> — <verdict>" when the Deliverable line opens
+     The first line is the verdict, what the newest recording said and what this round holds open: "round 7 VERDICT
+     seam OK · cadence even · movers 3/3 (clips/loop.mp4) · open 2: flat-light, palette". The second is
+     "round 7 — kind: still (DECISIONS.md) — <clock> — <verdict>" when the Deliverable line opens
      with the kind; a kind read from the line's wording is printed as a guess. The verdict (NOT DONE /
      CAPTURE NOW / OVER BUDGET) is also on the block and on stderr, and NOT DONE says what is open. There is no "all
      levers spent" before the budget ends: when every lever is marked spent, the one with the largest measured gap
@@ -139,6 +155,7 @@ Options:
                    (each region whole and its middle enlarged, 4x at a frame whose shorter side is 360, beside the
                    reference's), with the plan's regions outside the view named. --plan none forgets it. A character
                    sheet reads no plan unless --plan names one.
+  --hero <name | x,y,w,h>  the hero of the squint test, in place of what boxes(), the plan or the Hero line says
   --view <x,y,w,h> the part of the scene the frame shows, in fractions of the scene (a scene wider than the frame;
                    default: from the camera the page reports, else the scene's left / top)
   --hud            keep the UI drawn by drawUi in the shots (judge the UI, not only the scene behind it): the
@@ -152,8 +169,9 @@ Options:
   --params <q>     more URL parameters for the page, "mode=post&cast=2" (alias --extra; --env <json> a LightEnv
                    patch). Remembered per --dir with --t, --step and --cam: later rounds shoot the same moment;
                    --params "" clears them
-  --budget <min>   the budget in minutes (stored in .t0 so later rounds need not repeat it)
-                   --start without it: 45, or 90 when --kind (or DECISIONS.md) names a loop, a film or a game
+  --budget <min>   the budget THE USER named, in minutes (kept in .t0: later rounds need not repeat it). Without it
+                   --start takes the skill's own default, 45, or 90 when --kind (or DECISIONS.md) names a loop, a film
+                   or a game; .t0 marks it "default", and the rounds and the hand-over line call it that
   --start          start the clock now (writes .t0 = "<epoch seconds> <budget>"); refuses to restart a running clock.
                    A clock that ran past its budget is not running: --start starts a new one (a rework of a finished
                    scene: NEXT then names levers from the first round, with no build phase)
@@ -167,10 +185,11 @@ Options:
                    page is stepped on (or its time moved) in 0.5 s steps at this view, AFTER the round's shots
   --t <sec> --step <n> --cam <x,y> --input <file> --seed <n>   as shot.mjs (a moment of a film or game). A game is
                    stepped 60 ticks by default (tick 0 shows no hero and no kit); --step 0 shoots tick 0
-  --box <name>     crop only the actor box <name> (scene boxes(), shot.mjs --box); without it the 2 tallest boxes
+  --box <name>     crop only the actor box <name> (scene boxes(), shot.mjs --box); without it the 2 tallest boxes,
+                   figures first. A row with a kind other than 'figure' ('prop', 'light', 'fx', 'far') is listed and
+                   gets no figure check
   --calm / --dark  note for the printed numbers: compare with look.mjs --calm / --dark bands (checks.md §2)
-  --force          run a round although the last one came under 2 min ago without a note of three words or more,
-                   or although this is the fourth round in a row under a minute after the one before (exit 2 else)
+  --go             with --note: after the notes, the next round, of the page the last one shot
   --no-log         do not touch <dir>/LOG.md
   --hook <name> --gpu <mode> --timeout <ms>        as shot.mjs
 
@@ -182,6 +201,9 @@ The LOG (--note, --done, --tick, --complete, --handover):
                                 DO asks about a thing the notes name in 3 rounds and still leave (2 when a note says
                                 "still" or sets it aside): a question, never a ruling. It ends when a note says
                                 "<thing>: done" or a round's notes no longer name the thing.
+                                "a third row of planks -> no gain" is how a round says that it brought nothing that shows.
+  --note "a" "b" --go           the notes, then the next round, in one call: a round is never refused for missing notes,
+                                but it says so, and judges without them
   --note --round 7 "…"          the same for round 7
   --note --append "…"           add a line to the round (after its notes are written)
   --note --item 2 "…"           correct line 2 of the round
@@ -195,14 +217,21 @@ The LOG (--note, --done, --tick, --complete, --handover):
                                 When every lever is spent before the budget ends, NEXT re-opens the one with the largest
                                 measured gap and names the region.
   --tick <id> "what shows it"   a look item is shown (ids: round.mjs --look). --tick <id> --na "why": it does not apply.
-                                A measured item that fails is refused ("lone-px is measured at specks 0.40 % (limit 0.15 %)") and a
-                                round that measures it failing un-ticks it. Writes "TICK <id>" to the LOG.
+                                A measured item that fails takes no tick ("lone-px is measured at specks 0.40 % (limit
+                                0.15 %)"), and a round that measures it failing un-ticks it. Where the measure does not
+                                fit this subject, --na "why" WAIVES it: it holds nothing open from then on, and the
+                                number with your reason stands in the hand-over line. Writes "TICK <id>" to the LOG;
+                                --tick <id> --undo takes it back.
                                 What record.mjs left UNVERIFIED (no boxes() row names a mover) is no pass: the tick is
                                 taken on your word and says so, and a figure of plan.json with no row of its name is
                                 refused and stays open until a recording has the row.
   --handover                    reads the clock and the latest round, shoots nothing. No round, or a .js file beside the
                                 page or plan.json newer than it: REFUSED (run one round on what you hand over). Before
-                                the capture mark: REFUSED, with the minutes unspent and what is open. From the mark:
+                                the capture mark: REFUSED, with the minutes unspent and what is open. Minutes the user
+                                did not name (no --budget) also end before it with two rounds running without a visible
+                                gain, each naming in its notes what was tried and "-> no gain" (a round that only undoes
+                                the one before is passed over): the line then says which rounds, and what they tried.
+                                From the mark:
                                 "HAND OVER: OK" and the line that opens the notes and your last message. It writes the
                                 line to shots/HANDOVER.txt and "HANDOVER" to the LOG.
   --handover --early "why"      hand over before the mark all the same (the user's words when they asked for speed):
@@ -213,7 +242,7 @@ folder under it) the project's own clock further up, with a warning. Run round.m
 with index.html). The clock --start last wrote down on this machine (a pointer in the temp folder;
 PX_CLOCK_POINTER=<file> moves it, =off disables it) is only NAMED when a folder has no clock of its own: its minutes
 are never read as this job's.
-Exit codes: 0 ok · 1 failure · 2 bad arguments, no clock for --clock, a round, a tick or a hand-over refused ·
+Exit codes: 0 ok · 1 failure · 2 bad arguments, no clock for --clock, a tick or a hand-over refused ·
 3 the page threw.
 `;
 
@@ -224,11 +253,14 @@ Exit codes: 0 ok · 1 failure · 2 bad arguments, no clock for --clock, a round,
  * palette cannot hold them and the page fails when it loads. An ESTIMATE made before any page is opened: it counts
  * what is written, not what is registered (tones mixed at run time are missed, literals that never reach a palette
  * are counted). The count that decides is the page's own (round.mjs reads its registered palettes when it loads).
- * @param {string} dir @returns {{ n: number, files: number }}
+ * `fitted`: the palette file tone.mjs fit wrote, if there is one. Its entries are the palette itself, held under the
+ * limit by fit, and the literals elsewhere are paints that it maps: they are not counted together.
+ * @param {string} dir @returns {{ n: number, files: number, fitted: string | null }}
  */
 export function colourLiterals(dir) {
   /** @type {Set<string>} */ const seen = new Set();
   let files = 0;
+  /** @type {string | null} */ let fitted = null;
   const walk = (/** @type {string} */ d, /** @type {number} */ depth) => {
     let list = [];
     try { list = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
@@ -239,16 +271,22 @@ export function colourLiterals(dir) {
       if (!/\.(js|mjs)$/.test(e.name) || files >= 200) continue;
       files++;
       let t = ''; try { t = fs.readFileSync(f, 'utf8'); } catch { continue; }
+      if (t.includes(FIT_MARK)) { fitted ??= path.relative(dir, f); continue; }
       for (const m of t.matchAll(/\b0x([0-9a-fA-F]{6})\b/g)) seen.add(m[1].toLowerCase());
     }
   };
   walk(path.resolve(dir), 0);
-  return { n: seen.size, files };
+  return { n: seen.size, files, fitted };
 }
+/** The first line of a palette file tone.mjs fit writes. */
+export const FIT_MARK = '// Fitted by pixelcore\'s tone.mjs';
 /** The most colours one palette holds (gfx/palette.js). */
 export const PALETTE_MAX = 256;
 /** A palette this full gets a note (as paletteBudget's `near`). */
 export const PALETTE_NEAR = 224;
+
+/** What .t0 holds (parseClock reads it). @param {number} start epoch seconds @param {number | null} [budget] minutes @param {boolean} [own] the skill's default, not a budget the user named */
+export const clockText = (start, budget = null, own = false) => `${Math.floor(start)}${budget ? ` ${budget}${own ? ' default' : ''}` : ''}\n`;
 
 /** Where --start writes down the clock it started (PX_CLOCK_POINTER overrides; "off" disables). */
 export function clockPointerPath() {
@@ -439,10 +477,11 @@ export function cutWords(text, max) {
  * @param {{ n: number, first?: string, lever?: string } | null} [open] what is open this round (the `open` list of round.json: its
  *   length, its first text, held to 90 characters at a word end (cutWords), the lever NEXT names): NOT DONE then says what is open, or that nothing measured is and
  *   which lever the minutes go to. The share shown never reaches a mark the clock has not (shownAt).
+ * @param {boolean} [own] the minutes are the skill's default, not a budget the user named
  */
-export function verdict(elapsed, budget, captureAt, open = null) {
+export function verdict(elapsed, budget, captureAt, open = null, own = false) {
   const m = milestones(budget), stop = captureAt ?? m.stop, e = Math.round(elapsed), pct = shownAt(elapsed, budget, stop).pct;
-  if (elapsed >= budget) return `OVER BUDGET (${e}/${budget} min): hand over now`;
+  if (elapsed >= budget) return `OVER BUDGET (${e}/${budget} min${own ? ', the skill\'s default' : ''}): hand over now`;
   if (elapsed >= stop) return `CAPTURE NOW at ${pct} %: ${stop === m.stop ? `80 % reached at min ${m.stop}` : `the final capture starts at min ${stop} (it is long)`}, finish by min ${budget}`;
   const left = Math.max(1, stop - e);
   if (!open) return `NOT DONE at ${pct} %: ${left} min of look rounds left, stop adding at min ${stop}`;
@@ -470,9 +509,9 @@ export const LEVERS = [
   { id: 'cloth', kinds: ['character'], title: 'soft and hanging parts', ref: 'motion.md (warp, fields, follow)', how: 'every soft part that hangs from the figure is a shape pinned at one edge and moved by a field (createWarp, a wave), one ramp step per fold, lagging the body' },
   { id: 'carried', kinds: ['character'], title: 'light the figure carries', ref: 'light.md (a light that follows; spill)', how: 'a small light that follows the carrier, weak enough that the carrier keeps its own colours; no disc on the plane behind' },
   { id: 'focal', kinds: ['still', 'loop', 'film', 'game', 'ui'], title: 'detail density at the focal area', ref: 'surfaces.md (materials, patterns, level of detail)', how: '2–3 scales of marks, the strongest value contrast and the crispest edges where the eye lands; compare the busy crops with the reference\'s, and each named region with its own (refkit.mjs regions)' },
-  { id: 'plain', kinds: ['still', 'loop', 'film', 'game', 'ui'], title: 'the biggest plain area', ref: 'surfaces.md (form, material) · primitives.md (planes)', how: 'the largest flat region (its box is in the reason when one is over the limit; else the calm crop) gets 2–4 large value steps: a form with more than one facing (round, relief, a plane with ridges or relief: one pitched plane takes one light value) for the key to model, a far shape a step off the haze, a soft pattern in the surface\'s own u, v, or light that crosses it; dark areas keep 2–3 tones' },
+  { id: 'plain', kinds: ['still', 'loop', 'film', 'game', 'ui'], title: 'the biggest plain area', ref: 'surfaces.md (form, material) · primitives.md (planes)', how: 'the largest flat region (its box is in the reason when one is over the limit; else the calm crop) gets 2–4 large value steps: a form with more than one facing (round, relief, a plane with ridges or relief: one pitched plane takes one light value) for the key to model, a far shape a step off the haze, light that crosses it, or near the hero a soft pattern in the surface\'s own u, v (away from it a wall rests: style.md §9.1); dark areas keep 2–3 tones' },
   { id: 'light', kinds: SCENE_UI, title: 'the light view alone', ref: 'light.md §7, §12', how: 'pools that land on things, form inside the shade, no discs or rings (--view lightstops for pools); beams and glows from the engine, not overlays' },
-  { id: 'framing', kinds: ['still', 'loop', 'film', 'game'], title: 'framing ink with structure', ref: 'surfaces.md (shape edges, unlit materials)', how: 'near shapes in front of the play plane as lit form at z 0.18–0.28, or as ink in two or three unlit tones painted as tones (the ink painters, shade, facingPattern: an unlit material ignores its form), each near shape by itself, with an edge treatment and no outline round it; 10–20 % of the frame, out of the action; in a dark scene a lit edge from the key or a near emitter; no flat dark band' },
+  { id: 'framing', kinds: ['still', 'loop', 'film', 'game'], title: 'how the picture ends at its edges', ref: 'scenes.md (how a picture ends at its edges), surfaces.md (shape edges, unlit materials)', how: 'open and calm edges first; what must close it stands on ONE side, in the scene\'s own stuff and middle tones: a mass cut by one side, something from above, the ground coming nearer, a path that leads in, a pale veil, a shadow that falls in (closeShape); no dark corners at the foot unless the user asks; what stands in front is lit form at z 0.18–0.28 or ink in two or three unlit tones with a broken edge, 20 % of the frame at most, out of the action' },
   { id: 'motion', kinds: ['loop', 'film', 'game', 'ui'], title: 'life: motion and reaction', ref: LIFE_DOC ? 'life.md §1' : 'motion.md (operators, fields)', how: 'one wind field through everything that hangs or grows, shapes that part and ring when an actor passes, a light that answers an event, a mover on every plane in that plane\'s own px, air in the light; a warp, a cycle or a follow on every soft or hinged part, follow-through after every key pose' },
   { id: 'sound', kinds: ['loop', 'film', 'game', 'ui'], title: 'sound', ref: 'sound.md', how: 'an ambience bed plus the events the eye sees; seamless over a loop' },
   { id: 'states', kinds: ['ui'], title: 'every UI state', ref: 'formats.md (UI screens)', how: 'hover, pressed, focus and disabled for every element, the transitions, icons that fill 60–75 % of their slot at 1×, panels the light reaches (round.mjs --hud)' },
@@ -508,8 +547,9 @@ export function leversFor(kind, noSound = false) {
 
 /**
  * Why the life lever moves up, or '' (pickLever; game, loop, film). `life` is the page's __px.life (life.stats, or a function that returns it):
- * null = the page has none, undefined = not measured (a round on --frame).
- * @param {string} kind @param {{ kits: number, active: number, reactive: number, reacted: number } | null | undefined} life
+ * null = the page has none, undefined = not measured (a round on --frame). `run` says which run was judged, `demo` what
+ * the page's own ?demo=1 counted (demoRun): a reaction in either is one; `takesDemo`: the page reads ?demo.
+ * @param {string} kind @param {{ kits: number, active: number, reactive: number, reacted: number, run?: string, demo?: { ticks: number, reacted: number } | null, takesDemo?: boolean } | null | undefined} life
  * @param {boolean} [piloted] the page was advanced before the shot (--step, --t, --input): reactions can be counted
  */
 export function lifeIssue(kind, life, piloted = false) {
@@ -518,7 +558,10 @@ export function lifeIssue(kind, life, piloted = false) {
   const ticked = life.active > 0 || piloted, act = ticked ? life.active : life.kits;
   if (act < LIFE_MIN) return `${act} live kit(s) ${ticked ? 'on screen' : 'in the scene'}, under ${LIFE_MIN}`;
   if (kind === 'game' && ticked && life.reactive === 0) return `none of the ${act} live kits on screen reacts to an actor`;
-  if (kind === 'game' && piloted && life.reacted === 0) return 'nothing reacted during the run (no actor passed a reactive kit, or life.actor() is not called)';
+  if (kind === 'game' && piloted && life.reacted === 0 && !(life.demo && life.demo.reacted > 0)) {
+    const d = life.demo, ran = `${life.run || 'the run of the shots'}${d ? `, nor in ${Math.round(d.ticks / 60)} s of the page's own ?demo=1` : ''}`;
+    return `nothing reacted in the run that was judged (${ran}): no actor passed a reactive kit, or life.actor() is not called${d || life.takesDemo ? '' : '. A page that plays itself under ?demo=1 (assets/pages/game.js) is played by the round as well; or --input <file> gives the run'}`;
+  }
   return '';
 }
 
@@ -923,8 +966,10 @@ export function chooseLever(o) {
  *   allSpent?: string[] | null, repeat?: { word: string, rounds: number[], text: string, defer?: boolean } | null, captureAt?: number, rework?: string | null,
  *   kind?: string, list?: { n: number, open: string[] } | null,
  *   capture?: { sec: number | null, file?: string, fresh?: boolean | null, motion?: boolean, estimate?: boolean }, open?: { n: number, first?: string, ref?: string, lever?: string, how?: string, beside?: string } | null, clockNote?: string,
- *   regions?: { sheet: string, n: number, off: number, names: string[] } | null }} s   regions: the plan's named regions this round (the 4x sheet,
- *   how many are off): they are looked at before the capture
+ *   regions?: { sheet: string, n: number, off: number, names: string[] } | null, own?: boolean, unnoted?: { round: number, sheet: string } | null }} s
+ *   regions: the plan's named regions this round (the 4x sheet, how many are off): they are looked at before the capture;
+ *   own = the minutes are the skill's default, not a budget the user named: TIME says what else ends them;
+ *   unnoted = the round before this one has no notes (it is judged without them): LOOK asks for both
  *   elapsed and budget in minutes; round = this round's number (0 = clock only); complete = why a complete version
  *   is known to exist (null: not known); converged = why the rounds look converged; lever = chooseLever().lever;
  *   allSpent = the spent levers when none is open (the rounds go on: there is no "all levers spent" verdict); repeat = repeatedDiff(); captureAt = captureStart();
@@ -947,7 +992,7 @@ export function nextStep(s) {
   // every lever marked spent is never a reason to stop before the budget ends: the rounds go on (chooseLever re-opens one)
   const all = done && s.allSpent && s.allSpent.length && !s.lever;
   const open = s.open || null;
-  const v = verdict(s.elapsed, s.budget, stop, open ? { n: open.n, first: open.first, lever: open.lever ?? (done && s.lever ? s.lever.id : undefined) } : null);
+  const v = verdict(s.elapsed, s.budget, stop, open ? { n: open.n, first: open.first, lever: open.lever ?? (done && s.lever ? s.lever.id : undefined) } : null, !!s.own);
   /** @type {string[]} */ const block = [];
   /** @type {string} */ let phase;
   if (s.elapsed >= s.budget) {
@@ -965,7 +1010,7 @@ export function nextStep(s) {
   } else {
     phase = done ? 'rounds' : 'build';
     const from = s.anchor === null || s.anchor === 'none' ? 'the spec and the plan' : 'the anchor';
-    if (s.round) block.push(`LOOK at ${s.sheet || 'the sheet'}${s.regions && s.regions.n ? ` and ${s.regions.sheet} (the plan's regions at 4x${s.regions.off ? `, ${s.regions.off} off` : ''})` : ''}, then: round.mjs --note "…" "…" "…" (the 3 biggest differences from ${from}, biggest first, each with where and its lever; they go under round ${s.round} in ${log})`);
+    if (s.round) block.push(`LOOK at ${s.unnoted ? `${s.unnoted.sheet} first (round ${s.unnoted.round} has no notes and this round was judged without them: round.mjs --note --round ${s.unnoted.round} "…" "…" "…"), then at ` : ''}${s.sheet || 'the sheet'}${s.regions && s.regions.n ? ` and ${s.regions.sheet} (the plan's regions at 4x${s.regions.off ? `, ${s.regions.off} off` : ''})` : ''}, then: round.mjs --note "…" "…" "…" (the 3 biggest differences from ${from}, biggest first, each with where and its lever; they go under round ${s.round} in ${log})`);
     else block.push('LOOK: run a round (round.mjs) after every 2–3 changes.');
     if (!done) {
       const read = readLine(s.kind);
@@ -987,7 +1032,8 @@ export function nextStep(s) {
       ? `LIST: ${s.list.open.length} of ${s.list.n} look items open (${s.list.open.slice(0, 4).join(', ')}${s.list.open.length > 4 ? ', …' : ''}): round.mjs --look`
       : `LIST: all ${s.list.n} look items are ticked or measured: round.mjs --look`);
     const at = Math.min(stop, e + m.every);
-    block.push(`TIME: next round ~min ${at}; final capture from min ${stop} (${capTime}${cap.fresh ? '; out/ has a capture of this code' : ''}). Never wait for the clock: spare minutes go to the lever.${s.clockNote ? ` ${s.clockNote}` : ''} Hand over only through round.mjs --handover.`);
+    const own = s.own && done ? ` The ${s.budget} min are the skill's default, the brief named none: two rounds running whose notes say what was tried "-> no gain" end them too.` : '';
+    block.push(`TIME: next round ~min ${at}; final capture from min ${stop} (${capTime}${cap.fresh ? '; out/ has a capture of this code' : ''}). Never wait for the clock: spare minutes go to the lever.${own}${s.clockNote ? ` ${s.clockNote}` : ''} Hand over only through round.mjs --handover.`);
     return { phase, pct, nextRoundAt: at, verdict: v, block, next: block.join('\n') };
   }
   return { phase, pct, nextRoundAt: null, verdict: v, block, next: block.join('\n') };
@@ -1029,7 +1075,7 @@ const kb = (bytes) => `${(bytes / 1000).toFixed(1)} KB`;
  */
 export function readLine(kind) {
   const route = kind && Object.hasOwn(ROUTES, kind) ? ROUTES[/** @type {keyof typeof ROUTES} */ (kind)] : null;
-  const steps = route ? route.steps.filter((st) => st.id !== 'plan') : [];
+  const steps = route ? route.steps.filter((st) => st.id !== 'apart' && st.id !== 'plan') : [];
   if (!steps.length) return '';
   return `READ as you reach each: ${steps.map((st) => `ref.mjs --route ${kind} --step ${st.id} (${kb(stepBytes(st).bytes)}${st.when ? `, when ${st.when}` : ''})`).join(' · ')}`;
 }
@@ -1061,6 +1107,9 @@ export function frameChange(a, b) {
   return (100 * n) / N;
 }
 
+/** Is a round's frame back at the one two rounds before (the undo of a try)? @param {number} change % of px against the round before @param {number | null | undefined} two … against the one before that */
+export const isUndo = (change, two) => two != null && Number.isFinite(two) && two < 0.05 && change > 0.05;
+
 /**
  * Why the rounds look converged, or null: the last two rounds each changed under 0.3 % of the frame; this frame is
  * back to the one two rounds ago (a revert); or the LOG's last two rounds say "revert".
@@ -1068,7 +1117,7 @@ export function frameChange(a, b) {
  */
 export function convergedReason(o) {
   if (Number.isFinite(o.change) && o.prevChange != null && Number.isFinite(o.prevChange) && o.change < 0.3 && o.prevChange < 0.3) return `the last 2 rounds changed ${o.prevChange.toFixed(2)} % and ${o.change.toFixed(2)} % of the frame`;
-  if (o.vsTwoBack != null && Number.isFinite(o.vsTwoBack) && o.vsTwoBack < 0.05 && o.change > 0.05) return `this frame is back to round ${o.round - 2}: a revert`;
+  if (isUndo(o.change, o.vsTwoBack)) return `this frame is back to round ${o.round - 2}: a revert`;
   const secs = splitRounds(o.logText || '').filter((r) => r.round >= o.round - 2 && r.round < o.round);
   if (secs.length >= 2 && secs.every((r) => /revert/i.test(r.body))) return 'the LOG\'s last 2 rounds were reverts';
   return null;
@@ -1263,15 +1312,16 @@ export function placesToLook(img, cw, ch, n = 2) {
 /**
  * Compose the round sheet. Rows: [anchor | frame] at zoom k; [albedo | light] at zoom k (when given); the frame's
  * crops at zoom z; the anchor's crops at zoom z. Every image is enlarged by whole numbers only.
- * A key image (`key`, the --key anchor) joins the first row at the same zoom. Without an anchor (`anchor` null) the
+ * A key image (`key`, the --key anchor) joins the first row at the same zoom, and so does the squint test's picture (`squint`). Without an anchor (`anchor` null) the
  * frame stands alone and there is no row of anchor crops; more than 6 crops go on further rows.
- * @param {{ anchor: any, frame: any, key?: any, keyLabel?: string, albedo?: any, light?: any, crops: { img: any, label: string }[], anchorCrops: { img: any, label: string }[],
+ * @param {{ anchor: any, frame: any, key?: any, keyLabel?: string, squint?: { img: any, label: string } | null, albedo?: any, light?: any, crops: { img: any, label: string }[], anchorCrops: { img: any, label: string }[],
  *   k: number, z: number, title: string, labels: [string, string] }} o
  */
 export function composeSheet(o) {
   const pad = 6, lh = FONT_H + 3, up = (/** @type {any} */ im, /** @type {number} */ s) => (s > 1 ? resizeNearest(im, im.width * s, im.height * s) : im);
   /** @type {{ img: any, label: string }[][]} */
   const rows = [[...(o.anchor ? [{ img: up(o.anchor, o.k), label: o.labels[0] }] : []), { img: up(o.frame, o.k), label: o.labels[1] }]];
+  if (o.squint) rows[0].push({ img: up(o.squint.img, o.k), label: o.squint.label });
   if (o.key) rows[0].push({ img: up(o.key, o.k), label: o.keyLabel || 'key' });
   if (o.albedo || o.light) rows.push([o.albedo ? { img: up(o.albedo, o.k), label: 'albedo (now)' } : null, o.light ? { img: up(o.light, o.k), label: 'light (now)' } : null].filter((x) => !!x));
   for (const list of [o.crops, o.anchorCrops]) for (let i = 0; i < list.length; i += 6) rows.push(list.slice(i, i + 6).map((c) => ({ img: up(c.img, o.z), label: c.label })));
@@ -1592,12 +1642,16 @@ export const CAPTURE_DIRS = Object.freeze(['out', 'shots', 'clips', 'deliver', '
  * The longest recording measured in this project: record.mjs writes <out>.json facts with captureMs (twice: × 2);
  * a file with estimateMs (a projected capture) counts too. Looks in CAPTURE_DIRS (two folders deep).
  * `seam`: the seam verdict of the newest facts file that has one (record --motion / --check).
- * @param {string} cwd @returns {{ sec: number, file: string, frames: number, estimate: boolean, seam: { verdict: string, why: string, file: string, check?: boolean, game?: boolean, mtime?: number } | null } | null}
+ * `said`: the checks of the first line of the newest recording that judged its motion, as record.mjs printed them
+ * (verdictLine).
+ * @param {string} cwd @returns {{ sec: number, file: string, frames: number, estimate: boolean, seam: { verdict: string, why: string, file: string, check?: boolean, game?: boolean, mtime?: number } | null,
+ *   said?: { parts: string[], file: string, mtime: number } | null } | null}
  *   seam.check: the facts came from --check; seam.game: from --game (no seam verdict asked); seam.mtime: the file's time (seamWarning)
  */
 export function captureFacts(cwd) {
-  /** @type {{ sec: number, file: string, frames: number, estimate: boolean, seam: any } | null} */ let best = null;
+  /** @type {{ sec: number, file: string, frames: number, estimate: boolean, seam: any, said?: any } | null} */ let best = null;
   let seam = null, seamT = -1;
+  /** @type {{ parts: string[], file: string, mtime: number } | null} */ let said = null;
   const walk = (/** @type {string} */ d, /** @type {number} */ depth) => {
     let ents = [];
     try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
@@ -1610,6 +1664,9 @@ export function captureFacts(cwd) {
         const j = JSON.parse(fs.readFileSync(p, 'utf8'));
         const sv = j && j.motion && j.motion.seam;
         if (sv && sv.verdict) { const t = fs.statSync(p).mtimeMs; if (t > seamT) { seamT = t; seam = { verdict: String(sv.verdict), why: String(sv.why || ''), file: p, check: !!j.check, game: !!j.motion.game, mtime: t }; } }
+        // (facts of a record.mjs that printed no verdict line yet have the seam alone)
+        const parts = j && j.verdict && Array.isArray(j.verdict.parts) ? j.verdict.parts.map(String) : sv && sv.verdict ? [sv.verdict === 'NONE' ? 'seam not judged' : `seam ${sv.verdict}`] : null;
+        if (parts) { const t = fs.statSync(p).mtimeMs; if (!said || t > said.mtime) said = { parts, file: p, mtime: t }; }
         const ms = j && (j.captureMs > 0 ? j.captureMs : j.estimateMs > 0 ? j.estimateMs : 0);   // a run, or a dry estimate
         if (!(ms > 0 && j.frames > 0)) continue;
         const sec = (ms / 1000) * (j.twice ? 2 : 1);
@@ -1618,7 +1675,7 @@ export function captureFacts(cwd) {
     }
   };
   for (const sub of CAPTURE_DIRS) walk(path.join(cwd, sub), 0);
-  if (best) best.seam = seam;
+  if (best) { best.seam = seam; best.said = said; }
   return best;
 }
 
@@ -1709,6 +1766,30 @@ export function seamWarning(kind, seam, o = {}) {
   return `the last loop check says SEAM ${seam.verdict} (${o.cwd ? path.relative(o.cwd, seam.file) : seam.file}${stale ? '; OLDER than the code: it judged an earlier build, run record.mjs --check again' : ''}): ${seam.why.slice(0, 200)}`;
 }
 
+/**
+ * The first line of a round: what the newest recording said of the seam, the cadence and the movers (nothing of them
+ * can be seen on a still frame), then what this round holds open, by name.
+ * @param {number} n the round's number @param {string} kind the deliverable
+ * @param {{ parts: string[], file: string, mtime: number } | null | undefined} said captureFacts().said
+ * @param {{ id: string }[]} open the round's open list
+ * @param {{ cwd?: string, codeTime?: number | null, waived?: string[], unnoted?: number | null }} [o] waived: the measured
+ *   items said not to fit (they hold nothing open); unnoted: the round before this one, when it has no notes
+ */
+export function verdictLine(n, kind, said, open, o = {}) {
+  /** @type {string[]} */ const parts = [];
+  if (said) {
+    const file = (o.cwd ? path.relative(o.cwd, said.file) : said.file).replace(/\.json$/, '');
+    parts.push(`${said.parts.join(' · ')} (${file}${o.codeTime && said.mtime < o.codeTime ? ', OLDER than the code' : ''})`);
+  } else if (['loop', 'film', 'game'].includes(kind)) parts.push(`${kind === 'game' ? '' : 'seam, '}cadence and movers not checked (record.mjs --${kind === 'game' ? 'game' : 'check'})`);
+  /** one name per id, with how many items it has @type {Map<string, number>} */ const ids = new Map();
+  for (const x of open) ids.set(x.id, (ids.get(x.id) || 0) + 1);
+  const names = [...ids].map(([id, k]) => (k > 1 ? `${id} x${k}` : id));
+  parts.push(open.length ? `open ${open.length}: ${names.slice(0, 6).join(', ')}${names.length > 6 ? ` and ${names.length - 6} more` : ''}` : 'nothing measured is open');
+  if (o.waived && o.waived.length) parts.push(`waived ${o.waived.length}: ${o.waived.join(', ')}`);
+  if (o.unnoted) parts.push(`judged without the notes of round ${o.unnoted}`);
+  return `round ${n} VERDICT ${parts.join(' · ')}`;
+}
+
 /** The newest mtime (ms) of the project's code (.js .mjs .html .css outside engine/, the capture folders …), 0 without any. @param {string} cwd */
 export function codeTime(cwd) {
   let code = 0;
@@ -1754,12 +1835,14 @@ export function reworkReason(o) {
  * The page's figure rows (__px.figures(): the lit-frame check with exact masks) made safe to print and count. The
  * page contract sends a NaN as the string "NaN" (an actor off screen has no px, so its sep and luma are NaN): every
  * number is read with numOf, and a figure with no px in the frame is marked `off` (not judged, not counted as failing).
+ * A name whose boxes() row is no figure (its `kind`) gets no row.
  * @param {any[] | null | undefined} list @param {{ width: number, height: number }} [frame] @param {any[]} [boxes] boxes() rows (view px), to tell "off screen"
  * @returns {{ name: string, ok: boolean, off: boolean, problems: string[], edge: number, sep: number, range: number, px: number, parts?: Record<string, any> }[]}
  */
 export function figureRows(list, frame, boxes = []) {
   if (!Array.isArray(list)) return [];
-  return list.filter((f) => f && typeof f === 'object').map((f) => {
+  const none = new Set(boxes.filter((b) => b && !isFigure(b)).map((b) => String(b.name)));
+  return list.filter((f) => f && typeof f === 'object' && !none.has(String(f.name))).map((f) => {
     const px = numOf(f.px), b = boxes.find((x) => x && x.name === f.name);
     const outside = !!(b && frame && ((b.vx ?? b.x) + b.w <= 0 || (b.vy ?? b.y) + b.h <= 0 || (b.vx ?? b.x) >= frame.width || (b.vy ?? b.y) >= frame.height));
     const off = outside || px === 0;
@@ -1784,7 +1867,7 @@ export function figureRows(list, frame, boxes = []) {
 export const HEAD_READ = Object.freeze({ range: 0.1, mark: 0.15, skin: 0.25, px: 24 });
 
 /** What cures a head that does not read (headLost), as the FIGURES warning says it. */
-const FACE_FIX = 'a shallower hair cap or a larger head (head 0.3 or more), a face patch with an eye (createBiped face: true), and the skin mixed with the light that reaches it in the palette so it keeps its own tone';
+const FACE_FIX = 'a shallower hair cap or a larger head (head 0.3 or more), a face patch with an eye (face: true in the row of a small body on two legs), and the skin mixed with the light that reaches it in the palette so it keeps its own tone';
 const HEAD_CURE = `A head of one value with no eye mark is a blob: ${FACE_FIX}`;
 const FACE_CURE = `A face reads by an eye mark half the skin's value under it, and by hair or headwear of another value than the skin over it: ${FACE_FIX}`;
 
@@ -1868,18 +1951,20 @@ const flatMeasure = (measure) => String(measure).replace(/\s*\(([^)]*)\)/g, ', $
 /**
  * The look list of a deliverable (ROUTES[kind].look, lib/routes.mjs) with the state of every item:
  *   'fail'    a measure of this round fails it: open, whatever was ticked (a measured item cannot be ticked while failing)
+ *   'waived'  a measure fails it, and the builder said on the record why it does not fit the subject (--tick <id> --na
+ *             "why"): not open, and the reason stands in the hand-over line. When the measure passes later, it is 'ok'
  *   'ticked'  the builder showed it (round.mjs --tick <id> "what shows it"); 'na': does not apply (--tick <id> --na "why")
  *   'ok'      a measure of this round passes it and it needs no tick (a stale measure does not count)
  *   'open'    not ticked
  * A row marked `unverified` (the recording says no measure looked at the item's movers) is no pass and no fail: its
  * reason is the item's `note`. When it names figures of the plan that have no row of boxes(), there IS a mover that
- * nothing measured, so the item is 'open' whatever was ticked (`held`), until a recording has the row.
- * @param {{ kind: string, rows?: { id: string, ok: boolean, measure: string, short?: string, stale?: boolean, unverified?: boolean, figures?: string[] }[] | null, ticks?: Map<string, { na: boolean, why: string }> | null }} o
- *   rows: the measured items of the round (lookChecks, the recording's facts, the page's figure rows)
- * @returns {{ id: string, state: 'fail' | 'ticked' | 'na' | 'ok' | 'open', measure: string, why: string, text: string, short: string, ref: string, measured: boolean, note: string, held: boolean }[]}
+ * nothing measured, so the item is 'open' whatever was ticked (`held`), until a recording has the row or it is waived.
+ * @param {{ kind: string, view?: string, rows?: { id: string, ok: boolean, measure: string, short?: string, stale?: boolean, unverified?: boolean, figures?: string[] }[] | null, ticks?: Map<string, { na: boolean, why: string }> | null }} o
+ *   view: the plan's (routeFor) · rows: the measured items of the round (lookChecks, the recording's facts, the page's figure rows)
+ * @returns {{ id: string, state: 'fail' | 'waived' | 'ticked' | 'na' | 'ok' | 'open', measure: string, why: string, text: string, short: string, ref: string, measured: boolean, note: string, held: boolean }[]}
  */
 export function lookList(o) {
-  const route = Object.hasOwn(ROUTES, o.kind) ? ROUTES[/** @type {keyof typeof ROUTES} */ (o.kind)] : ROUTES.still;
+  const route = routeFor(o.kind, o.view);
   const rows = o.rows || [], ticks = o.ticks || new Map();
   return route.look.map((id) => {
     const mine = rows.filter((r) => r.id === id && !r.unverified), bad = mine.filter((r) => !r.ok), tick = ticks.get(id), ref = `ref.mjs ${LOOK[id].ref}`;
@@ -1887,15 +1972,16 @@ export function lookList(o) {
     const base = { id, ref, measured: LOOK[id].measured, note: un ? un.measure : '', held: false };
     if (bad.length) {
       const measure = `${bad[0].measure}${bad.length > 1 ? ` (and ${bad.length - 1} more)` : ''}`, old = bad.every((r) => r.stale) ? ' [measured on an earlier build: run the check again]' : '';
-      return { ...base, state: /** @type {const} */ ('fail'), measure, why: '', text: `${lookLine(id, measure)}${old}`, short: `${id} ${bad[0].short || flatMeasure(bad[0].measure)}` };
+      return { ...base, state: tick && tick.na ? /** @type {const} */ ('waived') : /** @type {const} */ ('fail'), measure, why: tick && tick.na ? tick.why : '', text: `${lookLine(id, measure)}${old}`, short: `${id} ${bad[0].short || flatMeasure(bad[0].measure)}` };
     }
     if (figs.length) {
       const names = `${figs.slice(0, 4).join(', ')}${figs.length > 4 ? ` and ${figs.length - 4} more` : ''}`;
+      if (tick && tick.na) return { ...base, state: /** @type {const} */ ('waived'), measure: `no row of boxes() for ${names}: not measured`, why: tick.why, text: '', short: `${id} not measured for ${names}` };
       return { ...base, held: true, state: /** @type {const} */ ('open'), measure: '', why: '', short: `${id} not measured for ${names}`,
         text: `look ${id}: the plan's figure(s) ${names} have no row of boxes(), so the last recording measured no mover for them and a tick does not close this: return a row named as the plan's shape for each, then record again` };
     }
-    if (tick) return { ...base, state: tick.na ? /** @type {const} */ ('na') : /** @type {const} */ ('ticked'), measure: mine[0]?.measure ?? '', why: tick.why, text: '', short: '' };
     const good = mine.find((r) => r.ok && !r.stale);
+    if (tick && !(tick.na && good)) return { ...base, state: tick.na ? /** @type {const} */ ('na') : /** @type {const} */ ('ticked'), measure: mine[0]?.measure ?? '', why: tick.why, text: '', short: '' };
     if (good) return { ...base, state: /** @type {const} */ ('ok'), measure: good.measure, why: '', text: '', short: '' };
     return { ...base, state: /** @type {const} */ ('open'), measure: '', why: '', text: `look ${id}: not ticked`, short: `${id} not ticked` };
   });
@@ -1906,8 +1992,9 @@ export function lookLever(r) {
   switch (r.id) {
     case 'two-values': case 'headroom': case 'lamp-ramps': case 'own-shadow': case 'mirror-strip': return 'light';
     case 'plane-shares': return /near|sliver|fore/i.test(r.measure || '') ? 'framing' : 'plain';
+    case 'hero': return 'focal';
     case 'sky-built': case 'ground-face': case 'lone-px': return '';
-    case 'cadence': return 'motion';
+    case 'cadence': case 'event': return 'motion';
     case 'whole-px': return 'timing';
     case 'opening-view': case 'walks-through': return 'level';
     case 'view-drawn': case 'side-parts': case 'floor': return 'views';
@@ -1999,12 +2086,13 @@ export function workOrder(gating, look, shares = null) {
 
 /** The lever a worked item belongs to, or ''. @param {{ id: string, state?: string, measure?: string }} it */
 const leverOf = (it) => ('state' in it && it.state !== undefined ? lookLever(it)
-  : it.id === 'flat-light' || it.id === 'flat-plane' || it.id === 'light-in-solid' ? 'light' : it.id === 'figures' ? 'figures' : '');
+  : it.id === 'flat-light' || it.id === 'flat-plane' || it.id === 'light-in-solid' ? 'light' : it.id === 'figures' ? 'figures' : it.id === 'kits' ? 'motion' : '');
 
 /**
  * The lever that moves the first open item of a round, or '': flat light, a flat plane and a light inside a solid are
- * the light lever's, figures that fail the exact-mask check the figures lever's, a measured look item that fails its
- * own (lookLever). The page, the seam, the palette, DECISIONS.md and a look item not ticked belong to no one lever.
+ * the light lever's, figures that fail the exact-mask check the figures lever's, movers without a kit the motion
+ * lever's, a measured look item that fails its own (lookLever). The page, the seam, the palette, DECISIONS.md and a look
+ * item not ticked belong to no one lever.
  * The first item is the first of workOrder(): between a fault of the light and failing figures the larger on the frame.
  * @param {{ id: string }[]} gating the warnings that gate, in order @param {{ id: string, state: string, measure?: string }[]} look lookList() of the round
  * @param {Record<string, number> | null} [shares] faultShares() of the round
@@ -2017,8 +2105,9 @@ export function leadLever(gating, look, shares = null) {
 /**
  * What is open after a round, in the order it is worked: the warnings that gate (page errors, a seam, a palette over
  * 256, a light inside a solid, DECISIONS.md still the template, figures that fail the exact-mask check, flat light
- * and a flat plane on a scene, every measured look item that fails), then the look items not ticked, then the
- * lever's own gap when a number of this round holds it open. Warnings printed with "[advice]" are never in it.
+ * and a flat plane on a scene, movers of which none is a kit, every measured look item that fails), then the look items
+ * not ticked, then the lever's own gap when a number of this round holds it open. Warnings printed with "[advice]" are
+ * never in it.
  * Between a fault of the light and failing figures the one that holds more of the frame comes first (workOrder).
  * @param {{ gating?: { id: string, text: string, ref?: string, short?: string }[], look?: ReturnType<typeof lookList>,
  *   lever?: { id?: string, ref: string } | null, gaps?: Record<string, { gap: number, text: string, region?: string }> | null,
@@ -2071,20 +2160,82 @@ export function openRow(it) {
   return `${id}: ${body}${tail}`;
 }
 
+/**
+ * The look list as it stands now, for the commands that shoot nothing: what the last round measured on its frame, what the
+ * newest recording says (it may be newer than the round), and the ticks of the LOG.
+ * @param {string} cwd @param {{ kind: string, view?: string, last: any, text: string }} o last: the last round.json, or null; text: the LOG
+ */
+function lookSince(cwd, o) {
+  const rec = captureLook(cwd, codeTime(cwd)), rows = o.last && o.last.look && Array.isArray(o.last.look.rows) ? o.last.look.rows : [];
+  // (`stale` marks the rows a round took from a recording: the newest one's stand in their place)
+  return lookList({ kind: o.kind, view: o.view, ticks: tickLog(o.text), rows: rec ? [...rows.filter((/** @type {any} */ r) => r && !('stale' in r)), ...rec.rows] : rows.filter((/** @type {any} */ r) => r && !r.unverified) });
+}
+
+/**
+ * What is open now, in the order of a round (openList): the last round's gates, the look list as it stands, and the lever's
+ * gap unless that was the gap of a look item closed since.
+ * @param {{ id: string, text: string, ref: string, short?: string }[]} open round.json `open` @param {ReturnType<typeof lookList>} list lookSince()
+ * @param {Record<string, number> | null} [shares] round.json `shares` @returns {ReturnType<typeof openList>}
+ */
+export function openSince(open, list, shares = null) {
+  const lever = (/** @type {{ id: string }} */ x) => x.id.startsWith('lever:'), item = (/** @type {{ id: string }} */ x) => Object.hasOwn(LOOK, x.id);
+  const now = openList({ gating: open.filter((x) => !lever(x) && !item(x)), look: list, shares });
+  const closed = open.filter((x) => item(x) && !now.some((q) => q.id === x.id));
+  const gaps = open.filter((x) => lever(x) && !closed.some((q) => String(x.text).startsWith(q.text)));
+  return [...now, ...gaps.map((x) => ({ ...x, short: x.short ?? cutWords(x.text, 64) }))];
+}
+
 /** How a look item that is not ticked closes: what to look at, then the tick. '' for any other open item. @param {{ id: string, text: string } | undefined} it */
 const lookHow = (it) => (it && it.text.startsWith('look ') && Object.hasOwn(LOOK, it.id) ? (it.text.includes('a tick does not close this') ? `${LOOK[it.id].rule}. Name each mover in the scene's boxes(), record again, then run a round` : `${LOOK[it.id].rule}. Look at ${LOOK[it.id].shows}; fix what breaks it, then round.mjs --tick ${it.id} "what shows it"`) : '');
 
+/** A note that says its round brought nothing a viewer sees: "a third row of planks -> no gain", "no visible gain at 1x". */
+export const NO_GAIN = /\bno (?:(?:visible|real|clear|more|further) )?gains?\b|\bwithout (?:a |any )?(?:(?:visible|real|clear) )?gain\b|\bnothing gained\b/i;
+/**
+ * The two last tries of the LOG when both brought no visible gain by their own notes: what ends the skill's default
+ * budget before its mark (a budget the user named is worked to its mark). A round that undoes the one before it
+ * (isUndo) is no try of its own: it is passed over.
+ * @param {string} text the LOG @param {{ round: number, change?: number | null, undo?: boolean }[]} rounds the last
+ *   rounds, oldest first (round.json); change: % of px against the round before
+ * @returns {{ ok: boolean, tries: { round: number, note: string, change: number | null }[], why: string }}
+ *   tries: oldest first, each with the note that says it; why: what is missing for the way out ('' when ok)
+ */
+export function quietRounds(text, rounds) {
+  const secs = splitRounds(text), words = (/** @type {string} */ t) => t.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+  /** @type {{ round: number, note: string, change: number | null }[]} */ const tries = [];
+  for (let i = rounds.length - 1; i >= 0 && tries.length < 2; i--) {
+    const r = rounds[i];
+    if (r.undo) continue;
+    const sec = secs.find((x) => x.round === r.round);
+    const notes = (sec ? sec.body.split('\n') : []).map(itemOf).filter((it) => it && !OPEN.test(it.text)).map((it) => /** @type {any} */ (it).text.replace(/\s*\[[a-z]+\]\s*/g, ' ').trim());
+    const quiet = notes.find((t) => NO_GAIN.test(t));
+    if (!quiet) return { ok: false, tries, why: notes.length ? `no note of round ${r.round} says that it brought no gain` : `round ${r.round} has no notes` };
+    const rest = words(quiet) > 4 ? '' : notes.filter((t) => t !== quiet).sort((a, b) => words(b) - words(a))[0] || '';
+    const note = rest ? `${rest}; ${quiet}` : quiet;
+    if (words(note) < 4) return { ok: false, tries, why: `round ${r.round} says "${quiet}" and not of what: name the try (round.mjs --note --round ${r.round} --append "…")` };
+    tries.push({ round: r.round, note: cutWords(note, 140), change: r.change ?? null });
+  }
+  if (tries.length < 2) return { ok: false, tries, why: `${tries.length ? 'one round' : 'no round'} with a try so far` };
+  return { ok: true, tries: tries.reverse(), why: '' };
+}
+
+/** "r13 “a third row of planks -> no gain” (0.4 % of px changed)" @param {ReturnType<typeof quietRounds>['tries'][number]} t */
+const tryText = (t) => `r${String(t.round).padStart(2, '0')} "${t.note}"${t.change != null ? ` (${t.change.toFixed(1)} % of px changed)` : ''}`;
+
 /**
  * The hand-over line: the first line of the notes and of the last message.
- * @param {{ elapsed: number, budget: number, mark: number, open: { short?: string, text: string }[], early?: string | null }} o
- *   elapsed, budget, mark (the capture mark) in minutes; early: the reason given to --handover --early
+ * @param {{ elapsed: number, budget: number, mark: number, open: { short?: string, text: string }[], early?: string | null,
+ *   own?: boolean, quiet?: ReturnType<typeof quietRounds>['tries'] | null, waived?: { short: string, why: string }[] }} o
+ *   elapsed, budget, mark (the capture mark) in minutes; early: the reason given to --handover --early; own: the budget
+ *   is the skill's default; quiet: the two tries that end it early; waived: the measured items said not to fit
  */
 export function handoverLine(o) {
-  const s = shownAt(o.elapsed, o.budget, o.mark), n = o.open.length;
+  const s = shownAt(o.elapsed, o.budget, o.mark), n = o.open.length, waived = o.waived || [];
   const names = o.open.slice(0, 6).map((it) => it.short || it.text).join('; ') + (n > 6 ? `; and ${n - 6} more` : '');
-  const open = n ? `Open: ${n} (${names}).` : 'Open: none.';
-  if (o.early != null && o.elapsed < o.mark) return `Handed over early at min ${s.min} of ${o.budget} (${s.pct} %), NOT DONE. ${open} Reason: ${String(o.early).trim().replace(/[.\s]+$/, '')}.`;
-  return `Handed over at min ${s.min} of ${o.budget} (${s.pct} %), ${o.elapsed >= o.budget ? 'OVER BUDGET' : 'CAPTURE NOW'}. ${open}`;
+  const open = `${n ? `Open: ${n} (${names}).` : 'Open: none.'}${waived.length ? ` Waived: ${waived.map((w) => `${w.short} ("${cutWords(w.why, 120)}")`).join('; ')}.` : ''}`;
+  const at = `at min ${s.min} of ${o.own ? 'the skill\'s default ' : ''}${o.budget} (${s.pct} %)`;
+  if (o.early != null && o.elapsed < o.mark) return `Handed over early ${at}, NOT DONE. ${open} Reason: ${String(o.early).trim().replace(/[.\s]+$/, '')}.`;
+  if (o.quiet && o.elapsed < o.mark) return `Handed over ${at} after two rounds without a visible gain: ${o.quiet.map(tryText).join('; ')}. ${open}`;
+  return `Handed over ${at}, ${o.elapsed >= o.budget ? 'OVER BUDGET' : 'CAPTURE NOW'}. ${open}`;
 }
 
 /**
@@ -2117,23 +2268,24 @@ export function changedSince(cwd, sinceMs) {
   return null;
 }
 
-/** The route of a deliverable as --start prints it. @param {keyof typeof ROUTES} kind @param {number} budget minutes */
-export function routeLines(kind, budget) {
-  const R = ROUTES[kind], m = milestones(budget);
+/** The route of a deliverable as --start prints it. @param {keyof typeof ROUTES} kind @param {number} budget minutes @param {'toy' | undefined} [view] a game that is a toy (viewOf) */
+export function routeLines(kind, budget, view = undefined) {
+  const R = routeFor(kind, view), word = view ?? kind, m = milestones(budget);
   return [
-    `ROUTE ${kind}, ${budget} min`,
-    `  PLAN           by min ${m.read}: read: ref.mjs --route ${kind}; then the frame spec${R.steps.some((st) => st.id === 'forms') ? ' and the plan' : ''}`,
+    `ROUTE ${word}, ${budget} min`,
+    `  PLAN           by min ${m.read}: read: ref.mjs --route ${word}; then the frame spec${R.steps.some((st) => st.id === 'forms') ? ' and the plan' : ''}`,
     `  FIRST VERSION  by min ${m.firstLo}–${m.firstHi}: complete = ${R.complete}; then round.mjs --complete. Steps: ${R.steps.map((st) => `${st.id} (${kb(stepBytes(st).bytes)})`).join(' · ')}`,
     `  LOOK ROUNDS    until min ${m.stop}: round.mjs every ~${m.every} min; NEXT names the open item, the lever and the look list (round.mjs --look)`,
     `  CAPTURE        min ${m.stop}–${budget}: capture once, the checks, then round.mjs --handover: its line is the first line of the notes`,
-    `NOT FOR A ${kind}: ${R.na.join('; ')}`,
+    `NOT FOR A ${word}: ${R.na.join('; ')}`,
   ];
 }
 
 /**
  * A game with one direction held from the start, run in Node with nobody at the keys (node-run.mjs --hold right
- * --trace): the rows the walks-through look item reads. Resolves null when the page's module is not beside the
- * page, does not run in Node, has no input to hold or reports no x.
+ * --trace): the rows the walks-through look item reads. No rows: it ran, and its state() reports no x (a page without
+ * a hero, as a toy is). Resolves null when the page's module is not beside the page, does not run in Node or has no
+ * input to hold.
  * @param {string} cwd the project folder @param {{ main?: string, ticks?: number, every?: number, timeoutMs?: number }} [o]
  *   main: the module index.html loads (main.js); ticks: how long the direction is held (1800 = 30 s of play)
  * @returns {Promise<{ dir: number, rows: Record<string, any>[] } | null>}
@@ -2142,7 +2294,7 @@ export function gameTrace(cwd, o = {}) {
   const main = path.join(cwd, o.main || 'main.js');
   if (!fs.existsSync(main)) return Promise.resolve(null);
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, [path.join(SKILL_DIR, 'scripts', 'node-run.mjs'), main, '--hold', 'right', '--ticks', String(o.ticks ?? 1800), '--trace', String(o.every ?? 20), '--fields', 'x,vx,camX', '--timeout', '15'],
+    const child = spawn(process.execPath, [path.join(SKILL_DIR, 'scripts', 'node-run.mjs'), main, '--hold', 'right', '--ticks', String(o.ticks ?? 1800), '--trace', String(o.every ?? 1), '--fields', 'x,vx,camX', '--timeout', '15'],
       { cwd, stdio: ['ignore', 'pipe', 'ignore'] });
     let out = '';
     child.stdout.on('data', (d) => { out += d; });
@@ -2151,16 +2303,67 @@ export function gameTrace(cwd, o = {}) {
     child.on('close', (code) => {
       clearTimeout(timer);
       /** @type {Record<string, any>[]} */ const rows = [];
+      let ran = false;
       for (const line of out.split('\n')) {
         const m = /^tick\s+(\d+)\s+(.*)$/.exec(line.trim());
         if (!m) continue;
+        ran = true;
         /** @type {Record<string, any>} */ const row = { tick: Number(m[1]) };
         for (const kv of m[2].split(/\s+/)) { const j = kv.indexOf('='); if (j > 0 && Number.isFinite(Number(kv.slice(j + 1)))) row[kv.slice(0, j)] = Number(kv.slice(j + 1)); }
         if (Number.isFinite(row.x)) rows.push(row);
       }
-      resolve(code === 0 && rows.length >= 3 ? { dir: 1, rows } : null);
+      resolve(code === 0 && ran ? { dir: 1, rows } : null);
     });
   });
+}
+
+/** Does the project's own code (outside engine/ and the capture folders) read ?demo? @param {string} cwd */
+export function takesDemo(cwd) {
+  const skip = new Set(['engine', ...CAPTURE_DIRS, 'approved', 'ref', 'refs', 'node_modules']);
+  const walk = (/** @type {string} */ d, /** @type {number} */ depth) => {
+    let ents = [];
+    try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch { return false; }
+    return ents.some((/** @type {fs.Dirent} */ e) => {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) return depth < 3 && !e.name.startsWith('.') && !skip.has(e.name) && walk(p, depth + 1);
+      try { return /\.m?js$/.test(e.name) && /\bparam\(\s*['"]demo['"]/.test(fs.readFileSync(p, 'utf8')); } catch { return false; }
+    });
+  };
+  return walk(cwd, 0);
+}
+
+/**
+ * The page's own autopilot, ?demo=1, played in Node for `ticks` ticks with nobody at the keys: what its life counted
+ * (node-run.mjs). Resolves null when the page takes no demo, is not beside the page, does not run in Node or has no life.
+ * @param {string} cwd the project folder @param {{ main?: string, ticks?: number, timeoutMs?: number }} [o] ticks: 1800 = 30 s of play
+ * @returns {Promise<{ ticks: number, reacted: number, active: number } | null>}
+ */
+export function demoRun(cwd, o = {}) {
+  const main = path.join(cwd, o.main || 'main.js'), ticks = o.ticks ?? 1800;
+  if (!fs.existsSync(main)) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, [path.join(SKILL_DIR, 'scripts', 'node-run.mjs'), main, '--params', 'demo=1', '--ticks', String(ticks), '--timeout', '15'], { cwd, stdio: ['ignore', 'pipe', 'ignore'] });
+    let out = '';
+    child.stdout.on('data', (d) => { out += d; });
+    const timer = setTimeout(() => child.kill('SIGKILL'), o.timeoutMs ?? 25000);
+    child.on('error', () => { clearTimeout(timer); resolve(null); });
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      const m = /^node-run: life - .*?active (\d+), reactive \d+, reacted (\d+)/m.exec(out);
+      resolve(code === 0 && m ? { ticks, active: Number(m[1]), reacted: Number(m[2]) } : null);
+    });
+  });
+}
+
+/**
+ * What a round says when a game's walk could not be read: '' when it was, or when the page has no hero and the LOG has
+ * the item's answer already.
+ * @param {{ rows: any[] } | null} trace gameTrace() @param {boolean} answered walks-through is ticked or marked n/a
+ */
+export function traceNote(trace, answered) {
+  if (trace && (trace.rows.length || answered)) return '';
+  return trace ? 'walks-through not measured: main.js runs in Node, and its state() reports no x, so there is no hero to follow. A game with a hero returns x from the scene\'s inspect(). A toy, or any page without one: round.mjs --tick walks-through --na "no hero" ends this line.'
+    : 'walks-through not measured: main.js beside the page did not run in Node with a direction held (node $S/scripts/node-run.mjs main.js --hold right --ticks 1800 --trace 60 says why).';
 }
 
 /** Where round.mjs runs and where the clock is found: one line, the same in --start and new-project.mjs. */
@@ -2170,10 +2373,10 @@ export const FOLDER_LINE = 'run round.mjs from the project folder (the one with 
 
 /** The numbers on every round: label, lookStats id, what it measures → the lever that moves it. */
 const ROWS = [
-  ['flat %', 'flat', 'non-dark px in flat 9×9 areas → plain: a form for the key to model, a pattern in the surface\'s own u, v, a far shape off the haze (surfaces.md)'],
+  ['flat %', 'flat', 'non-dark px in flat 9×9 areas → plain: a form for the key to model, light across it, a far shape off the haze; a pattern only near the hero (surfaces.md, style.md §9.1)'],
   ['local contrast', 'contrast', 'median 9×9 luma range → material at 2–3 scales, lit forms (surfaces.md, light.md)'],
   ['colours', 'palette', 'distinct colours → mix ramps per light × material (light.md)'],
-  ['dark plane %', 'planeDark', 'px with luma < .135 → darker tones in the materials, less ambient; then a near plane in two or three tones'],
+  ['dark plane %', 'planeDark', 'px with luma < .135 → darker tones in the materials and on the shade sides, less ambient'],
   ['mid plane %', 'planeMid', 'px with luma .135 to .36 → half-tones: shade that is neither ink nor lit (cast shade, form tones)'],
   ['light plane %', 'planeLight', 'px with luma ≥ .36 → key strength, pools, emitters'],
   ['luma p50', 'lumP50', 'median luma: the key'],
@@ -2240,11 +2443,29 @@ async function figuresOnFrame(frame, boxes) {
   });
 }
 
+/** Is a file or folder, or a file in that folder, one of those in `dir`, by its real path? @param {string} f @param {string} dir */
+function reaches(f, dir) {
+  const real = (/** @type {string} */ p) => { try { return fs.realpathSync(p); } catch { return ''; } }, root = real(dir), at = real(f);
+  if (!root || !at) return false;
+  const inside = (/** @type {string} */ p) => p === root || p.startsWith(root + path.sep);
+  return inside(at) || (fs.statSync(at).isDirectory() && fs.readdirSync(at, { withFileTypes: true }).some((e) => e.isSymbolicLink() && inside(real(path.join(at, e.name)))));
+}
+
+/**
+ * The plan a round reads: --plan ('' = none), else the one an earlier round was given (rounds/plan.txt), else plan.json or ref/plan.json.
+ * @param {string} cwd @param {string} planTxt @param {any} given --plan @returns {string | null} null: there is none
+ */
+function planOf(cwd, planTxt, given) {
+  if (given !== undefined) return given === '' || given === 'none' ? '' : path.resolve(cwd, String(given));
+  const kept = fs.existsSync(planTxt) ? fs.readFileSync(planTxt, 'utf8').trim() : '';
+  return kept && fs.existsSync(kept) ? kept : ['plan.json', path.join('ref', 'plan.json')].map((f) => path.join(cwd, f)).find((f) => fs.existsSync(f)) || null;
+}
+
 async function main() {
   const { pos, opt } = parseArgs(process.argv.slice(2), {
-    bools: ['start', 'restart', 'clock', 'anchors', 'calm', 'dark', 'no-log', 'hud', 'note', 'complete', 'append', 'force', 'na', 'handover', 'look', 'undo'],
+    bools: ['start', 'restart', 'clock', 'anchors', 'calm', 'dark', 'no-log', 'hud', 'note', 'go', 'complete', 'append', 'na', 'handover', 'look', 'undo'],
     known: ['anchor', 'style', 'key', 'budget', 'dir', 'scene', 'frame', 'albedo', 'light', 'depth', 'normal', 'sun', 'shadow', 'still', 'still-frames', 't', 'step', 'cam', 'input', 'extra', 'params', 'env',
-      'seed', 'box', 'hook', 'gpu', 'timeout', 'zoom', 'round', 'item', 'done', 'plan', 'view', 'kind', 'early', 'tick'],
+      'seed', 'box', 'hook', 'gpu', 'timeout', 'zoom', 'round', 'item', 'done', 'plan', 'view', 'kind', 'early', 'tick', 'hero'],
   });
   if (opt.help) { console.log(HELP); return 0; }
   if (opt.anchors) {
@@ -2267,7 +2488,7 @@ async function main() {
   const decisions = fs.existsSync(decisionsPath) ? fs.readFileSync(decisionsPath, 'utf8') : '';
   // the deliverable: --kind, else what DECISIONS.md says (its first word, else its wording); with neither, a --kind an
   // earlier round was given, or for a LOG command the last round's own kind; else the flags, else a still
-  if (opt.kind !== undefined && !kindFor(opt.kind)) throw new UsageError(`--kind takes still, loop, film, game, character or ui (also poster, sheet), not "${opt.kind}"`);
+  if (opt.kind !== undefined && !kindFor(opt.kind)) throw new UsageError(`--kind takes still, loop, film, game, character or ui (also poster, sheet, toy), not "${opt.kind}"`);
   const kindOpt = opt.kind !== undefined ? kindFor(opt.kind) : null;
   const kf = kindFrom({ decisions, hud: opt.hud === true, input: !!(opt.input || opt.step) });
   const lastN = nextRound(path.join(dir, 'rounds')) - 1;
@@ -2280,31 +2501,51 @@ async function main() {
   const kind = kindOpt ?? (said ? kf.kind : kept ?? kf.kind);
   const kindWhy = kindOpt ? '--kind' : kf.from === 'word' ? 'DECISIONS.md' : said ? 'a guess from the wording of DECISIONS.md: make the kind the first word of its Deliverable line, or pass --kind' : kept ? (/^--kind/.test(String(lastJson.kindFrom || '')) ? '--kind, remembered' : 'the last round') : kf.from === 'flags' ? 'from the flags'
     : 'not named: make it the first word of the Deliverable line of DECISIONS.md';
-  const route = ROUTES[kind];
+  // the view the kind is judged in (routeFor): a floor seen from above is no side view, a toy has no hero
+  const planTxt = path.join(dir, 'rounds', 'plan.txt'), planned = readJson(planOf(cwd, planTxt, opt.plan) || '')?.view, toy = kindOpt ? viewOf(opt.kind) : said ? kf.view : kept ? viewOf(lastJson.view) : undefined;
+  const view = planned === 'above' ? planned : toy ?? planned, route = routeFor(kind, view);
   const noSound = noSoundOf(decisions);
   // the clock of THIS job: never the one another folder wrote down (findClockWide 'pointer')
-  // (`min`: the minute as every line of a round shows it, never at a capture mark the clock has not reached: shownAt)
+  // (`min`: the minute as every line of a round shows it, never at a capture mark the clock has not reached: shownAt;
+  // `own`: the minutes are the skill's default, the user named none)
   const clockNow = () => {
     const c = findClockWide(cwd), cl = c && c.how !== 'pointer' ? parseClock(fs.readFileSync(c.file, 'utf8')) : null;
     if (!cl) return null;
-    const e = Math.max(0, (Date.now() / 1000 - cl.start) / 60), b = cl.budget ?? 45;
-    return { e, b, min: shownAt(e, b, Number(lastJson?.captureAt) > 0 ? Number(lastJson.captureAt) : milestones(b).stop).min };
+    const e = Math.max(0, (Date.now() / 1000 - cl.start) / 60), b = cl.budget ?? 45, mark = Number(lastJson?.captureAt) > 0 ? Number(lastJson.captureAt) : milestones(b).stop;
+    return { e, b, own: cl.own, mark, min: shownAt(e, b, mark).min };
   };
+  /** the last rounds as quietRounds reads them, oldest first */
+  const triedNow = () => Array.from({ length: Math.min(lastN, 8) }, (_, k) => lastN - Math.min(lastN, 8) + 1 + k).map((round) => ({ round, j: readJson(path.join(dir, 'rounds', `r${String(round).padStart(2, '0')}`, 'round.json')) }))
+    .filter((x) => x.j).map(({ round, j }) => ({ round, change: Number.isFinite(j.change) ? j.change : null, undo: j.undo === true }));
 
-  // the LOG only: --note, --done, --complete
-  if (opt.note || opt.complete || opt.done !== undefined) {
+  // the LOG only: --note (with --go a round follows), --done, --complete
+  if (opt.note) {
     const text = fs.existsSync(logPath) ? fs.readFileSync(logPath, 'utf8') : '';
-    if (opt.note) {
-      if (!pos.length) throw new UsageError('--note takes the differences as arguments: --note "…" "…" "…"');
-      const r = fillNotes(text, pos, { round: opt.round !== undefined ? Math.round(num(opt.round, 'round')) : undefined, append: !!opt.append, item: opt.item !== undefined ? Math.round(num(opt.item, 'item')) : undefined });
+    if (!pos.length) throw new UsageError('--note takes the differences as arguments: --note "…" "…" "…"');
+    if (opt.go && !splitRounds(text).length) console.log('round: NOT WRITTEN: no round yet to put these notes under. Give them again after this round.');
+    else {
+      const at = opt.round !== undefined ? Math.round(num(opt.round, 'round')) : undefined, item = opt.item !== undefined ? Math.round(num(opt.item, 'item')) : undefined;
+      // (with --go a round that has its notes takes these as further lines: the command may have waited in a queue, and is not lost for it)
+      const secs = splitRounds(text), sec = secs.find((x) => x.round === (at ?? Math.max(...secs.map((y) => y.round))));
+      const noted = !!opt.go && !item && !!sec && !sec.body.split('\n').some((l) => { const it = itemOf(l); return it && OPEN.test(it.text); });
+      const r = fillNotes(text, pos, { round: at, append: !!opt.append || noted, item });
       fs.writeFileSync(logPath, r.text);
       const what = opt.item ? `corrected line ${opt.item}` : `wrote ${r.filled + r.added} difference(s)`;
       console.log(`round: ${what} under round ${r.round} in ${logRel} (${r.heading.replace(/^#+\s*/, '')})${r.dropped ? `; ${r.dropped} empty slot(s) dropped` : ''}`);
       if (!r.filled && !r.added && !opt.item) console.log('round: nothing written');
       const open = splitRounds(r.text).filter((x) => x.round < r.round && logStatus(r.text, x.round).open);
       if (open.length) console.log(`round: round(s) ${open.map((x) => x.round).join(', ')} still have "?" (--note --round N "…")`);
-      return 0;
+      const c = clockNow();
+      if (c && c.own && c.e < c.mark && lastJson && lastJson.phase === 'rounds') {
+        const q = quietRounds(r.text, triedNow());
+        if (q.ok) console.log(`round: rounds ${q.tries.map((t) => t.round).join(' and ')} brought no visible gain by their notes. The ${c.b} min are the skill's default, not a budget of the user's: round.mjs --handover answers OK now.`);
+      }
     }
+    if (!opt.go) return 0;
+    pos.length = 0;                                    // the words were notes; the round shoots the page the last one shot
+  }
+  if (opt.complete || opt.done !== undefined) {
+    const text = fs.existsSync(logPath) ? fs.readFileSync(logPath, 'utf8') : '';
     fs.mkdirSync(dir, { recursive: true });
     const c = clockNow();
     if (opt.done !== undefined) {
@@ -2356,36 +2597,42 @@ async function main() {
   // the look list and the hand-over: they shoot nothing; they read the LOG, the clock and the latest round.json
   if (opt.look || opt.tick !== undefined || opt.handover) {
     const text = fs.existsSync(logPath) ? fs.readFileSync(logPath, 'utf8') : '';
-    const c = clockNow();
-    // what the newest recording left unverified is read now: it may be newer than the last round
-    const factsNow = captureLook(cwd, codeTime(cwd));
-    const measured = [...(lastJson && lastJson.look && Array.isArray(lastJson.look.rows) ? lastJson.look.rows : []).filter((/** @type {any} */ r) => !(r && r.unverified)), ...(factsNow ? factsNow.rows.filter((r) => r.unverified) : [])];
-    const list = lookList({ kind, rows: measured, ticks: tickLog(text) });
+    const c = clockNow(), list = lookSince(cwd, { kind, view, last: lastJson, text });
     const stillOpen = list.filter((it) => it.state === 'open' || it.state === 'fail');
     if (opt.tick !== undefined) {
-      const id = String(opt.tick).trim(), it = list.find((x) => x.id === id);
+      const id = String(opt.tick).trim(), it = list.find((x) => x.id === id), nl = text && !text.endsWith('\n') ? '\n' : '', stamp = c ? ` (min ${c.min}/${c.b})` : '';
       if (!it) { console.error(`round: refused: no look item "${id}" for a ${kind} (${route.look.join(' ')})`); return 2; }
+      if (opt.undo) {
+        if (!tickLog(text).has(id)) { console.error(`round: refused: nothing to undo: ${logRel} holds no tick of ${id}`); return 2; }
+        fs.appendFileSync(logPath, `${nl}UNTICK ${id}${stamp}: taken back\n`);
+        console.log(`round: the tick of ${id} is taken back in ${logRel}`);
+        return 0;
+      }
       if (!pos.length) throw new UsageError(`--tick ${id} "what shows it" (or --tick ${id} --na "why"): say it, it goes in the LOG`);
-      if (it.state === 'fail') { console.error(`round: refused: ${id} is measured at ${it.measure}: fix it and run a round (${it.ref})`); return 2; }
-      if (it.held) { console.error(`round: refused: ${it.text.replace(/^look /, '')} (${it.ref})`); return 2; }
+      // a measured item that fails takes no tick. It takes a reason why it does not fit the subject, and the reason goes with the work
+      const why = pos.join(' ').trim(), fails = it.state === 'fail' || it.state === 'waived' || it.held;
+      const what = it.held ? 'is not measured (a figure of the plan has no row of boxes())' : `is measured at ${it.measure}`;
+      if (fails && !opt.na) { console.error(`round: refused: ${it.held ? it.text.replace(/^look /, '') : `${id} ${what}: fix it and run a round`} (${it.ref}). Where it does not fit the subject: round.mjs --tick ${id} --na "why" (the reason stands in the hand-over line)`); return 2; }
+      if (fails && why.split(/\s+/).length < 3) { console.error(`round: refused: "${why}" is no reason. ${id} ${what}: say in a few words why that does not fit THIS subject. The user reads it in the hand-over line`); return 2; }
       fs.mkdirSync(dir, { recursive: true });
-      fs.appendFileSync(logPath, `${text && !text.endsWith('\n') ? '\n' : ''}TICK ${id}${opt.na ? ' n/a' : ''}${c ? ` (min ${c.min}/${c.b})` : ''}: ${pos.join(' ')}\n`);
-      const left = stillOpen.filter((x) => x.id !== id).map((x) => x.id);
-      console.log(`round: ticked ${id}${opt.na ? ' as not applying' : ''} in ${logRel}. Look items open for a ${kind}: ${left.join(', ') || 'none'}`);
+      fs.appendFileSync(logPath, `${nl}TICK ${id}${opt.na ? ' n/a' : ''}${stamp}: ${why}\n`);
+      const left = stillOpen.filter((x) => x.id !== id).map((x) => x.id), rest = `Look items open for a ${kind}: ${left.join(', ') || 'none'}`;
+      if (fails) { console.log(`round: waived ${id} in ${logRel}: it ${what}, and holds nothing open now. Your reason stands in the hand-over line. ${rest}`); return 0; }
+      console.log(`round: ticked ${id}${opt.na ? ' as not applying' : ''} in ${logRel}. ${rest}`);
       if (it.note) console.log(`round: note: ${id} is ticked on your word alone: the last recording left its movers UNVERIFIED (${it.note})`);
       return 0;
     }
     if (opt.look) {
       console.log(`round: look list of a ${kind}: ${stillOpen.length} of ${list.length} open${lastN > 0 ? ` (measures of round ${lastN})` : ' (no round yet: nothing is measured)'}`);
-      const label = { fail: 'FAILS', open: 'open', ok: 'ok', ticked: 'ticked', na: 'n/a' };
+      const label = { fail: 'FAILS', waived: 'waived', open: 'open', ok: 'ok', ticked: 'ticked', na: 'n/a' };
       for (const it of list) {
         const L = LOOK[it.id];
         const what = it.state === 'fail' ? `${it.measure}: ${L.rule} (${it.ref})`
           : it.state === 'open' ? `${L.rule} · look at: ${L.shows} (${it.ref})${L.measured ? ' · measured when a round has its input' : ''}`
-            : it.state === 'ok' ? `measured: ${it.measure}` : `"${it.why}"`;
+            : it.state === 'ok' ? `measured: ${it.measure}` : it.state === 'waived' ? `${it.measure}: "${it.why}"` : `"${it.why}"`;
         console.log(`  ${label[it.state].padEnd(6)} ${it.id.padEnd(13)} ${it.held ? `${it.text.replace(/^look [\w-]+: /, '')} (${it.ref})` : `${what}${it.note ? ` · movers UNVERIFIED by the last recording: ${it.note}` : ''}`}`);
       }
-      console.log('tick what you have looked at: round.mjs --tick <id> "what shows it" · does not apply: round.mjs --tick <id> --na "why" · a FAILS row is measured: fix it and run a round');
+      console.log('tick what you have looked at: round.mjs --tick <id> "what shows it" · does not apply: round.mjs --tick <id> --na "why" · a FAILS row is measured: fix it and run a round, or say with --na "why" that it does not fit the subject: the reason stands in the hand-over line');
       return 0;
     }
     // --handover
@@ -2395,34 +2642,35 @@ async function main() {
     try { roundTime = fs.statSync(lastFile).mtimeMs; } catch { /* just read: it exists */ }
     const changed = changedSince(cwd, roundTime);
     if (changed) { console.error(`round: HAND OVER REFUSED: ${changed} changed after round ${lastN}; run one round on what you hand over.`); return 2; }
-    const mark = Number(lastJson.captureAt) > 0 ? Number(lastJson.captureAt) : milestones(c.b).stop;
-    const ticked = new Set(list.filter((x) => x.state === 'ticked' || x.state === 'na').map((x) => x.id));
-    /** @type {{ id: string, text: string, ref: string, short?: string }[]} */
-    const open = (Array.isArray(lastJson.open) ? lastJson.open : []).filter((/** @type {any} */ x) => !(String(x.text).startsWith('look ') && ticked.has(x.id)));
-    // a mover of the plan that the newest recording could not measure holds its item open, ticked or not
-    for (const it of list) if (it.held) { const at = open.findIndex((x) => x.id === it.id && String(x.text).startsWith('look ')); if (at >= 0) open[at] = { id: it.id, text: it.text, ref: it.ref, short: it.short }; else open.push({ id: it.id, text: it.text, ref: it.ref, short: it.short }); }
+    const mark = c.mark, waived = list.filter((x) => x.state === 'waived');
+    const open = openSince(Array.isArray(lastJson.open) ? lastJson.open : [], list, lastJson.shares);
     const early = opt.early !== undefined ? String(opt.early).trim() : null;
     if (early !== null && !early) throw new UsageError('--handover --early "why": say why (the user\'s words when they asked for speed); it goes in the LOG and in the hand-over line');
     const at = clockAt(c.e, c.b, mark), sh = shownAt(c.e, c.b, mark);
-    if (c.e < mark && early === null) {
+    // before the mark: a budget the user named is worked to it; the skill's default also ends with two rounds without a visible gain
+    const inRounds = lastJson.phase === 'rounds', tries = c.own && c.e < mark && early === null && inRounds ? quietRounds(text, triedNow()) : null;
+    if (c.e < mark && early === null && !(tries && tries.ok)) {
       const left = Math.max(1, mark - sh.min), lever = lastJson.lever;
+      const unspent = `${left} min of ${c.own ? `the skill's default ${c.b} (the brief named no budget)` : 'the user\'s budget'} are unspent`;
       if (open.length) {
-        console.error(`round: HAND OVER REFUSED at ${at}: ${left} min of the user's budget are unspent and ${open.length} thing${open.length === 1 ? ' is' : 's are'} open:`);
+        console.error(`round: HAND OVER REFUSED at ${at}: ${unspent} and ${open.length} thing${open.length === 1 ? ' is' : 's are'} open:`);
         open.slice(0, 8).forEach((x, i) => console.error(`  ${i + 1}. ${openRow(x)}`));
         if (open.length > 8) console.error(`  … and ${open.length - 8} more: round.mjs --look`);
-        console.error('Work item 1 and run a round. To stop early all the same: round.mjs --handover --early "why".');
-      } else {
-        console.error(`round: HAND OVER REFUSED at ${at}: ${left} min of the user's budget are unspent; nothing measured is open: the minutes go to ${lever && lever.id ? `lever ${lever.id} (${lever.ref})` : 'the first working version (then round.mjs --complete)'}.`);
-        console.error('To stop early all the same: round.mjs --handover --early "why".');
-      }
+        const row = open.find((x) => Object.hasOwn(LOOK, x.id) && !String(x.text).startsWith('look '));
+        if (row) console.error(`A measured item that does not fit the subject: round.mjs --tick ${row.id} --na "why" (the reason stands in the hand-over line).`);
+      } else console.error(`round: HAND OVER REFUSED at ${at}: ${unspent}; nothing measured is open: the minutes go to ${lever && lever.id ? `lever ${lever.id} (${lever.ref})` : 'the first working version (then round.mjs --complete)'}.`);
+      if (c.own) console.error(`Minutes nobody named also end with two rounds running without a visible gain, each naming in its notes what was tried and "-> no gain". Now: ${tries ? tries.why : 'a complete version comes first (round.mjs --complete)'}.`);
+      console.error(`${open.length ? 'Work item 1 and run a round. ' : ''}To stop early all the same: round.mjs --handover --early "why".`);
       return 2;
     }
-    const isEarly = c.e < mark, line = handoverLine({ elapsed: c.e, budget: c.b, mark, open, early: isEarly ? early : null });
+    const isEarly = c.e < mark && early !== null, quiet = !isEarly && tries && tries.ok ? tries.tries : null;
+    const line = handoverLine({ elapsed: c.e, budget: c.b, mark, open, early: isEarly ? early : null, own: c.own, quiet, waived });
     fs.mkdirSync(path.join(cwd, 'shots'), { recursive: true });
     fs.writeFileSync(path.join(cwd, 'shots', 'HANDOVER.txt'), line + '\n');
     fs.mkdirSync(dir, { recursive: true });
-    fs.appendFileSync(logPath, `${text && !text.endsWith('\n') ? '\n' : ''}\nHANDOVER${isEarly ? ' EARLY' : ''} (min ${sh.min}/${c.b}, ${sh.pct} %)${isEarly ? `: ${early}` : ''}\n`);
-    console.log(`round: ${isEarly ? `HAND OVER EARLY at ${at}, recorded in ${logRel}.` : `HAND OVER: OK at ${at}, round ${lastN}.`} First line of the notes and of your last message:`);
+    const how = isEarly ? ' EARLY' : quiet ? ' NO GAIN' : '', said = isEarly ? early : quiet ? quiet.map(tryText).join('; ') : '';
+    fs.appendFileSync(logPath, `${text && !text.endsWith('\n') ? '\n' : ''}\nHANDOVER${how} (min ${sh.min}/${c.b}, ${sh.pct} %)${said ? `: ${said}` : ''}\n${waived.map((w) => `  waived ${w.id}: ${w.measure}: "${w.why}"\n`).join('')}`);
+    console.log(`round: ${isEarly ? `HAND OVER EARLY at ${at}, recorded in ${logRel}.` : `HAND OVER: OK at ${at}, round ${lastN}${quiet ? `: rounds ${quiet.map((t) => t.round).join(' and ')} brought no visible gain and the ${c.b} min were the skill's own` : ''}.`} First line of the notes and of your last message:`);
     console.log(`  ${line}`);
     return 0;
   }
@@ -2432,27 +2680,29 @@ async function main() {
   let clockFile = found && found.how !== 'pointer' ? found.file : null;
   if (opt.start || opt.restart) {
     // the route of the deliverable: --kind, else the kind DECISIONS.md already names as its first word (new-project --kind)
-    const startKind = kindOpt ?? (kf.from === 'word' ? kf.kind : null);
+    const startKind = kindOpt ?? (kf.from === 'word' ? kf.kind : null), startView = kindOpt ? viewOf(opt.kind) : kf.view;
     const here = findClock(cwd);
     const old = here && opt.start && !opt.restart ? parseClock(fs.readFileSync(here, 'utf8')) : null;
     const ranOut = !!old && (Date.now() / 1000 - old.start) / 60 >= (old.budget ?? 45);
     if (ranOut && old) console.log(`round: the old clock ran out (${here}: started ${Math.round((Date.now() / 1000 - old.start) / 60)} min ago, budget ${old.budget ?? 45} min): a new one starts. The earlier rounds stay in the LOG; when a complete version is already there this is a REWORK and NEXT names levers from the first round.`);
+    // --budget is what the user named; without it the minutes are the skill's own, and .t0 says so ("default")
+    const ownText = `the skill's default${startKind ? ` for a ${startKind}` : ''}, the brief named none (--budget <min> when the user names one)`;
     if (here && opt.start && !opt.restart && !ranOut) {
       const c = parseClock(fs.readFileSync(here, 'utf8'));
       const b = budgetOpt ?? c.budget;
-      if (budgetOpt !== null && budgetOpt !== c.budget) fs.writeFileSync(here, `${c.start} ${budgetOpt}\n`);
+      if (budgetOpt !== null && (budgetOpt !== c.budget || c.own)) fs.writeFileSync(here, clockText(c.start, budgetOpt));
       writeClockPointer(here);
-      console.log(`round: the clock already runs (${here}, started ${Math.round((Date.now() / 1000 - c.start) / 60)} min ago${b ? `, budget ${b} min` : ''}); --restart only for a new brief or budget`);
-      if (startKind) for (const l of routeLines(startKind, b ?? 45)) console.log(l);
+      console.log(`round: the clock already runs (${here}, started ${Math.round((Date.now() / 1000 - c.start) / 60)} min ago${b ? `, budget ${b} min${budgetOpt === null && c.own ? `: ${ownText}` : ''}` : ''}); --restart only for a new brief or budget`);
+      if (startKind) for (const l of routeLines(startKind, b ?? 45, startView)) console.log(l);
       return 0;
     }
     const b = budgetOpt ?? defaultBudget(startKind);
     clockFile = path.join(cwd, '.t0');
-    fs.writeFileSync(clockFile, `${Math.floor(Date.now() / 1000)} ${b}\n`);
+    fs.writeFileSync(clockFile, clockText(Date.now() / 1000, b, budgetOpt === null));
     writeClockPointer(clockFile);
     const m = milestones(b);
-    console.log(`round: clock started (${clockFile}), budget ${b} min${budgetOpt === null ? ` (none given: ${b}${startKind ? ` for a ${startKind}` : ''}; pass --budget)` : ''}`);
-    if (startKind) for (const l of routeLines(startKind, b)) console.log(l);
+    console.log(`round: clock started (${clockFile}), budget ${b} min${budgetOpt === null ? `: ${ownText}` : ''}`);
+    if (startKind) for (const l of routeLines(startKind, b, startView)) console.log(l);
     else {
       console.log(`  read, decompose, spec, plan         by min ${m.read}`);
       console.log(`  first working version (a blockout)  by min ${m.firstLo}–${m.firstHi}`);
@@ -2468,7 +2718,7 @@ async function main() {
   const lits = colourLiterals(cwd);
   // an ESTIMATE made before any page is opened (colours written as literals; ramps mixed at run time are not counted,
   // and literals that never reach a palette are): the count that decides is read from the page itself, below
-  if (lits.n > PALETTE_MAX) clockWarn.push(`PALETTE (estimate) — about ${lits.n} distinct colour literals in this project's ${lits.files} source file(s); one palette holds ${PALETTE_MAX} and the page fails when it loads past that. A count of what is written, not of what is registered: when the page loads, the palette row gives the real number; when it does not, count the spec in Node (paletteBudget in engine/gfx/palette.js). Build tones from a few ramps (mix per light and material) instead of listing colours.`);
+  if (lits.n > PALETTE_MAX && !lits.fitted) clockWarn.push(`PALETTE (estimate) — about ${lits.n} distinct colour literals in this project's ${lits.files} source file(s); one palette holds ${PALETTE_MAX} and the page fails when it loads past that. A count of what is written, not of what is registered: when the page loads, the palette row gives the real number; when it does not, count the spec in Node (paletteBudget in engine/gfx/palette.js). Build tones from a few ramps (mix per light and material) instead of listing colours.`);
   let started = false;
   const hhmm = (/** @type {number} */ sec) => { const d = new Date(sec * 1000); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
   // the clock --start last wrote down on this machine may be another job's: it is named, never read as this one's
@@ -2482,19 +2732,20 @@ async function main() {
   }
   if (!clockFile) {
     if (opt.clock) {
-      console.error(`round: no clock found: no .t0 in ${cwd}, in a folder above it or one below. Run round.mjs --clock from the project folder, or start the clock there: round.mjs --start --budget <min>.${strayNote}`);
+      console.error(`round: no clock found: no .t0 in ${cwd}, in a folder above it or one below. Run round.mjs --clock from the project folder, or start the clock there: round.mjs --start (--budget <min> when the user named one).${strayNote}`);
       return 2;
     }
     clockFile = path.join(cwd, '.t0');
-    fs.writeFileSync(clockFile, `${Math.floor(Date.now() / 1000)}${budgetOpt ? ' ' + budgetOpt : ''}\n`);
+    fs.writeFileSync(clockFile, clockText(Date.now() / 1000, budgetOpt));
     // not written down as "the running clock": only --start does that (a clock a stray round started by itself must
     // not become the clock other folders read)
     started = true;
     clockWarn.push(`no .t0 found here, two folders up or one down: the clock starts NOW in ${cwd}. If the job started earlier, it ran from another folder: stop and run round.mjs from there.${strayNote}`);
   }
   const clock = parseClock(fs.readFileSync(clockFile, 'utf8'));
-  if (budgetOpt !== null && budgetOpt !== clock.budget) { fs.writeFileSync(clockFile, `${clock.start} ${budgetOpt}\n`); clock.budget = budgetOpt; }
-  const budget = clock.budget ?? 45;
+  if (budgetOpt !== null && (budgetOpt !== clock.budget || clock.own)) { fs.writeFileSync(clockFile, clockText(clock.start, budgetOpt)); clock.budget = budgetOpt; clock.own = false; }
+  /** ownBudget: the minutes are the skill's default, the user named none */
+  const budget = clock.budget ?? 45, ownBudget = clock.own;
   const elapsed = Math.max(0, (Date.now() / 1000 - clock.start) / 60);
   const others = clocksInReach(cwd).filter((f) => path.resolve(f) !== path.resolve(/** @type {string} */ (clockFile)));
   if (others.length) clockWarn.push(`MORE THAN ONE CLOCK: this run reads ${clockFile} (started ${hhmm(clock.start)}, budget ${budget} min); also in reach: ${others.map((f) => { try { const c = parseClock(fs.readFileSync(f, 'utf8')); return `${f} (started ${hhmm(c.start)}, budget ${c.budget ?? '?'} min)`; } catch { return f; } }).join(', ')}. Two clocks print two totals: delete the stale .t0, or run every command from the folder of the one you mean.`);
@@ -2503,8 +2754,8 @@ async function main() {
   const capture = { sec: facts ? facts.sec : null, estimate: !!(facts && facts.estimate), fresh };
   // the minute and the share as they are shown: never at a mark the clock has not reached (the verdict decides on the same)
   const shown = shownAt(elapsed, budget, captureAt);
-  const clockLine = `clock: ${shown.min} of ${budget} min (${shown.pct} %), ${Math.max(0, budget - shown.min)} min left`
-    + `${clock.budget ? '' : ' [no budget in .t0: 45 assumed; pass --budget M]'}${started ? ' [no .t0 found: the clock starts NOW; start it at the beginning next time]' : ''}`;
+  const clockLine = `clock: ${shown.min} of ${ownBudget ? 'the skill\'s default ' : ''}${budget} min (${shown.pct} %), ${Math.max(0, budget - shown.min)} min left`
+    + `${clock.budget ? '' : ' [no budget in .t0; --budget M when the user named one]'}${started ? ' [no .t0 found: the clock starts NOW; start it at the beginning next time]' : ''}`;
   // notes written before the hand-over: wherever they were put
   const handedOver = fs.existsSync(path.join(cwd, 'shots', 'HANDOVER.txt'));
   const early = elapsed < captureAt && !handedOver ? notesFile(cwd) : null;
@@ -2528,42 +2779,37 @@ async function main() {
   const current = leverShown.length ? leverShown[leverShown.length - 1] : null;
   let run = 0;
   for (let i = leverShown.length - 1; i >= 0 && leverShown[i] === current; i--) run++;
-  // what is open now, for the commands that shoot nothing: the last round's list less the look items ticked since
   const ticksNow = tickLog(logText0);
-  const lookNow = lookList({ kind, rows: lastJson && lastJson.look && Array.isArray(lastJson.look.rows) ? lastJson.look.rows : [], ticks: ticksNow });
-  /** @type {{ id: string, text: string, ref: string }[] | null} */
-  const openNow = lastJson && Array.isArray(lastJson.open) ? lastJson.open.filter((/** @type {any} */ x) => !(String(x.text).startsWith('look ') && ticksNow.has(x.id))) : null;
   const complete = completeReason({ cwd, round: opt.clock ? 0 : n, logText: logText0 });
   /** a clock started on something already complete: no build phase */
   const rework = reworkReason({ cwd, roundsDir, start: clock.start });
 
   if (opt.clock) {
+    const lookNow = lookSince(cwd, { kind, view, last: lastJson, text: logText0 });
+    const openNow = lastJson && Array.isArray(lastJson.open) ? openSince(lastJson.open, lookNow, lastJson.shares) : null;
     const ch = chooseLever({ kind, noSound, spent: [...ll.spent.keys()], worked: ll.worked, current, run, shown: leverShown, gaps: lastGaps, reopen: true, na: ll.na });
     const ns = nextStep({ elapsed, budget, round: 0, logPath: logRel, complete, lever: ch.lever, allSpent: ch.lever ? null : ch.spent, captureAt, capture,
       repeat: repeatedDiff(logText0), rework, kind, open: openNow ? { n: openNow.length, first: openNow[0]?.text, ref: openNow[0]?.ref, how: lookHow(openNow[0]) } : null,
-      list: lastJson ? { n: lookNow.length, open: lookNow.filter((x) => x.state === 'open' || x.state === 'fail').map((x) => x.id) } : null });
+      list: lastJson ? { n: lookNow.length, open: lookNow.filter((x) => x.state === 'open' || x.state === 'fail').map((x) => x.id) } : null, own: ownBudget });
     for (const w of clockWarn) console.log(`WARNING: ${w}`);
     console.log(`round: ${clockLine} — ${ns.verdict}`);
+    const q = ownBudget && elapsed < captureAt && lastJson && lastJson.phase === 'rounds' ? quietRounds(logText0, triedNow()) : null;
+    if (q && q.ok) console.log(`round: rounds ${q.tries.map((t) => t.round).join(' and ')} brought no visible gain by their notes: round.mjs --handover answers OK now (the ${budget} min are the skill's default)`);
     console.log(`== NEXT (${ns.verdict}) ==\n${ns.block.join('\n')}`);
     return 0;
   }
 
-  // a round straight after an un-noted one is a screenshot, not a look: its notes must say something (a note of three
-  // words or more), and a fourth round in a row under a minute after the one before is a tweak per round, noted or not
-  if (n > 1 && !opt.force && !opt['no-log'] && elapsed < captureAt && prevAt && Date.now() / 1000 - prevAt < 120) {
-    const st = logStatus(logText0, n - 1), ago = Math.round(Date.now() / 1000 - prevAt);
+  // a round straight after an un-noted one (no note of three words or more) is a screenshot, not a look. It is judged all
+  // the same, since it may have waited a long while in a queue, and it says what it was judged without. So does a
+  // fourth round in a row under a minute after the one before: a round per tweak
+  /** @type {{ round: number, sheet: string } | null} */ let unnoted = null;
+  let tweaks = '';
+  if (n > 1 && !opt['no-log'] && elapsed < captureAt) {
     const sec = splitRounds(logText0).find((r) => r.round === n - 1);
     const words = Math.max(0, ...(sec ? sec.body.split('\n') : []).map((l) => { const it = itemOf(l); return it && !OPEN.test(it.text) ? it.text.replace(/\[[a-z]+\]/g, ' ').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length : 0; }));
-    const sheetOf = path.relative(cwd, path.join(rf(n - 1), 'sheet.png'));
-    if (st.open >= 3 || words < 3) {
-      console.error(`round: refused: round ${n - 1} came ${ago} s ago and has ${st.open >= 3 ? 'no notes' : 'no note of three words or more'}. A round is a look: open ${sheetOf}, write its differences (round.mjs --note "…" "…" "…"), then change 1–3 things. For a quick check use shot.mjs. --force runs it anyway.`);
-      return 2;
-    }
-    const last = ranAt.slice(-3);
-    if (last.length === 3 && ago < 60 && last[2] - last[1] < 60 && last[1] - last[0] < 60) {
-      console.error(`round: refused: rounds ${n - 3} to ${n - 1} each came under a minute after the one before, and this one ${ago} s after round ${n - 1}: that is a round per tweak. Make 1–3 changes on what NEXT names, then run it; shot.mjs is the quick check. --force runs it anyway.`);
-      return 2;
-    }
+    if (words < 3 && fs.existsSync(path.join(rf(n - 1), 'sheet.png'))) unnoted = { round: n - 1, sheet: path.relative(cwd, path.join(rf(n - 1), 'sheet.png')) };
+    const last = ranAt.slice(-3), ago = prevAt ? Math.round(Date.now() / 1000 - prevAt) : Infinity;
+    if (last.length === 3 && ago < 60 && last[2] - last[1] < 60 && last[1] - last[0] < 60) tweaks = `rounds ${n - 3} to ${n} each came under a minute after the one before: that is a round per tweak. Make 1–3 changes on what NEXT names, then run one; preview.mjs or shot.mjs is the quick check.`;
   }
 
   /** a sheet of views is judged view by view: no scene light, plan, regions, value structure or stamped-object rows */
@@ -2571,28 +2817,27 @@ async function main() {
   /** the UI is drawn in the shots: --hud, and by default for a UI screen (--no-hud leaves it out) */
   const hud = opt.hud === true || (opt.hud === undefined && kind === 'ui');
   // the plan (refkit.mjs plan): --plan, else the remembered one, else plan.json / ref/plan.json here
-  const planTxt = path.join(roundsDir, 'plan.txt');
-  /** @type {string | null} */ let planFile = null;
-  if (opt.plan !== undefined) {
-    if (opt.plan === '' || opt.plan === 'none') { try { fs.rmSync(planTxt, { force: true }); } catch { /* none */ } planFile = '';
-    } else {
-      planFile = path.resolve(cwd, String(opt.plan));
-      if (!fs.existsSync(planFile)) throw new UsageError(`--plan ${opt.plan}: no such file (write one with refkit.mjs plan <picture | --brief file> --out plan.json)`);
-    }
-  } else if (sheetKind) planFile = null;          // a sheet of views has no plan and no regions (an explicit --plan is still read)
-  else if (fs.existsSync(planTxt) && fs.existsSync(fs.readFileSync(planTxt, 'utf8').trim())) planFile = fs.readFileSync(planTxt, 'utf8').trim();
-  else planFile = ['plan.json', path.join('ref', 'plan.json')].map((f) => path.join(cwd, f)).find((f) => fs.existsSync(f)) || null;
+  // (a sheet of views has no plan and no regions; an explicit --plan is still read)
+  const planFile = sheetKind && opt.plan === undefined ? null : planOf(cwd, planTxt, opt.plan);
+  if (planFile === '') fs.rmSync(planTxt, { force: true });
+  else if (opt.plan !== undefined && !fs.existsSync(/** @type {string} */ (planFile))) throw new UsageError(`--plan ${opt.plan}: no such file (write one with refkit.mjs plan <picture | --brief file> --out plan.json)`);
 
   // the frame (a run that failed before it wrote round.json made no round: what it left in the folder goes)
+  for (const k of ['frame', 'albedo', 'light', 'depth', 'normal', 'sun', 'shadow', 'still-frames', 'plan', 'input', 'anchor', 'style', 'key']) for (const f of opt[k] === undefined ? [] : new Set([String(opt[k]), ...String(opt[k]).split(',')])) {
+    if (f && reaches(path.resolve(cwd, f), rdir)) throw new UsageError(`--${k} ${f} lies in ${path.relative(cwd, rdir)}, the folder this round clears and writes: copy it out of there first`);
+  }
   fs.rmSync(rdir, { recursive: true, force: true });
   fs.mkdirSync(rdir, { recursive: true });
   if (planFile) fs.writeFileSync(planTxt, planFile + '\n');
   /** @type {any} */ let frame, albedo = null, light = null, depth = null, normal = null, sun = null, shadowView = null, boxes = [], code = 0, pageFigs = null, pstats = null;
   /** the frame before the palette snap and the material view (the measured look items read them); the page's lights and light environment; the camera and the boxes before any step (a game's opening view) @type {any} */
-  let prelut = null, material = null, pageLights = null, pageEnv = null, entry = null, pageUnlit = null;
+  let prelut = null, material = null, pageLights = null, pageEnv = null, entry = null, pageUnlit = null, pageHeld = null;
+  /** what stands in the page's life managers (lib/kits.mjs), undefined = not asked; the page's html on disk @type {any} */ let kitsRaw = undefined, pageHtml = '';
   /** what a sheet's page says of its own grid (inspect(): views, cells); null = not said @type {{ views: number, cells: number } | null} */ let sheetInfo = null;
   /** a game with one direction held, run in Node beside the shots (the walks-through look item) @type {ReturnType<typeof gameTrace> | null} */
-  const tracing = kind === 'game' && !opt.frame ? gameTrace(cwd) : null;
+  const tracing = kind === 'game' && !opt.frame && route.look.includes('walks-through') ? gameTrace(cwd) : null;
+  /** the page's own ?demo=1, played in Node beside the shots: what answers an actor there @type {ReturnType<typeof demoRun> | null} */
+  let demoing = null;
   /** the warnings that gate (each is in `warn` too) and their texts: every other warning prints as advice @type {{ id: string, text: string, ref: string }[]} */
   const gating = [];
   /** @type {Set<string>} */ const counted = new Set();
@@ -2637,9 +2882,10 @@ async function main() {
     const { openPx, withParams, pageParams, H, pageProblems, loadTimeline } = await import('./lib/px.mjs');
     const { DEFAULT_HOOK } = await import('./harness.mjs');
     const hook = opt.hook || DEFAULT_HOOK, h = H(hook);
-    let url = pos[0] || 'index.html';
-    if (scene && !/[?&]scene=/.test(url)) url = withParams(url, { scene });
     const pageTxt = path.join(roundsDir, 'page.txt');
+    // (--note … --go: the words were notes, so the page is the one the last round shot)
+    let url = pos[0] || (opt.go && fs.existsSync(pageTxt) ? fs.readFileSync(pageTxt, 'utf8').trim() : '') || 'index.html';
+    if (scene && !/[?&]scene=/.test(url)) url = withParams(url, { scene });
     if (fs.existsSync(pageTxt)) {
       const was = fs.readFileSync(pageTxt, 'utf8').trim();
       if (was && was !== url) warn.push(`this folder's rounds were of ${was}; now ${url}. A second screen gets its own rounds, anchor and LOG: --scene <name> (or --dir).`);
@@ -2691,14 +2937,21 @@ async function main() {
       material = await other('material');
       pageLights = await page.eval(`(() => { try { const x = ${h}, s = x.stats ? x.stats() : {}; return typeof x.lights === 'function' ? x.lights() : Array.isArray(s.lights) ? s.lights : null } catch (e) { return null } })()`).catch(() => null);
       pageEnv = await page.eval(`(() => { try { const x = ${h}, s = x.stats ? x.stats() : {}; return typeof x.env === 'function' ? x.env() : s.env && typeof s.env === 'object' ? s.env : null } catch (e) { return null } })()`).catch(() => null);
-      // the ids of the page's unlit materials (its own gfx/material.js module): their px are not judged for form or light
-      pageUnlit = await page.eval(`(async () => { try { const u = performance.getEntriesByType('resource').map((r) => r.name).find((n) => /\\/gfx\\/material\\.js(\\?|$)/.test(n)); if (!u) return null; const m = await import(u), ids = []; for (let i = 0; i < m.materialCount(); i++) { const p = m.materialProps(i); if (p && p.unlit) ids.push(i) } return ids } catch (e) { return null } })()`).catch(() => null);
+      // the ids of the page's unlit materials (its own gfx/material.js module): their px are not judged for form or light; and of
+      // those that keep to a ramp: no palette snap moves their px
+      const mats = await page.eval(`(async () => { try { const u = performance.getEntriesByType('resource').map((r) => r.name).find((n) => /\\/gfx\\/material\\.js(\\?|$)/.test(n)); if (!u) return null; const m = await import(u), out = [[], []]; for (let i = 0; i < m.materialCount(); i++) { const p = m.materialProps(i); if (p && p.unlit) out[0].push(i); else if (p && p.ramp) out[1].push([i, Array.isArray(p.ramp[0]) ? p.ramp : [p.ramp]]) } return out } catch (e) { return null } })()`).catch(() => null);
+      if (Array.isArray(mats)) { pageUnlit = mats[0]; pageHeld = mats[1]; }
       pageLayers = await page.eval(`(() => { try { return typeof ${h}.layers === 'function' ? ${h}.layers() : null } catch (e) { return null } })()`).catch(() => null);
       try { shotCam = camOf(await page.eval(camExpr(h))).cam; } catch { shotCam = null; }
       // the palettes the page registered, counted in the page (its own gfx/palette.js module, found among its loaded scripts)
       pagePalettes = await page.eval(`(async () => { try { const u = performance.getEntriesByType('resource').map((r) => r.name).find((n) => /\\/gfx\\/palette\\.js(\\?|$)/.test(n)); if (!u) return null; const m = await import(u); return m.paletteNames().map((n) => ({ name: String(n), count: (m.getPalette(n) || []).length })) } catch (e) { return null } })()`).catch(() => null);
       piloted = steps > 0 || !!timeline || (t !== undefined && t > 0);
+      const isDemo = /^(1|true)$/.test(String(moment.params?.demo ?? '')), hasDemo = kind === 'game' && (isDemo || takesDemo(cwd));
+      if (hasDemo && !isDemo) demoing = demoRun(cwd);
       lifeSt = await page.eval(`(() => { try { const L = ${h}.life, s = typeof L === 'function' ? L() : L; if (!s || typeof s !== 'object') return null; const o = {}; for (const k of ['kits', 'active', 'reactive', 'lights', 'particles', 'moved', 'reacted']) o[k] = +s[k] || 0; return o } catch (e) { return null } })()`);
+      if (lifeSt && kind === 'game') Object.assign(lifeSt, { takesDemo: hasDemo, run: `${isDemo ? '?demo=1' : timeline ? `--input ${opt.input}` : 'nobody at the keys'}, ${steps ? `${steps} ticks from the start` : t !== undefined ? `at t ${t} s` : 'the first frame'}` });
+      kitsRaw = await page.eval(kitExpr()).catch(() => undefined);
+      if (!/^\w+:/.test(url)) pageHtml = path.join(cwd, url.replace(/[?#].*$/, ''));
       boxes = (await page.eval(`(() => { try { return ${h}.boxes ? ${h}.boxes() : [] } catch (e) { return [] } })()`)) || [];
       if (kind === 'character') sheetInfo = await page.eval(`(() => { try { const s = ${h}.state ? ${h}.state() : null; return s && s.cells > 0 ? { views: +s.views || 0, cells: +s.cells || 0 } : null } catch (e) { return null } })()`).catch(() => null);
       pageFigs = await page.eval(`(() => { try { return typeof ${h}.figures === 'function' ? ${h}.figures() : null } catch (e) { return null } })()`);
@@ -2853,10 +3106,11 @@ async function main() {
   if (grid) figureNotes.push(`  views: ${boxes.length} box(es) on ${grid.cols} x ${grid.rows} cells of ${grid.cellW}x${grid.cellH} px (the frame over that grid; ${grid.by}) → a view fills 60–80 % of its cell's height (characters.md §19)`);
   // on a UI screen a box names an element in its state (a button, a row): it is no figure, so it is listed and
   // cropped and not put to the figure checks; a figure on such a screen says so with a role (boxes() row { role })
-  const isElement = (/** @type {any} */ b) => kind === 'ui' && !b.role;
-  const figBoxes = boxes.filter((/** @type {any} */ b) => !isElement(b));
+  // (nor is a box whose row says `kind` 'prop', 'light', 'fx', 'far' …: lib/measure.mjs isFigure)
+  const isElement = (/** @type {any} */ b) => kind === 'ui' && !b.role && b.kind !== 'figure';
+  const figBoxes = boxes.filter((/** @type {any} */ b) => isFigure(b) && !isElement(b));
   for (const b of boxes) {
-    if (isElement(b)) { figureNotes.push(`  element ${b.name}${b.state ? ` [${b.state}]` : ''}: ${Math.round(b.w)}x${Math.round(b.h)} px`); continue; }
+    if (isElement(b) || !isFigure(b)) { figureNotes.push(`  ${isFigure(b) ? 'element' : b.kind} ${b.name}${b.state ? ` [${b.state}]` : ''}: ${Math.round(b.w)}x${Math.round(b.h)} px`); continue; }
     // a figure's size is judged against the frame's SHORTER side (the unit every size scales by: core/scale.js), so a
     // portrait or square frame does not call a hero small because the frame is tall
     const side = Math.min(frame.width, frame.height), pctH = (100 * b.h) / side;
@@ -2874,9 +3128,9 @@ async function main() {
   } else if (figBoxes.length) figureNotes.push('  figures: a body plan (characters.md §0), checked at 1× on the lit frame (§0.6); the box crops are on the sheet');
   const want = opt.box ? boxes.find((/** @type {any} */ b) => b.name === opt.box) : null;
   if (opt.box && !want) figureNotes.push(`  --box ${opt.box}: no such box (scene boxes(): ${boxes.map((/** @type {any} */ b) => b.name).join(', ') || 'none'})`);
-  // a sheet crops EVERY cell's box (each view is a figure of its own), in the page's order; a scene its 2 tallest
+  // a sheet crops EVERY cell's box (each view is a figure of its own), in the page's order; a scene its 2 tallest, figures first
   const drawn = [...boxes].filter((/** @type {any} */ b) => b.w > 0 && b.h > 0);
-  const boxCrops = want ? [want] : opt.box ? [] : sheetKind ? drawn.slice(0, 12) : drawn.sort((/** @type {any} */ a, /** @type {any} */ b) => b.h - a.h).slice(0, 2);
+  const boxCrops = want ? [want] : opt.box ? [] : sheetKind ? drawn.slice(0, 12) : drawn.sort((/** @type {any} */ a, /** @type {any} */ b) => Number(isFigure(b)) - Number(isFigure(a)) || b.h - a.h).slice(0, 2);
   for (const bx of boxCrops) {
     const bxX = bx.vx ?? bx.x, bxY = bx.vy ?? bx.y;
     const w = Math.max(cw, Math.ceil(bx.w) + 8), h = Math.max(ch, Math.ceil(bx.h) + 8);
@@ -2892,11 +3146,18 @@ async function main() {
   if (pstats && pstats.ceiling > 0) warn.push(`the fill is ${Math.round(100 * pstats.ceiling)} % of the key (ambient.near against the sun + the strongest light; past 50 % lit and shaded sides sit under a stop apart): lower ambient.near or raise the key (light.md, flat light).`);
   if (pstats && pstats.inSolid > 0) gate('light-in-solid', `${pstats.inSolid} light(s) sit inside a play-plane occluder: back walls, building fronts and furniture take occ 0, only ground and real solids occ 255: in a material, cast 'none' for what a light stands in front of and 'slab' for what must block it (light.md).`, 'ref.mjs light 15');
 
+  // the squint test: who wins the picture at first glance, and against what (lib/squint.mjs)
+  /** @type {ReturnType<typeof squintOf> | null} */ let sq = null;
+  if (SCENE.includes(kind)) {
+    try { sq = squintOf({ frame, depth, layers: pageLayers, boxes, plan: planFile ? readJson(planFile) : null, decisions, given: opt.hero === undefined ? null : String(opt.hero), cam: shotCam }); }
+    catch (e) { notes.push(`the squint test did not run: ${/** @type {any} */ (e).message}`); }
+  }
+
   const k = Math.max(1, Math.floor(Math.min((K ? 1000 : 700) / Math.max(frame.width, A ? A.img.width : 0), 520 / Math.max(frame.height, A ? A.img.height : 0))));
   // the minute on the sheet and in the LOG is the one the clock line shows
   const elapsedR = shown.min;
   const title = `round ${n}  min ${elapsedR}/${budget}  ${A ? `anchor ${anchorName}` : 'no anchor: the spec and the plan'}${keyFile ? `  ${keyLabel}` : ''}  (${k}x, crops ${z}x)`;
-  const sheet = composeSheet({ anchor: A ? A.img : null, frame, key: K, keyLabel, albedo, light: sheetKind ? null : light, crops, anchorCrops, k, z, title, labels: [`anchor ${anchorName}`, `now ${tag}`] });
+  const sheet = composeSheet({ anchor: A ? A.img : null, frame, squint: sq ? { img: squintPicture(sq.S), label: `squint: ${sq.S.hero ? `the hero (pink) ${sq.S.verdict === 'draw' ? 'has equals' : sq.S.verdict}` : 'no hero named; amber = first'}` } : null, key: K, keyLabel, albedo, light: sheetKind ? null : light, crops, anchorCrops, k, z, title, labels: [`anchor ${anchorName}`, `now ${tag}`] });
   const sheetPath = path.join(rdir, 'sheet.png');
   saveImage(sheetPath, sheet);
   let prevNote = '';
@@ -2922,14 +3183,16 @@ async function main() {
   if (!opt['no-log']) {
     if (n > 1) {
       const st = logStatus(logText0, n - 1);
-      if (st.open) warn.push(`round ${n - 1} in ${logRel} still has ${st.open} empty difference(s) ("?"). Write them now: round.mjs --note --round ${n - 1} "…" "…" "…" (from r${String(n - 1).padStart(2, '0')}/sheet.png and this sheet).`);
+      if (unnoted) warn.push(`round ${n - 1} has ${st.open ? 'no notes' : 'no note of three words or more'}: this round was judged without them. A round is a look: open ${unnoted.sheet} and this sheet and write what each still misses: round.mjs --note --round ${n - 1} "…" "…" "…".`);
+      else if (st.open) warn.push(`round ${n - 1} in ${logRel} still has ${st.open} empty difference(s) ("?"). Write them now: round.mjs --note --round ${n - 1} "…" "…" "…" (from r${String(n - 1).padStart(2, '0')}/sheet.png and this sheet).`);
       else if (!st.written && st.last < n - 1) warn.push(`${logRel} has no differences for round ${n - 1}. Every round writes its 3 biggest differences.`);
     }
     fs.mkdirSync(dir, { recursive: true });
     fs.appendFileSync(logPath, `${logText0 && !logText0.endsWith('\n') ? '\n' : ''}\n${logStub(n, `min ${elapsedR}/${budget} · vs ${A ? anchorName : 'the spec'}${hud ? ' · hud' : ''} · ${sheetRel}`, elapsed >= captureAt)}`);
   }
   if (decisions && isTemplate(decisions)) gate('decisions', `DECISIONS.md is still the template. Write it now, before more code: ${sheetKind ? 'frame, views, cells, parts, loops' : 'frame, planes, shapes, forms, materials, light, motion'} (SKILL.md "The frame spec"; process.md §2).`, 'ref.mjs process 2');
-  if (prevAt && Date.now() / 1000 - prevAt < 60) notes.push(`this round came ${Math.round(Date.now() / 1000 - prevAt)} s after the last: make a bigger change between rounds (one lever, 1–3 changes), not a tweak per round; shot.mjs is the quick check.`);
+  if (tweaks) warn.push(tweaks);
+  else if (prevAt && Date.now() / 1000 - prevAt < 60) notes.push(`this round came ${Math.round(Date.now() / 1000 - prevAt)} s after the last: make a bigger change between rounds (one lever, 1–3 changes), not a tweak per round; shot.mjs is the quick check.`);
   const keyOff = !!as1 && (Math.abs(fs1.lumP50 - as1.lumP50) > 0.12 || Math.abs(fs1.satP50 - as1.satP50) > 0.15);
   if (!K && keyOff && as1) notes.push(`the frame's key differs from the anchor's (luma ${f2(fs1.lumP50)} vs ${f2(as1.lumP50)}, sat ${f2(fs1.satP50)} vs ${f2(as1.satP50)}). When the brief sets that mood, judge structure, density, modelling and light handling against the anchor, not key or saturation; for key numbers add a mood anchor: --key <name> (round.mjs --anchors).`);
   // one box per cell is what makes a view a figure of its own: fewer boxes than cells leave views uncropped and unchecked
@@ -2946,6 +3209,7 @@ async function main() {
   const lrange = !sheetKind && sameSize(light) ? lightStats(prep(light), { z: sameSize(depth) ? depthZ(depth) : null }) : null;
   const flatText = lrange ? flatLightText(lrange) : '';
   if (flatText) { if (SCENE.includes(kind)) gate('flat-light', flatText, lightClips(lrange) ? `ref.mjs ${LOOK.headroom.ref}` : 'ref.mjs light 10'); else warn.push(flatText); }
+  if (lifeSt && demoing) lifeSt.demo = await demoing;
   const lifeWhy = lifeIssue(kind, lifeSt, piloted);
   // the value structure against the reference: the photo or the builder's own key picture when there is one, else the
   // anchor (a gallery anchor of another key is a style anchor only: its darks are not the brief's). A gallery mood key
@@ -2986,8 +3250,14 @@ async function main() {
       continue;
     }
     warn.push(hn.id === 'painted' ? `PAINTED SHADE? — ${hn.text}. Keep the local colour in the albedo and let the form's normals, the key and cast shade make the dark side (light.md).`
+      : hn.id === 'twice' ? `LIT TWICE? — ${hn.text}. Hold \`final\` beside \`albedo\`. Give each material one tone there with the marks of its own stuff (grain, joints, stains), and nothing that says where the sun stands or a lamp hangs: its form, the key and the lamps make the lit side, the shade and the glow (ref.mjs scenes 1). Pale stuff that lies on top (snow, dust, blossom) may stay. Light you do want painted: an unlit material, so it is lit once.`
         : `NO CAST SHADOW — ${hn.text}. Surfaces that should cast take material cast 'slab' (occ 255) or 'form'; set the key with keyLight so its direction, length and cast distance agree (light.md).`);
   }
+  for (const e of rampEnds(frame, sameSize(material) ? material : null, pageHeld).slice(0, 2)) {
+    warn.push(`RAMP ENDS? — ${e.share.toFixed(0)} % of the px of material ${e.id} (${e.frame.toFixed(1)} % of the frame) stand on the ${e.end} step of the ramp it keeps to, #${e.step.toString(16).padStart(6, '0')}: the light goes on past it, form and marks are lost there. Give the ramp steps ${e.end === 'darkest' ? 'darker' : 'lighter'} than you paint with, or the material less \`contrast\` (ref.mjs surfaces 7)`);
+  }
+  const dull = dulledSky(frame, sameSize(albedo) ? albedo : null, sameSize(depth) ? depth : null), hash = (/** @type {number} */ c) => `#${c.toString(16).padStart(6, '0')}`;
+  if (dull.length) warn.push(`SKY TONES? — ${dull[0].frame.toFixed(1)} % of the frame is sky painted ${hash(dull[0].painted)} and shows ${hash(dull[0].shown)}${dull.length > 1 ? `, with ${dull.length - 1} more of its light tones` : ''}: the grade rolls off what is light. Paint the sky with \`mat: { unlit: true }\`, its ramp in the palette, and every tone stands as picked (ref.mjs scenes 8.9)`);
   // the still-camera motion cover: where anything moves at all
   /** @type {any} */ let cover = null;
   /** @type {ReturnType<typeof massMotion> | null} */ let mass = null;
@@ -3005,6 +3275,12 @@ async function main() {
   const coverWhy = coverageIssue(kind, cover);
   if (coverWhy) warn.push(`LIFE: ${coverWhy}. Kits count what is simulated; this is WHERE nothing moves: give every static plane something that moves in its own layer px (a drift, a bob, a turn, a sway)${LIFE_DOC ? ' (life.md §1)' : ''}.`);
   if (mass && mass.text && ['game', 'loop', 'film'].includes(kind)) warn.push(`STILL MASS — ${mass.text}. Tile cover counts a tile when a few px in it change; a mass moves when its own surface does: slow drift between its rows or bands, marks that travel over it, light that crosses it, all in its own layer px${LIFE_DOC ? ' (life.md §1)' : ''}.`);
+  // whose work moves: the engine's kits, or painters of the page's own in their place (lib/kits.mjs)
+  const mods = kitsRaw !== undefined && pageHtml ? modulesOf(pageHtml) : null, skillMd = path.join(SKILL_DIR, 'SKILL.md');
+  const kitTable = kitNames(mods && fs.existsSync(skillMd) ? fs.readFileSync(skillMd, 'utf8') : ''), kits = mods ? kitCensus(kitsRaw, mods, kitTable) : null;
+  const kitsWhy = kitsIssue({ kind, census: kits, calls: mods && kitTable.moves.length ? kitCalls(mods.own, kitTable.moves) : null, moves: cover?.share });
+  /** what the Calls line says is drawn by hand, with its reason: a word for every thing answers the finding */ const handSaid = kitsWhy ? byHand(decisions) : [];
+  if (kitsWhy && handSaid.length < Math.max(1, new Set((kits?.own ?? []).map((name, i) => name || i)).size)) gate('kits', `KITS — ${kitsWhy}. Look each up in SKILL.md, "Pick a kit", open its card (ref.mjs api <call>) and let the kit do the work; the look stays yours. What no kit can do goes on the Calls line of DECISIONS.md, thing by thing: <thing> → by hand: <the card you opened, what it could not do>${handSaid.length ? ` (${handSaid.length} said there: ${handSaid.slice(0, 4).join(', ')})` : ''}`, 'SKILL.md "Pick a kit"');
   // ---- the rows that name a place (lib/measure.mjs)
   // the picture this frame is meant to match in layout: the key / photo, or the user's own anchor (never a gallery style anchor)
   // (a gallery mood key shows another subject: its places are not this frame's)
@@ -3096,7 +3372,7 @@ async function main() {
     try {
       const rd = await import(pathToFileURL(path.join(SKILL_DIR, 'assets', 'engine', 'anim', 'readable.js')).href);
       fclip = figureClip(stillFrames.map((f, i) => ({ frame: f, boxes: stillMore.actors[i].boxes, states: stillMore.actors[i].states, page: stillMore.actors[i].figs, t: i })), rd);
-      for (const p of fclip.problems.slice(0, 3)) warn.push(`FIGURE OVER THE SAMPLE — ${p}. A figure is judged in every state it shows, not at one moment: ${figureAdvice(p)} (characters.md).`);
+      for (const p of fclip.problems.slice(0, 3)) warn.push(`FIGURE OVER THE SAMPLE — ${p}. A figure is judged in every state it shows, not at one moment: ${figureAdvice(p)} (characters.md)${/^cloth /.test(p) ? '' : `; ${NO_FIGURE}`}.`);
     } catch (e) { notes.push(`figures over the sample not checked: ${/** @type {any} */ (e).message}`); }
   }
   const rows = { repetition: rep, objects, regions, layout, farBand: far, mid: midRow, keyMotion: keyRow, mass, figureClip: fclip };
@@ -3106,22 +3382,27 @@ async function main() {
   /** @type {{ id: string, ok: boolean, measure: string, stale?: boolean }[]} */ const lookRows = [];
   /** @type {any} */ let trace = null;
   if (tracing) {
-    const tr = await tracing, hero = entry && Array.isArray(entry.boxes) ? entry.boxes.find((/** @type {any} */ b) => b && b.role === 'hero') || entry.boxes[0] : null;
-    if (tr) trace = { ...tr, view: [frame.width, frame.height], ...(hero && Number.isFinite(hero.w) ? { w: hero.w } : {}), ...traceOff(hero, entry ? entry.x : null) };
-    else notes.push('walks-through not measured: main.js beside the page did not run in Node with a direction held (node $S/scripts/node-run.mjs main.js --hold right --ticks 1800 --trace 60 says why).');
+    const tr = await tracing, hero = entry && Array.isArray(entry.boxes) ? entry.boxes.find((/** @type {any} */ b) => b && b.role === 'hero') || entry.boxes.find(isFigure) : null;
+    if (tr && tr.rows.length) trace = { ...tr, view: [frame.width, frame.height], ...(hero && Number.isFinite(hero.w) ? { w: hero.w } : {}), ...traceOff(hero, entry ? entry.x : null) };
+    const said = route.look.includes('walks-through') ? traceNote(tr, ticksNow.has('walks-through')) : '';
+    if (said) notes.push(said);
   }
   try {
     const got = lookChecks({ kind, size: { width: frame.width, height: frame.height }, views: { final: frame, albedo, light, depth, normal, shadow: shadowView, prelut, material },
-      bands, plan, view: regions ? regions.view : undefined, lights: lightsInView(pageLights, shotCam, pageLayers), boxes, env: pageEnv || undefined, unlit: Array.isArray(pageUnlit) ? pageUnlit : undefined, trace,
+      bands, plan, edges: /(?:^|\n)[-*\s]*Edges:?\**:?([^\n]*)/i.exec(decisions || '')?.[1] ?? '', view: regions ? regions.view : undefined, lights: lightsInView(pageLights, shotCam, pageLayers), boxes, env: pageEnv || undefined, unlit: Array.isArray(pageUnlit) ? pageUnlit : undefined, held: Array.isArray(pageHeld) ? pageHeld.map((h) => h[0]) : undefined, trace,
       .../** @type {any} */ ({ entry }) });
     for (const r of Array.isArray(got) ? got : []) if (r && Object.hasOwn(LOOK, String(r.id))) lookRows.push({ id: String(r.id), ok: !!r.ok, measure: String(r.measure ?? '') });
   } catch (e) { notes.push(`the measured look items were not checked this round: ${/** @type {any} */ (e).message}`); }
+  // the hero: a loser fails the item; a picture that says it has none passes, one that names none leaves it to a look
+  if (sq && sq.S.hero) lookRows.push({ id: 'hero', ok: sq.S.verdict !== 'loses', measure: !sq.S.rivals.length && !sq.S.hero.loud ? `"${sq.S.hero.name}" shows no shape at a squint` : sq.S.verdict === 'loses' ? `"${sq.S.hero.name}" has ${sq.S.ratio < 0.05 ? 'under 0.1' : sq.S.ratio.toFixed(1)} of the loudness of ${voiceText(sq.S.rivals[0])}` : `"${sq.S.hero.name}" ${sq.S.verdict === 'wins' ? 'wins' : 'is level'} at ${Number.isFinite(sq.S.ratio) ? sq.S.ratio.toFixed(1) : 'over 10'} to 1` });
+  else if (sq && sq.spec.state === 'none' && sq.spec.first) lookRows.push({ id: 'hero', ok: true, measure: `no hero, said in the spec: ${sq.spec.first}` });
   const factsLook = captureLook(cwd, codeTime(cwd));
   if (factsLook) lookRows.push(...factsLook.rows);
   for (const f of figs) for (const p of f.problems) { const hit = /^([a-z][a-z0-9-]*): (.+)$/s.exec(p); if (hit && Object.hasOwn(LOOK, hit[1])) lookRows.push({ id: hit[1], ok: false, measure: `${f.name}: ${hit[2].trim()}` }); }
-  const ticks = tickLog(logText0);
-  const look = lookList({ kind, rows: lookRows, ticks });
-  for (const it of look) if (it.note && !it.held && it.state !== 'fail') notes.push(`${it.id}: the last recording left its movers UNVERIFIED (${it.note}). This is no pass: ${it.state === 'ticked' ? 'the item is ticked on your word alone' : 'look at each mover at 1× before you tick it'}.`);
+  const ticks = tickLog(logText0), judged = lookRows.filter((r) => route.look.includes(r.id));   // (the squint test, a recording or a figure may speak of an item of another kind's list)
+  const look = lookList({ kind, view, rows: judged, ticks });
+  for (const it of look) if (it.state === 'waived') notes.push(`${it.id} is waived: ${it.measure}: "${it.why}". It holds nothing open and stands in the hand-over line (round.mjs --tick ${it.id} --undo takes it back).`);
+  for (const it of look) if (it.note && !it.held && it.state !== 'fail' && it.state !== 'waived') notes.push(`${it.id}: the last recording left its movers UNVERIFIED (${it.note}). This is no pass: ${it.state === 'ticked' ? 'the item is ticked on your word alone' : 'look at each mover at 1× before you tick it'}.`);
   // the plan's own line on the ground's cut face is said again every round until the ground-face look item is ticked:
   // it is read from plan.json, not measured on the frame, so it is advice and the look at the frame closes it
   if (planSaid.length && !ticks.has('ground-face')) for (const l of planSaid) warn.push(`PLAN — ${l}. The plan says this (${path.relative(cwd, /** @type {string} */ (planFile)) || planFile}); the frame is not measured for it: look at the cut face${route.look.includes('ground-face') ? ', then round.mjs --tick ground-face "what shows it" ends this line' : ''}.`);
@@ -3158,12 +3439,12 @@ async function main() {
   const open = openList({ gating, look, lever: inRounds && elapsed < captureAt ? ch1.lever : null, gaps: gapsCounted, shares });
   const ns = nextStep({ elapsed, budget, round: n, sheet: sheetRel, logPath: logRel, anchor: A ? anchorName : null, complete, converged, lever: ch1.lever, kind,
     open: { n: open.length, first: open[0]?.text, ref: open[0]?.ref, how: lookHow(open[0]), beside: openBeside(open, shares) }, list: { n: look.length, open: look.filter((it) => it.state === 'open' || it.state === 'fail').map((it) => it.id) }, clockNote: `CLOCK: started ${hhmm(clock.start)}, read from ${clockFile}.`, regions: regionsFor,
-    allSpent: ch1.lever ? null : ch1.spent, repeat, captureAt, capture, rework });
+    allSpent: ch1.lever ? null : ch1.spent, repeat, captureAt, capture, rework, own: ownBudget, unnoted });
   const keyRows = new Set(['planeDark', 'planeMid', 'planeLight', 'lumP50', 'satP50']);
   const json = {
     round: n, at: Math.floor(Date.now() / 1000), elapsedMin: +elapsed.toFixed(2), budgetMin: budget, pct: ns.pct, phase: ns.phase, verdict: ns.verdict, nextRoundAt: ns.nextRoundAt, clock: clockFile,
-    kind, kindFrom: kindWhy, open, shares, look: { rows: lookRows, items: look.map((it) => ({ id: it.id, state: it.state, measure: it.measure })) },
-    complete, converged, change: Number.isFinite(change) ? +change.toFixed(3) : null, lever: ns.phase === 'rounds' ? ch1.lever : null, levers: { open: ch1.open, spent: ch1.spent, worked: ll.worked, kept: ch1.kept, reopened: ch1.reopened ?? null },
+    kind, kindFrom: kindWhy, ...(view ? { view } : {}), ownBudget, open, shares, look: { rows: judged, items: look.map((it) => ({ id: it.id, state: it.state, measure: it.measure, ...(it.state === 'waived' ? { why: it.why } : {}) })) },
+    complete, converged, change: Number.isFinite(change) ? +change.toFixed(3) : null, undo: isUndo(change, vsTwoBack), unnoted: unnoted ? unnoted.round : null, lever: ns.phase === 'rounds' ? ch1.lever : null, levers: { open: ch1.open, spent: ch1.spent, worked: ll.worked, kept: ch1.kept, reopened: ch1.reopened ?? null },
     gaps, value: { now: vs(vsNow), ref: vsRef ? vs(vsRef) : null, against: vsLabel, gated: vsGated, advice: valueSoft, off: !!(value && value.off), washed: !!(value && value.washed), items: value ? value.items : [],
       ...(keyMood && vsKey && keyFile ? { key: { name: nameOf(keyFile), dark: +vsKey.dark.toFixed(2), p5: vsKey.p5, judged: false } } : {}) },
     planes, planeHints: hints, cover,
@@ -3175,17 +3456,20 @@ async function main() {
       layout: layout ? { dE: layout.dE, offShare: layout.offShare, gap: layout.gap, regions: layout.regions } : null, farBand: far, mid: midRow,
       keyMotion: km && keyRow ? { ...km, gap: keyRow.gap, claimed: keyRow.claimed, view: keyRow.view, text: keyRow.text } : null, mass,
       figureClip: fclip ? { samples: fclip.samples, gap: fclip.gap, figures: fclip.figures, problems: fclip.problems } : null },
+    squint: sq ? { verdict: sq.S.verdict, ratio: Number.isFinite(sq.S.ratio) ? +sq.S.ratio.toFixed(2) : null, hero: sq.S.hero, from: sq.from, rivals: sq.S.rivals.slice(0, 6), lines: sq.lines } : null,
     repeat, captureAt, capture: { ...capture, file: facts?.file ?? null }, hud,
     anchor: { file: A ? anchorFile : null, name: anchorName, why: anchorWhy, auto: anchorAuto, scale: A ? A.how : null, width: A ? A.img.width : null, height: A ? A.img.height : null }, photo: photoFile,
     key: keyFile ? { file: keyFile, name: nameOf(keyFile) } : null,
     frame: { width: frame.width, height: frame.height }, zoom: { sheet: k, crops: z },
     crops: crops.map((c) => ({ label: c.label, ...c.at })), anchorCrops: anchorCrops.map((c) => ({ label: c.label, ...c.at })),
-    boxes, figures: figs, lightStats: pstats, lightRange: lrange, life: lifeSt ?? null, piloted, pageWarnings: pageWarn, planNotes: planSaid,
+    boxes, figures: figs, lightStats: pstats, lightRange: lrange, life: lifeSt ?? null, kits, piloted, pageWarnings: pageWarn, planNotes: planSaid,
     numbers: Object.fromEntries(ROWS.map(([, id]) => [id, { now: fs1[id], anchor: as1 ? as1[id] : null, ...(ks1 ? { key: ks1[id] } : {}) }])), sheet: sheetPath, warnings: warn, advice: warn.filter((w) => !counted.has(w)), notes, next: ns.block,
   };
   fs.writeFileSync(path.join(rdir, 'round.json'), JSON.stringify(json, null, 2));
 
+  console.log(verdictLine(n, kind, facts?.said, open, { cwd, codeTime: codeTime(cwd), waived: look.filter((it) => it.state === 'waived').map((it) => it.id), unnoted: unnoted ? unnoted.round : null }));
   console.log(`round ${n} — kind: ${kind} (${kindWhy}) — ${clockLine} — ${ns.verdict}`);
+  for (const l of sq ? sq.lines : []) console.log(l);
   if (pageLine) console.log(pageLine);
   console.log(`anchor: ${A ? `${anchorName} (${anchorWhy}; ${A.how})` : `none (${anchorWhy}): the frame spec and the plan are the target. --anchor <picture | gallery name> names one, --anchor auto takes the closest engine render as a style anchor`}${keyFile && !photoFile ? `; key: ${nameOf(keyFile)}${keyMood ? ' (a mood key: another subject; its key rows, dark share and L p5 are shown in a column, nothing is judged against it)' : ''}` : ''}`);
   console.log(`numbers (now${as1 ? ' | anchor' : ''}${ks1 ? ` | ${photoFile ? 'photo' : 'key'}` : ''}${opt.calm || opt.dark ? `; look.mjs ${[opt.dark ? '--dark' : '', opt.calm ? '--calm' : ''].filter(Boolean).join(' ')} bands` : ''}):`);
@@ -3224,8 +3508,9 @@ async function main() {
   if (layout) console.log(`  ${'layout dE'.padEnd(15)} ${f2(layout.dE).padStart(5)}         mean colour distance to ${vsLabel} on a ${layout.grid.join('x')} grid; ${Math.round(layout.offShare)} % of the frame off${layout.worst.length ? ` · worst: ${layout.worst.slice(0, 3).map((r) => `${r.name} ${r.dE.toFixed(0)}`).join(', ')}` : ''}   → the regions named are the wrong colour or the wrong shapes`);
   if (far && far.now && !sheetKind) console.log(`  ${'far band'.padEnd(15)} ${f2(far.now.spread).padStart(5)}${far.ref ? ` | ${f2(far.ref.spread).padStart(5)}` : '        '}   L spread (p95 - p5) of the planes behind the play plane${far.ref ? `; its darks at L ${f2(far.now.p10)} | ${f2(far.ref.p10)}` : `; its darks at L ${f2(far.now.p10)}`} → a far band without darks is haze over everything`);
   if (fclip && fclip.figures.length) console.log(`  ${'figures / clip'.padEnd(15)} ${fclip.figures.map(clipLine).join(' | ')}   the lit check and each part's colour distance to what is behind it, per state over ${fclip.samples} samples → no problem in over a third of a state's samples, parts 0.12+`);
-  if (lifeSt) console.log(`  ${'life'.padEnd(15)} ${String(lifeSt.active).padStart(5)} on screen (${lifeSt.reactive} reactive) of ${lifeSt.kits} kits · ${lifeSt.lights} lights · ${lifeSt.particles} particles · moved ${f2(lifeSt.moved)} px · reacted ${lifeSt.reacted}${lifeSt.active === 0 && lifeSt.kits > 0 && !piloted ? '   (the page has not ticked: --step 60 counts what is on screen)' : ''}   → ${LIFE_MIN}+ live kits on screen, some reactive${LIFE_DOC ? ' (life.md §1)' : ''}`);
+  if (lifeSt) console.log(`  ${'life'.padEnd(15)} ${String(lifeSt.active).padStart(5)} on screen (${lifeSt.reactive} reactive) of ${lifeSt.kits} kits · ${lifeSt.lights} lights · ${lifeSt.particles} particles · moved ${f2(lifeSt.moved)} px · reacted ${lifeSt.reacted}${lifeSt.demo ? ` (the page's ?demo=1, ${Math.round(lifeSt.demo.ticks / 60)} s in Node: ${lifeSt.demo.reacted})` : ''}${lifeSt.active === 0 && lifeSt.kits > 0 && !piloted ? '   (the page has not ticked: --step 60 counts what is on screen)' : ''}   → ${LIFE_MIN}+ live kits on screen, some reactive${LIFE_DOC ? ' (life.md §1)' : ''}`);
   else if (lifeWhy) console.log(`  ${'life'.padEnd(15)}     –   ${lifeWhy}`);
+  if (kits && kits.engine + kits.own.length) console.log(`  ${'kits'.padEnd(15)} ${String(kits.engine).padStart(5)} of the ${kits.engine + kits.own.length} in the life manager are the engine's${kits.own.length ? `; the page's own: ${ownNames(kits.own)}` : ''}`);
   for (const l of figureNotes) console.log(l);
   for (const w of pageWarn) console.log(`page warns: ${w}`);
   // a warning that ends in [advice] is not counted as open: it holds no hand-over back

@@ -6,14 +6,36 @@
 //
 // Screen shake: render(..., shake) displaces the WORLD image by (dx, dy) internal
 // pixels (snapped to device pixels at an integer scale). Texels pulled in from outside the buffer
-// repeat its edge; the UI layer does not move; the capture image is never shaken.
+// repeat its edge; the UI layer does not move. A capture holds the picture still, so that boxes and probes find their
+// px, unless renderer.captureShake is on (scripts/record.mjs: a film shows the shake, in whole px).
 //
 // Punch-in: setZoom(k, cx, cy) shows the window of view / k px round (cx, cy) at k × the scale (whole k only: a CUT to
 // a closer framing, never a move — a zoom that glides would resample every layer). Each scroll class keeps its own
 // sub-pixel remainder at the new scale; the UI layer is not zoomed; the capture image shows the punch-in too.
+//
+// SCREEN EFFECTS, env.screen = { vignette, chroma, scan }: the picture as a camera or an old monitor shows it. Every
+// field is optional, an effect left out costs nothing, and every colour on screen stays a palette entry:
+//   vignette: { amount: 0.4, levels: 3,    away from a centre the picture gives `amount` of its light over to `color`, in
+//     color: black, x, y, radius }         `levels` flat steps with a dithered seam (1 … 8), before the palette snap. It begins
+//                                          half a radius out and is full at 1.35. color: linear rgb (hexToLinear), or
+//                                          0xRRGGBB where blendEnv() does not blend it. x, y: the centre in view px (the middle
+//                                          of the screen). radius: px, or [x, y] (half the screen's size, so an ellipse). Red
+//                                          edges on a hit, a white dream, the dark round a carried lamp (x = lamp.x − cam.x),
+//                                          an iris that closes (amount 1, levels 1, a shrinking radius)
+//   chroma:   { px: 1, edge: 0.6 }         red and blue slide apart sideways by up to `px` whole px (0 … 8). `edge` = how far
+//                                          out it begins, 0 the centre, 1 a corner. Whole screen for a hit: edge 0
+//   scan:     { dim: 0.7 }                 scan lines: the last device row of every art px keeps `dim` of its light, as the
+//                                          nearest palette entry; a colour of a ramp given to r.registerRamps as a darker
+//                                          step of that ramp. UI colours are plainly dimmed
+// Vignette and scan lines snap to the NEAREST entry: where they darken, a ramp needs a step darker than its darkest shown
+// tone, or a purple dusk turns brown. A vignette's or a flash's colour is best an entry of the palette.
+// Vignette and split are drawn in the picture, under the UI, and follow a punch-in; captures and recordings hold them.
+// They stay on the screen while layers scroll, so scripts/rigid.mjs turns them off (r.screenFx = false), as ?noair=1 does.
+// Scan lines need a whole scale of 2 or more. capture() is at the art's size and has none; captureDataURL(view, 2 …) and
+// the files of scripts/record.mjs have them. A flash is r.flash(); it is an event, not a setting.
 
 import { createProgram, createTexture, FULLSCREEN_VS } from '../gl.js';
-import { HEADER } from '../shaders/common.glsl.js';
+import { HEADER, LUT_ENTRY, defined } from '../shaders/common.glsl.js';
 import { MAX_CLS } from './gbuffer.js';
 
 // * Sharp-bilinear upscale: at an integer scale every device pixel lands exactly on a texel
@@ -38,6 +60,28 @@ uniform vec3 u_zoom;           // punch-in: xy = view px of the window's top-lef
 uniform int u_clsCount;
 uniform int u_clsWorld;
 out vec4 o;
+
+#ifdef SCAN
+${LUT_ENTRY}
+uniform vec4 u_scan;           // light left on a scan line, share of palette B, palettes set (0 none, 1 A, 2 A + B), 1 = every row
+uniform sampler3D u_lutA;
+uniform sampler2D u_palA;
+uniform sampler3D u_lutB;
+uniform sampler2D u_palB;
+uniform sampler2D u_dimA;      // what every entry of palette A becomes (lut.js scanEntries)
+// a finished colour with less light, still a palette entry: the entry's own (a step of its ramp), or, for a colour between
+// two palettes, the nearest in each
+vec3 dimmed(vec3 c) {
+  if (u_scan.z > 0.5) {
+    int i = lutEntry(u_lutA, c, 1.0, 0.0);
+    if (all(lessThan(abs(texelFetch(u_palA, ivec2(i, 0), 0).rgb - c), vec3(4.5 / 255.0)))) return texelFetch(u_dimA, ivec2(i, 0), 0).rgb;
+  }
+  c *= u_scan.x;
+  if (u_scan.z < 0.5) return c;
+  vec3 a = texelFetch(u_palA, ivec2(lutEntry(u_lutA, c, 1.0, 0.0), 0), 0).rgb;
+  return u_scan.z > 1.5 ? mix(a, texelFetch(u_palB, ivec2(lutEntry(u_lutB, c, 1.0, 0.0), 0), 0).rgb, u_scan.y) : a;
+}
+#endif
 
 vec2 sharp(vec2 t, float s) {
   vec2 seam = floor(t + 0.5);
@@ -72,9 +116,14 @@ void main() {
   vec2 ts = found ? hitTs : weak ? weakTs : worldTs;
   vec3 col = textureLod(u_final, (ts + 1.0) / u_bufSize, 0.0).rgb;
   vec4 ui = textureLod(u_ui, sharp(v, u_view.z) / u_viewSize, 0.0);
+#ifdef SCAN
+  if (u_scan.w > 0.5 || int(floor(fc.y - u_view.y)) % int(u_view.z) == int(u_view.z) - 1) { col = dimmed(col); ui.rgb *= u_scan.x; }
+#endif
   o = vec4(col * (1.0 - ui.a) + ui.rgb, 1.0);
 }
 `;
+
+/** what the scan lines need (renderer.js scanOf) @typedef {{ dim: number, a: any, b: any, mix: number, table: WebGLTexture|null }} ScanLines */
 
 /**
  * @param {WebGL2RenderingContext} gl
@@ -82,13 +131,20 @@ void main() {
  * @param {{ width: number, height: number }} buf    BUF size
  */
 export function createPresentPass(gl, view, buf) {
-  const prog = createProgram(gl, FULLSCREEN_VS, PRESENT_FS, 'present');
-  const L = prog.loc;
-  gl.useProgram(prog.program);
-  gl.uniform1i(L.u_final, 0);
-  gl.uniform1i(L.u_ui, 1);
-  gl.uniform2f(L.u_bufSize, buf.width, buf.height);
-  gl.uniform2f(L.u_viewSize, view.width, view.height);
+  const build = (/** @type {boolean} */ scan) => {
+    const p = createProgram(gl, FULLSCREEN_VS, scan ? defined(PRESENT_FS, 'SCAN') : PRESENT_FS, scan ? 'present scan' : 'present'), L = p.loc;
+    gl.useProgram(p.program);
+    gl.uniform1i(L.u_final, 0);
+    gl.uniform1i(L.u_ui, 1);
+    gl.uniform2f(L.u_bufSize, buf.width, buf.height);
+    gl.uniform2f(L.u_viewSize, view.width, view.height);
+    if (scan) { gl.uniform1i(L.u_lutA, 2); gl.uniform1i(L.u_palA, 3); gl.uniform1i(L.u_lutB, 4); gl.uniform1i(L.u_palB, 5); gl.uniform1i(L.u_dimA, 6); }
+    return p;
+  };
+  const prog = build(false);
+  /** the build with scan lines, and stand-ins for the palettes it has not got @type {ReturnType<typeof build>|null} */ let scanProg = null;
+  /** @type {WebGLTexture|null} */ let no3d = null;
+  const scan4 = new Float32Array(4);
   const noUi = createTexture(gl, { width: 1, height: 1, data: new Uint8Array([0, 0, 0, 0]) });
   const frac = new Float32Array(MAX_CLS * 2);
   const zero = new Float32Array(MAX_CLS * 2);
@@ -100,9 +156,21 @@ export function createPresentPass(gl, view, buf) {
   /** Where the view sits on the canvas (device px, y down). Updated by render(). */
   const layout = { scale: 1, x: 0, y: 0, w: view.width, h: view.height, canvasW: 0, canvasH: 0, integer: true };
 
-  function draw(finalTex, uiTex, cls, fracs, x, y, scale, flipH, sx, sy) {
+  function draw(finalTex, uiTex, cls, fracs, x, y, scale, flipH, sx, sy, /** @type {ScanLines|null} */ scan = null, every = false) {
+    if (scan && !scanProg) { scanProg = build(true); no3d = createTexture(gl, { width: 1, height: 1, depth: 1, data: new Uint8Array(4) }); }
+    const p = scan ? /** @type {any} */ (scanProg) : prog, L = p.loc;
     gl.disable(gl.BLEND);
-    gl.useProgram(prog.program);
+    gl.useProgram(p.program);
+    if (scan) {
+      const a = scan.a, b = a ? scan.b : null;
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_3D, a ? a.lut : no3d);
+      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, a ? a.pal : noUi);
+      gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_3D, b ? b.lut : no3d);
+      gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, b ? b.pal : noUi);
+      gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, a && scan.table ? scan.table : noUi);
+      scan4[0] = scan.dim; scan4[1] = scan.mix; scan4[2] = a ? (b ? 2 : 1) : 0; scan4[3] = every ? 1 : 0;
+      gl.uniform4fv(L.u_scan, scan4);
+    }
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, finalTex);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, uiTex || noUi);
     view4[0] = x; view4[1] = y; view4[2] = scale; view4[3] = flipH;
@@ -115,6 +183,11 @@ export function createPresentPass(gl, view, buf) {
     gl.uniform1i(L.u_clsWorld, cls.world);
     gl.bindVertexArray(null);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (scan) {
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_3D, null);
+      gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_3D, null);
+      gl.activeTexture(gl.TEXTURE0);
+    }
   }
 
   return {
@@ -141,8 +214,9 @@ export function createPresentPass(gl, view, buf) {
      * @param {Float32Array} letterbox rgba 0..1
      * @param {boolean} subpixel apply the camera remainders
      * @param {Float32Array} [shake] displacement of the world image in view px (dx, dy)
+     * @param {ScanLines|null} [scan] scan lines (drawn at a whole scale of 2 or more)
      */
-    render(finalTex, uiTex, cls, canvasW, canvasH, forcedScale, letterbox, subpixel, shake) {
+    render(finalTex, uiTex, cls, canvasW, canvasH, forcedScale, letterbox, subpixel, shake, scan = null) {
       let scale = forcedScale > 0 ? forcedScale : Math.floor(Math.min(canvasW / view.width, canvasH / view.height));
       if (scale < 1) scale = Math.min(canvasW / view.width, canvasH / view.height);   // tiny window: fractional
       const integer = Number.isInteger(scale);
@@ -167,21 +241,23 @@ export function createPresentPass(gl, view, buf) {
       // shake in whole device pixels at an integer scale (the image stays crisp)
       let sx = shake ? shake[0] : 0, sy = shake ? shake[1] : 0;
       if (integer) { sx = Math.round(sx * scale) / scale; sy = Math.round(sy * scale) / scale; }
-      draw(finalTex, uiTex, cls, frac, x, y, scale, canvasH, sx, sy);
+      draw(finalTex, uiTex, cls, frac, x, y, scale, canvasH, sx, sy, integer && scale >= 2 ? scan : null);
       gl.disable(gl.SCISSOR_TEST);
     },
     /**
      * Compose `finalTex` (pad cropped, no sub-pixel shift) + UI into a VIEW-sized target whose
      * row 0 is the top row (used by renderer.capture()).
      * @param {WebGLTexture} finalTex @param {WebGLTexture|null} uiTex
-     * @param {any} cls @param {import('../gl.js').Target} target
+     * @param {any} cls @param {import('../gl.js').Target} target @param {ScanLines|null} [scan] every row as a scan line
      */
-    compose(finalTex, uiTex, cls, target) {
+    compose(finalTex, uiTex, cls, target, scan = null, shake = zero) {
       target.bind();
-      draw(finalTex, uiTex, cls, zero, 0, 0, 1, 0, 0, 0);
+      draw(finalTex, uiTex, cls, zero, 0, 0, 1, 0, Math.round(shake[0]), Math.round(shake[1]), scan, true);
     },
     dispose() {
       gl.deleteProgram(prog.program);
+      if (scanProg) gl.deleteProgram(scanProg.program);
+      if (no3d) gl.deleteTexture(no3d);
       gl.deleteTexture(noUi);
     },
   };

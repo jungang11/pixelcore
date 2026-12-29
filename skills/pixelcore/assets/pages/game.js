@@ -26,14 +26,17 @@
 // stages of your own, and add every new ramp to the palette beside B.colors with its lit ramps (mixRamps).
 import plan from './plan.json' with { type: 'json' };
 import {
-  createApp, STEP, setFrame, withUrlEnv, bakeScene, blockoutScene, planGrid, planShapeBox, Z, FACE_MIN_H,
+  createApp, STEP, setFrame, setStyle, withUrlEnv, bakeScene, blockoutScene, planGrid, planShapeBox, Z, FACE_MIN_H,
   rampFrom, buildPalette, registerPalette, hexToLinear,
   shapeMask, shapeFn, formRelief, formPlane, patternOf, paintSurface,
   createTilemap, createMoverWorld, createPlatformer, createPilot, createVirtualInput, createCamera, createHero,
   createWind, createLife, createLamp, createCollider,
 } from './engine/pixelcore.js';
+import { createBody } from './engine/body.js';
+import { onTwo } from './engine/body/onTwo.js';
 
 const [W, H] = plan.size, S = setFrame(W, H), px = S.px;      // every default length follows the plan's frame
+setStyle({ seed: plan.seed });                               // another wall, hill, tree for every work
 
 // ---- 1. The plan: its picture, its palette, its collision -----------------------------------------------------
 const PLAY = (plan.planes.find((/** @type {any} */ p) => p.depth === 0 && p.name !== 'sky') ?? {}).name;
@@ -91,9 +94,7 @@ const AH = px(26), HERO_H = AH >= 20 && AH < FACE_MIN_H + 2 ? FACE_MIN_H + 2 : A
 /** the side walls stand half the hero's height inside the world: the figure (a stride wider than its body) stays whole in the frame */
 const END = Math.ceil(HERO_H / 2);
 const MAP = createTilemap(GRID, { inset: END });
-const HERO = createHero({ H: HERO_H, skin: SKIN, top: TOP, legs: LEGS, hair: HAIR, brow: LEGS[0], outline: 0x0a0c11, head: 0.32, z: Z.HERO,
-  name: 'hero', face: true, cloth: { joint: 'neck', ramp: ACCENT, n: 6 },
-  ground: (x, y) => MAP.groundBelow(x, y - 2, H) });
+const HERO = createHero({ body: createBody({ built: onTwo({ drawn: 'side' }), row: { head: 0.32, face: true }, size: HERO_H, colors: { skin: SKIN, top: TOP, legs: LEGS, hair: HAIR, brow: LEGS[0] }, outline: 0x0a0c11, z: Z.HERO, name: 'hero' }), cloth: { joint: 'neck', ramp: ACCENT, n: 6 }, ground: (x, y) => MAP.groundBelow(x, y - 2, H) });
 const IDLE = createVirtualInput(['left', 'right', 'up', 'down', 'jump']);   // what a replay with nobody at the keys reads
 
 /** the first standing place at or after column x: [x, y of the ground's top] @param {number} x */
@@ -177,7 +178,7 @@ function level(app) {
       HERO.draw(r);
       sim.life.draw(r.batch, 1);                               // kits in front
       sim.life.drawFx(r.fx);
-      sim.life.lights(r);                                      // the lamps (the nearest ten lit a frame)
+      sim.life.lights(r);                                      // the lamps (12 in full: env.lights.budget)
       sim.life.areas(ENV);                                     // their spill on the planes behind
     },
     // __px.state() merges inspect(): what node-run.mjs --trace prints and what a test asserts

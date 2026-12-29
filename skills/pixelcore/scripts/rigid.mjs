@@ -22,7 +22,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseArgs, num, parseXY, runMain, UsageError, isMain } from './lib/cli.mjs';
+import { parseArgs, num, parseXY, runMain, UsageError, isMain, checkOutputs, pageFiles } from './lib/cli.mjs';
 import { openPx, withParams, parseExtra, pageParams, H, contractInfo, captureImage } from './lib/px.mjs';
 import { DEFAULT_HOOK, BASE_NOTE } from './harness.mjs';
 import { saveImage, createImage } from './lib/image.mjs';
@@ -83,9 +83,9 @@ const HELP = `rigid — is the background light rigid? (pan the camera, count ba
                      app.fx is false (gate your own per-frame weather / air behind the play plane on it). Moving fx
                      (rain, drifting fog, sparks) are not background light; without --nofx they count as 'light'
   --noair            narrower: adds noair=1, so only fx drawn under fx.style({ air: true }) (weather, moving volumes)
-                     is left out; glows, streaks and layer-anchored blinking stay in the check
+                     and the lenses (r.lens) are left out; glows, streaks and layer-anchored blinking stay in the check
   --air-planes       exempt SMALL air marks that are PLACED AT A PARALLAX: marks that slide with the camera line by
-                     line at their plane's rate or faster (createPerspPlane rows with pNear > pFar, weather sheets) are
+                     line at their plane's rate or faster (lying marks with near > far, sheets of falling ones) are
                      objects on a plane, not light. Off by default: every air mark counts as light (the strict check),
                      and rigid still shoots each camera with and without the air and says what it found and how much.
                      Never exempt, with or without the flag: a VEIL (soft or large shapes, over ${MARK_MAX} px both ways at 360: a
@@ -406,6 +406,8 @@ export async function measureRigid(page, o) {
   const airCheck = !!fxAir;
   const res = { layers, layerSrc, attribution: { albedo: true, bloom: bloomCheck, air: airCheck }, moves: /** @type {any[]} */ ([]), still: /** @type {any} */ (null), pass: /** @type {boolean | null} */ (true), background: true, noBackground: '', worst: /** @type {any} */ (null),
     worstChanged: /** @type {any} */ (null), worstOff: /** @type {any} */ (null), air: /** @type {Record<string, any>} */ ({}), airPlanes: !!o.airPlanes, notes: /** @type {string[]} */ ([]) };
+  // env.screen's vignette and colour split stand on the screen while the layers scroll under them: a camera effect, not light of the background
+  if (await page.eval(`(() => { const r = ${H(hook)}.renderer, s = r && r.environment && r.environment.screen; if (!r || typeof r.screenFx !== 'boolean') return false; r.screenFx = false; return !!(s && (s.vignette || s.chroma)); })()`).catch(() => false)) res.notes.push('env.screen: vignette and colour split are off for this check (they stand on the screen, not on a layer)');
   const fA = await framesAt(page, hook, o.cam, bloomCheck, airCheck);
   if (!fA.albedo) { res.attribution.albedo = false; res.notes.push('no albedo view: changed px cannot be split into scene vs light (all count as light)'); }
   const W = fA.final.width, Hh = fA.final.height;
@@ -498,7 +500,7 @@ export async function measureRigid(page, o) {
         ? `air on ${L.name}: small marks placed at a parallax (${pcs}; ${a.move}), the rows of a perspective plane or a weather sheet: EXEMPT (--air-planes) as moving objects, not background light. --noair drops them before the check.`
         : `air on ${L.name}: small marks placed at a parallax (${pcs}; ${a.move}), the rows of a perspective plane or a weather sheet: counted as light (the strict default). If they are objects on a plane, --air-planes exempts them; --noair drops them before the check.`);
       else if (a.cls === 'veil') res.notes.push(`air on ${L.name}: a VEIL placed at a parallax (${pcs}; ${Math.round(100 * a.blob)} % of it in shapes over ${markMax(W, Hh)} px both ways; ${a.move}): soft or large air that slides over the background when the camera moves is light, never exempt. Bake it into the layer, or anchor it in the layer's own px.`);
-      else if (a.cls === 'screen') res.notes.push(`air on ${L.name}: it stays put on screen when the camera moves (${pcs}; ${a.move}): screen-anchored, counted as light. Place it at a parallax (createPerspPlane rows, weather sheets) or check the background alone with --noair.`);
+      else if (a.cls === 'screen') res.notes.push(`air on ${L.name}: it stays put on screen when the camera moves (${pcs}; ${a.move}): screen-anchored, counted as light. Place it at a parallax (createMarks: lying, the sheets of falling) or check the background alone with --noair.`);
       else if (a.cls === 'other') res.notes.push(`air on ${L.name}: neither placed at a parallax nor screen-anchored (${pcs}; ${a.move}): counted as light (--noair checks the background alone).`);
       else res.notes.push(`air on ${L.name}: the moves shift this layer under ${markMax(W, Hh)} px, too little to tell placed air from screen-anchored air: counted as light (add a longer move: --moves "${o.moves.map((m) => Math.max(Math.abs(m.x), Math.abs(m.y)) * 4).join(';')}").`);
     }
@@ -657,6 +659,8 @@ async function main() {
     known: ['cam', 'moves', 'axis', 'max-light', 'max-total', 'max-off', 'eps', 'tol', 'layers', 'max-still', 'out', 'extra', 'params', 'env', 'hook', 'gpu', 'timeout'] });
   if (opt.help) { console.log(HELP); return 0; }
   const o = optionsFrom(opt);
+  if (o.out && !/\.png$/i.test(o.out) && fs.statSync(o.out, { throwIfNoEntry: false })?.isFile()) throw new UsageError(`--out ${o.out} is a file; name a folder, or a .png`);
+  if (o.out) checkOutputs([['--out', outPlace(o.out).json]], pageFiles(pos[0]));
   const limit = num(opt.timeout, 'timeout', 300);
   setTimeout(() => { console.error(`rigid: TIMEOUT after ${limit} s`); process.exit(1); }, limit * 1000).unref();
   if (opt.fixed) o.moves = [];

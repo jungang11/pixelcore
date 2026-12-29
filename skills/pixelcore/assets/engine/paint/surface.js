@@ -28,8 +28,11 @@
 
 import { hash2, valueNoise } from '../core/rng.js';
 import { scaleOf } from '../core/scale.js';
+import { often, takes } from '../core/options.js';
 
 /** @typedef {import('../world/bake.js').Surface} Surface */
+
+const ERODE_EDGE_OPTIONS = often(takes('erodeEdge', 'under side top scale'));
 
 /**
  * Should this solid px be REMOVED to give the mass a natural silhouette? Undersides erode 0..`under` px in scallops
@@ -40,6 +43,7 @@ import { scaleOf } from '../core/scale.js';
  * @param {{ under?: number, side?: number, top?: number, scale?: number }} [o] max px eaten (default under 6, side 3, top 0)
  */
 export function erodeEdge(S, i, x, y, seed, o = {}) {
+  ERODE_EDGE_OPTIONS(o);
   const d = S.dn[i], u = S.up[i], l = S.lf[i], r = S.rt[i];
   const sc = o.scale ?? 1;
   const under = o.under ?? 6;
@@ -59,6 +63,8 @@ export function erodeEdge(S, i, x, y, seed, o = {}) {
   return false;
 }
 
+const EDGE_STEP_OPTIONS = often(takes('edgeStep', 'topRows topSteps underRows underSteps wallCols wallSteps'));
+
 /**
  * Whole-step edge read for a solid px: +`topSteps` on the first `topRows` rows under air (a worn, lighter walk line —
  * the row count wobbles by 1 px so it is not a ruled line), −`underSteps` on the `underRows` rows above air, −1 where the
@@ -70,6 +76,7 @@ export function erodeEdge(S, i, x, y, seed, o = {}) {
  * @returns {number}
  */
 export function edgeStep(S, i, x, y, seed, o = {}) {
+  EDGE_STEP_OPTIONS(o);
   const u = S.up[i], d = S.dn[i];
   const tr = o.topRows ?? 2;
   if (u <= tr + (hash2(x >> 1, y >> 3, seed + 17) < 0.35 ? 1 : 0) - (hash2(x >> 2, y >> 3, seed + 18) < 0.2 ? 1 : 0)) return o.topSteps ?? 1;
@@ -79,6 +86,8 @@ export function edgeStep(S, i, x, y, seed, o = {}) {
   return 0;
 }
 
+const DEPTH_FALLOFF_OPTIONS = often(takes('depthFalloff', 'near mid steps warp'));
+
 /**
  * Wall/body falloff by distance to air as a step offset: 0 within `near` px of air, −1 to `mid`, −2 deeper (by default),
  * with warped borders. A material that darkens toward its core (damp earth, deep rock, dense foliage) — NOT a shadow.
@@ -86,12 +95,15 @@ export function edgeStep(S, i, x, y, seed, o = {}) {
  * @param {{ near?: number, mid?: number, steps?: number, warp?: number }} [o]
  */
 export function depthFalloff(S, i, x, y, seed, o = {}) {
+  DEPTH_FALLOFF_OPTIONS(o);
   const near = o.near ?? 6, mid = o.mid ?? 16, steps = o.steps ?? 2, warp = o.warp ?? 3;
   const dist = S.dist[i];
   if (dist < near - warp) return 0;
   const dd = dist + (valueNoise(x * 0.08, y * 0.08, seed + 23) - 0.5) * 2 * warp;
   return dd < near ? 0 : dd < mid ? -Math.min(1, steps) : -steps;
 }
+
+const RELIEF_Z_OPTIONS = often(takes('reliefZ', 'lip lipRows deep deepAt'));
 
 /**
  * Depth-byte relief offset for a solid px of the play plane: lips/caps on the top rows come NEARER (−`lip`), the deep
@@ -100,10 +112,13 @@ export function depthFalloff(S, i, x, y, seed, o = {}) {
  * @param {Surface} S @param {number} i @param {{ lip?: number, lipRows?: number, deep?: number, deepAt?: number }} [o]
  */
 export function reliefZ(S, i, o = {}) {
+  RELIEF_Z_OPTIONS(o);
   if (S.up[i] <= (o.lipRows ?? 2)) return -(o.lip ?? 4);
   if (S.dist[i] > (o.deepAt ?? 10)) return o.deep ?? 2;
   return 0;
 }
+
+const CORNER_CHIPS_OPTIONS = takes('cornerChips', 'r share');
 
 /**
  * Chip at a convex outline corner: true for px within `r` (default 2) of a convex corner of the mask that should be
@@ -113,6 +128,7 @@ export function reliefZ(S, i, o = {}) {
  * @returns {Uint8Array} per px 1 = chip (remove or paint as a recess)
  */
 export function cornerChips(S, seed, o = {}) {
+  CORNER_CHIPS_OPTIONS(o);
   const out = new Uint8Array(S.w * S.h), r = o.r ?? 2, share = o.share ?? 0.7;
   for (const c of S.corners) {
     if (!c.convex || hash2(c.x, c.y, seed + 29) > share) continue;
@@ -140,6 +156,8 @@ const cT = new Float32Array(CS * LN), cI = new Float32Array(CS * LN), cR = new F
 /** Result slot of capAt(): t = depth of the lump that owns the px, ry = that lump's full depth, id = its hash, tmax = column depth, crown = px the cap rises over the top line (0..2). */
 export const CAP = { t: 0, ry: 0, id: 0, tmax: 0, crown: 0 };
 
+const CAP_COLUMN_OPTIONS = often(takes('capColumn', 'scale bald swell maxDepth'));
+
 /**
  * GROWTH CAP: a ROW OF OVERLAPPING LUMPS hanging from a top line — fat mounds, thin stretches and BALD GAPS — instead of
  * an even band. One lump per ~11 px of top, width and depth from a slow "swell" stretched hard; each lump has its own
@@ -154,6 +172,7 @@ export const CAP = { t: 0, ry: 0, id: 0, tmax: 0, crown: 0 };
  * @returns {number}
  */
 export function capColumn(x, key, seed, o = {}) {
+  CAP_COLUMN_OPTIONS(o);
   const k = o.scale ?? 1, s = x & (CS - 1);
   if (cX[s] === x && cY[s] === key && cSeed[s] === seed && cK[s] === k) { CAP.crown = cH[s]; return cMax[s]; }
   cX[s] = x; cY[s] = key; cSeed[s] = seed; cK[s] = k;
@@ -248,6 +267,9 @@ let RH = new Float32Array(0), RH2 = new Float32Array(0), RID = new Int16Array(0)
 /** Default relief bumps: [frequency per px, height px] — broad swells, then mid knobs. */
 const RELIEF_BUMPS = Object.freeze([[0.02, 3.5], [0.065, 1.2]]);
 
+const RELIEF_NORMALS_OPTIONS = takes('reliefNormals', 'seed round bulge bumps grain facets tilt strength smooth mat zMin zMax x0 y0 x1 y1 ox oy unit ledges', '',
+  { ledges: 'every lip shade gaps wobble phase' });
+
 /**
  * RELIEF NORMALS: give a big mass a faceted 2D normal field so the ENGINE's light models it — the key light (sun, and
  * behind the play plane `sun.wrap` × N·L) and point lights (`lights.normal`) turn one albedo into lit faces, shaded
@@ -288,6 +310,7 @@ const RELIEF_BUMPS = Object.freeze([[0.02, 3.5], [0.065, 1.2]]);
  * @returns {number} px whose normal was written
  */
 export function reliefNormals(pb, S, o = {}) {
+  RELIEF_NORMALS_OPTIONS(o);
   const uk = scaleOf(o.unit ?? pb).k;
   const seed = o.seed ?? 0, round = Math.max(1, o.round ?? Math.max(1, Math.round(10 * uk))), bulge = o.bulge ?? round * 0.8;
   const bumps = o.bumps ?? (uk === 1 ? RELIEF_BUMPS : [[0.02 / uk, 3.5 * uk], [0.065 / uk, 1.2 * uk]]), grain = o.grain ?? 1, facets = Math.max(3, o.facets ?? 8);
@@ -413,6 +436,8 @@ export function reliefNormals(pb, S, o = {}) {
 
 // ---- shade normals: the key's own shadow inside a mass ----------------------------------------------------------
 
+const SHADE_NORMALS_OPTIONS = takes('shadeNormals', 'dir reach tilt ox oy unit');
+
 /**
  * SHADE NORMALS: px of a mass that the key cannot reach — a ray toward the light leaves the mass, crosses air and hits
  * the mass again within `reach` px (under an arch, below a cap or an overhang, inside a recess) — get a normal that
@@ -430,6 +455,7 @@ export function reliefNormals(pb, S, o = {}) {
  * @returns {number} px shaded
  */
 export function shadeNormals(pb, S, o = {}) {
+  SHADE_NORMALS_OPTIONS(o);
   let dx = o.dir ? +o.dir[0] : 0.35, dy = o.dir ? +o.dir[1] : 0.94;
   const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
   const reach = Math.max(1, o.reach ?? scaleOf(o.unit ?? pb).px(48)), t = o.tilt ?? 0.75, ox = o.ox ?? 0, oy = o.oy ?? 0;
@@ -459,6 +485,8 @@ export function shadeNormals(pb, S, o = {}) {
 
 // ---- key shade: part of a background band out of the key, its form kept ---------------------------------------
 
+const PAINT_KEY_SHADE_OPTIONS = takes('paintKeyShade', 'levels x y w h zMin zMax');
+
 /**
  * KEY SHADE, painted: on a layer BEHIND the play plane, write how deep each painted px sits in the key's shadow (0 =
  * full key, 1 = full shade) into its occ byte. The engine reads it when `env.sun.farShadow` is set: the key there is
@@ -477,6 +505,7 @@ export function shadeNormals(pb, S, o = {}) {
  * @returns {number} px given some shade
  */
 export function paintKeyShade(pb, fn, o = {}) {
+  PAINT_KEY_SHADE_OPTIONS(o);
   const lv = Math.max(1, Math.round(o.levels ?? 2));
   const x0 = Math.max(0, o.x ?? 0), y0 = Math.max(0, o.y ?? 0);
   const x1 = Math.min(pb.w, x0 + (o.w ?? pb.w)), y1 = Math.min(pb.h, y0 + (o.h ?? pb.h));
@@ -494,6 +523,8 @@ export function paintKeyShade(pb, fn, o = {}) {
   }
   return count;
 }
+
+const CAST_KEY_SHADE_OPTIONS = takes('castKeyShade', 'dir reach body spread soft levels ox oy unit');
 
 /**
  * KEY SHADE, cast: px of a mass on a BACKGROUND layer that the key cannot reach get key shade (paintKeyShade explains
@@ -515,6 +546,7 @@ export function paintKeyShade(pb, fn, o = {}) {
  * @returns {number} px given some shade
  */
 export function castKeyShade(pb, S, o = {}) {
+  CAST_KEY_SHADE_OPTIONS(o);
   let dx = o.dir ? +o.dir[0] : 0.35, dy = o.dir ? +o.dir[1] : 0.94;
   const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
   const reach = Math.max(1, o.reach ?? scaleOf(o.unit ?? pb).px(64)), body = Math.max(0, o.body ?? 0), sp = Math.max(0, o.spread ?? 0.05);
@@ -639,6 +671,8 @@ export function bandOf(s, steps) {
 export const bandTilt = (/** @type {number} */ steps) => BAND_TILT[(steps < 3 ? 3 : steps > 6 ? 6 : steps | 0) - 3];
 
 const BN_LIGHT = Object.freeze([-0.5, -1]);
+const BAND_NORMAL_OPTIONS = often(takes('bandNormal', 'light depth steps tilt add'));
+
 /**
  * BANDED normal of a round form (SHAPE_N): the band of bandIndex() and ONE normal for the whole band, along the
  * light's own axis — toward it on the crown, turned away in the shade band — so each band takes one flat tone from
@@ -653,6 +687,7 @@ const BN_LIGHT = Object.freeze([-0.5, -1]);
  * @returns {number} the band, 0 = crown
  */
 export function bandNormal(nx, ny, o = {}) {
+  BAND_NORMAL_OPTIONS(o);
   const li = o.light ?? BN_LIGHT, ll = Math.hypot(li[0], li[1]) || 1, lx = li[0] / ll, ly = li[1] / ll;
   const steps = o.steps ?? 5, lv = bandIndex(nx, ny, lx, ly, o.depth ?? 0.5, steps, o.add ?? 0);
   const t = (o.tilt ?? bandTilt(steps))[lv] ?? 0;
@@ -662,6 +697,8 @@ export function bandNormal(nx, ny, o = {}) {
 
 /** option slot of shapeNormal's banded sphere / dome (no allocation per px) */
 const SN_BAND = { light: /** @type {ArrayLike<number>} */ (BN_LIGHT), depth: 0.5, steps: 5 };
+
+const SHAPE_NORMAL_OPTIONS = often(takes('shapeNormal', 'facets tilt bevel w h bands light depth'));
 
 /**
  * The normal of a BUILT FORM at a point of its box, quantised (SHAPE_N). u, v = −1..1 across the box (v down).
@@ -684,6 +721,7 @@ const SN_BAND = { light: /** @type {ArrayLike<number>} */ (BN_LIGHT), depth: 0.5
  * @returns {boolean} false outside the form (SHAPE_N untouched)
  */
 export function shapeNormal(kind, u, v, o = {}) {
+  SHAPE_NORMAL_OPTIONS(o);
   const facets = o.facets ?? 8, tilt = o.tilt ?? SN_TILT, top = tilt[tilt.length - 1];
   switch (kind) {
     case 'sphere': {
@@ -719,6 +757,8 @@ export function shapeNormal(kind, u, v, o = {}) {
   }
 }
 
+const SHAPE_NORMALS_OPTIONS = takes('shapeNormals', 'facets tilt bevel zMin zMax bands light depth');
+
 /**
  * Write SHAPE NORMALS for a built form into the px already painted in a box of a PixelBuf (paint the albedo first, flat
  * mid tone; the engine's key and lamps then model it). Px outside the form, empty px and px outside zMin..zMax are left
@@ -738,6 +778,7 @@ export function shapeNormal(kind, u, v, o = {}) {
  * @returns {number} px written
  */
 export function shapeNormals(pb, x, y, w, h, kind, o = {}) {
+  SHAPE_NORMALS_OPTIONS(o);
   const u8 = pb.aux, PW = pb.w, PH = pb.h;
   const zb0 = o.zMin === undefined ? 1 : Math.round(o.zMin * 255), zb1 = o.zMax === undefined ? 255 : Math.round(o.zMax * 255);
   const round = kind === 'sphere' || kind === 'dome';

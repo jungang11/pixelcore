@@ -15,6 +15,7 @@
 // integer `scale`, alpha is straight "over" blending. No DOM access at import time.
 
 import { frameScale } from '../core/scale.js';
+import { takes } from '../core/options.js';
 
 /**
  * @typedef {object} UiBatch
@@ -137,6 +138,8 @@ export function createUiBuffer(width = frameScale().w, height = frameScale().h) 
   };
 }
 
+const OPTIONS = takes('createUiMock', 'width height');
+
 /**
  * Canvas-2D backed UiBatch for pages without WebGL (UI previews, tests): a software buffer presented with putImageData.
  * `canvas` must already be sized (its width/height become the UI resolution unless given).
@@ -145,6 +148,7 @@ export function createUiBuffer(width = frameScale().w, height = frameScale().h) 
  * @returns {UiBuffer & { canvas: HTMLCanvasElement, present: () => void }}
  */
 export function createUiMock(canvas, opts = {}) {
+  OPTIONS(opts);
   const width = opts.width ?? frameScale().w, height = opts.height ?? frameScale().h;
   canvas.width = width; canvas.height = height;
   const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));

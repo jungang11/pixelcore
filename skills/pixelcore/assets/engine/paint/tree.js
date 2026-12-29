@@ -13,6 +13,7 @@ import { hash2, valueNoise } from '../core/rng.js';
 import { rampAt } from './tone.js';
 import { quantNormal, SHAPE_N } from './surface.js';
 import { scaleOf } from '../core/scale.js';
+import { takes } from '../core/options.js';
 import { shapeProfile, shapeCurve, shapeEdge, shapeOp, shapeBlob } from './form-shape.js';
 import { formRelief } from './form-frame.js';
 import { patternOf, patternSum } from './form-material.js';
@@ -21,6 +22,8 @@ import { massRecipe } from './compose-field.js';
 import { paintRecipe } from './compose-recipe.js';
 
 const RING_TILT = Object.freeze([0.45, 0.8]);
+
+const TREE_TRUNK_OPTIONS = takes('treeTrunk', 'x y h w ramp top lean bend flare flareH knees limbs reach body furrow seed surface detail wear props unit');
 
 /**
  * A TRUNK standing on (x, y) (its foot row), `h` px tall: width `w` above the flare tapering to `top`, leaning `lean`
@@ -39,6 +42,7 @@ const RING_TILT = Object.freeze([0.45, 0.8]);
  * @returns {{ top: number[], tips: number[] }} the top of the trunk and the limb tips (x, y pairs; crowns go there)
  */
 export function treeTrunk(pb, o) {
+  TREE_TRUNK_OPTIONS(o);
   const seed = o.seed ?? 0, h = Math.max(4, o.h), w = Math.max(2, o.w), topW = o.top ?? w * 0.45;
   const lean = o.lean ?? 0, bend = o.bend ?? 0, flare = o.flare ?? w * 0.6, flareH = Math.max(1, o.flareH ?? w * 1.6);
   const body = o.body ?? 2, furrow = o.furrow ?? 0.3, ramp = o.ramp;
@@ -115,6 +119,8 @@ export function treeTrunk(pb, o) {
   return { top: [Math.round(cxAt(1)), o.y - h], tips };
 }
 
+const CROWN_MASS_OPTIONS = takes('crownMass', 'x y rx ry ramp body clumps gaps droop flat marks seed leafy surface shade lit light props detail unit scatter contrast sink leaf clump');
+
 /**
  * A CROWN (foliage, a mass of growth, a cloud of blossom, a hanging garden): `clumps` big masses inside the ellipse (rx,
  * ry) round (x, y), mid lobes on their outer rims, small tufts on the outside of those — three scales, so the outline
@@ -124,20 +130,28 @@ export function treeTrunk(pb, o) {
  * The albedo: `body` with 2 px leaf marks a step up / down.
  * @param {import('../gfx/pixelbuf.js').PixelBuf} pb
  * @param {{ x: number, y: number, rx: number, ry: number, ramp: ArrayLike<number>, body?: number, clumps?: number,
- *           gaps?: number, droop?: number, flat?: number, marks?: number, seed?: number }} o
+ *           gaps?: number, droop?: number, flat?: number, marks?: number, seed?: number, leafy?: boolean }} o
  *   body (3) · clumps big masses (4) · gaps 0..1 share of mid lobes left out (0.25) · droop share of the distance from
  *   the centre the outer clumps sink (0.25) · flat 0..1: squash every clump into a tier (0; 0.5 = layered plates of a
  *   conifer, still lobed) · marks share of 2 px leaf marks (0.2)
  *   surface: true = the same mass as a preset over the primitives: ONE instance of compose-field.js massRecipe (a soft
  *   outline of lobes, round forms banded toward the key, `clumps` lobes heaped in front) in the ellipse's box;
  *   `detail`, `shade`, `light`, `props` pass through. Without it, the clump painter described above.
+ *   leafy: true = A MASS OF LEAVES, for a tree or a bush from about 20 px across: no lobes, a ragged edge with leaves
+ *   scattered past it (up to 1.4 × rx, ry), sky through its `gaps`, and tones that follow clumps of leaves. The clump
+ *   painter above reads as round masses at that size. Its own options, px as at a 360 px short side: leaf (2) px of one
+ *   leaf mark · clump (7) px · scatter 0..1 leaves past the edge (.35) · contrast steps from the lit side to the shade
+ *   side (1.5) · sink steps lighter (+) or darker (-) toward its foot (0) · light, the way toward the key ([-.5, -1]).
+ *   `clumps`, `droop`, `flat` and `marks` do nothing with it.
  * @returns {number} px written
  */
 export function crownMass(pb, o) {
+  CROWN_MASS_OPTIONS(o);
   if (/** @type {any} */ (o).surface) {
     const X = /** @type {any} */ (o), rec = massRecipe({ ramp: o.ramp, body: o.body ?? 3, edge: 'soft', lobes: o.clumps ?? 4, shade: X.shade, lit: X.lit, light: X.light, props: X.props ?? (pb.matId || undefined), lean: 0, sag: 0 });
     return paintRecipe(pb, rec, null, { x: o.x, y: o.y + o.ry, w: o.rx * 2, h: o.ry * 2 }, { detail: X.detail ?? 1, seed: o.seed ?? 0, unit: X.unit }).px;
   }
+  if (/** @type {any} */ (o).leafy) return leafCrown(pb, /** @type {any} */ (o));
   const seed = o.seed ?? 0, body = o.body ?? 3, nBig = Math.max(1, o.clumps ?? 4), gaps = o.gaps ?? 0.25;
   const droop = o.droop ?? 0.25, flat = Math.max(0, Math.min(0.9, o.flat ?? 0)), marks = o.marks ?? 0.2, ramp = o.ramp;
   const zb0 = pb.zb;
@@ -180,6 +194,31 @@ export function crownMass(pb, o) {
     }
   }
   pb.zb = zb0;
+  pb.brush({ nx: 0, ny: 0 });
+  return n;
+}
+
+/** how far apart, in clumps, the two samples lie that say which way a clump faces */
+const NEAR = 0.3;
+/** crownMass({ leafy: true }): a blob whose outline wanders with its size, each px lit by its place in its clump and in the mass @param {any} pb @param {any} o */
+function leafCrown(pb, o) {
+  const { x: cx, y: cy, rx, ry, ramp } = o, K = scaleOf(o.unit ?? pb), seed = o.seed ?? 0, body = o.body ?? 3, gaps = o.gaps ?? 0.25, scatter = o.scatter ?? 0.35, range = o.contrast ?? 1.5, sink = o.sink ?? 0;
+  const L = o.light ?? [-0.5, -1], ln = Math.hypot(L[0], L[1]) || 1, lx = L[0] / ln, ly = L[1] / ln;
+  const leaf = Math.max(1, K.px(o.leaf ?? 2)), f = 1 / Math.max(leaf + 1, K.px(o.clump ?? 7)), g = f * 1.2, h = 0.84 / leaf, bx = 1.8 / rx, by = 1.8 / ry;
+  let n = 0;
+  for (let y = Math.floor(cy - ry * 1.4); y <= cy + ry * 1.4; y++) for (let x = Math.floor(cx - rx * 1.4); x <= cx + rx * 1.4; x++) {
+    if (!pb.inside(x, y)) continue;
+    const u = (x - cx) / rx, v = (y - cy) / ry, d = Math.hypot(u, v), mid = valueNoise(x * f, y * g, seed + 1), fine = valueNoise(x * h, y * h, seed + 2);
+    const edge = d + (valueNoise(x * bx, y * by, seed) - 0.5) * 0.55 + (mid - 0.5) * 0.35, past = (edge - 0.98) / (scatter * 0.5 + 0.04);
+    if (past > 0 && !(past < 1 && hash2(Math.floor(x / leaf), Math.floor(y / leaf), seed + 3) < scatter * (1 - past) * 0.9)) continue;   // a leaf past the edge
+    if (gaps > 0 && d > 0.35 && fine < 0.5 && mid < 0.18 + gaps * 0.45) continue;
+    const gx = valueNoise(x * f + NEAR, y * g, seed + 1) - valueNoise(x * f - NEAR, y * g, seed + 1), gy = valueNoise(x * f, y * g + NEAR, seed + 1) - valueNoise(x * f, y * g - NEAR, seed + 1);
+    const s = body + ((u * lx + v * ly) * 0.9 - (gx * lx + gy * ly) * 2.6) * range + (mid - 0.45) * 1.2 + sink * Math.max(0, v) + (fine > 0.74 ? 1 : fine < 0.2 ? -1 : 0);
+    quantNormal(u * 0.45 + gx * 2, v * 0.45 + gy * 2 - 0.1, 8, [0.4, 0.75]);
+    pb.brush({ nx: SHAPE_N.nx, ny: SHAPE_N.ny });
+    pb.put(x, y, rampAt(ramp, Math.floor(s < 0 ? 0 : s)));
+    n++;
+  }
   pb.brush({ nx: 0, ny: 0 });
   return n;
 }

@@ -35,6 +35,7 @@
  */
 
 import { unitOf } from '../core/scale.js';
+import { takes } from '../core/options.js';
 
 /**
  * Gait phase tables: phase offset of every leg within one cycle (leg order is the creature's own;
@@ -46,12 +47,18 @@ export const GAITS = Object.freeze({
   biped: Object.freeze([0, 0.5]),
   /** hop: both feet together */
   hop: Object.freeze([0, 0]),
-  /** quadruped walk: LF, RF, LH, RH — lateral sequence, three feet down */
+  /** quadruped walk, three feet down: a hind foot, then the fore foot of the OTHER side (kept as older pages draw it; animals walk `lateral`) */
   walk: Object.freeze([0, 0.5, 0.75, 0.25]),
   /** quadruped trot: diagonal pairs */
   trot: Object.freeze([0, 0.5, 0.5, 0]),
   /** quadruped rotary gallop: LF, RF, LH, RH — fronts then hinds, with a gathered flight phase */
   gallop: Object.freeze([0, 0.1, 0.6, 0.5]),
+  /** four-legged walk as animals do it: LH, LF, RH, RF, a hind foot and then the fore foot of the same side */
+  lateral: Object.freeze([0.75, 0.25, 0, 0.5]),
+  /** pace: the two legs of a side together (camels, giraffes, a tired dog) */
+  pace: Object.freeze([0, 0.5, 0, 0.5]),
+  /** transverse gallop: LH, RH, LF, RF, then all four gathered in the air (horses, cattle) */
+  transverse: Object.freeze([0.68, 0.56, 0, 0.88]),
   /** quadruped bound: fronts together, hinds together */
   bound: Object.freeze([0, 0, 0.5, 0.5]),
   /** hexapod alternating tripod: L1, R1, L2, R2, L3, R3 */
@@ -179,12 +186,15 @@ export function bipedBob(phase, amp, lag = 0.08) {
  * @property {number} panic
  */
 
+const GAIT_OPTIONS = takes('createGait', 'table stepDist stepTime lift lookahead overshoot probeUp maxDrop group panic unit');
+
 /**
  * @param {number} n number of legs
  * @param {GaitOptions} [o]
  * @returns {Gait}
  */
 export function createGait(n, o = {}) {
+  GAIT_OPTIONS(o);
   const UK = /** @type {any} */ (o).unit ?? unitOf();     // px defaults follow the frame (core/scale.js)
   const table = o.table ?? (n === 2 ? GAITS.biped : n === 4 ? GAITS.trot : n === 6 ? GAITS.tripod : n === 8 ? GAITS.tetrapod : GAITS.biped);
   const phase = new Float32Array(n);
@@ -329,6 +339,8 @@ export function gaitSupport(g, out) {
 // one cycle for any number of limbs
 // =====================================================================================================
 
+const CYCLE_OPTIONS = takes('createCycle', 'pattern stride rate stance halfStride lift kick waves sides across signed unit');
+
 /**
  * A CYCLE for any number of limbs (legs, wings, fins, oars, cilia, the lobes of a bell): one phase, an offset per
  * limb, advanced by DISTANCE (feet that do not slide), by TIME (a flap, a pulse, treading), or both.
@@ -348,6 +360,7 @@ export function gaitSupport(g, out) {
  *   lift?: number, kick?: number, waves?: number, sides?: number, across?: number, signed?: boolean }} [o]
  */
 export function createCycle(n, o = {}) {
+  CYCLE_OPTIONS(o);
   n = Math.max(1, n | 0);
   const UK = /** @type {any} */ (o).unit ?? unitOf();     // px defaults follow the frame (core/scale.js)
   const offsets = new Float32Array(n), pat = o.pattern ?? 'alternate', stance = o.stance ?? 0.5, halfStride = o.halfStride ?? 4 * UK;

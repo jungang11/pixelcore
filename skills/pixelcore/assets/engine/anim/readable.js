@@ -1,7 +1,7 @@
 // @ts-check
 // Figure readability check, at build time or in a test (not per frame): size against the role's minimum, head share,
 // tones per part, value separation from the background behind it, and part sizes that vanish at 1×. It reads the
-// figure's last finish() (createFigure, or createBiped / createQuadruped's .fig), so it measures what is drawn.
+// figure's last finish() (createFigure, or the .fig of a body), so it measures what is drawn.
 //
 //   const rep = figureCheck(R.fig, { role: 'hero', bg: 0x3c4250 });
 //   if (!rep.ok) console.log(rep.problems.join('\n'));
@@ -40,13 +40,14 @@
 
 import { actorBoxes, actorFigure, actorSnapshot } from './sheet.js';
 import { scaleOf } from '../core/scale.js';
+import { takes } from '../core/options.js';
 
 /** minimum drawn height px at 640 × 360 per role (× 0.75 at 480 × 270, × 0.5 at 320 × 180; a game hero stays ≥ 16) */
 export const FIGURE_MIN_H = Object.freeze({ hero: 24, actor: 14, subject: 40, crowd: 10, tiny: 6, closeup: 80 });
 /**
  * THE height, in drawn px, from which a face is asked for. A face that reads is an eye with skin round it in a head
  * at least 7 px across, and a head is about 0.3 of a small figure: 24 px. ONE number: figureCheck (head size, head
- * share, skin px), figureCheckLit (the face test of a hero) and createBiped's face marks all use it. Under it a
+ * share, skin px), figureCheckLit (the face test of a hero) and the face marks of a small body on two legs all use it. Under it a
  * figure is read by its silhouette, its values and its parts, and nothing here asks it for a face — so a hero that a
  * small frame scales to 20 … 23 px passes or fails on what it can show. Want a face at a small frame: draw the
  * figure 24 px tall there (its height is yours to give; nothing floors it for you).
@@ -97,6 +98,8 @@ export function colorDistance(a, b) {
  *           the head's skin, the strongest one's luma step off the skin, px of skin showing, |skin − hair| luma (NaN: no hair)
  */
 
+const FIGURE_CHECK_OPTIONS = takes('figureCheck', 'role:hero|actor|subject|crowd|tiny|closeup minH head bg scale marks skin hair pairs');
+
 /**
  * @param {import('./figure.js').Figure} fig
  * @param {{ role?: keyof typeof FIGURE_MIN_H, minH?: number, head?: string[], bg?: number, scale?: number,
@@ -104,7 +107,7 @@ export function colorDistance(a, b) {
  *   skin?: string[], hair?: string[], pairs?: Array<[string, string]> }} [o]
  *   role: sets the minimum height (FIGURE_MIN_H) · head: the parts that make the head (default ['head', 'hair', 'muzzle', 'snout'], those that exist) ·
  *   bg: the colour behind the figure (the wall's mid tone where it stands) · scale: the frame's size factor (0.75 at
- *   480 × 270, 0.5 at 320 × 180) · marks: the rects drawn over the head after the figure (createBiped's R.faceMarks:
+ *   480 × 270, 0.5 at 320 × 180) · marks: the rects drawn over the head after the figure (R.faceMarks of a small body on two legs:
  *   eyes, the white, the mouth): turns the FACE test on (a mark on the skin, ≥ 8 px of skin showing, hair off the
  *   skin's value) · skin / hair: the parts that are the face's skin (default ['head', 'face']) and the hair (['hair'])
  *   · pairs: [near, far] part names of thin limb pairs for the limb-split rule (default: the body plan's own).
@@ -114,6 +117,7 @@ export function colorDistance(a, b) {
  * @returns {FigureReport}
  */
 export function figureCheck(fig, o = {}) {
+  FIGURE_CHECK_OPTIONS(o);
   const G = fig.G, W = G.w, bb = G.bb, s = fig.stats();
   const names = Object.keys(fig.part), problems = [];
   /** @type {Record<string, { px: number, w: number, h: number, tones: number }>} */ const parts = {};
@@ -183,8 +187,8 @@ export function figureCheck(fig, o = {}) {
       if (d > best) best = d;
     }
     face = { marks: nm, mark: best, skinPx: sl.length, hairSep: hl.length ? Math.abs(skinL - hairL) : NaN };
-    if (nm === 0 || best < 0.3) problems.push(`face: ${nm === 0 ? 'no mark is drawn on the skin' : `the strongest mark is only ${best.toFixed(2)} off the skin`}: the head is a blob (an eye in the outline colour, createBiped face: true)`);
-    if (s.h >= FACE_MIN_H && sl.length < 8) problems.push(`face: only ${sl.length} px of skin show: too small to read (head share ≥ 0.3, a shorter hair cap, createBiped face: true)`);
+    if (nm === 0 || best < 0.3) problems.push(`face: ${nm === 0 ? 'no mark is drawn on the skin' : `the strongest mark is only ${best.toFixed(2)} off the skin`}: the head is a blob (an eye in the outline colour, onTwo({ drawn: 'side' }) with face: true in the row)`);
+    if (s.h >= FACE_MIN_H && sl.length < 8) problems.push(`face: only ${sl.length} px of skin show: too small to read (head share ≥ 0.3, a shorter hair cap, onTwo({ drawn: 'side' }) with face: true in the row)`);
     if (face.hairSep === face.hairSep && face.hairSep < 0.2) problems.push(`face: the hair is the same value as the skin (±${face.hairSep.toFixed(2)}): step the hair ramp 2+ steps darker or lighter`);
   }
   /** @type {FigureReport} */
@@ -196,16 +200,19 @@ export function figureCheck(fig, o = {}) {
   return rep;
 }
 
+const FIGURE_VIEWS_OPTIONS = takes('figureViews', 'pairs');
+
 /**
  * What this VIEW of a figure must show, measured on its cells: the look rules 'view-drawn', 'limb-split' and
  * 'whole-px' as problem lines that start with the rule's id, plus notes (advice). Reads a figure after finish(), or
  * the copy an actor box holds (actorSnapshot). The view rules need a body plan's own account of its parts (fig.rig:
- * createPlan, createBiped and createQuadruped set it) and a figure of VIEW_MIN_H px or more; limb-split also takes
+ * the bodies of plan.js and body.js set it) and a figure of VIEW_MIN_H px or more; limb-split also takes
  * `pairs` for a figure built by hand.
  * @param {FigureLike} fig @param {{ pairs?: Array<[string, string]> }} [o]
  * @returns {{ problems: string[], notes: string[] }}
  */
 export function figureViews(fig, o = {}) {
+  FIGURE_VIEWS_OPTIONS(o);
   const G = fig.G, W = G.w, bb = G.bb, rig = fig.rig, info = fig.info;
   /** @type {string[]} */ const problems = [];
   /** @type {string[]} */ const notes = [];
@@ -383,6 +390,8 @@ const quant = (a, q) => { if (!a.length) return NaN; const b = a.slice().sort((x
  *                                one tone: a body the key has flattened)
  */
 
+const FIGURE_CHECK_LIT_OPTIONS = takes('figureCheckLit', 'mask face over eyes ring role features headShare minMark parts minPart partRing');
+
 /**
  * Read a figure on the LIT frame. img: the final frame at 1× (view px, top row first); box: where the actor is in
  * those px ({ x, y, w, h }, e.g. a box from __px.boxes() at vx, vy). o.mask: figureMask(fig), aligned with the box
@@ -392,18 +401,20 @@ const quant = (a, q) => { if (!a.length) return NaN; const b = a.slice().sort((x
  * with it faceSep) is read on its bits 1 only: the cells faceMask marks 2 are the kit's dark line where a cap, a
  * fringe or a brow lies on the head, and a strip of face under a low cap is half such line; o.over: what lies over
  * the face, as a mask aligned with the box (overMask(fig): the insides of the hair and of what is worn on the head;
- * a mask with nothing in it says the head is bald, and faceSep is then not asked); o.ring: px of surroundings sampled
- * round the box (default 4).
+ * a mask with nothing in it says the head is bald, and faceSep is then not asked); o.eyes: [{ x, y, w, h }] where the eyes are drawn, px of the
+ * box: each is then read as an eye, dark on a pale face or pale on a dark one, against the px round it (checkActorsLit does it for animals,
+ * whose head is not at the top of the figure); o.ring: px of surroundings sampled round the box (default 4).
  * o.role 'hero' (or o.features: true) turns the FACE test on without any mask: an eye-sized mark in the head, ≥ 8 px
  * of the tone round it, a value range inside the head (o.headShare: the head's share of the figure's height, default
  * 0.34; o.minMark: the luma step the eye needs under the skin round it, default 0.25). o.parts: masks of parts aligned with the box (partMasks(fig, ['cape', 'hat'])): each must stand ≥ o.minPart
  * (default 0.12, colorDistance) off what is locally behind it.
  * @param {RGBAImage} img @param {{ x: number, y: number, w: number, h: number }} box
- * @param {{ mask?: FigureMask, face?: FigureMask, over?: FigureMask | null, ring?: number, role?: string, features?: boolean, headShare?: number, minMark?: number,
+ * @param {{ mask?: FigureMask, face?: FigureMask, over?: FigureMask | null, eyes?: Array<{ x: number, y: number, w: number, h: number }>, ring?: number, role?: string, features?: boolean, headShare?: number, minMark?: number,
  *   parts?: Record<string, FigureMask>, minPart?: number, partRing?: number }} [o]
  * @returns {LitReport}
  */
 export function figureCheckLit(img, box, o = {}) {
+  FIGURE_CHECK_LIT_OPTIONS(o);
   // the rings are px of THE IMAGE (4 and 3 at 640 × 360): they follow its size, so a half-size frame or a 2× capture is read alike
   const W = img.width, H = img.height, IS = scaleOf([W, H]), R = o.ring ?? IS.px(4, 3);
   const bx = Math.round(box.x), by = Math.round(box.y), bw = Math.round(box.w), bh = Math.round(box.h);
@@ -461,7 +472,7 @@ export function figureCheckLit(img, box, o = {}) {
   }
   const figLuma = quant(figL, 0.5), bgLuma = quant(ringL, 0.5), sep = Math.abs(figLuma - bgLuma);
   const range = quant(figL, 0.9) - quant(figL, 0.1), edge = edges ? strong / edges : 0;
-  let faceMark = NaN, faceSep = NaN, faceLuma = NaN, faceSkin = NaN, faceAll = NaN, markRef = NaN;
+  let faceMark = NaN, faceSep = NaN, faceLuma = NaN, faceSkin = NaN, faceAll = NaN, markRef = NaN, eyeMark = NaN, eyeRound = NaN;
   const fm = o.face;
   if (fm && fm.w === bw && fm.h === bh) {
     /** @type {number[]} */ const fl = [];
@@ -499,6 +510,20 @@ export function figureCheckLit(img, box, o = {}) {
         const sub = nb.slice(0, k).sort((p, q) => p - q), d = sub[k >> 1] - lumaAt(img, ((by + y) * W + bx + x) * 4);
         if (d > faceMark) { faceMark = d; roundMark = sub[k >> 1]; }
       }
+      for (const e of o.eyes ?? []) {
+        /** @type {number[]} */ const on = [];
+        /** @type {number[][]} */ const ring = [[], [], []];
+        for (let y = e.y - 1; y <= e.y + e.h; y++) for (let x = e.x - 1; x <= e.x + e.w; x++) {
+          if (x < 0 || y < 0 || x >= bw || y >= bh || !inImg(bx + x, by + y)) continue;
+          const i = ((by + y) * W + bx + x) * 4;
+          if (x >= e.x && y >= e.y && x < e.x + e.w && y < e.y + e.h) on.push((img.data[i] << 16) | (img.data[i + 1] << 8) | img.data[i + 2]); else if (fm.bits[y * bw + x]) for (let c = 0; c < 3; c++) ring[c].push(img.data[i + c]);
+        }
+        if (!on.length || ring[0].length < 3) continue;
+        // (by colour, for a yellow eye on a grey coat; and held against the face round it: a coat has light and shade all over the head)
+        const [r, g, b] = ring.map((c) => quant(c, 0.5)), d = Math.max(...on.map((c) => colorDistance(c, (r << 16) | (g << 8) | b)));
+        if (d > eyeMark || eyeMark !== eyeMark) { eyeMark = d; eyeRound = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; }
+      }
+      if (eyeMark === eyeMark) { faceMark = eyeMark; roundMark = markRef = eyeRound; }
       // the skin round that mark: the face px that carry its neighbours' tone
       faceSkin = 0;
       for (let i = 0; i < fl.length; i++) if (Math.abs(fl[i] - roundMark) <= 0.12) faceSkin++;
@@ -588,9 +613,9 @@ export function figureCheckLit(img, box, o = {}) {
   /** @type {string[]} */ const problems = [];
   if (figL.length < 8) problems.push(`only ${figL.length} figure px found in the box: pass o.mask (figureMask) or check the box`);
   else {
-    if ((o.features ?? o.role === 'hero') && figH >= FACE_MIN_H) {
-      if (headMark < (o.minMark ?? 0.25)) problems.push(`face: no eye with skin round it in the head (the top ${Math.round((o.headShare ?? 0.34) * 100)} % of the figure; strongest dark mark ${headMark.toFixed(2)} < ${o.minMark ?? 0.25}): it reads as a blob (an eye in the outline colour on a lighter face patch: createBiped face: true, head share ≥ 0.3)`);
-      else if (skinPx < 8) problems.push(`face: the tone round the eye covers only ${skinPx} px: the face is too small to read (head share ≥ 0.3, a shorter hair cap, createBiped face: true)`);
+    if ((o.features ?? o.role === 'hero') && figH >= FACE_MIN_H && !o.eyes) {
+      if (headMark < (o.minMark ?? 0.25)) problems.push(`face: no eye with skin round it in the head (the top ${Math.round((o.headShare ?? 0.34) * 100)} % of the figure; strongest dark mark ${headMark.toFixed(2)} < ${o.minMark ?? 0.25}): it reads as a blob (an eye in the outline colour on a lighter face patch: onTwo({ drawn: 'side' }) with face: true in the row, head share ≥ 0.3)`);
+      else if (skinPx < 8) problems.push(`face: the tone round the eye covers only ${skinPx} px: the face is too small to read (head share ≥ 0.3, a shorter hair cap, onTwo({ drawn: 'side' }) with face: true in the row)`);
       if (headRange === headRange && headRange < 0.15) problems.push(`head: its inside spans only ${headRange.toFixed(2)} in luma: hair, skin and eye are one value under this light (hair 2+ steps off the skin, a lighter face patch)`);
     }
     for (const name of Object.keys(parts)) {
@@ -600,7 +625,8 @@ export function figureCheckLit(img, box, o = {}) {
     if (edge < 0.55) problems.push(`silhouette: only ${Math.round(edge * 100)} % of its edge stands ≥ 0.08 off what is beside it: it melts into the surroundings (darken the outline side away from the key, add a rim on the lit side, or move it off a same-value area)`);
     if (sep < 0.05 && edge < 0.75) problems.push(`value: the figure (${figLuma.toFixed(2)}) sits on the same value as its surroundings (${bgLuma.toFixed(2)}): step its ramps apart or put it on a lighter / darker area`);
     if (range < 0.1) problems.push(`form: the inside spans only ${range.toFixed(2)} in luma under this light: the key flattens it (a ramp with more value range, a lit edge, less ambient on it)`);
-    if (faceMark === faceMark && faceMark < Math.max(0.15, 0.5 * markRef)) problems.push(`face: the darkest marks sit only ${faceMark.toFixed(2)} under the skin (${markRef.toFixed(2)}): the eye and brow do not read (an eye in the outline colour, a brow mark, form tones turned to the light, characters.md §0.6)`);
+    // (an animal's eye is a spot of its own, not a line in a face: a quarter of the coat's value sets it off)
+    if (faceMark === faceMark && faceMark < Math.max(0.15, (eyeMark === eyeMark ? 0.25 : 0.5) * markRef)) problems.push(`face: the darkest marks sit only ${faceMark.toFixed(2)} under the skin (${markRef.toFixed(2)}): the eye and brow do not read (an eye in the outline colour, a brow mark, form tones turned to the light, characters.md §0.6)`);
     if (faceSep === faceSep && faceSep < 0.1) problems.push(`face: the skin (±${faceSep.toFixed(2)}) is the same value as the hair and top round it under this light: the head reads as one blob (hair 2+ steps darker, a top off the key's hue, characters.md §0.6)`);
   }
   return { ok: problems.length === 0, problems, px: figL.length, edge, figLuma, bgLuma, sep, range, faceLuma, faceMark, faceSep, faceSkin,
@@ -644,6 +670,8 @@ export function partGroups(fig) {
   return out;
 }
 
+const RIBBON_CHECK_LIT_OPTIONS = takes('ribbonCheckLit', 'ox oy w from min share');
+
 /**
  * Does a cloth tail (a ribbon drawn along a polyline: createClothTail, ribbonDraw, a chain) stand off what is behind
  * it on the LIT frame? At each point from `from` along it, the pixel on the line is compared (colorDistance) with the
@@ -656,6 +684,7 @@ export function partGroups(fig) {
  * @returns {{ ok: boolean, problems: string[], points: number, share: number, contrast: number }}
  */
 export function ribbonCheckLit(img, xs, ys, n, o = {}) {
+  RIBBON_CHECK_LIT_OPTIONS(o);
   const W = img.width, H = img.height, ox = o.ox ?? 0, oy = o.oy ?? 0, off = (o.w ?? scaleOf([img.width, img.height]).px(4, 2)) / 2 + 2, min = o.min ?? 0.12;
   const col = (/** @type {number} */ x, /** @type {number} */ y) => {
     const px = Math.round(x), py = Math.round(y);
@@ -712,6 +741,8 @@ export function figureCover(fig, x, y, cover) {
  * @property {number} ref        the visible amount a frame is measured against
  */
 
+const OCCLUSION_OVER_CLIP_OPTIONS = takes('occlusionOverClip', 'expected under fps maxShare maxRun');
+
 /**
  * Occlusion over a clip: the share of frames the figure is hidden by nearer layers. `visible` holds one number per
  * frame: how much of the figure shows (figureCheckLit's `visible` share or its `px` count on each captured frame, or
@@ -724,6 +755,7 @@ export function figureCover(fig, x, y, cover) {
  * @returns {OcclusionReport}
  */
 export function occlusionOverClip(visible, o = {}) {
+  OCCLUSION_OVER_CLIP_OPTIONS(o);
   const n = visible.length, fps = o.fps ?? 60, under = o.under ?? 0.5;
   /** @type {number[]} */ const v = [];
   for (let i = 0; i < n; i++) v.push(visible[i] === visible[i] ? visible[i] : 0);
@@ -746,6 +778,8 @@ export function occlusionOverClip(visible, o = {}) {
   return { ok: problems.length === 0, problems, frames: n, hidden, share, longest, longestAt, first, ref };
 }
 
+const OCCLUSION_METER_OPTIONS = takes('createOcclusionMeter', 'frames expected under fps maxShare maxRun');
+
 /**
  * Collect one visible amount per frame without allocating (the page, every render or tick), then report:
  *   const occ = createOcclusionMeter({ expected: 1 });   occ.add(1 - figureCover(R.fig, x, y, cover));   occ.report()
@@ -753,19 +787,20 @@ export function occlusionOverClip(visible, o = {}) {
  *   frames: capacity (default 3600; later frames are counted in `dropped`)
  */
 export function createOcclusionMeter(o = {}) {
-  const cap = o.frames ?? 3600, buf = new Float32Array(cap);
+  OCCLUSION_METER_OPTIONS(o);
+  const { frames: cap = 3600, ...judge } = o, buf = new Float32Array(cap);
   const meter = {
     n: 0, dropped: 0,
     /** @param {number} visible */
     add(visible) { if (meter.n < cap) buf[meter.n++] = visible; else meter.dropped++; },
     reset() { meter.n = 0; meter.dropped = 0; },
     /** @returns {OcclusionReport} */
-    report() { return occlusionOverClip(buf.subarray(0, meter.n), o); },
+    report() { return occlusionOverClip(buf.subarray(0, meter.n), judge); },
   };
   return meter;
 }
 
-/** the parts that are a face's skin: createBiped's head, and its `face: true` panel (a part of its own; the eyes sit on it) */
+/** the parts that are a face's skin: the head of a body on two legs, and its `face: true` panel (a part of its own; the eyes sit on it) */
 export const FACE_PARTS = Object.freeze(['head', 'face']);
 /** the words that name a part lying over a face on a figure whose body plan does not say (fig.rig.head) */
 export const OVER_WORDS = Object.freeze(['hair', 'hat', 'hood', 'cap', 'helm', 'helmet']);
@@ -773,6 +808,16 @@ export const OVER_WORDS = Object.freeze(['hair', 'hat', 'hood', 'cap', 'helm', '
 export const FACE_SKIN_MIN = 12;
 /** the bits of a mask with nothing in it */
 const NO_BITS = new Uint8Array(0);
+
+/**
+ * The open eyes a body plan with a face of its own (fig.rig.skin: an animal) has drawn, in px of fig.bounds; null for every other figure.
+ * @param {FigureLike} fig @returns {Array<{ x: number, y: number, w: number, h: number }> | null}
+ */
+function eyesOf(fig) {
+  const rig = /** @type {any} */ (fig).rig, e = rig?.eyes, G = fig.G;
+  if (!rig?.skin || !e) return null;
+  return e.shut ? [] : [0, 1].filter((k) => e.on[k]).map((k) => ({ x: e.x[k] + G.ox - G.bb[0], y: e.y[k] + G.oy - G.bb[1], w: e.w, h: e.h }));
+}
 
 /**
  * What lies OVER a face, as a mask aligned with fig.bounds (the insides of those parts), or null when the figure has
@@ -785,7 +830,7 @@ const NO_BITS = new Uint8Array(0);
 export function overMask(fig) {
   const rig = /** @type {any} */ (fig).rig, names = Object.keys(fig.part);
   const have = rig && Array.isArray(rig.head)
-    ? names.filter((n) => rig.head.includes(n) && !FACE_PARTS.includes(n))
+    ? rig.over ?? names.filter((n) => rig.head.includes(n) && !FACE_PARTS.includes(n))
     : names.filter((n) => n.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z]+/).some((w) => OVER_WORDS.includes(w)));
   return have.length ? figureMask(fig, have) : null;
 }
@@ -795,10 +840,12 @@ export function overMask(fig) {
  * null when the figure has neither. With `face: true` the head part keeps only a few px of skin (the panel is the
  * 'face' part): the head alone is too small to measure, and the face test would never fail.
  * bits: 1 = skin, 2 = a cell of the face drawn in its part's darkest ramp step (a line, not skin: see below).
+ * An animal's body plan says which parts are its face (fig.rig.skin: the skull its eye sits on, whatever ramp a marking gives it, and the
+ * muzzle) and that nothing lies over it (fig.rig.over: a coat runs on from the face into the neck, and is no blob for that).
  * @param {FigureLike} fig @param {ReadonlyArray<string>} [parts]
  * @returns {FigureMask | null}
  */
-export function faceMask(fig, parts = FACE_PARTS) {
+export function faceMask(fig, parts = /** @type {any} */ (fig).rig?.skin ?? FACE_PARTS) {
   const have = parts.filter((n) => fig.part[n] !== undefined);
   if (!have.length) return null;
   const m = figureMask(fig, have), G = fig.G, bb = G.bb, W = G.w, info = fig.info;
@@ -814,6 +861,8 @@ export function faceMask(fig, parts = FACE_PARTS) {
   }
   return m;
 }
+
+const CHECK_ACTORS_LIT_OPTIONS = takes('checkActorsLit', 'camX camY names roles parts');
 
 /**
  * figureCheckLit on every actor box reported with actorBoxFrom (the exact silhouette from its figure, the face from
@@ -836,18 +885,20 @@ export function faceMask(fig, parts = FACE_PARTS) {
  * @returns {Array<LitReport & { name: string, notes: string[] }>}
  */
 export function checkActorsLit(img, o = {}) {
+  CHECK_ACTORS_LIT_OPTIONS(o);
   const out = [], cx = Math.floor(o.camX ?? 0), cy = Math.floor(o.camY ?? 0);
   for (const b of actorBoxes()) {
     if (o.names && !o.names.includes(b.name)) continue;
     const fig = actorFigure(b.name) ? actorSnapshot(b.name) : undefined;
     const box = { x: b.x - cx, y: b.y - cy, w: b.w, h: b.h };
-    /** @type {{ mask?: FigureMask, face?: FigureMask, over?: FigureMask | null, role?: string, features?: boolean }} */ const opt = {};
+    /** @type {{ mask?: FigureMask, face?: FigureMask, over?: FigureMask | null, eyes?: Array<{ x: number, y: number, w: number, h: number }>, role?: string, features?: boolean }} */ const opt = {};
     if (o.roles && o.roles[b.name]) opt.role = o.roles[b.name];
     if (fig) {
       opt.mask = figureMask(fig);
       // seen from behind there is no face to read: the view rules ask for none there, so no face test either
-      const behind = fig.front <= BEHIND_FRONT, face = behind ? null : faceMask(fig);
-      if (face) { opt.face = face; opt.over = overMask(fig) ?? { w: opt.mask.w, h: opt.mask.h, bits: NO_BITS }; }
+      // … and an animal that shows no open eye (turned away, asleep) has none either
+      const eyes = eyesOf(fig), behind = fig.front <= BEHIND_FRONT || (eyes !== null && !eyes.length), face = behind ? null : faceMask(fig);
+      if (face) { opt.face = face; opt.over = overMask(fig) ?? { w: opt.mask.w, h: opt.mask.h, bits: NO_BITS }; if (eyes) opt.eyes = eyes; }
       if (behind) opt.features = false;
     }
     const rep = figureCheckLit(img, box, opt);

@@ -8,7 +8,7 @@ the workspace (`<workspace>`, `<engine>`, `<pxa>`, `~`): no absolute paths.
 | Symptom | Cause / fix |
 |---|---|
 | `Node … is too old` | Node 22 or newer |
-| `pixelcore skill not found` | keep `skills/pixelcore` beside `skills/pxa`, or set `PXA_PIXELCORE=<folder>` |
+| `pixelcore skill not found` | `skills/pxa/engine-0.3`을 복원하거나 보존본이 없을 때 `PXA_PIXELCORE`로 호환 0.3.0 폴더 지정 |
 | `no pinned engine in .pxa/engine` | `pxa init` in the workspace (`.pxa/engine` is meant to be committed) |
 | `a scene renders on the GPU and needs Chrome or Edge` | install Chrome / Edge or set `CHROME=<path to the browser executable>` (Windows: the default install folders are searched; set it when Chrome lives elsewhere) |
 | `the browser could not start a WebGL2 page`, shader link errors | **Windows: set `PX_GPU=vulkan`** (the default ANGLE D3D11 backend compiles the engine shaders for minutes; before pixelcore 0.3.0 it failed). `PX_GPU=swiftshader` works everywhere but is much slower. `pxa doctor` probes the backends in order (Windows vulkan → swiftshader, macOS metal → swiftshader) and says which one works |

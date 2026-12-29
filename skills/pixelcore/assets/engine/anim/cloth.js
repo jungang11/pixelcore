@@ -2,6 +2,7 @@
 // Wave cloth: flags, banners, pennants, sails, hanging sheets, curtains and sash ends as a small grid (or a strip)
 // moved by travelling waves, closed form, with a tone per cell from the fold's facing. No simulation: the same wave
 // position always gives the same cloth, so it loops (pass a cycle value) and costs a few dozen quads.
+// The look is yours: waveClothDraw is one way to draw it; F.x, F.y, F.nx, one a point of the grid, carry any other.
 //
 //   const F = createWaveCloth({ cols: 9, rows: 5, w: 30, h: 18, pin: 'left' });   // a flag on a pole
 //   waveClothAt(F, cycle(t, T, 3), { amp: 3, waves: 1.4, sag: 0.15 });           // 3 waves travel by per loop
@@ -16,7 +17,17 @@
 // free edges rippling. ribbonDraw / waveStrip do the same for a narrow strip along any polyline (a sash tail, a
 // streamer, a tassel, a sash, reins), with the strip twisting so it narrows and changes tone as it turns.
 //
+// MANY STRANDS THAT STREAM TOGETHER: a kite's tails, streamers on a pole, the fringe of a shawl, a tassel, hair, the
+// threads under a jellyfish. They bend into a current, keep their order, end at different heights and darken to the tip.
+//
+//   const S = createWaveStrands({ n: 6, len: 40, w: 18 });                       // six from a line 18 px wide
+//   waveStrandsAt(S, x, y, cycle(t, T, 2), { to: 0.7, spread: 0.2 });            // a wind from the left
+//   b.style(S_THREAD); waveStrandsDraw(b, S, RAMP, { fade: 3 });                 // or ribbonDraw(b, S.x[i], S.y[i], S.nodes, …)
+//
 // Deterministic, allocation-free per frame (typed arrays inside the cloth), Node-import-safe.
+
+import { hash2 } from '../core/rng.js';
+import { often, takes } from '../core/options.js';
 
 const TAU = Math.PI * 2;
 /** shared empty options: a default `= {}` would allocate on every call */
@@ -32,12 +43,15 @@ const NONE = Object.freeze({});
  * @property {Float32Array} nx @property {Float32Array} ny @property {Float32Array} nz   unit normal per vertex
  */
 
+const WAVE_CLOTH_OPTIONS = takes('createWaveCloth', 'cols rows w h pin:left|top');
+
 /**
  * @param {{ cols?: number, rows?: number, w: number, h: number, pin?: 'left' | 'top' }} o
  *   cols × rows vertices (default 8 × 5): a cell of 3–5 px reads as cloth; finer cells only cost
  * @returns {WaveCloth}
  */
 export function createWaveCloth(o) {
+  WAVE_CLOTH_OPTIONS(o);
   const cols = Math.max(2, o.cols ?? 8), rows = Math.max(2, o.rows ?? 5), n = cols * rows;
   return {
     cols, rows, w: o.w, h: o.h, pin: o.pin ?? 'left',
@@ -61,6 +75,8 @@ export function createWaveCloth(o) {
  * @property {number} [swingPhase] cycles for the swing (pass cycle(t, T, m) of its own count in a loop)
  */
 
+const WAVE_CLOTH_AT_OPTIONS = often(takes('waveClothAt', 'amp waves diag sag ripple flutter belly swing swingPhase'));
+
 /**
  * Pose the cloth for a wave position `cyc` (in wave cycles; any real number: cycle(t, T, n) loops with n whole
  * waves per loop, t · rate runs free).
@@ -68,6 +84,7 @@ export function createWaveCloth(o) {
  * @returns {WaveCloth}
  */
 export function waveClothAt(C, cyc, o = NONE) {
+  WAVE_CLOTH_AT_OPTIONS(o);
   const { cols, rows, w, h } = C, left = C.pin === 'left';
   const len = left ? w : h;
   const amp = o.amp ?? 0.12 * len, waves = o.waves ?? 1.3, diag = o.diag ?? 0.25, ripple = o.ripple ?? 0.35;
@@ -126,6 +143,8 @@ export function waveClothAt(C, cyc, o = NONE) {
   return C;
 }
 
+const WAVE_CLOTH_DRAW_OPTIONS = often(takes('waveClothDraw', 'dir light base contrast edge pattern'));
+
 /**
  * Draw the cloth as one quad per cell, each one ramp step chosen from its facing.
  * @param {{ quad: (x0: number, y0: number, x1: number, y1: number, x2: number, y2: number, x3: number, y3: number, c: number) => any }} b  r.batch (style set by the caller)
@@ -136,10 +155,12 @@ export function waveClothAt(C, cyc, o = NONE) {
  *   pattern?: (i: number, j: number) => number }} [o]
  *   dir −1 mirrors a 'left' cloth to stream left · light: direction TO the key, screen space (default [−0.6, −0.8]) ·
  *   base: mid step (default the middle) · contrast: steps per unit of facing (default 2.2) · edge: the free edge and
- *   the bottom one step darker (default true) · pattern(i, j): extra steps per cell (stripes, a border, an emblem)
+ *   the bottom one step darker (default true) · pattern(i, j): extra steps per cell (stripes, a border, an emblem); NaN =
+ *   no cloth in that cell: a tear, a burnt hole, a swallowtail
  * @returns {number} quads drawn
  */
 export function waveClothDraw(b, C, x, y, ramp, o = /** @type {any} */ (NONE)) {
+  WAVE_CLOTH_DRAW_OPTIONS(o);
   const { cols, rows } = C, dir = o.dir ?? 1, n = ramp.length;
   let lx = o.light ? o.light[0] : -0.6, ly = o.light ? o.light[1] : -0.8;
   const lz = 0.55, ll = Math.sqrt(lx * lx + ly * ly + lz * lz); lx /= ll; ly /= ll;
@@ -155,7 +176,7 @@ export function waveClothDraw(b, C, x, y, ramp, o = /** @type {any} */ (NONE)) {
       // folds read as bands across the wave: the facing along the wave counts fully, the tilt across it a third
       let s = base + (nx * lx + ny * ly * 0.35 + nz * lzn - flat) * k * 2;
       if (edge && ((C.pin === 'left' && (i + 2 === cols || j + 2 === rows)) || (C.pin === 'top' && j + 2 === rows))) s -= 1;
-      if (o.pattern) s += o.pattern(i, j);
+      if (o.pattern) { s += o.pattern(i, j); if (s !== s) continue; }
       const st = Math.max(0, Math.min(n - 1, Math.round(s)));
       b.quad(x + dir * C.x[a], y + C.y[a], x + dir * C.x[b1], y + C.y[b1], x + dir * C.x[c], y + C.y[c], x + dir * C.x[d], y + C.y[d], ramp[st]);
       q++;
@@ -187,6 +208,92 @@ export function waveStrip(xs, ys, n, x0, y0, ax, ay, len, amp, waves, cyc, droop
 }
 
 /**
+ * @typedef {Object} WaveStrands
+ * @property {number} n @property {number} nodes   strands, and points of each
+ * @property {number} len   px of the longest
+ * @property {Float64Array} lens @property {Float64Array} side   of each strand: its length px, its place in the row −1..1
+ * @property {Float64Array} rootX @property {Float64Array} rootY   where each is fixed, px from the anchor. Write them to move a hem
+ * @property {Float64Array} xs @property {Float64Array} ys   world px of all points, strand i from i × nodes on
+ * @property {Float64Array[]} x @property {Float64Array[]} y   the same points by strand
+ * @property {Float64Array} own   each strand's own wave phase, cycles (order 0)
+ */
+
+const WAVE_STRANDS_OPTIONS = takes('createWaveStrands', 'n len vary w roots nodes seed');
+
+/**
+ * @param {{ n?: number, len?: number, vary?: number, w?: number, roots?: ReadonlyArray<ReadonlyArray<number>>, nodes?: number, seed?: number }} [o]
+ *   n strands (5, or one for each root) · len px of the longest (40) · vary: the share by which the shortest falls short (0.4) ·
+ *   w: px the roots lie apart in a level row (0: all at the anchor), or roots [[x, y], ...] in the order they stand in ·
+ *   nodes (one for 3 px, 6 to 24) · seed
+ * @returns {WaveStrands}
+ */
+export function createWaveStrands(o = {}) {
+  WAVE_STRANDS_OPTIONS(o);
+  const n = Math.max(1, Math.round(o.n ?? o.roots?.length ?? 5)), len = o.len ?? 40, vary = o.vary ?? 0.4, w = o.w ?? 0, seed = o.seed ?? 0;
+  const nodes = Math.max(2, Math.round(o.nodes ?? Math.min(24, Math.max(6, len / 3)))), F = () => new Float64Array(n), xs = new Float64Array(n * nodes), ys = new Float64Array(n * nodes);
+  const S = { n, nodes, len, lens: F(), side: F(), rootX: F(), rootY: F(), own: F(), xs, ys,
+    x: Array.from({ length: n }, (_, i) => xs.subarray(i * nodes, (i + 1) * nodes)), y: Array.from({ length: n }, (_, i) => ys.subarray(i * nodes, (i + 1) * nodes)) };
+  // (steps of the golden ratio: neighbours never end at nearly one height, as they do now and then by chance)
+  const first = hash2(1, 3, seed);
+  for (let i = 0; i < n; i++) {
+    const k = first + i * 0.618034;
+    S.side[i] = n > 1 ? (2 * i) / (n - 1) - 1 : 0; S.lens[i] = len * (1 - vary * (k - Math.floor(k))); S.own[i] = hash2(i, 9, seed);
+    S.rootX[i] = o.roots ? o.roots[i][0] : (S.side[i] * w) / 2; S.rootY[i] = o.roots ? o.roots[i][1] : 0;
+  }
+  return S;
+}
+
+const WAVE_STRANDS_AT_OPTIONS = often(takes('waveStrandsAt', 'from to bend spread sway waves across order'));
+
+/**
+ * Pose the strands at a wave position `cyc` (cycles: cycle(t, T, n) loops, t · rate runs free). Directions are radians from
+ * straight down, + toward +x: π / 2 streams level to the right. A strand never gets longer or shorter; with `order` 1 and a
+ * `spread` of 0 or more no two cross.
+ * @param {WaveStrands} S @param {number} x @param {number} y   the anchor, world px @param {number} cyc
+ * @param {{ from?: number, to?: number, bend?: number, spread?: number, sway?: number, waves?: number, across?: number, order?: number }} [o]
+ *   from: the direction at the root (0) · to: the direction a current, the wind or their weight gives them (as from) ·
+ *   bend: the share of the longest over which they turn to it (0.4) · spread: how far the outermost stand off to each side, radians
+ *   (0; below 0 they close) · sway: of the wave that runs down them, radians (0.35) · waves along the longest (1) · across: waves from
+ *   the first strand to the last (0.14; a wide fringe 1 to 2) · order: 1 they move in step, 0 each for itself (1)
+ */
+export function waveStrandsAt(S, x, y, cyc, o = NONE) {
+  WAVE_STRANDS_AT_OPTIONS(o);
+  const { n, nodes, len, xs, ys } = S, from = o.from ?? 0, turn = (o.to ?? from) - from, bend = Math.max(1e-6, o.bend ?? 0.4), spread = o.spread ?? 0, sway = o.sway ?? 0.35, waves = o.waves ?? 1, order = o.order ?? 1, across = (o.across ?? 0.14) * 0.5;
+  for (let i = 0; i < n; i++) {
+    const ds = S.lens[i] / (nodes - 1), side = S.side[i], ph = order * across * side + (1 - order) * S.own[i] - cyc;
+    let px = x + S.rootX[i], py = y + S.rootY[i];
+    for (let j = 0, k = i * nodes; j < nodes; j++, k++) {
+      xs[k] = px; ys[k] = py;
+      // the same direction at the same way from the root, on every strand: that keeps them side by side
+      const q = ((j + 0.5) * ds) / len, e = q < bend ? q / bend : 1, g = e * e * (3 - 2 * e), a = from + g * (turn + spread * side + sway * Math.sin(TAU * (waves * q + ph)));
+      px += ds * Math.sin(a); py += ds * Math.cos(a);
+    }
+  }
+}
+
+const WAVE_STRANDS_DRAW_OPTIONS = often(takes('waveStrandsDraw', 'base fade th first every'));
+
+/**
+ * Draw the strands as lines that darken from root to tip.
+ * @param {{ polyline: Function }} b  r.batch (style set by the caller)
+ * @param {WaveStrands} S @param {ArrayLike<number>} ramp  dark → light
+ * @param {{ base?: number, fade?: number, th?: number, first?: number, every?: number }} [o]
+ *   base: step of the ramp at the root (the lightest) · fade: steps darker at the tip (3) · th: px (1) · first, every: which strands
+ *   (0, 1): { every: 2 } before a body and { first: 1, every: 2 } after it hang them all round it
+ */
+export function waveStrandsDraw(b, S, ramp, o = NONE) {
+  WAVE_STRANDS_DRAW_OPTIONS(o);
+  const m = S.nodes, top = ramp.length - 1, base = o.base ?? top, fade = Math.max(0, Math.round(o.fade ?? 3)), th = o.th ?? 1, every = o.every ?? 1;
+  for (let i = o.first ?? 0; i < S.n; i += every) for (let k = 0, a = 0; k <= fade; k++) {
+    const e = Math.round(((k + 1) / (fade + 1)) * (m - 1));
+    if (e > a) b.polyline(S.xs, S.ys, e - a + 1, th, ramp[Math.max(0, Math.min(top, base - k))], i * m + a);
+    a = e;
+  }
+}
+
+const RIBBON_DRAW_OPTIONS = often(takes('ribbonDraw', 'twist cyc light base min'));
+
+/**
  * Draw a strip along a polyline as quads that twist: where the strip turns edge-on it narrows and darkens, where it
  * faces the light it is one or two steps lighter. One ramp step per segment.
  * @param {{ quad: Function }} b  r.batch (style set by the caller)
@@ -200,6 +307,7 @@ export function waveStrip(xs, ys, n, x0, y0, ax, ay, len, amp, waves, cyc, droop
  * @returns {number} quads drawn
  */
 export function ribbonDraw(b, xs, ys, n, w0, w1, ramp, o = /** @type {any} */ (NONE)) {
+  RIBBON_DRAW_OPTIONS(o);
   const tw = o.twist ?? 1, cyc = o.cyc ?? 0, nr = ramp.length, minW = o.min ?? 0.35;
   let lx = o.light ? o.light[0] : -0.6, ly = o.light ? o.light[1] : -0.8;
   const ll = Math.sqrt(lx * lx + ly * ly + 0.3025); lx /= ll; ly /= ll;

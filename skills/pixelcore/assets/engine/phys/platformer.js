@@ -40,6 +40,7 @@
 
 import { PLATFORMER_FEEL } from './mover.js';
 import { approach } from '../core/math.js';
+import { takes } from '../core/options.js';
 export { createRide } from './ride.js';
 export { createPilot, lintRoute } from './pilot.js';
 
@@ -71,12 +72,15 @@ export { createPilot, lintRoute } from './pilot.js';
  * @property {number} tick
  */
 
+const PLATFORMER_OPTIONS = takes('createPlatformer', 'feel jumpAction onEvent');
+
 /**
  * @param {import('./mover.js').MoverWorld} world
  * @param {number} x @param {number} y   top-left of the body
  * @param {{ feel?: Partial<PlatformerFeel>, jumpAction?: string, onEvent?: (type: string, payload: any) => void }} [opts]
  */
 export function createPlatformer(world, x, y, opts = {}) {
+  PLATFORMER_OPTIONS(opts);
   /** @type {PlatformerFeel} */
   const F = { ...PLATFORMER_FEEL, ...(opts.feel ?? {}) };
   const JUMP = opts.jumpAction ?? 'jump';

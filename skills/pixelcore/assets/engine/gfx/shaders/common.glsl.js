@@ -20,6 +20,25 @@ precision highp sampler2D;
 precision mediump sampler3D;
 `;
 
+/** A second build of a shader: the source with `#define name 1` right after its #version line. @param {string} src @param {string} name */
+export const defined = (src, name) => src.replace(/^\s*#version[^\n]*\n/, (v) => `${v}#define ${name} 1\n`);
+
+/**
+ * What hdr.a says of a px, written by the composite and read by the grade and the bloom: 1 lit by a lamp, 2 unlit, 4 … 9 on a ramp
+ * (composite.glsl.js). A target of 8 bits a channel holds 0 … 1, so there it is stored / 15 (hdrFlags).
+ */
+export const HDR_FLAG = /* glsl */`
+#ifdef HDR8
+float flagOut(float f) { return f / 15.0; }
+float flagIn(float a) { return floor(a * 15.0 + 0.5); }
+#else
+float flagOut(float f) { return f; }
+float flagIn(float a) { return a; }
+#endif
+`;
+/** A shader with HDR_FLAG in it, for the hdr targets this machine has. @param {string} src @param {{ floatTargets: boolean }} caps */
+export const hdrFlags = (src, caps) => (caps.floatTargets ? src : defined(src, 'HDR8'));
+
 /** Depth constants: they are `#define`s generated from the depth model (depth.js) and inserted by gl.js, so this
  *  chunk is only a marker kept for the shaders that include it. */
 export const DEPTH = /* glsl */`
@@ -37,10 +56,44 @@ vec3 linearToSrgb(vec3 c) {
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 `;
 
+/** okL(c): the lightness of a linear colour, Oklab L (0 black, 1 white): even steps of it look even. */
+export const OKLAB_L = /* glsl */`
+float okL(vec3 c) {
+  vec3 lms = vec3(dot(c, vec3(0.4122214708, 0.5363325363, 0.0514459929)), dot(c, vec3(0.2119034982, 0.6806995451, 0.1073969566)),
+                  dot(c, vec3(0.0883024619, 0.2817188376, 0.6299787005)));
+  return dot(pow(max(lms, vec3(0.0)), vec3(1.0 / 3.0)), vec3(0.2104542553, 0.7936177850, -0.0040720468));
+}
+`;
+
 /** Ordered 4×4 Bayer threshold in (0,1), indexed by integer pixel coords (any sign). */
 export const BAYER = /* glsl */`
 const int BAYER4[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
 float bayer4(ivec2 p) { return (float(BAYER4[(p.y & 3) * 4 + (p.x & 3)]) + 0.5) / 16.0; }
+`;
+
+/**
+ * The 8 × 8 ORDERED INDEX (64 levels; needs BAYER): ordered8(q) = 0 … 63 for an integer cell q (any sign), each value once
+ * per 8 × 8 cells, the 4 × 4 Bayer order first. A cell is on at level v (0 … 1) when (ordered8(q) + 0.5) / 64 < v. One
+ * order for every pass that picks whole px or cells one by one: the environment spread (passes/lut.js, on the CPU
+ * spreadThreshold), thinned fx areas (fx.glsl.js). Feed it px of the thing's OWN layer, so the pattern scrolls with it.
+ */
+export const ORDERED8 = /* glsl */`
+const int ORDERED8_B2[4] = int[4](0, 2, 3, 1);
+int ordered8(ivec2 q) { return BAYER4[(q.y & 3) * 4 + (q.x & 3)] * 4 + ORDERED8_B2[((q.y >> 2) & 1) * 2 + ((q.x >> 2) & 1)]; }
+`;
+
+/**
+ * The palette entry an sRGB colour s snaps to (palette.js LUT: cell → nearest entry, its dither partner, how far between).
+ * The partner is taken where thr (a Bayer threshold, 0..1) is under its share; width = the grade's dither, 0 = the nearest.
+ */
+export const LUT_ENTRY = /* glsl */`
+int lutEntry(sampler3D lut, vec3 s, float thr, float width) {
+  int n = textureSize(lut, 0).x;
+  vec4 e = texelFetch(lut, min(ivec3(s * float(n)), ivec3(n - 1)), 0);
+  float t = e.b * 0.5;                                    // 0 .. 0.5
+  float p = width > 0.0 ? max(0.0, 0.5 - (0.5 - t) / width) : 0.0;
+  return int((p > thr ? e.g : e.r) * 255.0 + 0.5);
+}
 `;
 
 /** Integer hash + value noise. hash21 matches core/rng.js hash2(x, y, 0) bit for bit. */

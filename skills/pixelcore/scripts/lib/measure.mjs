@@ -9,14 +9,21 @@
 //   farBand          contrast and darks of the planes behind the play plane, against the reference at the same px
 //   midShare         the mid value plane's share against the reference
 //   figureParts / figureClip   a figure's parts against the local background, per state over a whole clip
+//   isFigure         which boxes() rows the figure checks judge (a row's `kind`)
+//   probeFrame / probeAt / probeLines   one px, or a rect, from its paint to the palette entry it shows (shot.mjs --probe)
+//   planePaints / swatchLines   the paints of one plane as ramps, and what each shows there (shot.mjs --swatch)
+//   blinkTracker     px that go to another colour for one frame and back (refkit.mjs blink, record.mjs)
 //   lookChecks       the measured items of the look list (routes.mjs LOOK), one row each
 
-import { imageToOklab, oklabToRgb, resizeBox, rgbToOklab, toHex } from './image.mjs';
+import { imageToOklab, linearToSrgb, oklabToRgb, resizeBox, rgbToOklab, toHex } from './image.mjs';
 import { regionName } from './coverage.mjs';
 import { gridFor } from './frame.mjs';
+import { buildRamps, colorEntry } from './quant.mjs';
 import { LOOK, ROUTES, kindFor, lookLine } from './routes.mjs';
 import { figureRead, shapeBox, shapePx } from './region.mjs';
-import { LONE, PLANE_LIGHT, bandMap, bandsFromDepth, depthZ, lightValues, loneKinds, unlitMask } from '../look.mjs';
+import { LONE, PLANE_LIGHT, bandMap, bandsFromDepth, bandsFromLayers, depthZ, lightValues, loneKinds, seenThrough, unlitMask } from '../look.mjs';
+import { LIGHT_VIEW_STOPS, LIGHT_VIEW_TOP } from '../../assets/engine/gfx/shaders/lut.glsl.js';
+import { getPaletteLUT } from '../../assets/engine/gfx/palette.js';
 
 /** @typedef {{ width: number, height: number, data: Uint8Array | Uint8ClampedArray }} Img */
 
@@ -804,6 +811,16 @@ export function bandMasks(img, box) {
   return { all: { w: bw, h: bh, bits: all }, parts, px };
 }
 
+/**
+ * Does a boxes() row name a figure? Only figures are put to the figure checks (the lit check, the part cuts, reads at
+ * 1x). A row says what it is with `kind`: 'figure' (also the default, for a row without a kind) is judged; every other
+ * kind ('prop', 'light', 'fx', 'far' …) is listed, cropped and followed as a mover, and gets no figure verdict.
+ * @param {any} b a row of boxes() @returns {boolean}
+ */
+export const isFigure = (b) => !!b && (b.kind === undefined || b.kind === null || b.kind === 'figure');
+/** The way out a figure warning names: a figure is cut in head, body and legs, and a thing without them loses "its legs". */
+export const NO_FIGURE = 'a box that is no whole body with a head and legs (a head or a leg by itself, a moth, a flame, a sign) says kind: \'prop\' in its boxes() row';
+
 /** A finite number from a page value (the page contract sends NaN as the string "NaN"), else NaN. @param {any} v */
 export const numOf = (v) => (typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN);
 
@@ -870,7 +887,7 @@ export function figureClip(samples, fx) {
   samples.forEach((s, si) => {
     for (const b of s.boxes || []) {
       const name = String(b.name ?? '');
-      if (!name) continue;
+      if (!name || !isFigure(b)) continue;
       const r = figureParts(fx.figureCheckLit, s.frame, b);
       const pg = Array.isArray(s.page) ? s.page.find((x) => x && x.name === name) : null;
       const pgParts = pg && pg.parts && typeof pg.parts === 'object' && Object.keys(pg.parts).length ? pg.parts : null;
@@ -947,6 +964,441 @@ export function clipLine(g) {
   return `${g.name} (${g.exact ? 'exact masks' : 'no masks: a hint'}): ${st.join(' · ') || 'not in the frame'}${g.partsFrom === 'none' && g.seen ? '; parts not measured (busy background: the page\'s part masks are needed)' : ''}${g.off ? `; ${g.off} sample(s) off screen` : ''}`;
 }
 
+// ---------------------------------------------------------------- blinks (refkit.mjs blink, record.mjs)
+
+/** many: how often one px blinks in a clip before it counts as boiling · tile, span: the place shown is span tiles of tile px */
+export const BLINK = Object.freeze({ many: 3, tile: 16, span: Object.freeze([4, 2]) });
+
+/**
+ * One-frame blinks over a clip: a px BLINKS at frame i when it differs from frame i − 1 and frame i + 1 is back to
+ * i − 1 (A-B-A). A thin thing that passes leaves one on each px it crosses. A px that sits between two palette entries
+ * under a light that breathes, or an edge that jitters, blinks again and again AT THE SAME PLACE: `boil` counts the px
+ * that blink BLINK.many times or more. add() every frame in order (the image is kept for two frames, not copied), then
+ * result(loop): loop also reads the frames round the loop point. `place`: where to look, a crop of the frame that holds
+ * the most px that boil, and the frames with most blinks in it.
+ * @param {number} W @param {number} H @param {number[] | null} [rect] x, y, w, h: only this part of the frame
+ */
+export function blinkTracker(W, H, rect = null) {
+  const [x0, y0, w, h] = rect || [0, 0, W, H], heat = new Uint16Array(w * h);
+  /** @type {number[]} */ const perFrame = [];
+  const T = BLINK.tile, tc = Math.ceil(w / T), tr = Math.ceil(h / T), tileOf = Uint32Array.from({ length: w * h }, (_, o) => Math.floor(Math.floor(o / w) / T) * tc + Math.floor((o % w) / T));
+  /** the blinks of each frame by tile @type {Map<number, Uint16Array>} */ const byTile = new Map();
+  /** @type {Uint32Array | null} */ let a = null, b = null, first = null, second = null;
+  let n = 0;
+  /** a frame's px of the rect as numbers @param {Img} img */
+  const pack = (img) => {
+    if (img.width !== W || img.height !== H) throw new Error(`blink: a frame of ${img.width}x${img.height} among frames of ${W}x${H}`);
+    const d = img.data, all = d.byteOffset % 4 ? new Uint32Array(d.slice().buffer) : new Uint32Array(d.buffer, d.byteOffset, W * H);
+    if (!rect) return all;
+    const out = new Uint32Array(w * h);
+    for (let y = 0; y < h; y++) out.set(all.subarray((y0 + y) * W + x0, (y0 + y) * W + x0 + w), y * w);
+    return out;
+  };
+  /** the blinks at frame `i`, the middle of three @param {Uint32Array} p @param {Uint32Array} q @param {Uint32Array} r @param {number} i */
+  const judge = (p, q, r, i) => {
+    let k = 0;
+    /** @type {Uint16Array | null} */ let tiles = null;
+    for (let o = 0; o < q.length; o++) if (q[o] !== p[o] && r[o] === p[o]) { heat[o]++; k++; (tiles ??= new Uint16Array(tc * tr))[tileOf[o]]++; }
+    perFrame[i] = k;
+    if (tiles) byTile.set(i, tiles);
+  };
+  /** the crop with the most px that boil: { box, boil, frames: the 3 with most blinks in it } */
+  const placeOf = () => {
+    const at = new Uint32Array(tc * tr);
+    let any = 0;
+    for (let o = 0; o < heat.length; o++) if (heat[o] >= BLINK.many) { at[tileOf[o]]++; any++; }
+    if (!any) return null;
+    const [sw, sh] = BLINK.span, cw = Math.min(sw, tc), ch = Math.min(sh, tr);
+    const sum = (/** @type {ArrayLike<number>} */ v, /** @type {number} */ c, /** @type {number} */ r) => { let s = 0; for (let j = r; j < r + ch; j++) for (let i = c; i < c + cw; i++) s += v[j * tc + i]; return s; };
+    let best = -1, bc = 0, br = 0;
+    for (let r = 0; r + ch <= tr; r++) for (let c = 0; c + cw <= tc; c++) { const s = sum(at, c, r); if (s > best) { best = s; bc = c; br = r; } }
+    const frames = [...byTile].map(([frame, v]) => ({ frame, n: sum(v, bc, br) })).filter((f) => f.n).sort((p, q) => q.n - p.n || p.frame - q.frame).slice(0, 3);
+    return { box: [x0 + bc * T, y0 + br * T, Math.min(cw * T, w - bc * T), Math.min(ch * T, h - br * T)], boil: best, frames };
+  };
+  return {
+    /** @param {Img} img the next frame */
+    add(img) {
+      const c = pack(img);
+      if (a && b) judge(a, b, c, n - 1);
+      if (n === 0) first = c; else if (n === 1) second = c;
+      a = b; b = c; n++;
+    },
+    /**
+     * @param {boolean} [loop] the clip is a whole loop: its last frame is followed by the first
+     * @returns {{ blinks: number, px: number, boil: number, worst: { x: number, y: number, n: number } | null, perFrame: number[], heat: Uint16Array, place: { box: number[], boil: number, frames: { frame: number, n: number }[] } | null }}
+     *   blinks: all of them · px: px that blink at all · boil: px that blink BLINK.many times or more · worst: the px that
+     *   blinks most (frame px) · perFrame: blinks at each frame · heat: blinks per px of the rect · place: the crop to
+     *   look at (frame px), the px that boil in it, the 3 frames with most blinks there (null without a boil)
+     */
+    result(loop = false) {
+      if (loop && n >= 3 && a && b && first && second) { judge(a, b, first, n - 1); judge(b, first, second, 0); }
+      let blinks = 0, px = 0, boil = 0, at = -1;
+      for (let o = 0; o < heat.length; o++) { const v = heat[o]; if (!v) continue; blinks += v; px++; if (v >= BLINK.many) boil++; if (at < 0 || v > heat[at]) at = o; }
+      return { blinks, px, boil, worst: at < 0 ? null : { x: x0 + (at % w), y: y0 + Math.floor(at / w), n: heat[at] }, perFrame: Array.from({ length: n }, (_, i) => perFrame[i] || 0), heat, place: boil ? placeOf() : null };
+    },
+  };
+}
+
+// ---------------------------------------------------------------- probe (shot.mjs --probe)
+
+/**
+ * The views a probe reads, all of one settled frame: the frame and the frame before the palette snap, the paint, where
+ * the px sits, what it is made of and the light on it.
+ */
+export const PROBE_VIEWS = Object.freeze(['final', 'prelut', 'albedo', 'depth', 'normal', 'material', 'occlusion', 'emissive', 'lightstops']);
+
+/** What shadeViews needs of the environment's sun, as plain data (it runs in the page too: shot.mjs). @param {any} s */
+export const sunInfo = (s) => ({ on: !(s && (s.enabled === false || s.intensity === 0)), shadowStrength: s ? s.shadowStrength : undefined, cast: { enabled: !(s && s.cast && s.cast.enabled === false) } });
+
+/** the shadow term (0..1) from which a px counts as lit by the key: 250 of 255 */
+const SHADE_LIT = 0.98;
+
+/**
+ * Which of the key's two shadows holds its light back at a place: the `shadow` view as the page has it, then with the
+ * depth shadows off and with the cast shadows off (env.sun.shadowStrength, env.sun.cast.enabled), and the env as it was.
+ * The two others are only taken when some px of `rects` is shaded.
+ * @param {number[][]} rects [x, y, w, h] in frame px @param {any} sun the environment's own sun
+ * @param {{ patch: (env: any) => Promise<any> | any, view: () => Promise<Img> | Img }} o patch: __px.set({ env }) and a drawn frame; view: the `shadow` view of it
+ * @returns {Promise<{ all: Img, cast: Img | null, depth: Img | null }>} cast: the shadow view with depth shadows off, so what casts
+ */
+export async function shadeViews(rects, sun, o) {
+  const all = await o.view(), W = all.width, strength = Number.isFinite(sun?.shadowStrength) ? sun.shadowStrength : 1, casts = sun?.cast?.enabled !== false;
+  if (!rects.some(([x, y, w, h]) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (all.data[(j * W + i) * 4] < 255 * SHADE_LIT) return true; return false; })) return { all, cast: null, depth: null };
+  await o.patch({ sun: { shadowStrength: 0, cast: { enabled: casts } } }); const cast = await o.view();
+  await o.patch({ sun: { shadowStrength: strength, cast: { enabled: false } } }); const depth = await o.view();
+  await o.patch({ sun: { shadowStrength: strength, cast: { enabled: casts } } });
+  return { all, cast, depth };
+}
+
+/** What a probe says of the key's shadows (shadeViews) at a px, or of the px of a rect. @param {ReturnType<typeof probeFrame>} F @param {any} r probeAt row @returns {string} '' without shade views, or where the key does not go */
+function shadeText(F, r) {
+  const S = F.shade, off = F.info.sun && F.info.sun.on === false;
+  if (!S || (r.rect ? r.fixed >= 100 : r.fixed || r.z > BEHIND_Z)) return '';
+  if (off) return 'shade: the key is off';
+  const at = (/** @type {Img | null} */ im, /** @type {number} */ i) => (im ? im.data[i * 4] / 255 : 1), ao = r.ao > 0.05 ? `; contact occlusion ${r.ao} is baked` : '';
+  if (r.rect) {
+    const [x, y, w, h] = r.rect;
+    let n = 0, d = 0, c = 0;
+    for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) { const o = j * F.W + i; if (at(S.all, o) >= SHADE_LIT) continue; n++; if (at(S.depth, o) < SHADE_LIT) d++; if (at(S.cast, o) < SHADE_LIT) c++; }
+    const pct = (/** @type {number} */ v) => `${Math.round((100 * v) / (w * h))} %`;
+    return `shade: ${n ? `${pct(n)} of it out of the key: ${pct(d)} in a depth shadow, ${pct(c)} in a cast one` : 'the key reaches all of it'}`;
+  }
+  const i = r.y * F.W + r.x, t = at(S.all, i);
+  if (t >= SHADE_LIT) return `shade: none, the key reaches it whole${ao}`;
+  const d = at(S.depth, i), c = at(S.cast, i), says = [];
+  if (d < SHADE_LIT) says.push(`a depth shadow (${d.toFixed(2)}): something nearer up-light of it in the play band, whatever its occ; behind the band (z past ${BEHIND_Z.toFixed(2)}) it takes none`);
+  if (c < SHADE_LIT) says.push(`a cast shadow (${c.toFixed(2)}): a solid up-light of it, or its own body over it (occ 255, OCC_CAST, OCC_COVER)`);
+  return `shade: the key reaches it at ${t.toFixed(2)}: ${says.join(' and ') || 'both shadows together'}${ao}`;
+}
+
+/** sRGB 0..1 -> linear, exact (LIN8 is for bytes) @param {number} v */
+const lin1 = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+/** @param {ArrayLike<number>} d @param {number} p */
+const hexAt = (d, p) => (d[p] << 16) | (d[p + 1] << 8) | d[p + 2];
+/** @param {number} k 0xRRGGBB @returns {[number, number, number]} */
+const labHex = (k) => /** @type {[number, number, number]} */ (rgbToOklab(k >> 16, (k >> 8) & 255, k & 255));
+
+/**
+ * The light on a px, from its bytes in the `lightstops` view (gfx/shaders/lut.glsl.js): albedo x light is the lit
+ * colour before haze, fx, bloom and the grade. That view holds the light in stops and never clips below light 8, so
+ * one byte is 0.035 of a stop: the value is good to about 1 %.
+ * @param {number} r @param {number} g @param {number} b
+ * @returns {{ rgb: [number, number, number], luma: number, stops: number, clipped: boolean }} rgb: linear, 1 = the
+ *   albedo as painted · stops: log2 of the luma (0 = light 1) · clipped: light 8 or more, where the view ends
+ */
+export function lightOf(r, g, b) {
+  const m = Math.max(r, g, b);
+  if (!m) return { rgb: [0, 0, 0], luma: 0, stops: -Infinity, clipped: false };
+  const luma = 2 ** ((m / 255 - 1) * LIGHT_VIEW_STOPS + LIGHT_VIEW_TOP);
+  const x = lin1(r / m), y = lin1(g / m), z = lin1(b / m), k = luma / (0.2126 * x + 0.7152 * y + 0.0722 * z);
+  return { rgb: [x * k, y * k, z * k], luma, stops: Math.log2(luma), clipped: m === 255 };
+}
+
+/** The hue of a light as a colour: its brightest channel at 255. @param {ArrayLike<number>} rgb linear */
+function lightTint(rgb) {
+  const m = Math.max(rgb[0], rgb[1], rgb[2]);
+  return m > 0 ? (linearToSrgb(rgb[0] / m) << 16) | (linearToSrgb(rgb[1] / m) << 8) | linearToSrgb(rgb[2] / m) : 0;
+}
+
+/**
+ * The emissive byte of a px from the `emissive` view (albedo x min(4 emissive, 1); a px that emits nothing is the flat
+ * near-black 0x050505). 64 and more read the same there: `full`. NaN: a black albedo hides it.
+ * @param {number} view 0xRRGGBB @param {number} albedo 0xRRGGBB @returns {{ byte: number, full: boolean }}
+ */
+export function emissiveOf(view, albedo) {
+  if (view === 0x050505) return { byte: 0, full: false };
+  // every channel carries the same factor: the brightest one holds it best
+  const s = [16, 8, 0].reduce((a, b) => (((albedo >> b) & 255) > ((albedo >> a) & 255) ? b : a)), a = (albedo >> s) & 255;
+  const k = a >= 8 ? ((view >> s) & 255) / a : NaN;
+  return { byte: Math.round(Math.min(1, k) * 63.75), full: k >= 0.99 };
+}
+
+/** the colour each material id has in the `material` view, id 0 first (gfx/shaders/lut.glsl.js view 14) */
+const MATERIAL_COLOURS = Array.from({ length: 256 }, (_, id) => (id ? [0, 0.33, 0.67].map((o) => 255 * Math.min(1, Math.max(0, 0.55 + 0.45 * Math.cos(6.2831853 * (id * 0.381966 + o))))) : [30.6, 30.6, 30.6]));
+/** @type {Map<number, number>} */ const materialSeen = new Map();
+/** The material id a colour of the `material` view stands for, or -1 for none. @param {number} k 0xRRGGBB */
+export function materialOf(k) {
+  let id = materialSeen.get(k);
+  if (id === undefined) {
+    const c = [k >> 16, (k >> 8) & 255, k & 255];
+    id = MATERIAL_COLOURS.findIndex((m) => m.every((v, i) => Math.abs(v - c[i]) <= 1));
+    materialSeen.set(k, id);
+  }
+  return id;
+}
+
+/** two palette entries under this apart (dE) look the same: a flip between them is not seen */
+const FLIP_SEEN = 2;
+
+/**
+ * The SNAP MARGIN of a colour that a palette's snap gave entry `index`: how far the colour has to move before it shows
+ * another entry that looks different (FLIP_SEEN), and which one it shows then. In dE (Oklab distance x 100), measured
+ * to the plane half way between the two entries; 0: the colour is already past it (the snap's table has 64 steps a
+ * channel, so an entry a hair farther can win). A px with a small margin blinks under a light that breathes.
+ * @param {ArrayLike<number>} lab the colour @param {ArrayLike<number>[]} entries the palette in Oklab @param {number} index
+ * @returns {{ next: number, margin: number }} next -1, margin Infinity: no entry looks different
+ */
+export function snapMargin(lab, entries, index) {
+  const e = entries[index], d2 = (/** @type {ArrayLike<number>} */ c) => (c[0] - lab[0]) ** 2 + (c[1] - lab[1]) ** 2 + (c[2] - lab[2]) ** 2, own = d2(e);
+  let next = -1, margin = Infinity;
+  for (let i = 0; i < entries.length; i++) {
+    const q = entries[i], gap = Math.hypot(q[0] - e[0], q[1] - e[1], q[2] - e[2]);
+    if (gap * 100 < FLIP_SEEN) continue;
+    const m = Math.max(0, (d2(q) - own) / (2 * gap));
+    if (m < margin) { margin = m; next = i; }
+  }
+  return { next, margin: margin * 100 };
+}
+
+/**
+ * What a probe reads from one settled frame, made once per frame (then probeAt per place).
+ * @param {Record<string, Img>} views PROBE_VIEWS, all of one frame at 1x
+ * @param {{ palette?: { name?: string | null, colors?: ArrayLike<number> | null } | null, mix?: number, frameZ?: number, cam?: { x: number, y: number } | null, layers?: any[] | null, materials?: any[] | null }} [info]
+ *   what the page tells (shot.mjs): the palette in use and the share of a second one, the z of the flat framing band
+ *   (env.frame), the camera, the layer table, the rows of the material table by id. Without the palette's colours the
+ *   entries are the distinct colours of the frame itself (`seen`), when they fit in one palette
+ */
+export function probeFrame(views, info = {}) {
+  const f = views.final, W = f.width, H = f.height;
+  for (const v of PROBE_VIEWS) if (!views[v] || views[v].width !== W || views[v].height !== H) throw new Error(`probe: the "${v}" view is missing or of another size`);
+  const z = depthZ(/** @type {any} */ (views.depth)), bands = info.layers && info.layers.length ? bandsFromLayers(info.layers) : bandsFromDepth(z);
+  const pal = info.palette || null;
+  /** @type {number[] | null} */ let colors = pal && pal.colors ? Array.from(pal.colors) : null;
+  const seen = !!pal && !colors;
+  if (seen) {
+    /** @type {Set<number>} */ const s = new Set();
+    for (let p = 0; p < f.data.length && s.size <= 256; p += 4) s.add(hexAt(f.data, p));
+    colors = s.size <= 256 ? [...s].sort((a, b) => a - b) : null;
+  }
+  /** @type {Map<number, number>} */ const indexOf = new Map();
+  (colors || []).forEach((c, i) => { if (!indexOf.has(c)) indexOf.set(c, i); });
+  return { views, W, H, z, bands, band: bandMap(z, bands), info, colors, seen, indexOf, entries: (colors || []).map(labHex), lut: colors ? getPaletteLUT(colors) : null,
+    name: pal && pal.name ? String(pal.name) : 'palette', /** the shadow views (shadeViews), when taken @type {Awaited<ReturnType<typeof shadeViews>> | null} */ shade: null,
+    /** @type {Map<number, { index: number, dithered: boolean, next: number, margin: number }>} */ snaps: new Map() };
+}
+
+/**
+ * What the snap did with a px, from its colour before the snap and the one it shows. The shader looks the colour up in
+ * the snap table (built here from the same colours) before it is rounded to bytes, so a byte on the edge of a table
+ * cell can stand for either cell: every cell it can stand for is read.
+ *   index     the entry the colour takes without the dither (the one shown, when a cell it can stand for holds it)
+ *   dithered  the px shows the dither partner of that entry instead
+ *   next, margin   snapMargin from `index`
+ * @param {ReturnType<typeof probeFrame>} F with colours @param {number} pre before the snap, 0xRRGGBB @param {number} fin as shown
+ * @returns {{ index: number, dithered: boolean, next: number, margin: number }}
+ */
+function snapIn(F, pre, fin) {
+  const key = pre * 0x1000000 + fin, had = F.snaps.get(key);
+  if (had) return had;
+  const { size: N, data } = /** @type {import('../../assets/engine/gfx/palette.js').PaletteLUT} */ (F.lut), pal = /** @type {number[]} */ (F.colors);
+  const cell = (/** @type {number} */ v) => Math.max(0, Math.min(N - 1, Math.floor((v / 255) * N))), ch = [pre >> 16, (pre >> 8) & 255, pre & 255];
+  const at = (/** @type {number} */ r, /** @type {number} */ g, /** @type {number} */ b) => (r + N * (g + N * b)) * 4;
+  let index = data[at(cell(ch[0]), cell(ch[1]), cell(ch[2]))], shown = false, partner = false;
+  for (let k = 0; k < 8 && !shown; k++) {
+    const p = at(cell(ch[0] + (k & 1) - 0.5), cell(ch[1] + ((k >> 1) & 1) - 0.5), cell(ch[2] + (k >> 2) - 0.5));
+    if (pal[data[p]] === fin) { index = data[p]; shown = true; } else if (pal[data[p + 1]] === fin) partner = true;
+  }
+  const s = { index, dithered: partner && !shown, ...snapMargin(labHex(pre), F.entries, index) };
+  F.snaps.set(key, s);
+  return s;
+}
+
+/** The index of the palette entry that is this colour exactly, or -1. @param {ReturnType<typeof probeFrame>} F @param {number} k */
+const entryOf = (F, k) => (F.indexOf.has(k) ? /** @type {number} */ (F.indexOf.get(k)) : -1);
+
+/** p10, p50, p90 of a list, `digits` after the point @param {number[]} v @param {number} digits @returns {number[]} */
+function tenths(v, digits) {
+  const s = [...v].sort((a, b) => a - b), at = (/** @type {number} */ q) => s[Math.min(s.length - 1, Math.round(q * (s.length - 1)))];
+  return [0.1, 0.5, 0.9].map((q) => +at(q).toFixed(digits));
+}
+
+/** The commonest colours of a list with their share in %. @param {number[]} v @param {number} n */
+function commonest(v, n) {
+  /** @type {Map<number, number>} */ const m = new Map();
+  for (const k of v) m.set(k, (m.get(k) || 0) + 1);
+  const all = [...m].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+  return { kinds: all.length, top: all.slice(0, n).map(([k, c]) => ({ k, share: +((100 * c) / v.length).toFixed(1) })) };
+}
+
+/**
+ * The step a px of a material that keeps to a ramp shows. @param {any} row its materialProps @param {number} final 0xRRGGBB
+ * @returns {{ step: number, of: number, ramp: number, ramps: number } | null} step 0 … of - 1 on ramp 0 … ramps - 1, -1: something
+ *   in front takes the px · null: its material keeps to none
+ */
+function heldStep(row, final) {
+  if (!row || !row.ramp) return null;
+  const list = Array.isArray(row.ramp[0]) ? row.ramp : [row.ramp], r = list.findIndex((/** @type {number[]} */ c) => c.includes(final));
+  return { step: r < 0 ? -1 : list[r].indexOf(final), of: list[Math.max(0, r)].length, ramp: r, ramps: list.length };
+}
+
+/**
+ * One px, or a rect of px, through the whole pipeline: its paint, the light on it, the colour before the palette snap
+ * and the entry shown. Plain data, the same bytes for the same frame.
+ * @param {ReturnType<typeof probeFrame>} F @param {number[]} rect [x, y, w, h] in px of the frame (1 x 1: one px)
+ * @returns {any} one px: { x, y, albedo, light: { x, stops, tint, clipped } | null, prelut, final, entry (the final's index, -1: none),
+ *   nearest (the entry the colour takes without the dither), dithered (the final is that entry's dither partner), flips: { index,
+ *   hex, margin } | null, plane, z, normal, material, props, unlit, held (heldStep), ao, emissive, fixed, world }. light null: the px takes
+ *   none (unlit, sky, or in the flat framing band: `fixed` says which). A rect: { rect, px, planes, albedo, light, prelut,
+ *   final, near } with p10 / p50 / p90 and the commonest colours; near: % of its px within 1 dE of flipping to another entry
+ */
+export function probeAt(F, rect) {
+  const [x0, y0, w, h] = rect, { W, H } = F;
+  if (!(w > 0 && h > 0 && x0 >= 0 && y0 >= 0 && x0 + w <= W && y0 + h <= H)) throw new RangeError(`${w === 1 && h === 1 ? `${x0},${y0}` : rect.join(',')} is not inside the ${W}x${H} frame`);
+  const V = F.views, at = (/** @type {string} */ v, /** @type {number} */ p) => hexAt(V[v].data, p), hex = hexOf;
+  const read = (/** @type {number} */ x, /** @type {number} */ y) => {
+    const i = y * W + x, p = i * 4, depth = at('depth', p), empty = depth === 0x660066, zb = empty ? 0 : 255 - V.depth.data[p];
+    const material = zb === 255 || empty ? 0 : materialOf(at('material', p)), row = F.info.materials && F.info.materials[material] ? F.info.materials[material] : null;
+    const unlit = zb === 255 || !!(row && row.unlit), frame = !unlit && !!F.info.frameZ && zb / 255 < F.info.frameZ && !empty;
+    const albedo = at('albedo', p), light = unlit || frame || empty ? null : lightOf(V.lightstops.data[p], V.lightstops.data[p + 1], V.lightstops.data[p + 2]);
+    return { i, p, empty, zb, material, row, unlit, frame, albedo, light, prelut: at('prelut', p), final: at('final', p) };
+  };
+  if (w === 1 && h === 1) {
+    const q = read(x0, y0), b = F.bands[F.band[q.i]], emis = q.empty ? { byte: 0, full: false } : emissiveOf(at('emissive', q.p), q.albedo);
+    // (a px whose material keeps to a ramp is not snapped: its lightness picks a step of that ramp)
+    const held = heldStep(q.row, q.final), s = F.colors && !held ? snapIn(F, q.prelut, q.final) : null, e = entryOf(F, q.final), cam = F.info.cam || null, palHex = (/** @type {number} */ i) => hex(/** @type {number[]} */ (F.colors)[i]);
+    return { x: x0, y: y0, albedo: hex(q.albedo),
+      light: q.light && { x: +q.light.luma.toPrecision(3), stops: +q.light.stops.toFixed(2), tint: hex(lightTint(q.light.rgb)), clipped: q.light.clipped },
+      prelut: hex(q.prelut), final: hex(q.final), entry: e, nearest: s ? { index: s.index, hex: palHex(s.index) } : null,
+      dithered: !!s && s.dithered,
+      flips: s && s.next >= 0 ? { index: s.next, hex: palHex(s.next), margin: +s.margin.toFixed(2) } : null,
+      plane: q.empty ? 'empty' : q.zb === 255 ? 'sky' : b ? b.name : '?', z: +(q.zb / 255).toFixed(3),
+      normal: q.zb === 255 || q.empty ? null : [+((V.normal.data[q.p] - 128) / 127).toFixed(2), +((V.normal.data[q.p + 1] - 128) / 127).toFixed(2)],
+      material: q.material, props: q.row, unlit: q.unlit, held, ao: q.zb === 255 || q.empty ? 0 : +(1 - V.occlusion.data[q.p] / 255).toFixed(2),
+      emissive: emis.byte, emissiveFull: emis.full, fixed: q.empty ? 'empty' : q.zb === 255 ? 'sky' : q.unlit ? 'unlit' : q.frame ? 'frame' : '',
+      world: cam && b && b.name === 'play' ? [Math.floor(cam.x) + x0, Math.floor(cam.y) + y0] : null };
+  }
+  /** @type {number[]} */ const alb = [], pre = [], fin = [], lum = [];
+  /** @type {Map<string, number>} */ const planes = new Map();
+  let near = 0, fixed = 0;
+  for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) {
+    const q = read(x, y), b = F.bands[F.band[q.i]], name = q.empty ? 'empty' : q.zb === 255 ? 'sky' : b ? b.name : '?';
+    alb.push(q.albedo); pre.push(q.prelut); fin.push(q.final);
+    if (q.light) lum.push(q.light.luma); else fixed++;
+    if (F.colors && !heldStep(q.row, q.final) && snapIn(F, q.prelut, q.final).margin < 1) near++;
+    planes.set(name, (planes.get(name) || 0) + 1);
+  }
+  const n = alb.length, L = (/** @type {number[]} */ v) => tenths(v.map((k) => 100 * labHex(k)[0]), 1), pct = (/** @type {number} */ c) => +((100 * c) / n).toFixed(1);
+  const ca = commonest(alb, 4), cf = commonest(fin, 4);
+  return { rect: [x0, y0, w, h], px: n, planes: Object.fromEntries([...planes].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([k, c]) => [k, pct(c)])),
+    albedo: { L: L(alb), colours: ca.kinds, top: ca.top.map((t) => ({ hex: hex(t.k), share: t.share })) },
+    light: lum.length ? { x: tenths(lum, 3) } : null, fixed: pct(fixed), prelut: { L: L(pre) },
+    final: { L: L(fin), colours: cf.kinds, top: cf.top.map((t) => ({ hex: hex(t.k), entry: entryOf(F, t.k), share: t.share })) },
+    near: F.colors ? pct(near) : null };
+}
+
+/**
+ * A probe row as two lines: the chain paint → light → before the snap → palette entry, then what the px is; with shade
+ * views (F.shade) a third, what holds the key back: a cast shadow, a depth shadow, contact.
+ * @param {ReturnType<typeof probeFrame>} F @param {any} r a probeAt row @returns {string[]}
+ */
+export function probeLines(F, r) {
+  const shade = shadeText(F, r), tail = shade ? [shade] : [];
+  const entry = (/** @type {number} */ i) => (i < 0 ? '' : ` ${F.name}[${i}]`), times = (/** @type {number} */ v) => `x${v >= 10 ? v.toFixed(1) : v.toFixed(2)}`;
+  const none = { unlit: 'none (an unlit material: the paint is the final tone)', sky: 'none (sky: painted as it shows)', frame: 'none (the framing band: one fixed tone, env.frame)', empty: 'none (nothing is drawn here)' };
+  if (!r.rect) {
+    const l = r.light;
+    const shown = !F.colors ? (F.seen ? ' (more colours than a palette holds)' : ' (no palette: env.palette is not set)')
+      : r.entry < 0 ? `, in no entry of ${F.seen ? 'the frame' : `"${F.name}"`} (UI over it, or a cross-fade of two palettes)`
+        : `${entry(r.entry)}${r.dithered ? `, dithered between it and ${r.nearest.hex}` : r.flips ? ` · flips to ${r.flips.hex} after ${r.flips.margin.toFixed(1)} dE` : ''}`;
+    const other = Object.entries(r.props ?? {}).filter(([k, v]) => k !== 'ramp' && v !== F.info.materials?.[0]?.[k]).map(([k, v]) => (v === true ? k : v === false ? `no ${k}` : `${k} ${v}`)).join(', ');
+    const h = r.held, facts = [`${r.plane}${r.plane === 'sky' || r.plane === 'empty' ? '' : ` z ${r.z}`}`, r.normal ? `normal ${r.normal.join(',')}` : '',
+      !h ? '' : h.step < 0 ? 'its material keeps to a ramp, something in front takes the px' : `keeps to its ramp: step ${h.step} of 0 … ${h.of - 1}${h.ramps > 1 ? `, ramp ${h.ramp + 1} of ${h.ramps}` : ''}`,
+      r.material > 0 ? `material ${r.material}${other ? ` (${other})` : ''}` : '',
+      r.ao > 0 ? `occlusion ${r.ao}` : '', Number.isNaN(r.emissive) ? 'emits (black paint hides how much)' : r.emissive > 0 ? `emissive ${r.emissive}${r.emissiveFull ? ' or more' : ''}` : '', r.world ? `world ${r.world.join(',')}` : ''];
+    return [`${r.x},${r.y}  albedo ${r.albedo} · light ${l ? `${times(l.x)}${l.clipped ? ' or more' : ''} (${l.stops >= 0 ? '+' : ''}${l.stops.toFixed(1)} stops) ${l.tint}` : none[/** @type {'unlit'} */ (r.fixed)]} · before the snap ${r.prelut} · final ${r.final}${shown}`,
+      facts.filter(Boolean).join(' · '), ...tail];
+  }
+  const more = (/** @type {number} */ n, /** @type {number} */ k) => (n > k ? `, ${n - k} more` : ''), tri = (/** @type {number[]} */ v, /** @type {(v: number) => string} */ f) => v.map(f).join(' / ');
+  return [`${r.rect.join(',')}  albedo ${r.albedo.top.map((/** @type {any} */ t) => `${t.hex} ${t.share} %`).join(', ')}${more(r.albedo.colours, r.albedo.top.length)} · light ${r.light ? tri(r.light.x, times) : 'none'}${r.fixed && r.light ? ` (${r.fixed} % of it takes none)` : ''} · final ${r.final.top.map((/** @type {any} */ t) => `${t.hex}${entry(t.entry)} ${t.share} %`).join(', ')}${more(r.final.colours, r.final.top.length)}`,
+    `${r.px} px: ${Object.entries(r.planes).map(([k, v]) => `${k} ${v} %`).join(', ')} · L p10 / p50 / p90: albedo ${tri(r.albedo.L, (v) => v.toFixed(0))}, before the snap ${tri(r.prelut.L, (v) => v.toFixed(0))}, final ${tri(r.final.L, (v) => v.toFixed(0))}${r.near === null ? '' : ` · ${r.near} % of the px flip to another entry within 1 dE`}`, ...tail];
+}
+
+/** the paints a swatch reads: at most `max` of a plane, each on `share` % of its px or more · tilt: % of the px that carry
+ *  a normal from which the plane has lit and shade sides · near: how far in z a play-plane layer's px lie from it */
+const SWATCH = Object.freeze({ max: 24, share: 0.2, tilt: 2, near: 0.025 });
+
+/**
+ * The paints of one plane of a frame, as ramps: every colour of its albedo that holds SWATCH.share of it or more, the
+ * commonest SWATCH.max of them, each with its share and its material (a colour used in two materials is two paints: they
+ * take the light differently).
+ * @param {ReturnType<typeof probeFrame>} F @param {string} plane a layer or a plane by name, or a depth ("0.8")
+ * @param {Img | null} [giView] the page's `gi` view: the bounce light the plane's px take, when it takes any
+ * @returns {{ name: string, z: number, px: number, share: number, facings: ('front' | 'key' | 'away')[], gi: number | null, left: number, over: number,
+ *   ramps: { name: string, paints: { k: number, share: number, mat: number, note: string }[] }[] }} gi: its median colour in that view
+ *   (0xRRGGBB), null behind the play plane · left: px of the plane whose colour is not among the paints, % · over: how many
+ *   colours of SWATCH.share or more are among those · throws when
+ *   the frame shows no px of it
+ */
+export function planePaints(F, plane, giView = null) {
+  const named = (F.info.layers || []).find((/** @type {any} */ l) => l && String(l.name) === plane), depth = Number(plane), own = plane.trim() !== '' && depth > 0 && depth <= 1;
+  const bi = F.bands.findIndex((b) => (own ? depth >= b.z0 && depth < b.z1 : b.name.toLowerCase() === plane.toLowerCase()));
+  const z = own ? depth : named ? +named.z : NaN, k = bi >= 0 ? bi : F.bands.findIndex((b) => z >= b.z0 && z < b.z1), band = F.bands[k];
+  if (!band) throw new RangeError(`no plane "${plane}" (planes: ${F.bands.map((b) => b.name).join(', ')}${(F.info.layers || []).length ? `; layers: ${F.info.layers.map((/** @type {any} */ l) => l.name).join(', ')}` : ''}; or a depth, 0.8)`);
+  // (on the play plane a layer or a depth is the px beside it; a word that is the plane's name too reads all of the plane)
+  const front = band.name === 'play' || band.name === 'fore', exact = front && Number.isFinite(z) && (own || bi < 0), { albedo, normal, material } = F.views;
+  /** @type {number[]} */ const px = [], zs = [];
+  for (let i = 0; i < F.z.length; i++) if (F.band[i] === k && (!exact || Math.abs(F.z[i] - z) <= SWATCH.near)) { px.push(i); zs.push(F.z[i]); }
+  if (!px.length) throw new RangeError(`no px of "${plane}" in this frame (planes with px: ${[...new Set(F.bands.filter((b, j) => F.band.includes(j)).map((b) => b.name))].join(', ')})`);
+  /** px per colour and material, keyed colour * 256 + id @type {Map<number, number>} */ const by = new Map();
+  let tilted = 0;
+  for (const i of px) {
+    const key = hexAt(albedo.data, i * 4) * 256 + Math.max(0, materialOf(hexAt(material.data, i * 4)));
+    by.set(key, (by.get(key) || 0) + 1);
+    if (Math.hypot(normal.data[i * 4] - 128, normal.data[i * 4 + 1] - 128) > 19) tilted++;                   // 0.15 of a normal
+  }
+  const N = px.length, common = [...by].filter(([, n]) => (100 * n) / N >= SWATCH.share).sort((a, b) => b[1] - a[1] || a[0] - b[0]), kept = common.slice(0, SWATCH.max);
+  const note = (/** @type {number} */ id) => { const m = id && F.info.materials ? F.info.materials[id] : null; return !id ? '' : m && m.unlit ? 'unlit' : `material ${id}`; };
+  const entries = kept.map(([key, n]) => { const k = Math.floor(key / 256), mat = key % 256; return { ...colorEntry(...labHex(k), n / N), k, mat, note: note(mat) }; });
+  const med = (/** @type {number[]} */ v) => v.sort((a, b) => a - b)[v.length >> 1], g = front && giView ? [0, 1, 2].map((c) => med(px.map((i) => giView.data[i * 4 + c]))) : null;
+  return { name: plane, z: Number.isFinite(z) ? z : +med(zs).toFixed(3), px: N, share: +((100 * N) / F.z.length).toFixed(1), facings: (100 * tilted) / N >= SWATCH.tilt ? ['front', 'key', 'away'] : ['front'],
+    gi: g ? (g[0] << 16) | (g[1] << 8) | g[2] : null, left: +(100 - (100 * kept.reduce((n, [, c]) => n + c, 0)) / N).toFixed(1), over: common.length - kept.length,
+    ramps: buildRamps(entries).map((/** @type {any} */ r) => ({ name: r.name, paints: r.colors.map((/** @type {any} */ c) => ({ k: c.k, share: +(100 * c.share).toFixed(1), mat: c.mat, note: c.note })) })) };
+}
+
+/**
+ * A plane's paints with what each shows, as lines: per ramp and paint its share, and per facing the colour before the
+ * snap and the palette entry it lands on; then which paints the snap makes one.
+ * @param {ReturnType<typeof planePaints>} P @param {{ shown: number, snap: { hex: number } | null }[][]} rows per paint, in
+ *   the order of P.ramps, one row per facing (gfx/shade.js rampShown) @returns {string[]}
+ */
+export function swatchLines(P, rows) {
+  const says = { front: 'front', key: 'to the key', away: 'away from it' }, all = P.ramps.flatMap((r) => r.paints), wide = 20;
+  const lines = [`${P.name} (z ${P.z}, ${P.share} % of the frame): ${all.length} paint(s) and what each shows there, before → after the palette snap (no lamp, cast shadow, shaft, fx or bloom)`,
+    `  ${'ramp'.padEnd(9)} ${'paint'.padEnd(9)} ${'of it'.padStart(7)}   ${P.facings.map((f) => says[f].padEnd(wide)).join('')}`.trimEnd()];
+  let i = 0;
+  for (const r of P.ramps) r.paints.forEach((p, j) => { const q = rows[i++]; lines.push(`  ${(j ? '' : r.name).padEnd(9)} ${hexOf(p.k).padEnd(9)} ${`${p.share} %`.padStart(7)}   ${q.map((c) => `${hexOf(c.shown)}${c.snap ? ` → ${hexOf(c.snap.hex)}` : ''}`.padEnd(wide)).join('')}${p.note ? ` ${p.note}` : ''}`.trimEnd()); });
+  P.facings.forEach((f, k) => {
+    if (!rows.length || !rows[0][k].snap) return;
+    /** @type {Map<number, number[]>} */ const to = new Map();
+    all.forEach((p, n) => { const e = /** @type {any} */ (rows[n][k].snap).hex; if (!to.has(e)) to.set(e, []); /** @type {number[]} */ (to.get(e)).push(p.k); });
+    // paints a viewer can tell apart that become one entry
+    const lost = [...to].filter(([, ks]) => ks.some((a) => ks.some((b) => Math.hypot(...labHex(a).map((v, n) => v - labHex(b)[n])) * 100 >= FLIP_SEEN)));
+    lines.push(`  ${says[f]}: ${all.length} paint(s) show as ${to.size} palette entr${to.size === 1 ? 'y' : 'ies'}${lost.length ? `; the snap makes one of ${lost.slice(0, 4).map(([e, ks]) => `${ks.map(hexOf).join(', ')} (${hexOf(e)})`).join(' · ')}${lost.length > 4 ? ` and ${lost.length - 4} more` : ''}` : ''}`);
+  });
+  if (P.left >= 0.1) lines.push(`  ${P.left} % of its px have other colours, ${P.over ? `${P.over} of them on ${SWATCH.share} % of it or more: these are the ${SWATCH.max} commonest` : `each on under ${SWATCH.share} % of it`}`);
+  return lines;
+}
+
 // ---------------------------------------------------------------- look list
 
 /**
@@ -966,6 +1418,7 @@ export function clipLine(g) {
  * @property {any} [env] the page's light environment as the page set it (litClamp, lights.dither); a field it does
  *   not set has the engine's default. No env at all (a picture from a file): what needs it is not read
  * @property {ArrayLike<number>} [unlit] the ids of the page's unlit materials (gfx/material.js), read with views.material
+ * @property {ArrayLike<number>} [held] the ids of those that keep to a ramp (materialProps(id).ramp): no snap moves their px
  * @property {{ cam?: { x: number, y: number } | null, boxes?: any[] }} [entry] a game before any input: the camera
  *   (its left, top in world px) and the page's boxes then (the hero: role 'hero', else the first)
  * @property {any} [trace] a game, one direction held from the start: { dir, world: [w, h], view: [w, h], w, off, rows }
@@ -1076,6 +1529,7 @@ function lookContext(inp) {
     }
   }
   const material = fits(v.material), unlit = material && inp.unlit ? unlitMask(/** @type {any} */ (material), inp.unlit) : null;
+  const held = material && inp.held && inp.held.length ? unlitMask(/** @type {any} */ (material), inp.held) : null;
   const share = new Float64Array(bands.length);
   if (bmap) { for (let i = 0; i < N; i++) if (bmap[i] >= 0) share[bmap[i]]++; for (let k = 0; k < share.length; k++) share[k] = (100 * share[k]) / Math.max(1, N); }
   const sky = bands.map((b) => !!b.sky);
@@ -1083,7 +1537,7 @@ function lookContext(inp) {
   const plan = inp.plan && typeof inp.plan === 'object' ? inp.plan : null;
   /** @type {number[] | null} */ let view = Array.isArray(inp.view) && inp.view.length === 4 ? inp.view : null;
   if (!view && plan) view = firstView(plan);
-  return { W, H, N, fits, final: fits(v.final), albedo: alb, prelut: pre, shadow: fits(v.shadow), normal: fits(v.normal), light, LV, lum, read, z, bands, bmap, share, sky, unlit, plan, view };
+  return { W, H, N, fits, final: fits(v.final), albedo: alb, prelut: pre, shadow: fits(v.shadow), normal: fits(v.normal), light, LV, lum, read, z, bands, bmap, share, sky, unlit, held, plan, view };
 }
 
 /**
@@ -1157,26 +1611,49 @@ export function loneRow(v) {
   return { ok: false, measure: `${full(bad)}; ${rest}${all}`, short: bad.map((t) => `${t.text}, limit ${t.limit} %`).join(', ') };
 }
 
-/** plane-shares: what each depth plane holds of the frame, and the near plane's tones and edge. @param {ReturnType<typeof lookContext>} C */
+/**
+ * The dark frame at the foot of a picture: both lower corners (a seventh of the width, a fifth of the height) dark over a third and more, the foot
+ * between them less than half as much. '' when there is none, else what it says. @param {{ width: number, height: number, data: ArrayLike<number> }} im
+ */
+export function darkCorners(im) {
+  const W = im.width, H = im.height, d = im.data, y0 = Math.round(H * 0.8), at = (/** @type {number} */ a, /** @type {number} */ b) => {
+    let n = 0, dark = 0;
+    for (let y = y0; y < H; y++) for (let x = Math.round(W * a); x < Math.round(W * b); x++) { const i = (y * W + x) * 4; n++; if (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2] < 34) dark++; }
+    return n ? dark / n : 0;
+  };
+  const l = at(0, 1 / 7), r = at(6 / 7, 1), mid = at(0.3, 0.7);
+  if (l < 0.35 || r < 0.35 || mid > Math.min(l, r) / 2) return '';
+  return `both lower corners are dark (${Math.round(l * 100)} % and ${Math.round(r * 100)} % of them, ${Math.round(mid * 100)} % of the foot between): leave the edges open, or close them another way (closeShape; ref.mjs scenes 8.10); "Edges: dark corners" in DECISIONS.md when the user asked for it`;
+}
+
+/**
+ * plane-shares: what each depth plane holds of the frame, and the near plane's tones and edge. A view seen through an
+ * opening (seenThrough: one window in a room) is judged on the opening: its far planes by their share of it, and the
+ * play plane with the sky is then not held to PLANE_LIGHT.pair. @param {ReturnType<typeof lookContext>} C
+ */
 function planeSharesCheck(C) {
   if (!C.bmap) return null;
-  const P = PLANE_LIGHT, T = LOOK_LIMITS, { W, H, N, bmap, bands, share } = C;
+  const P = PLANE_LIGHT, T = LOOK_LIMITS, { W, H, N, bmap, bands, share } = C, thr = seenThrough(bmap, bands, W, H);
   let sky = 0, play = 0, opaque = 0;
   /** @type {string[]} */ const thin = [], all = [], bad = [];
   bands.forEach((b, k) => {
     if (!(share[k] > 0)) return;
-    all.push(`${b.name} ${pct1(share[k])} %`);
+    const far = b.name !== 'play' && b.name !== 'fore', held = thr && far ? thr.of[k] : share[k];
+    if (!thr || !far) all.push(`${b.name} ${pct1(share[k])} %`);
     if (b.sky) { sky += share[k]; return; }
     opaque += share[k];
     if (b.name === 'play') play += share[k];
-    else if (b.name !== 'fore' && share[k] < P.sliver) thin.push(`${b.name} ${pct1(share[k])} %`);
+    else if (far && held < P.sliver) thin.push(`${b.name} ${pct1(held)} %`);
   });
   if (!(opaque > 0)) return null;
-  if (thin.length) bad.push(`${listOf(thin)} of the frame (a plane behind the play plane: ${P.sliver} % or more)`);
-  if (play > 0 && sky + play > P.pair) bad.push(`sky ${pct1(sky)} % + play ${pct1(play)} % = ${pct1(sky + play)} % (${P.pair} % at most)`);
+  if (thr) all.push(`through an opening of ${pct1(thr.share)} % of the frame: ${bands.flatMap((b, k) => (thr.of[k] > 0 ? [`${b.name} ${pct1(thr.of[k])} %`] : [])).join(', ')} of it`);
+  if (thin.length) bad.push(thr ? `${listOf(thin)} of the opening (${pct1(thr.share)} % of the frame: a window, a doorway; a plane seen through it holds ${P.sliver} % or more of it: fewer planes there, or taller ones)` : `${listOf(thin)} of the frame (a plane behind the play plane: ${P.sliver} % or more; lower what stands before it, or join it to its neighbour)`);
+  if (!thr && play > 0 && sky + play > P.pair) bad.push(`sky ${pct1(sky)} % + play ${pct1(play)} % = ${pct1(sky + play)} % (${P.pair} % at most)`);
+  const corners = C.final && !/^\W*dark/i.test(C.edges) ? darkCorners(C.final) : '';
+  if (corners) bad.push(corners);
   const fk = bands.findIndex((b) => b.name === 'fore');
   if (fk >= 0 && share[fk] > 0) {
-    if (share[fk] < P.nearLo || share[fk] > P.nearHi) bad.push(`the near plane holds ${pct1(share[fk])} % (${P.nearLo} to ${P.nearHi} %)`);
+    if (share[fk] > P.nearHi) bad.push(`the near plane holds ${pct1(share[fk])} % (${P.nearHi} % at most)`);
     // its tones in the frame, shape by shape: a connected part of the near plane at one depth (two layers that touch
     // are two shapes) that holds T.nearShape % of the frame is one tone when under two colours hold T.nearTone % of
     // it and its commonest holds T.nearOne %; so a flat cut-out is named beside a modelled near mass. A near plane
@@ -1472,7 +1949,8 @@ function twoValuesCheck(C) {
 function headroomCheck(C, inp) {
   if (!C.LV || !C.final) return null;
   const T = LOOK_LIMITS, { N, bmap } = C, clamp = clampOf(inp), rgb = /** @type {Float32Array} */ (C.LV.rgb), ad = C.albedo ? C.albedo.data : null, fd = C.final.data;
-  const lit = (/** @type {number} */ i) => !((bmap && (bmap[i] < 0 || C.sky[bmap[i]])) || (C.unlit && C.unlit[i]));
+  // (a px that keeps to a ramp is not clamped: rampEnds asks whether that ramp goes far enough)
+  const lit = (/** @type {number} */ i) => !((bmap && (bmap[i] < 0 || C.sky[bmap[i]])) || (C.unlit && C.unlit[i]) || (C.held && C.held[i]));
   const keyOf = (/** @type {Uint8Array | Uint8ClampedArray} */ d, /** @type {number} */ i) => (d[i * 4] << 16) | (d[i * 4 + 1] << 8) | d[i * 4 + 2];
   /** @type {Map<number, number>[]} */ const cols = [new Map(), new Map()];
   const at = [0, 0];
@@ -1487,7 +1965,7 @@ function headroomCheck(C, inp) {
     if (known) { at[0]++; cols[0].set(key, (cols[0].get(key) ?? 0) + 1); }
     if (top) { at[1]++; cols[1].set(key, (cols[1].get(key) ?? 0) + 1); }
   }
-  if (!n) return null;
+  if (!n) return C.held ? { ok: true, measure: 'every lit surface keeps to a ramp of its own, which no clamp touches (one whose ramp ends too early is named: RAMP ENDS?)' } : null;
   const limit = `one colour: under ${T.collapse} % of them, or under ${T.collapseFrame} % of the frame`;
   const nearClamp = (/** @type {number} */ col) => Math.max(LIN8[col >> 16], LIN8[(col >> 8) & 255], LIN8[col & 255]) >= T.nearCap * Math.min(1, clamp);
   const sets = [0, 1].map((k) => {
@@ -1544,7 +2022,7 @@ function headroomSurfaces(C, inp) {
   if (!C.LV || !C.final || !C.lum || !C.z || !C.bmap) return { bad, most, read: false };
   const T = LOOK_LIMITS, { W, H, N, bmap, z } = C, clamp = clampOf(inp), envKnown = !!(inp.env && typeof inp.env === 'object'), cap = Math.min(1, clamp);
   const rgb = /** @type {Float32Array} */ (C.LV.rgb), lum = C.lum, ad = C.albedo ? C.albedo.data : null, fd = C.final.data, pd = C.prelut ? C.prelut.data : null, sd = pd || fd;
-  const lit = (/** @type {number} */ i) => !(bmap[i] < 0 || C.sky[bmap[i]] || (C.unlit && C.unlit[i]));
+  const lit = (/** @type {number} */ i) => !(bmap[i] < 0 || C.sky[bmap[i]] || (C.unlit && C.unlit[i]) || (C.held && C.held[i]));
   const keyOf = (/** @type {Uint8Array | Uint8ClampedArray} */ d, /** @type {number} */ i) => (d[i * 4] << 16) | (d[i * 4 + 1] << 8) | d[i * 4 + 2];
   const topOf = (/** @type {Uint8Array | Uint8ClampedArray} */ d, /** @type {number} */ p) => Math.max(LIN8[d[p]], LIN8[d[p + 1]], LIN8[d[p + 2]]);
   /** @type {Map<number, number[]>} */ const memo = new Map();
@@ -1661,6 +2139,22 @@ function planLampBodies(plan) {
 }
 
 /**
+ * Does the palette snap move a colour to another hue? By LOOK_LIMITS, from the colour before the snap to the one shown:
+ * 1 both are coloured and their hues are apart, or one is near grey and they are far apart in the a, b plane · 3 a pale
+ * hue is lost (it went grey, or to the other side) · 0 it keeps its hue. Read by lamp-ramps and tone.mjs report.
+ * @param {ArrayLike<number>} a before, Oklab @param {ArrayLike<number>} b after @returns {0 | 1 | 3}
+ */
+export function snapMoves(a, b) {
+  const T = LOOK_LIMITS, ca = Math.hypot(a[1], a[2]), cb = Math.hypot(b[1], b[2]), dab = Math.hypot(a[1] - b[1], a[2] - b[2]);
+  if (ca >= T.chroma && cb >= T.chroma) {
+    let dh = Math.abs(Math.atan2(a[2], a[1]) - Math.atan2(b[2], b[1])) * (180 / Math.PI);
+    if (dh > 180) dh = 360 - dh;
+    if (dh >= T.hue && dab >= T.ab) return 1;
+  } else if (dab >= T.grey) return 1;
+  return ca >= T.pale && dab >= T.paleAb && dab >= T.paleMove * ca && a[1] * b[1] + a[2] * b[2] < T.paleKeep * ca * ca ? 3 : 0;
+}
+
+/**
  * lamp-ramps: what the palette snap does round a lamp, lamp bodies, the lights' dither. Two things are read from
  * prelut against the frame. (1) HUE: a connected area whose px move in hue at the snap (LOOK_LIMITS.hue, ab, grey).
  * (2) A GLOW'S RIM, with the albedo and light views and the page's light environment (its litClamp, the default
@@ -1707,14 +2201,9 @@ function lampRampsCheck(C, inp) {
     const lampAt = (/** @type {number} */ x, /** @type {number} */ y) => lamps.findIndex((l) => Math.hypot(x - l.x, y - l.y) <= l.r);
     // mv: 1 a px that moves in hue · 3 a pale px in a lamp's radius that loses its hue (and does not move by the first rule)
     for (let i = 0, p = 0; i < N; i++, p += 4) {
-      if (pd[p] === fd[p] && pd[p + 1] === fd[p + 1] && pd[p + 2] === fd[p + 2]) continue;
-      const a = lab(pd, p), b = lab(fd, p), ca = Math.hypot(a[1], a[2]), cb = Math.hypot(b[1], b[2]), dab = Math.hypot(a[1] - b[1], a[2] - b[2]);
-      if (ca >= T.chroma && cb >= T.chroma) {
-        let dh = Math.abs(Math.atan2(a[2], a[1]) - Math.atan2(b[2], b[1])) * (180 / Math.PI);
-        if (dh > 180) dh = 360 - dh;
-        if (dh >= T.hue && dab >= T.ab) mv[i] = 1;
-      } else if (dab >= T.grey) mv[i] = 1;
-      if (!mv[i] && lamps.length && ca >= T.pale && dab >= T.paleAb && dab >= T.paleMove * ca && a[1] * b[1] + a[2] * b[2] < T.paleKeep * ca * ca && lampAt(i % W, Math.floor(i / W)) >= 0) mv[i] = 3;
+      if ((pd[p] === fd[p] && pd[p + 1] === fd[p + 1] && pd[p + 2] === fd[p + 2]) || (C.held && C.held[i])) continue;
+      const m = snapMoves(lab(pd, p), lab(fd, p));
+      if (m === 1 || (m === 3 && lamps.length && lampAt(i % W, Math.floor(i / W)) >= 0)) mv[i] = m;
     }
     // the largest connected area that moves
     let best = 0, bx0 = 0, by0 = 0, bx1 = 0, by1 = 0, areas = 0;
@@ -1789,7 +2278,7 @@ function lampRampsCheck(C, inp) {
       const atCap = (/** @type {number} */ i) => top1[i] === 1 || Math.max(LIN8[ad[i * 4]] * rgb[i * 3], LIN8[ad[i * 4 + 1]] * rgb[i * 3 + 1], LIN8[ad[i * 4 + 2]] * rgb[i * 3 + 2]) >= clamp * T.nearCap;
       const cell = new Int32Array(cw * ch), beside = new Int32Array(N).fill(-1);
       const cap = clamp * T.over, topOf = (/** @type {number} */ p) => Math.max(LIN8[pd[p]], LIN8[pd[p + 1]], LIN8[pd[p + 2]]);
-      const skip = (/** @type {number} */ i) => (C.bmap && (C.bmap[i] < 0 || C.sky[C.bmap[i]])) || (C.unlit && C.unlit[i]);
+      const skip = (/** @type {number} */ i) => (C.bmap && (C.bmap[i] < 0 || C.sky[C.bmap[i]])) || (C.unlit && C.unlit[i]) || (C.held && C.held[i]);
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const i = y * W + x, p = i * 4;
         if (skip(i)) continue;
@@ -1890,7 +2379,7 @@ function glowRings(C, lamps, lab, need) {
   let formed = 0;
   for (let i = 0; i < N; i++) {
     const k = bmap[i];
-    if (k < 0 || (C.unlit && C.unlit[i])) continue;
+    if (k < 0 || (C.unlit && C.unlit[i]) || (C.held && C.held[i])) continue;
     const behind = !C.sky[k] && z[i] >= BEHIND_Z && !!nd, flat = behind && Math.abs(nd[i * 4] - 128) <= tol && Math.abs(nd[i * 4 + 1] - 128) <= tol;
     const kind = C.sky[k] ? 1 : flat ? 2 : behind ? 3 : 0;
     if (!kind) continue;
@@ -1977,7 +2466,8 @@ function glowRings(C, lamps, lab, need) {
  * LOOK_LIMITS.rayStep or more that the snap made (prelut is smooth across each: LOOK_LIMITS.smooth, so a band under
  * 3 px of a plain fall-off does not count: the frame follows prelut there). A pool that falls off in a few wide bands
  * has none; a hot core's steep fall is in prelut too and is not counted; a single px between two px of one colour, and
- * a run of px that each stand alone in the picture, is a dithered seam; a pool cut into many thin bands has one on every ray. Per light the count that LOOK_LIMITS.rayShare of its rays reach; the
+ * a run of px that each stand alone in the picture, is a dithered seam; a step where the albedo changes too (with the
+ * albedo view) is the surface's own pattern, a clump, a joint; a pool cut into many thin bands has one on every ray. Per light the count that LOOK_LIMITS.rayShare of its rays reach; the
  * light with the highest is returned, with the ring colours of such a ray.
  * @param {ReturnType<typeof lookContext>} C @param {{ x: number, y: number, r: number }[]} lamps
  * @param {(d: Uint8Array | Uint8ClampedArray, p: number) => number[]} lab
@@ -1985,7 +2475,8 @@ function glowRings(C, lamps, lab, need) {
 function lightRings(C, lamps, lab) {
   const T = LOOK_LIMITS, { W, H } = C, fd = /** @type {Img} */ (C.final).data, pd = /** @type {Img} */ (C.prelut).data, wMax = Math.max(3, Math.round(T.thin * Math.min(W, H)));
   const keyOf = (/** @type {number} */ i) => (fd[i * 4] << 16) | (fd[i * 4 + 1] << 8) | fd[i * 4 + 2];
-  const counts = new Int32Array(T.rays), reach = Math.max(0, Math.ceil(T.rayShare * T.rays) - 1);
+  const counts = new Int32Array(T.rays), reach = Math.max(0, Math.ceil(T.rayShare * T.rays) - 1), ad = C.albedo ? C.albedo.data : null;
+  const marked = (/** @type {number} */ p, /** @type {number} */ q) => !!ad && (ad[p] !== ad[q] || ad[p + 1] !== ad[q + 1] || ad[p + 2] !== ad[q + 2]);
   const alone = (/** @type {number} */ i) => {
     const c = keyOf(i), x = i % W;
     return !((x > 0 && keyOf(i - 1) === c) || (x + 1 < W && keyOf(i + 1) === c) || (i >= W && keyOf(i - W) === c) || (i + W < W * H && keyOf(i + W) === c));
@@ -2010,7 +2501,7 @@ function lightRings(C, lamps, lab) {
         if (keyOf(i) === keyOf(j)) continue;
         const p = lab(fd, i * 4), n = lab(fd, j * 4), dF = Math.hypot(p[0] - n[0], p[1] - n[1], p[2] - n[2]);
         const pp = lab(pd, i * 4), pn = lab(pd, j * 4);
-        at.push(dF >= T.rayStep && Math.hypot(pp[0] - pn[0], pp[1] - pn[1], pp[2] - pn[2]) * T.smooth <= dF ? q : -1 - q);
+        at.push(dF >= T.rayStep && Math.hypot(pp[0] - pn[0], pp[1] - pn[1], pp[2] - pn[2]) * T.smooth <= dF && !marked(i * 4, j * 4) && !(C.held && (C.held[i] || C.held[j])) ? q : -1 - q);
       }
       let n = 0;
       /** @type {number[]} */ const cols = [];
@@ -2061,13 +2552,13 @@ function ownShadowCheck(C) {
   return { ok: !bad.length, measure: bad.length ? `${listOf(bad)} in the key's cast shadow (a named thing: ${T.shadow} % at most)` : `${judged} named thing${judged > 1 ? 's' : ''}, the most shaded ${Math.round(worst)} % in the key's cast shadow (${T.shadow} % at most)` };
 }
 
-/** reads-at-1x: every box the page names stands off what is behind it, part by part. @param {ReturnType<typeof lookContext>} C @param {LookInput} inp */
+/** reads-at-1x: every figure the page names (isFigure) stands off what is behind it, part by part. @param {ReturnType<typeof lookContext>} C @param {LookInput} inp */
 function readsCheck(C, inp) {
   if (!C.final || !Array.isArray(inp.boxes)) return null;
   /** @type {string[]} */ const bad = [];
   let n = 0;
   for (const b of inp.boxes) {
-    if (!b || !b.name || !(b.w >= 4 && b.h >= 4)) continue;
+    if (!isFigure(b) || !b.name || !(b.w >= 4 && b.h >= 4)) continue;
     const x = b.vx ?? b.x, y = b.vy ?? b.y;
     if (!(x + b.w > 0 && y + b.h > 0 && x < C.W && y < C.H)) continue;
     n++;
@@ -2095,8 +2586,8 @@ function openingView(C, inp) {
 
 /**
  * opening-view: the first view holds the hero, and no named region of the plan is cut by its edge or starts just past
- * it (under LOOK_LIMITS.near of a view away: a subject the opening misses by a few steps). Regions farther on are later
- * screens. @param {ReturnType<typeof lookContext>} C @param {LookInput} inp
+ * it (under LOOK_LIMITS.near of a view away: a subject the opening misses by a few steps). Regions farther on, to any
+ * side, are later screens. @param {ReturnType<typeof lookContext>} C @param {LookInput} inp
  */
 function openingCheck(C, inp) {
   const plan = C.plan, v = openingView(C, inp);
@@ -2110,13 +2601,13 @@ function openingCheck(C, inp) {
     if (!rg || !Array.isArray(rg.box)) continue;
     const s = inView(rg.box);
     if (s >= T.held) { held++; continue; }
-    // how far past the view's edge it starts, in view widths (0: it is cut by the edge)
-    const gap = Math.max(0, rg.box[0] - (v[0] + v[2]), v[0] - (rg.box[0] + rg.box[2])) / v[2];
+    // how far past the view's edge it starts, in views, along the side it is farther off (0: it is cut by the edge)
+    const gap = Math.max(0, ...[0, 1].map((a) => Math.max(rg.box[a] - (v[a] + v[a + 2]), v[a] - (rg.box[a] + rg.box[a + 2])) / v[a + 2]));
     if (s > 0 || gap < T.near) bad.push(s > 0 ? `${rg.name} is cut by the first view's edge (${Math.round(100 * s)} % of it shows)` : `${rg.name} starts ${Math.round(100 * gap)} % of a view past the first view's edge`);
     else later.push(String(rg.name));
   }
   // the hero: the page's own box before any input, else the plan's figure shapes
-  const boxes = inp.entry && Array.isArray(inp.entry.boxes) ? inp.entry.boxes.filter((b) => b && b.w > 0 && b.h > 0) : [], hero = boxes.find((b) => b.role === 'hero') || boxes[0];
+  const boxes = inp.entry && Array.isArray(inp.entry.boxes) ? inp.entry.boxes.filter((b) => isFigure(b) && b.w > 0 && b.h > 0) : [], hero = boxes.find((b) => b.role === 'hero') || boxes[0];
   if (hero && C.W > 0) {
     const x = hero.vx ?? hero.x, y = hero.vy ?? hero.y;
     if (x < 0 || y < 0 || x + hero.w > C.W || y + hero.h > C.H) bad.push(`the hero (${hero.name ?? 'the first box'}) is not whole in the first view`);
@@ -2155,17 +2646,27 @@ function walksCheck(C, inp) {
   /** @type {string[]} */ const bad = [];
   // a stop: it stands still for LOOK_LIMITS.stallTicks or more, after it has started and short of the world's end
   let started = false;
-  for (let k = 1; k < rows.length; k++) {
-    const dt = Math.max(1, tickOf(k) - tickOf(k - 1)), v = Math.abs(rows[k].x - rows[k - 1].x) / dt;
-    if (!started) { if (v >= T.stall) started = true; continue; }
-    if (v >= T.stall) continue;
-    let e = k;
-    while (e + 1 < rows.length && Math.abs(rows[e + 1].x - rows[e].x) / Math.max(1, tickOf(e + 1) - tickOf(e)) < T.stall) e++;
-    const ticks = tickOf(e) - tickOf(k - 1), moves = e + 1 < rows.length;
-    // with no world size, a stop that lasts to the end of the trace may be the world's end: only one it walks on from counts
-    if (ticks >= T.stallTicks && !atEnd(rows[k]) && (worldW > 0 || moves)) { bad.push(`it stops at x ${Math.round(rows[k].x)} for ${ticks} ticks with the direction held${worldW > 0 ? ` (the world is ${Math.round(worldW)} px wide)` : ''}`); break; }
-    k = e;
-  }
+  const stops = (/** @type {any[]} */ rows, /** @type {number} */ slack) => {
+    const tickOf = (/** @type {number} */ k) => (Number.isFinite(rows[k].tick) ? rows[k].tick : k);
+    let on = false;
+    for (let k = 1; k < rows.length; k++) {
+      const dt = Math.max(1, tickOf(k) - tickOf(k - 1)), v = Math.abs(rows[k].x - rows[k - 1].x) / dt;
+      if (!on) { if (v >= T.stall) started = on = true; continue; }
+      if (v >= T.stall) continue;
+      let e = k;
+      while (e + 1 < rows.length && Math.abs(rows[e + 1].x - rows[e].x) / Math.max(1, tickOf(e + 1) - tickOf(e)) < T.stall) e++;
+      const ticks = tickOf(e) - tickOf(k - 1), moves = e + 1 < rows.length;
+      // with no world size, a stop that lasts to the end of the trace may be the world's end: only one it walks on from counts
+      if (ticks >= T.stallTicks && ticks >= slack && !atEnd(rows[k]) && (worldW > 0 || moves)) { bad.push(`it stops at x ${Math.round(rows[k].x)} for ${ticks} ticks with the direction held${worldW > 0 ? ` (the world is ${Math.round(worldW)} px wide)` : ''}`); return; }
+      k = e;
+    }
+  };
+  // over a third of a second (a hero that trembles at a wall goes nowhere), then tick by tick: there a hero whose x is whole px stands
+  // between two steps, so a stop is one in which its usual pace would have taken it 2 px on
+  const wide = rows.filter((_, k) => { const n = tickOf(k); return !k || Math.floor(n / 20) > Math.floor(tickOf(k - 1) / 20); }), fine = wide.length < rows.length;
+  const speeds = wide.slice(1).map((r, k) => Math.abs(r.x - wide[k].x) / Math.max(1, (r.tick ?? 0) - (wide[k].tick ?? 0))).filter((v) => v >= T.stall).sort((a, b) => a - b), pace = speeds[speeds.length >> 1] ?? 0;
+  stops(wide.length > 2 ? wide : rows, 0);
+  if (fine && !bad.length) stops(rows, pace > 0 ? 2 / pace : Infinity);
   if (!started) bad.push(`it never moves (x ${Math.round(x0)} over ${tickOf(rows.length - 1) - tickOf(0)} ticks)`);
   // cut by the frame: its box on screen leaves the view. With the box's offset from x the cut is exact; without it
   // x may be the box's left edge or its middle, and only what is cut under both is counted
@@ -2202,6 +2703,7 @@ export function lookChecks(input) {
     const inp = input && typeof input === 'object' ? input : {}, kind = kindFor(inp.kind);
     if (!kind) return rows;
     const C = lookContext(inp);
+    C.edges = String(inp.edges || inp.plan?.edges || '');
     for (const id of ROUTES[kind].look) {
       const check = LOOK_CHECKS[id];
       if (!check || !LOOK[id] || !LOOK[id].measured) continue;

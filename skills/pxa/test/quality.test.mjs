@@ -209,7 +209,7 @@ function biped(o, view = 'front', edit) {
 }
 
 test('body.js options: each changes the figure the way it says (property checks, front / side)', async () => {
-  E = await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/assets/engine/pixelcore.js')).href);
+  E = await import(pathToFileURL(path.join(REPO, 'skills/pxa/engine-0.3/assets/engine/pixelcore.js')).href);
   const hat = RAMP([0x202020, 0x808080, 0xe0e0e0]);
   assert.ok(biped({ legLen: 0.56 }).R.J.hipV > biped({}).R.J.hipV + 3, 'legLen: higher hips');
   assert.ok(biped({ arms: 0.85 }).box().w < biped({}).box().w, 'arms: the arms hang on the torso from the front (narrower)');

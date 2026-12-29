@@ -35,7 +35,7 @@ function biped(o, view = 'side') {
 }
 
 test('P22 body.js: handShape mitt (a palm wider than the wrist) and shoeShape boot (a flat sole); defaults unchanged', async () => {
-  E = await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/assets/engine/pixelcore.js')).href);
+  E = await import(pathToFileURL(path.join(REPO, 'skills/pxa/engine-0.3/assets/engine/pixelcore.js')).href);
   // the hand part from the side (bare forearm + hand, top to bottom): the mitt's forearm tapers to a narrower wrist
   // (the narrowest row of the middle), its palm reaches further down the arm, and it is still wider than the wrist
   const shape = (o) => {
@@ -127,7 +127,7 @@ test('hero64 (tier hd): every gate and Q1–Q13 pass, the hurt flash is counted 
     assert.ok(lum(f.data, bx - 2, by + 2) < lum(f.data, bx - 2, by - 3), `walk front ${fi}: the buckle sits on the belt band`);
   }
   // the detail pass follows the posed torso: a 3 px crouch moves the buckle with the neck
-  E ??= await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/assets/engine/pixelcore.js')).href);
+  E ??= await import(pathToFileURL(path.join(REPO, 'skills/pxa/engine-0.3/assets/engine/pixelcore.js')).href);
   const R = standingRig(E, r.model, 'front'), G = R.fig.G;
   const buckleY = () => { for (let i = 0; i < G.w * G.h; i++) if (G.part[i] && gold.has(R.fig.colors[G.tone[i]])) return (i / G.w) | 0; return -1; };
   const neckY = () => { const A = [0, 0]; R.at(R.J.neckU, R.J.neckV, A); return Math.round(A[1] + G.oy); };
@@ -141,7 +141,7 @@ test('hero64 (tier hd): every gate and Q1–Q13 pass, the hurt flash is counted 
 });
 
 test('hd polish (2026-12-08): open eyes under a lid line, brows clear of the lid, a banded side torso, shaded hands, big hair shapes', async () => {
-  E ??= await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/assets/engine/pixelcore.js')).href);
+  E ??= await import(pathToFileURL(path.join(REPO, 'skills/pxa/engine-0.3/assets/engine/pixelcore.js')).href);
   const model = loadAsset(loadWorkspace(hdWorkspace()), 'hero64');
   const outline = parseInt(model.style.outline.slice(1), 16);
   const hairCols = new Set();
@@ -234,7 +234,7 @@ test('hd style.detail: the detail colours are named in the style; without them a
 });
 
 test('hd roster (14 §15.2): knight plates without the dark smear, a helmet over the hair, a mage hat band, skirt hems, a round belly', async () => {
-  E ??= await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/assets/engine/pixelcore.js')).href);
+  E ??= await import(pathToFileURL(path.join(REPO, 'skills/pxa/engine-0.3/assets/engine/pixelcore.js')).href);
   const S = loadWorkspace(hdWorkspace());
   const rig = (id, view) => {
     const model = loadAsset(S, id), R = standingRig(E, model, view), G = R.fig.G, info = R.fig.info;
@@ -330,7 +330,7 @@ test('hd roster (14 §15.2): knight plates without the dark smear, a helmet over
 });
 
 test('hd armour and apron (14 §15.3): an armour ramp with clear steps, plate breaks, gauntlets, greaves, a rimmed helmet with a steady specular, the villager apron', async () => {
-  E ??= await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/assets/engine/pixelcore.js')).href);
+  E ??= await import(pathToFileURL(path.join(REPO, 'skills/pxa/engine-0.3/assets/engine/pixelcore.js')).href);
   const W = hdWorkspace(), S = loadWorkspace(W);
   const knight = loadAsset(S, 'knight'), RA = rampsOf(E, knight.style), ar = RA[knight.body.ramps.top].map((c) => c & 0xffffff);
   // the ramp: 4 steps, each clearly lighter than the one under it; cool (blue over red) in the shadow, warm at the top
@@ -393,7 +393,7 @@ test('hd armour and apron (14 §15.3): an armour ramp with clear steps, plate br
 });
 
 test('hd armour and apron in motion (14 §15.3): gauntlets keep their steps, guards lit on the light side, greaves and apron in every walk and run frame', async () => {
-  E ??= await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/assets/engine/pixelcore.js')).href);
+  E ??= await import(pathToFileURL(path.join(REPO, 'skills/pxa/engine-0.3/assets/engine/pixelcore.js')).href);
   const S = loadWorkspace(hdWorkspace());
   const knight = loadAsset(S, 'knight'), RA = rampsOf(E, knight.style), ar = RA[knight.body.ramps.top].map((c) => c & 0xffffff);
   const AR = new Set(ar), TR = new Set(RA[knight.body.ramps.legs].map((c) => c & 0xffffff));
@@ -440,7 +440,7 @@ test('hd armour and apron in motion (14 §15.3): gauntlets keep their steps, gua
 });
 
 test('hd village NPCs: a beard (role beard, beardLen), the front panel as hanging cloth (role over), the elder\'s cane, the child\'s height', async () => {
-  E ??= await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/assets/engine/pixelcore.js')).href);
+  E ??= await import(pathToFileURL(path.join(REPO, 'skills/pxa/engine-0.3/assets/engine/pixelcore.js')).href);
   const S = loadWorkspace(hdWorkspace());
   const set = (model, role) => new Set(rampsOf(E, model.style)[model.body.ramps[role]].map((c) => c & 0xffffff));
   const scan = (R) => { const G = R.fig.G, col = (i) => R.fig.colors[G.tone[i]] & 0xffffff; return { G, col, P: R.part }; };
@@ -508,7 +508,7 @@ test('hd village NPCs: a beard (role beard, beardLen), the front panel as hangin
 });
 
 test('stoop, a walking staff (weapon hold "staff") and skirtSwing: the elder bends over a planted staff, the innkeeper\'s skirt opens with the stride', async () => {
-  E ??= await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/assets/engine/pixelcore.js')).href);
+  E ??= await import(pathToFileURL(path.join(REPO, 'skills/pxa/engine-0.3/assets/engine/pixelcore.js')).href);
   // the same assets without the new options, side by side in one workspace
   const S = loadWorkspace(hdWorkspace((dir) => {
     const copy = (from, to, edit) => {
@@ -567,7 +567,7 @@ test('stoop, a walking staff (weapon hold "staff") and skirtSwing: the elder ben
 });
 
 test('hunch, hemFall, a steady staff grip, bun and a mug (weapon hold "mug"): the elder curves in the upper back, the innkeeper reads apart', async () => {
-  E ??= await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/assets/engine/pixelcore.js')).href);
+  E ??= await import(pathToFileURL(path.join(REPO, 'skills/pxa/engine-0.3/assets/engine/pixelcore.js')).href);
   const S = loadWorkspace(hdWorkspace((dir) => {
     const copy = (from, to, edit) => {
       fs.mkdirSync(path.join(dir, 'assets', to));
@@ -627,7 +627,7 @@ test('hunch, hemFall, a steady staff grip, bun and a mug (weapon hold "mug"): th
 });
 
 test('village NPC finish (2026-12-09): the elder\'s hump shaded as his coat, round front shoulders; the innkeeper\'s soft jaw (softJaw) and a mug with a handle', async () => {
-  E ??= await import(pathToFileURL(path.join(REPO, 'skills/pixelcore/assets/engine/pixelcore.js')).href);
+  E ??= await import(pathToFileURL(path.join(REPO, 'skills/pxa/engine-0.3/assets/engine/pixelcore.js')).href);
   const S = loadWorkspace(hdWorkspace((dir) => {
     const f = path.join(dir, 'assets/innkeeper/asset.json'), a = readJSON(f);
     fs.mkdirSync(path.join(dir, 'assets/innkeeperhard'));

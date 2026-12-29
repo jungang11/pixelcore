@@ -23,6 +23,7 @@
 
 import { hash2, valueNoise } from '../core/rng.js';
 import { scaleOf } from '../core/scale.js';
+import { takes } from '../core/options.js';
 import { ditherStep } from './dither.js';
 
 /** 2-octave value noise stretched to full contrast (the sum clusters round 0.5): 0..1, smooth */
@@ -31,6 +32,8 @@ const soft2 = (/** @type {number} */ x, /** @type {number} */ y, /** @type {numb
   const t = Math.min(1, Math.max(0, (n - 0.2) / 0.6));
   return t * t * (3 - 2 * t);
 };
+
+const SOFT_FIELD_OPTIONS = takes('softField', 'from to amp cell seam warp curve seed kind:bayer4|bayer8|ign mask unit');
 
 /**
  * LARGE SOFT STRUCTURE over a calm area: value (in tone steps) = a slow gradient from `from` (top) to `to` (bottom)
@@ -50,6 +53,7 @@ const soft2 = (/** @type {number} */ x, /** @type {number} */ y, /** @type {numb
  * @returns {number} px written
  */
 export function softField(pb, x, y, w, h, tones, o = {}) {
+  SOFT_FIELD_OPTIONS(o);
   const n = tones.length;
   if (!n) return 0;
   const from = o.from ?? 0, to = o.to ?? n - 1, amp = o.amp ?? 1.2, seed = o.seed ?? 1, curve = o.curve ?? 1;
@@ -74,6 +78,8 @@ export function softField(pb, x, y, w, h, tones, o = {}) {
   return count;
 }
 
+const STREAK_FIELD_OPTIONS = takes('streakField', 'gap len density persp thick focus runs seed mask unit', '', { focus: 'x w boost' });
+
 /**
  * ROWS OF STREAKS: horizontal dashes on rows that are `gap[0]` px apart at the top (far: the horizon) and `gap[1]` px
  * at the bottom (near), dashes `len[0]` → `len[1]` px long on average (long-tailed), `density` share of each row
@@ -94,6 +100,7 @@ export function softField(pb, x, y, w, h, tones, o = {}) {
  * @returns {number} dashes drawn
  */
 export function streakField(pb, x, y, w, h, colors, o = {}) {
+  STREAK_FIELD_OPTIONS(o);
   const nc = colors.length;
   if (!nc || h <= 0 || w <= 0) return 0;
   const S = scaleOf(/** @type {any} */ (o).unit ?? pb);

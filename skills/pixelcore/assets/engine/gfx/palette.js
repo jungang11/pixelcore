@@ -22,6 +22,9 @@
 // holds the in-between tones light and glow need (a step above the darkest tone, a light step under the hottest).
 // env.palette null / absent = no snap (colours pass through the grade unquantised).
 
+import { often, takes } from '../core/options.js';
+import { AIR_KINDS, airRow, hazeOver, stepsOver } from './air.js';
+
 /** 0..255 sRGB byte → linear 0..1 */
 const srgbToLinear = (/** @type {number} */ c) => { const v = c / 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
 
@@ -79,6 +82,8 @@ function oklab(r, g, b) {
   lab[2] = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
 }
 
+const PALETTE_LUTBUILDER_OPTIONS = takes('createPaletteLUTBuilder', 'size maxDitherDist chromaWeight deadZone');
+
 /**
  * Incremental builder of the snap LUT: `step(budgetMs)` works for about that long (whole blue
  * slices of the volume, at least one) and returns true once `lut` is complete. The result is
@@ -91,6 +96,7 @@ function oklab(r, g, b) {
  * @returns {{ step: (budgetMs?: number) => boolean, readonly done: boolean, readonly progress: number, lut: PaletteLUT }}
  */
 export function createPaletteLUTBuilder(colors, opts = {}) {
+  PALETTE_LUTBUILDER_OPTIONS(opts);
   const now = typeof performance !== 'undefined' ? () => performance.now() : () => 0;
   const N = opts.size ?? LUT_SIZE;
   const maxD = opts.maxDitherDist ?? MAX_DITHER_DIST;
@@ -261,6 +267,8 @@ const nextTask = () => new Promise((ok) => {
   else setTimeout(ok, 0);
 });
 
+const PREBUILD_PALETTE_LUT_OPTIONS = takes('prebuildPaletteLUT', 'sliceMs');
+
 /**
  * Build a palette's LUT in the background: slices of `sliceMs` with the event loop running in
  * between, so nothing else is blocked for the 20–70 ms a whole build takes. Safe to
@@ -271,6 +279,7 @@ const nextTask = () => new Promise((ok) => {
  * @returns {Promise<PaletteLUT|null>} null when a name is not registered
  */
 export function prebuildPaletteLUT(palette, o = {}) {
+  PREBUILD_PALETTE_LUT_OPTIONS(o);
   const have = typeof palette === 'string' ? lutByName.get(palette) : lutByArray.get(/** @type {any} */ (palette));
   if (have) return Promise.resolve(have);
   const run = building.get(palette);
@@ -346,6 +355,155 @@ export function nearestPaletteColor(colors, hex) {
   return best;
 }
 
+// ---- ramps effects are held to ------------------------------------------------------------------------------
+
+/** limits of a ramp set (r.registerRamps): ramps in it, steps in one ramp */
+export const RAMP_MAX = 32, RAMP_STEPS = 16;
+
+/** '#rrggbb' @param {number} c */
+const hexText = (c) => '#' + c.toString(16).padStart(6, '0');
+
+/**
+ * One ramp as given → its checked copy: 1 … RAMP_STEPS colours 0xRRGGBB, no step darker (Oklab L) than the one before.
+ * @param {string} name @param {ArrayLike<number>} colors @param {string} [who] whose option it is, for the error's words @returns {number[]}
+ */
+export function rampSteps(name, colors, who = 'registerRamps') {
+  const n = colors && typeof colors === 'object' ? colors.length : 0;
+  if (!(n >= 1 && n <= RAMP_STEPS)) throw new Error(`${who}: ${name}: give an array of 1 to ${RAMP_STEPS} colours 0xRRGGBB (got ${Array.isArray(colors) ? n : typeof colors})`);
+  const out = [];
+  let last = -1;
+  for (let i = 0; i < n; i++) {
+    const c = colors[i];
+    if (!Number.isInteger(c) || c < 0 || c > 0xffffff) throw new Error(`${who}: ${name}: step ${i} is ${c}, not a colour 0xRRGGBB`);
+    const L = hexToOklab(c)[0];
+    if (L < last - 5e-4) throw new Error(`${who}: ${name}: step ${i} (${hexText(c)}) is darker than step ${i - 1} (${hexText(out[i - 1])}); give the steps dark to light`);
+    last = L; out.push(c);
+  }
+  return out;
+}
+
+/** first step of a ramp that `palette` does not hold, −1 = it holds them all @param {number[]} ramp @param {ArrayLike<number>} palette */
+function missingStep(ramp, palette) {
+  for (let i = 0; i < ramp.length; i++) {
+    let k = 0;
+    while (k < palette.length && palette[k] !== ramp[i]) k++;
+    if (k === palette.length) return i;
+  }
+  return -1;
+}
+
+/** The ramps as texels of a RGBA32F table, a row each of RAMP_STEPS + 1: [steps, 0, 0, 0], then [r, g, b as sRGB 0..1, Oklab L] a step. @param {Float32Array} out @param {number} row @param {number[]} steps */
+export function rampTexels(out, row, steps) {
+  const W = (RAMP_STEPS + 1) * 4;
+  out.fill(0, row * W, (row + 1) * W);
+  out[row * W] = steps.length;
+  steps.forEach((c, i) => {
+    const o = row * W + (i + 1) * 4;
+    out[o] = ((c >> 16) & 255) / 255; out[o + 1] = ((c >> 8) & 255) / 255; out[o + 2] = (c & 255) / 255;
+    out[o + 3] = hexToOklab(c)[0];
+  });
+}
+
+/** the colours of env[field], null when it is unset or names no registered palette @param {any} env @param {string} field palette or paletteB */
+const paletteOf = (env, field) => {
+  const p = env ? env[field] : null, colors = typeof p === 'string' ? registry.get(p) : p;
+  return colors && colors.length ? colors : null;
+};
+
+/**
+ * What keeps a ramp from being shown as it is under `env`: "step 3 (#8fb0c8) is not in the palette "dusk" (env.palette)"; '' = nothing.
+ * @param {number[]} steps @param {any} env @returns {string}
+ */
+export function rampLacks(steps, env) {
+  for (const field of ['palette', 'paletteB']) {
+    const colors = paletteOf(env, field), i = colors ? missingStep(steps, colors) : -1;
+    if (i >= 0) return `step ${i} (${hexText(steps[i])}) is not in ${typeof env[field] === 'string' ? `the palette "${env[field]}" (env.${field})` : `env.${field}`}`;
+  }
+  return '';
+}
+
+/**
+ * @typedef {Object} RampSet
+ * @property {number} size            ramps in it
+ * @property {number} version         counts changes (a reader of `texels` compares it)
+ * @property {Float32Array} texels    RGBA32F, (RAMP_STEPS + 1) × (RAMP_MAX + 1): row = ramp id (1 …), texel 0 = [steps, 0, 0, 0],
+ *                                    texel k = step k: [r, g, b as sRGB 0..1, Oklab L]
+ * @property {(map: Record<string, ArrayLike<number>>, env?: any) => void} add
+ *   Add or replace ramps by name. Throws, and then changes nothing, on a ramp that is no ramp (rampSteps), past RAMP_MAX
+ *   names, and on a step that env.palette, or env.paletteB while it is set, does not hold (a palette name that is not
+ *   registered yet is checked when a frame draws with it).
+ * @property {(name: string) => number} id   ramp id 1 … RAMP_MAX of a name; throws on a name that is not registered
+ * @property {boolean} loose   true: a step no palette holds is let pass. Such a px shows the entry next to it: for a tool that reads the frame
+ *   before the snap, to make the palette that is missing (?looseramps=1, tone.mjs fit)
+ * @property {(used: number, env: any) => void} check
+ *   Throw when a ramp of the id mask `used` (bit id − 1) has a step that env.palette or env.paletteB does not hold: the
+ *   environment may have changed since the ramps were registered. Remembered per palette, so a frame costs two lookups.
+ */
+
+/**
+ * The RAMPS effects are held to (renderer.registerRamps, passes/fx.js style({ ramp })): a name → 1 … RAMP_STEPS colours,
+ * dark to light. The finished px of a mark held to a ramp is one of those colours as they are, so every step has to be
+ * an entry of the palette the picture is snapped to (and of the second one while env.paletteB is set).
+ * @returns {RampSet}
+ */
+export function createRampSet() {
+  /** @type {Map<string, number>} */ const ids = new Map();
+  /** @type {number[][]} by id */ const ramps = [[]];
+  const W = (RAMP_STEPS + 1) * 4, texels = new Float32Array(W * (RAMP_MAX + 1));
+  /** per palette array: mask of the ramp ids known to lie in it @type {WeakMap<object, number>} */ let held = new WeakMap();
+  const need = (/** @type {string} */ ramp, /** @type {number[]} */ steps, /** @type {ArrayLike<number>} */ colors, /** @type {any} */ env, /** @type {string} */ field) => {
+    const i = missingStep(steps, colors);
+    if (i < 0 || set.loose) return;
+    const p = env[field];
+    throw new Error(`ramp "${ramp}": step ${i} (${hexText(steps[i])}) is not in ${typeof p === 'string' ? `the palette "${p}" (env.${field})` : `env.${field}`}. A px held to a ramp is written as it is, so every step must be a palette entry: add it to that palette or take the ramp from it (scripts/tone.mjs fit takes it in by itself).`);
+  };
+  const checkOne = (/** @type {number} */ used, /** @type {any} */ env, /** @type {string} */ field) => {
+    const colors = paletteOf(env, field);
+    if (!colors) return;
+    let ok = held.get(colors) || 0;
+    if ((used & ~ok) === 0) return;
+    for (const [ramp, id] of ids) {
+      const bit = 1 << (id - 1);
+      if ((used & bit) === 0 || (ok & bit) !== 0) continue;
+      need(ramp, ramps[id], colors, env, field);
+      ok |= bit;
+    }
+    held.set(colors, ok);
+  };
+  const set = {
+    size: 0, version: 0, texels, loose: false,
+    add(/** @type {Record<string, ArrayLike<number>>} */ map, /** @type {any} */ env = null) {
+      const names = Object.keys(map || {});
+      const next = names.map((name) => rampSteps(name, map[name]));      // everything is checked before anything is kept
+      let size = ids.size;
+      for (const name of names) if (!ids.has(name)) size++;
+      if (size > RAMP_MAX) throw new Error(`registerRamps: ${size} ramps in all, at most ${RAMP_MAX}`);
+      for (const field of ['palette', 'paletteB']) {
+        const colors = paletteOf(env, field);
+        if (colors) names.forEach((name, k) => need(name, next[k], colors, env, field));
+      }
+      let changed = false;
+      names.forEach((name, k) => {
+        const steps = next[k], id = ids.get(name) ?? ids.size + 1, old = ramps[id];
+        if (old && old.length === steps.length && old.every((c, i) => c === steps[i])) return;
+        ids.set(name, id); ramps[id] = steps; changed = true;
+        rampTexels(texels, id, steps);
+      });
+      if (changed) { set.size = ids.size; set.version++; held = new WeakMap(); }
+    },
+    id(/** @type {string} */ name) {
+      const id = ids.get(name);
+      if (id === undefined) throw new Error(`fx.style: no ramp "${name}" is registered (have: ${[...ids.keys()].join(', ') || 'none'}); call r.registerRamps({ ${name}: [0x…, …] }) first`);
+      return id;
+    },
+    check(/** @type {number} */ used, /** @type {any} */ env) {
+      checkOne(used, env, 'palette');
+      checkOne(used, env, 'paletteB');
+    },
+  };
+  return set;
+}
+
 // ---- building palettes (Oklab) ------------------------------------------------------------------------------
 
 /** 0xRRGGBB → Oklab [L, a, b] @param {number} hex @returns {[number, number, number]} */
@@ -368,6 +526,8 @@ export function oklabToHex(L, A, B) {
     | enc(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s);
 }
 
+const RAMP_FROM_OPTIONS = often(takes('rampFrom', 'spread'));
+
 /**
  * A ramp of `steps` colours through `anchors` (0xRRGGBB, dark → light by convention), interpolated in Oklab at
  * equal parameter steps along the anchor polyline (so 2 anchors = a straight Oklab gradient, 3+ = a bent one: hue
@@ -379,6 +539,7 @@ export function oklabToHex(L, A, B) {
  * @returns {number[]}
  */
 export function rampFrom(anchors, steps, o = {}) {
+  RAMP_FROM_OPTIONS(o);
   if (!anchors || !anchors.length) throw new Error('rampFrom: at least one anchor');
   const n = Math.max(1, steps | 0);
   const pts = anchors.map(hexToOklab);
@@ -404,6 +565,32 @@ export function rampFrom(anchors, steps, o = {}) {
 }
 
 /**
+ * A ramp whose brightness changes while it lives, for whatever fades or pulses: a firefly, a lantern, a coal, a jellyfish. (The
+ * colours' counterpart of liveStyle(), whose `emis` does the same for the glow.) `colors` stays one array, so hand it out once and
+ * set the brightness every tick: every change of it is a new colour, no step is large enough to see, nothing is allocated.
+ *
+ *   const L = liveRamp(FIRE);      L.set(0.6 + 0.4 * wave(t, T, 3));      b.rect(x, y, 2, 2, L.colors[4]);
+ * @param {ArrayLike<number>} ramp   the colours at brightness 1 (from 1 up they are exactly these)
+ * @param {number | ArrayLike<number>} [dark]   the colours at 0: what it fades into, one for all or one for each (the ramp's first)
+ * @returns {{ colors: Int32Array, bright: number, set(k: number): Int32Array }}
+ */
+export function liveRamp(ramp, dark = ramp[0]) {
+  const n = ramp.length, lit = Int32Array.from(ramp), dim = typeof dark === 'number' ? new Int32Array(n).fill(dark) : Int32Array.from(lit, (_, i) => dark[Math.min(i, dark.length - 1)]);
+  const A = new Float64Array(3 * n), D = new Float64Array(3 * n), colors = Int32Array.from(lit);
+  for (let i = 0; i < n; i++) { const a = hexToOklab(lit[i]), d = hexToOklab(dim[i]); for (let c = 0; c < 3; c++) { D[3 * i + c] = d[c]; A[3 * i + c] = a[c] - d[c]; } }
+  return {
+    colors, bright: 1,
+    set(k) {
+      if (k === this.bright) return colors;
+      this.bright = k;
+      if (k >= 1 || !(k > 0)) { colors.set(k >= 1 ? lit : dim); return colors; }
+      for (let i = 0, c = 0; i < n; i++, c += 3) colors[i] = oklabToHex(D[c] + A[c] * k, D[c + 1] + A[c + 1] * k, D[c + 2] + A[c + 2] * k);
+      return colors;
+    },
+  };
+}
+
+/**
  * A neutral grey ramp of `n` steps, even in Oklab L from `lo` to `hi` (default 16 steps, L 0.15 … 0.96).
  * @param {number} [n] @param {number} [lo] @param {number} [hi] @returns {number[]}
  */
@@ -413,18 +600,31 @@ export function greyRamp(n = 16, lo = 0.15, hi = 0.96) {
   return out;
 }
 
+const BUILD_PALETTE_OPTIONS = takes('buildPalette', 'ramps colors grey exact merge', 'names');          // (paletteBudget's: both take one spec)
+
 /**
  * Flatten ramps (and loose colours) into one palette: duplicates removed, order kept, at most 256 colours.
- * @param {{ ramps?: Array<number[] | { anchors: number[], steps: number, spread?: number }>, colors?: number[], grey?: number }} spec
+ * Many materials, each lit by several lamps, list far more tones than an eye tells apart: `merge` leaves the near-twins out.
+ *
+ *   buildPalette({ exact: [MIST], ramps: [STONE, WOOD, litRamp(STONE, LAMP), litRamp(WOOD, LAMP)], merge: 0.013 })
+ *
+ * @param {{ ramps?: Array<number[] | { anchors: number[], steps: number, spread?: number }>, colors?: number[], grey?: number,
+ *   exact?: Array<number[] | { anchors: number[], steps: number, spread?: number }>, merge?: number }} spec
  *   ramps: colour arrays or rampFrom() specs · colors: single entries (accents, the darkest tone…) · grey: add a
- *   neutral ramp of that many steps
+ *   neutral ramp of that many steps · merge: a colour nearer than this (Oklab) to one that is in already is left out
+ *   (0 = only equal ones; 0.012 is invisible after the snap) · exact: ramps that go in first and whole, whatever `merge`
+ *   says: the ones effects are held to (r.registerRamps needs each of their steps)
  * @returns {number[]}
  */
 export function buildPalette(spec) {
+  BUILD_PALETTE_OPTIONS(spec);
   const b = paletteBudget(spec);
   if (b.count > 256) throw new Error(b.message);
   return b.colors;
 }
+
+const PALETTE_BUDGET_OPTIONS = takes('paletteBudget', 'near twin');
+const BUDGET_SPEC_OPTIONS = takes('paletteBudget: spec', 'ramps colors grey exact merge names');
 
 /**
  * COUNT A PALETTE BEFORE THE PAGE RUNS (buildPalette's own count, without the throw): how many colours the spec
@@ -436,6 +636,7 @@ export function buildPalette(spec) {
  *
  * Keep the spec in a module of its own (no DOM) so this one-liner and the page share it.
  * @param {{ ramps?: Array<number[] | { anchors: number[], steps: number, spread?: number }>, colors?: number[], grey?: number,
+ *   exact?: Array<number[] | { anchors: number[], steps: number, spread?: number }>, merge?: number,
  *   names?: string[] }} spec  buildPalette's spec; `names` labels the ramps in the report (default "ramp <i>")
  * @param {{ near?: number, twin?: number }} [o] near = count at which the message warns (224) · twin = Oklab distance
  *   under which two colours count as near-twins (0.012 ≈ invisible after the snap)
@@ -443,17 +644,32 @@ export function buildPalette(spec) {
  *   twins: number, ok: boolean, message: string }}
  */
 export function paletteBudget(spec, o = {}) {
+  BUDGET_SPEC_OPTIONS(spec);
+  PALETTE_BUDGET_OPTIONS(o);
   /** @type {number[]} */ const out = [];
   const seen = new Set();
   /** @type {Array<{ name: string, size: number, adds: number }>} */ const ramps = [];
-  const add = (/** @type {number} */ c) => { c = c & 0xffffff; if (seen.has(c)) return 0; seen.add(c); out.push(c); return 1; };
+  const merge = Math.max(0, (spec && spec.merge) || 0);
+  /** @type {ArrayLike<number>[]} Oklab of every colour that is in, kept only while merging */ const labs = [];
+  const add = (/** @type {number} */ c, whole = false) => {
+    c = c & 0xffffff;
+    if (seen.has(c)) return 0;
+    if (merge > 0) {
+      const q = hexToOklab(c);
+      if (!whole && labs.some((p) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < merge)) return 0;
+      labs.push(q);
+    }
+    seen.add(c); out.push(c); return 1;
+  };
   const names = (spec && spec.names) || [];
-  ((spec && spec.ramps) || []).forEach((r, i) => {
+  const addRamp = (/** @type {number[] | { anchors: number[], steps: number, spread?: number }} */ r, /** @type {string} */ name, /** @type {boolean} */ whole) => {
     const cols = Array.isArray(r) ? r : rampFrom(r.anchors, r.steps, { spread: r.spread });
     let a = 0;
-    for (const c of cols) a += add(c);
-    ramps.push({ name: names[i] ?? `ramp ${i}`, size: cols.length, adds: a });
-  });
+    for (const c of cols) a += add(c, whole);
+    ramps.push({ name, size: cols.length, adds: a });
+  };
+  ((spec && spec.exact) || []).forEach((r, i) => addRamp(r, `exact ${i}`, true));
+  ((spec && spec.ramps) || []).forEach((r, i) => addRamp(r, names[i] ?? `ramp ${i}`, false));
   let a = 0;
   for (const c of (spec && spec.colors) || []) a += add(c);
   if (a) ramps.push({ name: 'colors', size: ((spec && spec.colors) || []).length, adds: a });
@@ -473,6 +689,7 @@ export function paletteBudget(spec, o = {}) {
   if (count > near) {
     message = (ok ? `palette: ${count} colours (near the cap: at most 256, ${256 - count} left).` : `buildPalette: ${count} colours (at most 256: ${count - 256} over).`) +
       ` Biggest additions: ${top}. ${twins} colours are near-twins of another (Oklab < ${tw}). What to cut:` +
+      (twins && !merge ? ` \`merge: ${tw}\` in the spec leaves the near-twins out;` : '') +
       ' fewer steps in mix / lit ramps (4–5 instead of 6–9);' +
       ' slice each ramp to the steps a plane really paints (body ± 2) before mixRamps / litRamp;' +
       ' mix ramps only for materials a light covers in BIG areas (props snap fine to their own ramps);' +
@@ -480,6 +697,8 @@ export function paletteBudget(spec, o = {}) {
   }
   return { count, left: 256 - count, colors: out, ramps, twins, ok, message };
 }
+
+const TRANSITION_PALETTES_OPTIONS = takes('transitionPalettes', 'keep twin maxTwin max names');
 
 /**
  * PALETTES FOR A SCENE WHOSE LIGHT CHANGES: the palette of each state (the two ends of a transition, or more), made
@@ -519,6 +738,7 @@ export function paletteBudget(spec, o = {}) {
  *   the states that listed `from` · twin: the largest d merged (0 = none) · map: the entry a listed colour became
  */
 export function transitionPalettes(states, o = {}) {
+  TRANSITION_PALETTES_OPTIONS(o);
   if (!Array.isArray(states) || states.length < 1) throw new Error('transitionPalettes: give an array of states (colour lists or buildPalette specs), e.g. transitionPalettes([DAY, DUSK])');
   if (o === null || o === undefined) o = {};
   // what was given, for a message (a value that is silently no number made palettes of any size: NaN compares false)
@@ -646,6 +866,8 @@ export function transitionPalettes(states, o = {}) {
   };
 }
 
+const AIR_RAMPS_OPTIONS = takes('airRamps', 'levels fogAt lamps add sky');
+
 /**
  * THE COLOURS THE ENGINE'S AIR MAKES over what it covers — god rays / haze (`env.shafts`, ADDED), depth fog
  * (`env.fog`, MIXED toward the fog colour at a plane's depth) and anything else additive you name — computed like the
@@ -660,13 +882,16 @@ export function transitionPalettes(states, o = {}) {
  * @param {ArrayLike<number>} behind 0xRRGGBB as they appear BEFORE the air: sky px exactly (unlit: their colour ×
  *   sky.gain), a lit plane ≈ the colours of its lit ramp
  * @param {any} env the LightEnv (shafts, fog, grade, sky.gain are read)
- * @param {{ levels?: number, fogAt?: ArrayLike<number>, add?: ReadonlyArray<{ color: ArrayLike<number>, amounts: ArrayLike<number> }>,
- *   sky?: boolean }} [o] levels of the shaft haze (env.shafts.levels or 3) · fogAt = z of each far plane to fog (none) ·
- *   add = extra additive light [{ color: linear rgb at full strength, amounts: [..] }] · sky (true): `behind` are sky
- *   px (× sky.gain)
+ * @param {{ levels?: number, fogAt?: ArrayLike<number>, lamps?: ReadonlyArray<{ color: ArrayLike<number>, intensity?: number, scatter?: number }>,
+ *   add?: ReadonlyArray<{ color: ArrayLike<number>, amounts: ArrayLike<number>, hue?: number }>, sky?: boolean }} [o] levels of the
+ *   shaft haze (env.shafts.levels or 3) · fogAt = z of each far plane to fog (none) · lamps = the lamps that show in the air, as you add
+ *   them (addLight): the four tones of each, in the air env.air names (dust without one) · add = light of your own [{ color: linear rgb at
+ *   full strength, amounts: [..], hue: env.lights.scatter.hue, 0 for light that is only added }], the tones of a beam with
+ *   lights.scatter.levels · sky (true): `behind` are sky px (× sky.gain)
  * @returns {number[][]} one ramp per air term × level, ordered like `behind`
  */
 export function airRamps(behind, env, o = {}) {
+  AIR_RAMPS_OPTIONS(o);
   const g = (env && env.grade) || {}, gain = o.sky === false ? 1 : (env && env.sky && env.sky.gain) ?? 1;
   const base = Array.from(behind, (c) => hexToLinear(c).map((v) => v * gain));
   /** @type {number[][]} */ const out = [];
@@ -674,10 +899,10 @@ export function airRamps(behind, env, o = {}) {
   const ramp = (f) => { const r = []; for (const b of base) { const h = gradeColor(f(b), g); if (r[r.length - 1] !== h) r.push(h); } out.push(r); };
   const sh = env && env.shafts;
   if (sh && sh.enabled !== false) {
-    // haze: the top level × (1 + beam contrast); bars (env.shafts.bars): whole levels up to levelTop, no beam term
-    const col = sh.color ?? [1, 1, 1], k = (sh.intensity ?? 0.75) * 0.4 * (sh.gain ?? 1) * (sh.bars ? sh.levelTop ?? 0.9 : 1 + ((sh.streak && sh.streak.contrast) ?? 0.26));
+    // haze: levels up to levelTop, × (1 + beam contrast); bars (env.shafts.bars) have no beam term
+    const col = sh.color ?? [1, 1, 1], k = (sh.intensity ?? 0.75) * 0.4 * (sh.gain ?? 1) * (sh.levelTop ?? 0.9) * (sh.bars ? 1 : 1 + ((sh.streak && sh.streak.contrast) ?? 0.26));
     const L = Math.max(1, o.levels ?? sh.levels ?? 3);
-    for (let l = 1; l <= L; l++) ramp((b) => b.map((v, i) => v + col[i] * k * (l / L)));
+    for (let l = 1; l <= L; l++) ramp((b) => hazeOver(b, [0, 1, 2].map((i) => col[i] * k * (l / L))));
   }
   const fog = env && env.fog;
   if (fog && o.fogAt) {
@@ -688,11 +913,25 @@ export function airRamps(behind, env, o = {}) {
       ramp((b) => b.map((v, i) => v + (fc[i] - v) * f));
     }
   }
-  for (const a of o.add ?? []) for (const amt of Array.from(a.amounts)) ramp((b) => b.map((v, i) => v + a.color[i] * amt));
+  // lamps in the air: their tones over what stands behind them
+  const held = airRow(env?.air) ?? AIR_KINDS.dust, tint = env?.lights?.tint ?? [1, 1, 1];
+  for (const l of o.lamps ?? []) {
+    const k = (l.intensity ?? 1) * (l.scatter ?? held.show ?? AIR_KINDS.dust.show) * (env?.lights?.scatter?.gain ?? 0.35);
+    const shows = [0, 1, 2].map((i) => l.color[i] * tint[i] * k);
+    for (const step of stepsOver(base, shows, held.hue)) { let i = 0; ramp(() => step[i++]); }
+  }
+  // light that is added (lights.scatter.levels), as shaders/composite.glsl.js airOver adds it
+  const luma = (/** @type {ArrayLike<number>} */ c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  for (const a of o.add ?? []) for (const amt of Array.from(a.amounts)) {
+    const la = luma(a.color) * amt, hue = a.hue ?? env?.lights?.scatter?.hue ?? 1;
+    ramp((b) => { const lb = luma(b), w = la > 0 && lb > 0 ? (hue * lb) / (la + lb) : 0; return b.map((v, i) => { const own = a.color[i] * amt; return v + own + (w > 0 ? ((v * la) / lb - own) * w : 0); }); });
+  }
   return out;
 }
 
 // ---- mix ramps: the colours light makes on a material -------------------------------------------------------------
+
+const GRADE_OPTIONS = often(takes('gradeColor', 'exposure tint shoulder contrast saturation', 'dither ditherFar bands'));   // (env.grade whole: those three are the snap's and the light's)
 
 /**
  * What the grade does to a LINEAR lit colour before the palette snap (the CPU twin of shaders/lut.glsl.js, without
@@ -704,6 +943,7 @@ export function airRamps(behind, env, o = {}) {
  * @returns {number} 0xRRGGBB
  */
 export function gradeColor(rgb, g = {}) {
+  GRADE_OPTIONS(g);
   const ex = g.exposure ?? 1, tn = g.tint ?? [1, 1, 1], sh = g.shoulder ?? 0.6, ct = g.contrast ?? 1, sa = g.saturation ?? 1;
   const s = [0, 0, 0];
   for (let k = 0; k < 3; k++) {
@@ -718,6 +958,8 @@ export function gradeColor(rgb, g = {}) {
   for (let k = 0; k < 3; k++) out = (out << 8) | Math.max(0, Math.min(255, Math.round((y + (s[k] - y) * sa) * 255)));
   return out;
 }
+
+const LIT_RAMP_OPTIONS = takes('litRamp', 'fill steps levels from to litClamp fog fogAmount grade', '', { grade: 'exposure tint shoulder contrast saturation dither ditherFar bands' });
 
 /**
  * A LIT RAMP: the colours one material ramp takes under one light, from the shade (fill alone) to the hottest lit
@@ -739,6 +981,7 @@ export function gradeColor(rgb, g = {}) {
  * @returns {number[]} dark → light
  */
 export function litRamp(ramp, light, o = {}) {
+  LIT_RAMP_OPTIONS(o);
   const fill = o.fill ?? [0.1, 0.1, 0.1], steps = Math.max(2, o.steps ?? 6), lv = Math.max(2, o.levels ?? 12);
   const cap = o.litClamp ?? 0.7, n = ramp.length;
   const i0 = Math.round((o.from ?? 0.15) * (n - 1)), i1 = Math.round((o.to ?? 0.85) * (n - 1));
@@ -769,6 +1012,26 @@ export function litRamp(ramp, light, o = {}) {
     if (c) { const h = oklabToHex(L / c, A / c, B / c); if (out[out.length - 1] !== h) out.push(h); }
   }
   return out;
+}
+
+/**
+ * THE SAME RAMP UNDER A COLOURED LIGHT: every step keeps its lightness and takes the hue the light gives it. It is the second
+ * ramp of a material that keeps to its own tones, `mat: { ramp: [DAY, lampRamp(DAY, 0xff9640)] }` (gfx/material.js): where the
+ * light is mostly the lamp's, a px climbs this ramp, as far up as it would have climbed its own. (litRamp says what light really
+ * makes of a colour, capped at litClamp and so darker than the ramp: that is for px that snap to the whole palette.)
+ * @param {ArrayLike<number>} ramp dark → light @param {ArrayLike<number> | number} light linear [r, g, b] or 0xRRGGBB, its strength does not count
+ * @param {number} [share] how far the hue goes, 0 … 1 (0.75: the stuff is still known for what it is) @returns {number[]} as many steps, dark → light
+ */
+export function lampRamp(ramp, light, share = 0.75) {
+  const l = typeof light === 'number' ? hexToLinear(light) : light;
+  return Array.from(ramp, (c) => {
+    const a = hexToLinear(c), o = hexToOklab(c);
+    oklab(a[0] * l[0], a[1] * l[1], a[2] * l[2]);
+    const k = lab[0] > 1e-4 ? o[0] / lab[0] : 0, A = o[1] + (lab[1] * k - o[1]) * share, B = o[2] + (lab[2] * k - o[2]) * share;
+    // (a tone that light cannot be that light at that chroma: it gives chroma until it can)
+    for (let s = 1; s > 0; s -= 0.05) { const h = oklabToHex(o[0], A * s, B * s); if (Math.abs(hexToOklab(h)[0] - o[0]) < 0.006) return h; }
+    return oklabToHex(o[0], 0, 0);
+  });
 }
 
 /**

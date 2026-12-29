@@ -33,6 +33,8 @@
 //   airZ    = 0.5              area glow (env.areaGlow) is added to pixels at or beyond this z
 //   far     = the last band before SKY (end of the ambient near→far ramp)
 
+import { takes } from '../core/options.js';
+
 /** @typedef {{ z: number, parallax?: number }} BandDef */
 /** @typedef {{ name: string, z: number, parallax: number }} Band */
 
@@ -66,6 +68,8 @@ const fl = (n) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 export const SKY_SNAP_Z = 0.97;
 /** z (0..1] → depth byte 1..255 (exact; painting snaps z ≥ SKY_SNAP_Z to 255 on top of this). @param {number} z */
 export const zToByte = (z) => Math.max(1, Math.min(255, Math.round(z * 255)));
+/** An `on: [z0, z1]` option (either order) as the shaders read it: near byte × 256 + far byte; 0 = every depth. @param {ArrayLike<number> | null | undefined} on */
+export const depthRange = (on) => (on && on.length >= 2 ? zToByte(Math.min(on[0], on[1])) * 256 + zToByte(Math.max(on[0], on[1])) : 0);
 /** @param {number} b */
 export const byteToZ = (b) => b / 255;
 
@@ -85,6 +89,8 @@ export const byteToZ = (b) => b / 255;
  * @property {string} parallaxGlsl                         the step function as a GLSL expression of `z`
  */
 
+const OPTIONS = takes('createDepthModel', 'playMin playMax behind frameZ fullFg bgStart skyZ airZ tol');
+
 /**
  * Build a depth model from band definitions.
  * @param {Record<string, BandDef>} [bands] name → { z, parallax? } (default DEFAULT_BANDS). Must contain FRONT, HERO,
@@ -94,6 +100,7 @@ export const byteToZ = (b) => b / 255;
  * @returns {DepthModel}
  */
 export function createDepthModel(bands = DEFAULT_BANDS, over = {}) {
+  OPTIONS(over);
   /** @type {Band[]} */
   const list = [];
   for (const name of Object.keys(bands)) {

@@ -63,7 +63,7 @@ Unity 프로젝트에 넣는 방법은 [시작 안내](../skills/pxa/README.ko.m
 
 - 직접 그린 그림이나 내 프로젝트용으로 생성한 자세 그림을 쓰세요. 남의 그림과 게임 캡처는 넣지 마세요.
 - AI가 만든 그림은 직접 봐야 합니다. 자세마다 도구 모양이 달라질 수 있고, 검사가 살펴볼 프레임을 알려줍니다.
-- 엔진은 pixelcore 0.3.0에 [기록된 수정](../UPSTREAM.md)을 더한 것입니다. 0.4.0은 가져올 예정입니다.
+- 원작 스킬은 pixelcore 0.4.0 그대로 들어 있습니다. PXA는 [수정한 0.3.0 엔진](../UPSTREAM.md)을 따로 보존해 기존 그림이 똑같이 나오고, [새 선택 이펙트](../skills/pxa/references/pixelcore-04.md)에는 0.4.0을 씁니다.
 - 새로 쓴 코드는 MIT, © 2026 jungang11입니다. 권리 구분은 [NOTICE](../NOTICE.md)에 있습니다.
 
 문제가 생기면 OS, 버전, 실패하는 가장 짧은 명령을 적어 [이슈](https://github.com/jungang11/pixelcore/issues)로 알려주세요.
