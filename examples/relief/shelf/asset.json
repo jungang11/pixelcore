@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "id": "shelf",
+  "type": "scene",
+  "module": "main.js",
+  "normal": ["bricks", "surface"],
+  "size": [112, 72]
+}

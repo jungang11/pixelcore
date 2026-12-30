@@ -13,6 +13,12 @@ Unity 6000.3 (URP 2D tested). The package holds no pixelcore code and needs no N
    the sprite IDs) and `.pxa/engine/`.
 3. `pxa build …` while the Editor is open: Unity imports on focus (or Assets > Refresh).
 
+## 장면의 노멀 맵으로 빛 방향 확인하기
+
+[벽돌과 유리병 예제](../../../examples/relief/README.md)에는 Unity 없이 볼 수 있는 비교 그림과
+URP 2D에서 재질, 광원의 정렬 레이어, 노멀 축을 확인하는 방법이 있다.
+임포터가 `textures[].normal.file`을 스프라이트의 `_NormalMap`에 연결해도 기본 프리팹은 빌드할 때 구운 색을 유지한다.
+
 ## What you get
 
 | Output | In Unity |

@@ -3,7 +3,7 @@
 pixelcore(upstream, MIT)를 외부 생성기로 써서 **Unity 6 URP 2D 게임 에셋**을 만드는 독립 파이프라인의 설계 문서다.
 upstream 원본 문서는 `skills/pixelcore/`(SKILL.md, references/)에 있다. 이 폴더는 신규 개발 부분만 다룬다.
 
-## 현재 상태 (2026-12-29)
+## 현재 상태 (2026-12-30)
 
 인물은 [한 쪽 안내](../../skills/pxa/SKILL.md)에서 시작한다. 밑그림 생성과 자세 변환에는 Unity가 필요 없다. [선택 설치](../../skills/pxa/references/extras.md)는 외부 마스크가 필요할 때만 본다.
 
@@ -15,6 +15,7 @@ upstream 원본 문서는 `skills/pixelcore/`(SKILL.md, references/)에 있다. 
 | Unity 프로젝트 `unity-sample/` | 걸어 다닐 수 있는 마을 샘플 (점프, 구르기, 대시, 3연속 베기, 이펙트) | `unity-sample/README.md` |
 | 배포 | 도구를 넣은 패키지를 `tools/pack-upm.mjs`로 만든다. 태그와 Release는 아직 만들지 않았다 | `18` |
 
+- [벽돌과 병에 빛 비춰 보기](../../examples/relief/README.md)에서 장면의 원하는 층에만 노멀 맵을 만든다. [대상 선택과 해제](../../skills/pxa/references/scenes-props.md) · [Unity에서 조명 연결](../../skills/pxa/references/unity.md) · [결정 D-44](09_RISKS_AND_DECISIONS.md)
 - [원작 0.4.0으로 불·연기 시트 만들기와 장면 미리보기](../../skills/pxa/references/pixelcore-04.md)
 - 기본 엔진은 `skills/pxa/engine-0.3/`의 0.3.0+pxa.9다. 원작 0.4.0은 `skills/pixelcore/`에 별도로 둔다([이력](../../UPSTREAM.md)). 테스트: `node --test skills/pxa/test`, Unity EditMode.
 - 원작 0.4.0은 2026-12-29에 나란히 두는 방식으로 합쳤다 (`09` D-40, `WORK_LOG.md` (55)).

@@ -27,6 +27,9 @@ CLI는 별도 패키지 설치 없이 실행된다. 에이전트에 두 스킬�
 `npx skills add ../pixelcore --skill pxa --skill pixelcore`를 실행한다. 아래 예제는 복제한 저장소의 CLI를 쓴다.
 최상위 README의 원작 설치 명령은 원작 스킬만 받는다.
 
+배경에 빛을 비춰 보고 싶다면 [벽돌과 유리병 예제](../../examples/relief/README.md)에서 시작한다.
+Chrome이 있으면 Unity 없이도 기본 색과 좌우 조명을 한눈에 비교할 수 있다.
+
 ## 견본 인물로 시작하기
 
 Unity 6.3(6000.3) 이상 프로젝트를 준비한다. PNG와 JSON만 필요하면 [Unity 없이 만들기](#unity-없이-새-그림으로-만들기)로 건너뛴다.

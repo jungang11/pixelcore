@@ -60,6 +60,25 @@ Unity by an additive material that is exact in a Linear project and right over a
 moves, use `halo: "runtime"` too (a baked halo stays on the far bands). An `over` fx with `follows` is allowed
 but warned (its baked background moves with the light). Scenes without `follows` build byte for byte as before.
 
+### 장면의 노멀 맵 선택
+
+[벽돌과 유리병 예제](../../../examples/relief/README.md)에서 두 층의 기본 색과 좌우 조명을 비교할 수 있다.
+장면(`scene`)은 비어 있지 않은 층 이름 배열을 쓴다. 단일 물건(`object`)은 `"normal": true`로
+`<id>__normal.png`를 추가한다. 둘 다 생략하면 꺼진다. 소품(`prop`)은 이 옵션을 지원하지 않는다.
+
+예를 들어 `backdrop`의 `asset.json`에 `"normal": ["range", "hills"]`를 넣으면 두 층에만 노멀 맵이 생긴다.
+정적 층과 이동 요소의 최종 `layers[].id`를 중복 없이 적는다. 분할된 층은 `surface_front`처럼 분할 후 이름을 쓴다.
+효과, 그림자·조명 변화, 발광 전용 층은 선택할 수 없다. 출력을 끄려면 키를 생략한다.
+
+고정 엔진 0.3.0+pxa.9의 `normal` 뷰를 사용한다. 색과 같은 위치에서 표면 방향을 읽고 화면 아래쪽이 양수인 Y를 뒤집는다.
+평면은 RGB (128, 128, 255)다. 그림에 표면 방향이 없으면 평면으로 나오므로 그릴 때 `formRelief` 등으로 방향을 지정한다.
+색 PNG와 같은 배치의 `<scene>__<element>__normal.png`와 그 SHA-256을 색 텍스처 항목의 `normal`에 기록한다.
+Unity 장면 임포터는 이를 Sprite의 `_NormalMap`으로 연결한다. 키를 빼고 빌드하면 기존 PNG는 남고 연결만 해제된다.
+다시 켤 때 기존 파일과 충돌하면 내용을 확인한 뒤 보존할 파일을 따로 옮긴다.
+
+기본 프리팹은 베이크된 색을 유지한다. 실시간 조명은 URP 2D에서 선택한 SpriteRenderer에
+`Sprite-Lit-Default`를 지정하고 Light2D의 Normal Map Quality를 Accurate로 설정해 확인한다.
+
 ## Prop `assets/<id>/asset.json` (`"type": "prop"`)
 
 | Field | Default | Meaning |

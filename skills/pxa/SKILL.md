@@ -111,4 +111,5 @@ node skills/pxa/scripts/pxa.mjs look scout --frames walk.side.2,tool.side.2 --sc
 ```
 [그림 세부 조정](references/drawing.md) · [규격과 뼈대](references/spec.md) · [게이트](references/gates.md)
 [이펙트·물건](references/vfx.md) · [배경·소품과 GPU](references/scenes-props.md) · [Unity 연결](references/unity.md)
+[벽돌과 병에 좌우 조명 비춰 보기](../../examples/relief/README.md)
 [선택 설치·외부 마스크](references/extras.md) · [환경·종료 코드](references/troubleshooting.md) · 명령 전체는 node skills/pxa/scripts/pxa.mjs --help
