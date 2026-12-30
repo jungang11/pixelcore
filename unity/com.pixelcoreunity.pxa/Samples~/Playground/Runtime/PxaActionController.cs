@@ -170,6 +170,12 @@ namespace PixelcoreUnity.Pxa.Samples
 
         void Update()
         {
+            // Menu presses must not enter or outlive the action buffer on the resume frame.
+            if (Time.timeScale == 0 || Time.deltaTime == 0)
+            {
+                m_WantJump = m_WantAttack = m_WantDash = m_WantRoll = Never;
+                return;
+            }
             ReadKeys(out var move, out bool jumpHeld);
             float dt = Time.deltaTime;
             TickGhosts(dt);
