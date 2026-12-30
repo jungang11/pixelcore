@@ -11,6 +11,11 @@
       "displayName": "Playground",
       "description": "A playable scene built from PXA outputs: walk a character (idle / walk / run, front / side / back) over a PXA scene with depth sorting, contact shadow, foot dust, pixel-perfect follow camera, scene lights on the character and glow bloom. Menu PXA > Playground > Create Playground Scene (defaults: scene harbour, character hero64, props barrel / crate / bollard).",
       "path": "Samples~/Playground"
+    },
+    {
+      "displayName": "Firelight",
+      "description": "URP 2D에서 Firelight.unity를 열고 Play를 누르세요. 화로의 불과 노멀 맵을 각각 켜고 끄며 벽돌과 바닥을 비교할 수 있습니다.",
+      "path": "Samples~/Firelight"
     }
   ],
   "dependencies": {

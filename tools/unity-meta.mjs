@@ -56,7 +56,16 @@ export function expected(root = ROOT) {
       }
       if (e.name.startsWith('.') || e.name.endsWith('.meta') || e.name.endsWith('~')) continue;   // Unity skips these too
       const abs = path.join(dir, e.name), rel = path.relative(root, abs).split(path.sep).join('/');
-      out.push({ rel, meta: abs + '.meta', text: metaText(rel, e.isDirectory()) });
+      const meta = abs + '.meta';
+      let text = metaText(rel, e.isDirectory());
+      if (rel.includes('/Samples~/') && /\.png$/i.test(rel)) {
+        // 스프라이트의 픽셀 설정과 보조 텍스처 연결은 Unity에서 저장한 값을 유지한다.
+        const saved = fs.readFileSync(meta, 'utf8').replace(/\r\n/g, '\n');
+        if (!/^TextureImporter:$/m.test(saved) || !/^guid: [a-f0-9]{32}$/m.test(saved))
+          throw new Error(`${rel}.meta: Unity에서 텍스처 설정을 먼저 저장하세요.`);
+        text = saved.replace(/^guid: [a-f0-9]{32}$/m, `guid: ${guidOf(rel)}`);
+      }
+      out.push({ rel, meta, text });
       if (e.isDirectory()) walk(abs);
     }
   };

@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { REPO, readJSON } from './helpers.mjs';
+import { decodePNG } from '../engine-0.3/scripts/lib/png.mjs';
+import { normalsOf } from '../scripts/lib/normals.mjs';
 
 const SAMPLE = path.join(REPO, 'unity-sample');
 const text = (f) => fs.readFileSync(f, 'latin1').replace(/\r\n/g, '\n');
@@ -21,12 +23,23 @@ test('unity-sample: the workspace specs are the examples (examples/sd-hero, exam
   }
 });
 
-test('unity-sample: the imported Playground sample is the package\'s Samples~/Playground', () => {
-  const root = path.join(SAMPLE, 'Assets/Samples'), src = path.join(REPO, 'unity/com.pixelcoreunity.pxa/Samples~/Playground');
-  const own = files(root).filter((f) => f.includes('/Playground/'));
-  const dir = path.join(root, own[0].slice(0, own[0].indexOf('/Playground/') + '/Playground'.length));
+const pkg = path.join(REPO, 'unity/com.pixelcoreunity.pxa');
+const { displayName, version, samples } = readJSON(path.join(pkg, 'package.json'));
+for (const sample of samples) test(`unity-sample: ${sample.displayName} matches ${sample.path}`, () => {
+  const src = path.join(pkg, sample.path);
+  const dir = path.join(SAMPLE, 'Assets/Samples', displayName, version, sample.displayName);
   assert.deepEqual(files(dir), files(src));
   for (const f of files(src)) assert.equal(text(path.join(dir, f)), text(path.join(src, f)), f);
+});
+
+test('Firelight의 벽과 바닥은 PXA가 만든 노멀 맵을 사용한다', () => {
+  const dir = path.join(pkg, 'Samples~/Firelight');
+  const image = (name) => decodePNG(fs.readFileSync(path.join(dir, name)));
+  const { data, width, height } = image('Hearth.png');
+  assert.deepEqual(image('Hearth__normal.png'), { width, height, data: normalsOf(data, width, height) });
+  const guid = /^guid: (\w+)/m.exec(text(path.join(dir, 'Hearth__normal.png.meta')))[1];
+  const meta = text(path.join(dir, 'Hearth.png.meta'));
+  assert.ok(meta.includes(guid) && meta.includes('_NormalMap'));
 });
 
 test('unity-sample: nothing of a game made in the working project, not even a name in a list', () => {

@@ -15,6 +15,11 @@ Unity 6000.3 (URP 2D tested). The package holds no pixelcore code and needs no N
 
 ## 장면의 노멀 맵으로 빛 방향 확인하기
 
+Unity 6 URP 2D 프로젝트에서 Package Manager → Pixelcore for Unity (PXA) → Samples → **Firelight** → Import를 누른다.
+`unity-sample`에는 이미 들어 있다. Project에서 `Firelight.unity`를 열고 Play를 누른 뒤 **Fire**로 불을 켜고 끈다.
+불을 켠 채 **Normals**를 눌러 화로를 향한 벽돌 옆면과 바닥 돌의 윗모서리를 비교한다.
+[화로 예제 안내](../../../unity/com.pixelcoreunity.pxa/Samples~/Firelight/README.md)에 구운 명암과 실시간 빛의 중복, 정렬 레이어, Normal Map Quality 설정을 정리했다.
+
 [벽돌과 유리병 예제](../../../examples/relief/README.md)에는 Unity 없이 볼 수 있는 비교 그림과
 URP 2D에서 재질, 광원의 정렬 레이어, 노멀 축을 확인하는 방법이 있다.
 임포터가 `textures[].normal.file`을 스프라이트의 `_NormalMap`에 연결해도 기본 프리팹은 빌드할 때 구운 색을 유지한다.
