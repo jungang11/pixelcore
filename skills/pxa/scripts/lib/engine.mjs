@@ -12,11 +12,23 @@ export const PXA_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)
 /** upstream files the CLI imports, copied to .pxa/engine/tools/ (M3 adds the GPU tools: harness, serve, …) */
 export const PINNED_TOOLS = ['scripts/lib/png.mjs'];
 
+export function engineSeries(version) {
+  return version?.startsWith('0.4.') ? '0.4' : '0.3';
+}
+
 /**
  * The upstream pixelcore skill folder: PXA 보존본 우선. 별도 설치 시 PXA_PIXELCORE로 호환 엔진을 지정한다.
  * @returns {{ root: string, engine: string, version: string }}
  */
-export function upstream() {
+export function upstream(series = '0.3') {
+  if (series === '0.4') {
+    const root = path.resolve(PXA_ROOT, '../pixelcore');
+    if (!fs.existsSync(path.join(root, 'SKILL.md'))) throw new PxaError('skills/pixelcore 0.4.0이 필요합니다', EXIT.ENV);
+    if (!/version:\s*"?0\.4\.0"?\s/m.test(fs.readFileSync(path.join(root, 'SKILL.md'), 'utf8')))
+      throw new PxaError('pixelcore 0.4.0이 필요합니다', EXIT.ENV);
+    return { root, engine: path.join(root, 'assets/engine'), base: '0.4.0', version: '0.4.0+pxa.9', patches: LOCAL_PATCHES };
+  }
+  if (series !== '0.3') throw new PxaError('--engine 0.3 또는 0.4를 지정하세요', EXIT.USAGE);
   const cands = [path.join(PXA_ROOT, 'engine-0.3'), process.env.PXA_PIXELCORE].filter(Boolean);
   for (const root of cands) {
     const engine = path.join(root, 'assets/engine');
@@ -94,8 +106,8 @@ export function engineHash(dir) {
  * Copy the upstream engine + tools + licence into <ws>/.pxa/engine/. Returns { version, hash, files }.
  * @param {string} wsDir
  */
-export function pinEngine(wsDir) {
-  const up = upstream();
+export function pinEngine(wsDir, series) {
+  const up = upstream(series);
   const dst = path.join(wsDir, '.pxa/engine');
   const tmp = dst + '.pxa-new';
   fs.rmSync(tmp, { recursive: true, force: true });
@@ -104,6 +116,32 @@ export function pinEngine(wsDir) {
   for (const rel of files) {
     fs.mkdirSync(path.dirname(path.join(tmp, rel)), { recursive: true });
     fs.copyFileSync(path.join(up.engine, rel), path.join(tmp, rel));
+  }
+  if (series === '0.4') {
+    const patches = JSON.parse(fs.readFileSync(path.join(PXA_ROOT, 'engine-0.4/patches.json'), 'utf8'));
+    for (const [file, changes] of Object.entries(patches)) {
+      const target = path.join(tmp, file);
+      let source = fs.readFileSync(target, 'utf8').replace(/\r\n/g, '\n');
+      for (const [before, after] of changes) {
+        if (!source.includes(before) || source.indexOf(before) !== source.lastIndexOf(before))
+          throw new PxaError(`0.4 패치 문맥 불일치: ${file}`, EXIT.ENV);
+        source = source.replace(before, () => after);
+      }
+      fs.writeFileSync(target, source);
+    }
+    const legacy = upstream().engine;
+    const anim = path.join(legacy, 'anim');
+    // 기존 공개 장면에서 쓰는 0.4 삭제 API. 새 장면은 0.4의 lobes와 marks를 직접 사용한다.
+    for (const [file, name, particles] of [
+      ['paint/air', 'cloudField'], ['paint/backdrop', 'fogBank'], ['core/period', 'loopParticles'],
+      ['fxkit/plane', 'createPerspPlane', '../marks/shared.js'], ['fxkit/emitters', 'createPuffs', '../gfx/passes/fx.js'],
+    ]) {
+      const src = fs.readFileSync(path.join(legacy, file + '.js'), 'utf8');
+      fs.writeFileSync(path.join(tmp, file + '-pxa.js'), particles ? src.replace('../phys/particles.js', particles) : src);
+      fs.appendFileSync(path.join(tmp, 'pixelcore.js'), `export { ${name} } from './${file}-pxa.js';\n`);
+    }
+    fs.copyFileSync(path.join(anim, 'body.js'), path.join(tmp, 'anim/body.js'));
+    fs.copyFileSync(path.join(anim, 'plan.js'), path.join(tmp, 'anim/pxa-plan.js'));
   }
   for (const t of PINNED_TOOLS) {
     fs.mkdirSync(path.join(tmp, 'tools'), { recursive: true });
@@ -121,7 +159,7 @@ export function pinEngine(wsDir) {
     `# Pinned pixelcore engine\n\nCopied by \`pxa init\` from pixelcore ${up.version} (MIT, see LICENSE.pixelcore).\n` +
     'Do not edit: `pxa build` checks this folder against `engine.hash` in pxa.project.json.\n' + patched);
   swapIn(tmp, dst);
-  return { version: up.version, hash: engineHash(dst), files: files.length + PINNED_TOOLS.length + 2 };
+  return { version: up.version, hash: engineHash(dst), files: listFiles(dst).length };
 }
 
 /**

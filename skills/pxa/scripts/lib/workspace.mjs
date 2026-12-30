@@ -2,7 +2,7 @@
 // .gitignore) and spec templates. A workspace lives in the game project, outside Assets (D-05).
 import fs from 'node:fs';
 import path from 'node:path';
-import { pinEngine, engineHash, PXA_ROOT } from './engine.mjs';
+import { engineSeries, pinEngine, engineHash, PXA_ROOT } from './engine.mjs';
 import { PROJECT_FILE, loadWorkspace, missingStyle } from './spec.mjs';
 import { PxaError, EXIT, canonicalJSON, isId, posix } from './util.mjs';
 import { writeAtomic, exists } from './io.mjs';
@@ -25,7 +25,7 @@ function findUnityProject(dir) {
 /**
  * Create or complete a workspace. Existing files are kept; the engine is pinned only when missing, or again on purpose
  * with `updateEngine` (the current upstream copy replaces .pxa/engine and engine.hash; outputs change on the next build).
- * @param {string} dir @param {{ unity?: string, updateEngine?: boolean }} o  unity: output folder inside Assets (e.g. "Art/PXA")
+ * @param {string} dir @param {{ unity?: string, updateEngine?: boolean, engine?: string }} o  unity: output folder inside Assets (e.g. "Art/PXA")
  */
 export function initWorkspace(dir, o = {}) {
   const ws = path.resolve(dir);
@@ -70,13 +70,16 @@ export function initWorkspace(dir, o = {}) {
   fs.mkdirSync(path.join(ws, 'assets'), { recursive: true });
   // engine
   const engDir = path.join(ws, '.pxa/engine');
+  const series = engineSeries(project.engine?.version);
+  if (o.engine && project.engine && o.engine !== series && !o.updateEngine)
+    throw new PxaError('기존 프로젝트의 엔진 전환에는 --update-engine이 필요합니다', EXIT.USAGE);
   if (exists(path.join(engDir, 'pixelcore.js')) && project.engine && !o.updateEngine) {
     const h = engineHash(engDir);
     if (h !== project.engine.hash) notes.push(`.pxa/engine differs from engine.hash in ${PROJECT_FILE} (edited?); builds will warn`);
     done.push(`kept .pxa/engine (pixelcore ${project.engine.version})`);
   } else {
     const before = project.engine?.hash;
-    const r = pinEngine(ws);
+    const r = pinEngine(ws, o.engine ?? series);
     project.engine = { source: 'pixelcore', version: r.version, hash: r.hash };
     done.push(`${before ? 're-' : ''}pinned pixelcore ${r.version} in .pxa/engine (${r.files} files)${before ? (before === r.hash ? ', unchanged' : ', engine.hash updated') : ''}`);
   }

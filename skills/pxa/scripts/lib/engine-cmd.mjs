@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { loadWorkspace, listAssets, PROJECT_FILE } from './spec.mjs';
-import { engineHash, listFiles, loadEngine, pinEngine, upstream } from './engine.mjs';
+import { engineSeries, engineHash, listFiles, loadEngine, pinEngine, upstream } from './engine.mjs';
 import { initWorkspace } from './workspace.mjs';
 import { build } from './build.mjs';
 import { readIf } from './io.mjs';
@@ -50,7 +50,7 @@ function candidateWorkspace(ws) {
   delete project.engine;
   fs.writeFileSync(path.join(d, PROJECT_FILE), canonicalJSON(project));
   for (const sub of ['styles', 'assets']) if (fs.existsSync(path.join(ws.dir, sub))) fs.cpSync(path.join(ws.dir, sub), path.join(d, sub), { recursive: true });
-  initWorkspace(d);
+  initWorkspace(d, { engine: engineSeries(ws.project.engine.version) });
   return { tmp, dir: d };
 }
 
@@ -64,8 +64,9 @@ export function engineStatus(wsDir) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pxa-engine-'));
   let skill, diff;
   try {
-    const up = upstream();
-    const r = pinEngine(tmp);
+    const series = engineSeries(pinned.version);
+    const up = upstream(series);
+    const r = pinEngine(tmp, series);
     skill = { version: r.version, hash: r.hash, patches: up.patches.map((p) => p.id) };
     diff = engineFileDiff(pinned.dir, path.join(tmp, '.pxa/engine'));
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }

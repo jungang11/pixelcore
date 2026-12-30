@@ -2,7 +2,7 @@
 // pxa — Pixelcore for Unity asset pipeline CLI (Node >= 22, no dependencies). Contract: Docs/Project/05_DATA_CONTRACTS.md §7.
 //
 //   pxa doctor [--cpu] [--json]                    environment (Node, pixelcore, Chrome/Edge, GPU backend, ffmpeg)
-//   pxa init [dir] [--unity <folder in Assets>] [--update-engine]   create a workspace, pin (or re-pin) the engine
+//   pxa init [dir] [--unity <folder in Assets>] [--update-engine] [--engine 0.3|0.4]   create a workspace, pin (or re-pin) the engine
 //   pxa status · examples · watch [--no-gpu] · agents                what there is, what can be copied, build at every save, the guide for AI agents
 //   pxa new character <id> [--style <id>]          spec template assets/<id>/asset.json
 //   pxa new --from <example> <id>                  a copy of an example (character, vfx, prop, scene)
@@ -27,7 +27,7 @@ const HELP = `pxa ${PXA_VERSION} — procedural 2D game assets on the pixelcore 
 
   --verbose on build / trace shows timing, quality and per-frame details. --json always includes full data.
   pxa doctor [--cpu] [--json]                     check Node, pixelcore, Chrome/Edge + GPU backend, ffmpeg
-  pxa init [dir] [--unity <folder in Assets>] [--update-engine]
+  pxa init [dir] [--unity <folder in Assets>] [--update-engine] [--engine 0.3|0.4]
                                                   create a workspace and pin the engine (.pxa/engine);
                                                   --update-engine re-pins it from the current pixelcore skill
   pxa status [--json]                             every asset: type, up to date / changed / not built / failed
@@ -67,7 +67,7 @@ const HELP = `pxa ${PXA_VERSION} — procedural 2D game assets on the pixelcore 
 
 /** minimal flag parser: --flag, --key value, -C value; everything else positional */
 export function parseArgs(argv) {
-  const VALUE = new Set(['--model','--character','--tool','--tool-shape','--tries','--body', '--url', '--folder', '--python', '--prompt', '--seed', '--guide', '--ground', '--proportion', '--grid', '--boxes', '--kind', '--ppu', '--tier', '--mask', '--sheet', '--actions', '--height', '--skin', '--only', '--unity', '--style', '--from', '--scale', '--frames', '--out', '--cols', '--view', '--anchor', '-C']);
+  const VALUE = new Set(['--engine', '--model','--character','--tool','--tool-shape','--tries','--body', '--url', '--folder', '--python', '--prompt', '--seed', '--guide', '--ground', '--proportion', '--grid', '--boxes', '--kind', '--ppu', '--tier', '--mask', '--sheet', '--actions', '--height', '--skin', '--only', '--unity', '--style', '--from', '--scale', '--frames', '--out', '--cols', '--view', '--anchor', '-C']);
   const BOOL = new Set(['--ignore-gpu-busy', '--verbose', '--yes', '--exact', '--json', '--all', '--force', '--adopt', '--no-write', '--cpu', '--no-gif', '--no-gpu', '--update-engine', '--rebuild', '--accept', '--palette', '--help', '-h', '--version']);
   const pos = [], flags = {};
   for (let i = 0; i < argv.length; i++) {
@@ -134,7 +134,7 @@ async function main(argv) {
 
   if (cmd === 'init') {
     const { initWorkspace } = await import('./lib/workspace.mjs');
-    const r = initWorkspace(pos[0] ?? '.', { unity: flags.unity, updateEngine: !!flags['update-engine'] });
+    const r = initWorkspace(pos[0] ?? '.', { unity: flags.unity, engine: flags.engine, updateEngine: !!flags['update-engine'] });
     out({ ok: true, done: r.done, notes: r.notes }, [...r.done, ...r.notes.map((n) => `note: ${n}`), 'init: done']);
     return EXIT.OK;
   }
