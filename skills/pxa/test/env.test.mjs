@@ -56,7 +56,7 @@ test('engine hash: LF-normalised, path ordered, dot-folders skipped', () => {
 
 test('D-40 보존본을 고정해도 기존 프로젝트의 버전과 해시가 유지된다', async () => {
   const { pinEngine } = await import('../scripts/lib/engine.mjs');
-  const { version, hash } = pinEngine(tmpDir('frozen'));
+  const { version, hash } = pinEngine(tmpDir('frozen'), '0.3');
   assert.equal(version, '0.3.0+pxa.9');
   assert.equal(hash, 'sha256:96a353e7599fd333ea8d3a8c191d30990573bb33bd5ac4800b224c475c1d97cb');
 });

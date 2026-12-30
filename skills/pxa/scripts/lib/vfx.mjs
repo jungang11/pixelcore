@@ -71,11 +71,11 @@ export function loadVfx(ws, id) {
       if (l.tones && style.ramps[l.ramp] && !(l.tones[0] <= l.tones[1] && l.tones[1] < stepsOf(style.ramps[l.ramp]))) E(`${q}.tones`, `[${l.tones}] must be within the ramp's steps 0..${stepsOf(style.ramps[l.ramp]) - 1}`);
       if (l.kind !== 'bolt' && l.to !== undefined && !(typeof l.to === 'number' && l.to > (l.from ?? 0) && l.to <= 1)) E(`${q}.to`, 'the end of the life: a number after `from`, up to 1');
       if (l.kind === 'matter04') {
-        if (!l.material) E(`${q}.material`, 'fire 또는 smoke를 지정하세요');
-        if (l.from === 1) E(`${q}.from`, '시작 시점은 1보다 작아야 합니다');
-        if (an.loop) E(`${p}.loop`, 'matter04는 단발 이펙트에만 사용할 수 있습니다');
+        if (!l.material) E(`${q}.material`, 'Choose fire or smoke');
+        if (l.from === 1) E(`${q}.from`, 'The start time must be less than 1');
+        if (an.loop) E(`${p}.loop`, 'Use matter04 only for one-shot effects');
         if (l.at !== undefined && !(Array.isArray(l.at) && l.at.length === 2 && l.at.every(Number.isInteger)))
-          E(`${q}.at`, '정수 좌표 [x, y]를 지정하세요');
+          E(`${q}.at`, 'Use integer coordinates [x, y]');
       }
       if (l.kind === 'draw') {
         if (!l.frames?.length) E(`${q}.frames`, 'is required: a list of drawings (rows of characters)');
@@ -96,7 +96,7 @@ export function loadVfx(ws, id) {
   if (anims.some(a => a.layers.some(l => l.kind === 'matter04'))) {
     const dir = path.resolve(PXA_ROOT, '../pixelcore/assets/engine');
     if (!fs.existsSync(path.join(dir, 'fxkit/matter.js')))
-      throw new PxaError('matter04에 필요한 skills/pixelcore 0.4.0 엔진이 없습니다', EXIT.ENV);
+      throw new PxaError('matter04 requires pixelcore 0.4.0 in skills/pixelcore', EXIT.ENV);
     model.sourceHash = jsonHash({ source: model.sourceHash, matter04: engineHash(dir) });
     model.matter04 = true;
   }

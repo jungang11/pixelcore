@@ -297,7 +297,7 @@ export async function captureScene(ws, model, png, log = () => {}) {
       meas.scrollCover = scrollCover(dec.elements, W, H, VW, sx);
     }
     for (const id of normal) if (!dec.elements.some(e => e.id === id && e.cells[0].normal))
-      throw new PxaError(`normal: "${id}"는 출력되는 정적 층 또는 이동 요소의 id여야 합니다.`, EXIT.USAGE);
+      throw new PxaError(`normal: "${id}" must be the ID of an exported static layer or mover.`, EXIT.USAGE);
     if (LT) followLights(model, dec);   // after the scroll crop: a light whose band was dropped is on the play plane
     t.verify = now();
     return { dec, meas, info, layers, check, t, gpu: s.gpu, captures: s.captures, loads: s.loads };

@@ -88,7 +88,7 @@ export async function openScene(o) {
   const chrome = findChrome();
   if (!chrome) throw new PxaError('a scene renders on the GPU and needs Chrome or Edge', EXIT.ENV, { hint: 'install Chrome or Edge, or set CHROME=<path to the browser executable>' });
   let harness;
-  try { harness = await import(pathToFileURL(path.join(upstream().root, 'scripts/harness.mjs')).href); } catch (e) {
+  try { harness = await import(pathToFileURL(path.join(upstream('0.3').root, 'scripts/harness.mjs')).href); } catch (e) {
     throw new PxaError(`the pixelcore browser harness failed to load: ${e.message}`, EXIT.ENV);
   }
   const srv = await serveScene(o.sceneDir, o.engineDir, o.module, o.extra);
@@ -104,7 +104,7 @@ export async function openScene(o) {
     if (page) await page.close().catch(() => {});
     await srv.close();
     throw new PxaError(`the browser could not start a WebGL2 page (${String(e.message ?? e).split('\n')[0]})`, EXIT.ENV,
-      { hint: `pxa doctor로 확인하세요. 다른 설정 시도 → ${gpuHint(gpuOrder()[1])}` });
+      { hint: `Run pxa doctor. To try another backend, use ${gpuHint(gpuOrder()[1])}` });
   }
   let captures = 0, loads = 0, size = o.size, fixed = { ...(o.params ?? {}) };
   const session = {

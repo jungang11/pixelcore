@@ -260,7 +260,7 @@ export function createDecomposer(scene) {
         const mv = cellsOf(expand(m.frames.map((x) => x?.mov ?? null), steps), W);
         if (!mv) { warnings.push(`mover ${m.spec.id}: nothing differs from the static render (is it hidden by hide=${m.spec.id}?)`); continue; }
         if (m.spec.warnEdgeOnly !== false && edgeOnly(m.frames, W))
-          warnings.push(`mover ${m.spec.id}: 위치를 맞추면 테두리만 변합니다. 안쪽 그림도 움직이는지 확인하세요. 의도한 효과면 이 mover에 "warnEdgeOnly": false를 쓰세요.`);
+          warnings.push(`mover ${m.spec.id}: Only the border changes after alignment. Check that the interior moves too. If this is intentional, set "warnEdgeOnly": false on this mover.`);
         let ownerId = null, best = -1;
         for (const [v, n] of m.owner) if (n > best) { best = n; ownerId = v; }
         const painted = ownerId !== null && ownerId !== 255 && ownerOf(ownerId) >= 0;

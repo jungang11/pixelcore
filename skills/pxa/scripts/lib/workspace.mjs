@@ -72,7 +72,7 @@ export function initWorkspace(dir, o = {}) {
   const engDir = path.join(ws, '.pxa/engine');
   const series = engineSeries(project.engine?.version);
   if (o.engine && project.engine && o.engine !== series && !o.updateEngine)
-    throw new PxaError('기존 프로젝트의 엔진 전환에는 --update-engine이 필요합니다', EXIT.USAGE);
+    throw new PxaError('Use --update-engine to switch engines in an existing workspace', EXIT.USAGE);
   if (exists(path.join(engDir, 'pixelcore.js')) && project.engine && !o.updateEngine) {
     const h = engineHash(engDir);
     if (h !== project.engine.hash) notes.push(`.pxa/engine differs from engine.hash in ${PROJECT_FILE} (edited?); builds will warn`);

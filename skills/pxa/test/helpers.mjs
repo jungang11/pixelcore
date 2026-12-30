@@ -20,11 +20,11 @@ export function tmpDir(tag) {
 }
 
 /** copy examples/<name> to a temp folder and pin the engine there */
-export function exampleWorkspace(name = 'sd-hero', edit) {
+export function exampleWorkspace(name = 'sd-hero', edit, engine) {
   const d = path.join(tmpDir(name), 'ws');
   fs.cpSync(path.join(REPO, 'examples', name), d, { recursive: true, filter: (s) => !/[\\/](\.pxa|build)([\\/]|$)/.test(s.slice(path.join(REPO, 'examples', name).length)) });
   if (edit) edit(d);
-  initWorkspace(d);
+  initWorkspace(d, { engine });
   return d;
 }
 

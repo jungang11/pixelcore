@@ -170,7 +170,7 @@ export async function doctor(o = {}) {
       const detail = g.ok ? `backend ${g.backend}${g.tried.length > 1 ? ` (after ${g.tried.filter((t) => !t.ok).map((t) => `${t.backend}: ${t.error}`).join('; ')})` : ''}`
         : g.tried.map((t) => `${t.backend}: ${t.error}`).join('; ');
       // 빌드는 첫 번째 백엔드만 쓴다. 대체값은 사용자가 설정해야 적용된다.
-      add('gpu', g.tried[0].ok, true, detail, g.ok ? gpuHint(g.backend) : 'Chrome과 그래픽 드라이버를 확인하세요.');
+      add('gpu', g.tried[0].ok, true, detail, g.ok ? gpuHint(g.backend) : 'Check Chrome and your graphics driver.');
       checks[checks.length - 1].backend = g.backend;
       checks[checks.length - 1].tried = g.tried;
     } else add('gpu', false, true, 'not probed (no browser)', 'install Chrome or Edge first');

@@ -28,7 +28,7 @@ const HELP = `pxa ${PXA_VERSION} — procedural 2D game assets on the pixelcore 
   --verbose on build / trace shows timing, quality and per-frame details. --json always includes full data.
   pxa doctor [--cpu] [--json]                     check Node, pixelcore, Chrome/Edge + GPU backend, ffmpeg
   pxa init [dir] [--unity <folder in Assets>] [--update-engine] [--engine 0.3|0.4]
-                                                  create a workspace and pin the engine (.pxa/engine);
+                                                  pin pixelcore (new workspaces use 0.4 with PXA patches);
                                                   --update-engine re-pins it from the current pixelcore skill
   pxa status [--json]                             every asset: type, up to date / changed / not built / failed
   pxa extras comfy guide.png --prompt prompt.txt --out result.png (--url http://127.0.0.1:8188 | --folder ComfyUI [--python python]) [--seed 1] [--tries 3] [--ignore-gpu-busy]

@@ -212,7 +212,7 @@ namespace PixelcoreUnity.Pxa.Editor
                     t.NormalSha256 = Str(Req(n, "sha256"), at + ".normal.sha256");
                     if (t.NormalFile != Path.GetFileNameWithoutExtension(t.File) + PxaNormalMap.Suffix ||
                         t.NormalSha256.Length != 64 || !Array.TrueForAll(t.NormalSha256.ToCharArray(), Uri.IsHexDigit))
-                        Errors.Add(at + ".normal 파일명 또는 SHA-256 오류");
+                        Errors.Add(at + ".normal has an invalid filename or SHA-256 hash");
                 }
                 t.Key = "scene:" + PxaJson.Hash(key);
                 if (!t.File.StartsWith(AssetId + Separator, StringComparison.Ordinal) || !t.File.EndsWith(".png", StringComparison.Ordinal)
@@ -307,7 +307,7 @@ namespace PixelcoreUnity.Pxa.Editor
             foreach (var t in Textures)
                 if (t.NormalFile != null && (files.ContainsKey(t.NormalFile) ||
                     !Array.Exists(Layers, l => l.Texture == t.File && (l.Kind == "static" || l.Kind == "mover") && l.Blend == "over")))
-                    Errors.Add(t.File + " 노멀 파일 충돌 또는 지원하지 않는 층");
+                    Errors.Add(t.File + ": Duplicate normal map file or unsupported layer");
             ReadLights(root, files, ids);
         }
 

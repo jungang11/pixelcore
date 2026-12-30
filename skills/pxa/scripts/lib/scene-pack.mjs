@@ -142,9 +142,9 @@ export function sceneManifestProblems(m) {
   for (const t of files.values()) if (t.normal !== undefined) {
     const file = t.file.slice(0, -4) + '__normal.png';
     if (t.normal?.file !== file || !/^[a-f0-9]{64}$/.test(t.normal?.sha256) || files.has(file.toLowerCase()))
-      P.push(`${t.file}: 노멀 파일 이름, 중복 또는 해시 오류`);
+      P.push(`${t.file}: Invalid or duplicate normal map filename or invalid hash`);
     if (!m.layers?.some(l => l.texture === t.file && ['static', 'mover'].includes(l.kind) && l.blend === 'over'))
-      P.push(`${t.file}: 노멀을 지원하지 않는 층`);
+      P.push(`${t.file}: This layer does not support a normal map`);
   }
   const ids = new Set();
   for (const L of m.layers ?? []) {

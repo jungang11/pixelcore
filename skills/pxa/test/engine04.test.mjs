@@ -11,6 +11,9 @@ import { loadEngine, localPatches } from '../scripts/lib/engine.mjs';
 test('명시한 경우에만 프로젝트 엔진을 전환하고 재고정과 비교에서도 계열을 유지한다', async () => {
   const dir = tmpDir('engine04');
   initWorkspace(dir);
+  assert.equal(engineStatus(dir).pinned.version, '0.4.0+pxa.9');
+  initWorkspace(dir, { engine: '0.3', updateEngine: true });
+  initWorkspace(dir, { updateEngine: true });
   const first = engineStatus(dir).pinned;
   assert.equal(first.version, '0.3.0+pxa.9');
   assert.throws(() => initWorkspace(dir, { engine: '0.4' }), /--update-engine/);

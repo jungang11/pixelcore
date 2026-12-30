@@ -230,7 +230,7 @@ export function missingStyle(ws, id) {
   const dir = path.join(ws.dir, 'styles');
   const ids = fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true })
     .filter(e => e.isFile() && e.name.endsWith('.json')).map(e => e.name.slice(0, -5)).filter(isId).sort() : [];
-  const fix = ids.length ? `style에 다음 이름 중 하나를 쓰세요: ${ids.join(', ')}` : 'pxa init으로 기본 스타일을 만드세요.';
+  const fix = ids.length ? `Set style to one of these names: ${ids.join(', ')}` : 'Run pxa init to create the starter style.';
   return new PxaError(`style "${id}" not found: styles/${id}.json. ${fix}`, EXIT.USAGE);
 }
 

@@ -27,7 +27,7 @@ function cells(ws, id) {
 
 let A;   // the example, built once
 test.before(async () => {
-  A = exampleWorkspace();
+  A = exampleWorkspace('sd-hero', undefined, '0.3');
   const r = await build(A, [], { all: true });
   assert.equal(r.exit, EXIT.OK, JSON.stringify(r.results.map((x) => [x.id, x.error, x.details])));
 });
@@ -74,7 +74,7 @@ test('determinism: a second render changes nothing (unchanged, identical bytes)'
 });
 
 test('determinism: a fresh workspace in another folder gives byte-identical outputs', async () => {
-  const B = exampleWorkspace();
+  const B = exampleWorkspace('sd-hero', undefined, '0.3');
   const r = await build(B, [...IDS].reverse(), {});   // other asset order, same process (engine globals shared)
   assert.equal(r.exit, EXIT.OK);
   for (const id of IDS) {

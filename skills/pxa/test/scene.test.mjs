@@ -79,10 +79,10 @@ test('이동을 맞춘 뒤 테두리만 변하면 경고한다. 안쪽 변화, �
   };
   const blink = (f, edge) => f % 2 && edge;
   const on = run(blink), off = run(blink, false);
-  assert.match(on.warnings.join(' '), /tile.*테두리.*warnEdgeOnly/);
+  assert.match(on.warnings.join(' '), /tile.*border.*warnEdgeOnly/);
   assert.deepEqual(on.elements, off.elements);
   assert.deepEqual(off.warnings, []);
-  assert.match(run((f, edge) => blink(f, edge) ? null : false).warnings.join(' '), /테두리/);
+  assert.match(run((f, edge) => blink(f, edge) ? null : false).warnings.join(' '), /border/);
   assert.deepEqual(run(() => false).warnings, []);
   assert.deepEqual(run((f, edge) => f === 3 || blink(f, edge)).warnings, []);
   assert.deepEqual(run(blink, true, 4).warnings, []);
