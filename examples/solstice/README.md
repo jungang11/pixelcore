@@ -26,6 +26,6 @@ node skills/pxa/scripts/pxa.mjs preview solstice -C work04
 
 ## 조명을 끌 때의 한계
 
-`halo: "runtime"`은 후광을 런타임에 맡긴다. Unity의 `PxaSceneLight`에서 개별 광원과 발광을 제어해도 이미 색에 구운 음영은 남는다. 조명 없는 색까지 필요하면 장면의 광원을 끈 상태로 별도 빌드한다. 이 예제는 파일과 매니페스트까지 확인했으며 Unity에서 가져오기와 재생은 아직 확인하지 않았다.
+`halo: "runtime"`은 후광을 런타임에 맡긴다. Unity의 `PxaSceneLight`에서 개별 광원과 발광을 제어해도 이미 색에 구운 음영은 남는다. 조명 없는 색까지 필요하면 장면의 광원을 끈 상태로 별도 빌드한다.
 
-Unity의 기본 프리팹은 구운 색 그대로 보인다(Unlit). 벽·계단·단풍이 등불에 반응하게 하려면 `surface` 렌더러의 재질을 `Sprite-Lit-Default`로, 광원의 **Normal Map Quality**를 **Accurate**로 바꾼다. 발광 세기는 0.3 안팎에서 시작한다. 4까지 올리면 창문이 하얗게 날아간다. Unity 6000.3.5f2에서 층 10개, 노멀, 이동 요소, 광원 8개와 양 끝 스크롤을 확인했다.
+Unity의 기본 프리팹은 구운 색 그대로 보인다(Unlit). 벽·계단·단풍이 등불에 반응하게 하려면 `surface` 렌더러의 재질을 `Sprite-Lit-Default`로, 광원의 **Normal Map Quality**를 **Accurate**로 바꾼다. 발광 세기는 0.3 안팎에서 시작한다. 4까지 올리면 창문이 하얗게 날아간다. Unity 6000.3.5f2에서 층 10개, 노멀, 이동 요소, 광원 8개와 양 끝 스크롤을 확인했다. 실제 Play 조작은 확인하지 않았다.
