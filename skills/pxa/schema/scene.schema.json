@@ -80,6 +80,7 @@
       "type": "object", "required": ["id"], "additionalProperties": false,
       "properties": {
         "id": { "$ref": "#/$defs/id", "description": "the page's hide= id of the item" },
+          "warnEdgeOnly": { "type": "boolean", "default": true, "description": "정렬 후 테두리만 변할 때 경고한다. 의도한 반짝임은 false로 끈다." },
         "steps": { "type": "integer", "minimum": 1, "maximum": 600, "description": "held steps per loop (equal holds): captured once per step; omit to capture every frame" },
         "parallax": { "$ref": "#/$defs/parallax", "description": "default: the layer it is painted into, or [1, 1] for a Batch item" },
         "influence": {

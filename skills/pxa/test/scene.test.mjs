@@ -61,6 +61,33 @@ function decompose() {
   return D.finish();
 }
 
+test('이동을 맞춘 뒤 테두리만 변하면 경고한다. 안쪽 변화, 단순 이동, 작은 그림과 해제는 제외한다', () => {
+  const run = (change, warnEdgeOnly, size = 8) => {
+    const d = createDecomposer({ W, H, N, layers: LAYERS });
+    d.setBase(scene());
+    const h = d.addMover({ id: 'tile', warnEdgeOnly });
+    for (let f = 0; f < N; f++) {
+      const frame = scene();
+      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+        const edge = !x || !y || x === size - 1 || y === size - 1;
+        const color = change(f, edge);
+        if (color !== null) put(frame, x + f * 4, y + f, color ? C : M, 200, 255);
+      }
+      d.addMoverFrame(h, f, frame);
+    }
+    return d.finish();
+  };
+  const blink = (f, edge) => f % 2 && edge;
+  const on = run(blink), off = run(blink, false);
+  assert.match(on.warnings.join(' '), /tile.*테두리.*warnEdgeOnly/);
+  assert.deepEqual(on.elements, off.elements);
+  assert.deepEqual(off.warnings, []);
+  assert.match(run((f, edge) => blink(f, edge) ? null : false).warnings.join(' '), /테두리/);
+  assert.deepEqual(run(() => false).warnings, []);
+  assert.deepEqual(run((f, edge) => f === 3 || blink(f, edge)).warnings, []);
+  assert.deepEqual(run(blink, true, 4).warnings, []);
+});
+
 test('decomposition: static layers split around a mover, mover, influence, fx; recomposition is exact', () => {
   const { elements, warnings, notes } = decompose();
   assert.deepEqual(warnings, []);
@@ -285,6 +312,8 @@ test('scene spec: schema, ids, steps, module, banned calls; source hash ignores 
   assert.notEqual(loadScene(ws, 'yard').sourceHash, h, 'the page is part of the source hash');
   const bad = (spec, files, re) => assert.throws(() => loadScene(sceneWs(spec, files), spec.id ?? 'yard'), (e) => e.code === EXIT.USAGE && re.test([e.message, ...(e.details ?? [])].join('\n')), String(re));
   bad({ ...SPEC, movers: [{ id: 'cart', steps: 3 }] }, undefined, /does not divide/);
+  bad({ ...SPEC, movers: [{ id: 'cart', warnEdgeOnly: 'false' }] }, undefined, /schema/);
+  assert.equal(loadScene(sceneWs({ ...SPEC, movers: [{ id: 'cart', warnEdgeOnly: false }] }), 'yard').movers[0].warnEdgeOnly, false);
   bad({ ...SPEC, fx: [{ id: 'cart' }] }, undefined, /used twice/);
   bad({ ...SPEC, movers: [{ id: 'Cart' }] }, undefined, /schema/);
   bad({ ...SPEC, loop: { seconds: 1.05, fps: 10 } }, undefined, /whole number/);

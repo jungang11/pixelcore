@@ -54,6 +54,36 @@ function cellOf(sp, W, x0, y0, w, h) {
   return { width: w, height: h, data, ...(normal && { normal }) };
 }
 
+// 각 그림의 중심을 맞춘다. 한 번이라도 칠해진 범위에서 안쪽과 테두리를 나눈다.
+function edgeOnly(frames, W) {
+  if (frames.length < 2) return false;
+  const boxes = frames.map(f => bboxOf(f.mov, W));
+  if (boxes.some(b => !b)) return false;
+  const w = Math.max(...boxes.map(b => b[2])), h = Math.max(...boxes.map(b => b[3]));
+  const stride = w + 2, first = new Uint32Array(stride * (h + 2)), same = new Uint16Array(first.length);
+  frames.forEach(({ mov }, k) => {
+    const [x, y, width, height] = boxes[k];
+    const left = 1 + Math.floor((w - width) / 2) - x, top = 1 + Math.floor((h - height) / 2) - y;
+    const colors = new Uint32Array(mov.rgba.buffer);
+    for (let i = 0; i < mov.idx.length; i++) {
+      const p = mov.idx[i], at = (Math.floor(p / W) + top) * stride + p % W + left;
+      // sparse의 알파는 255다. 비어 있거나 첫 색과 다른 프레임은 세지 않는다.
+      if (!first[at]) first[at] = colors[i];
+      if (colors[i] === first[at]) same[at]++;
+    }
+  });
+  let core = 0, changed = false;
+  for (let i = 0; i < first.length; i++) {
+    if (!first[i]) continue;
+    const inside = first[i - 1] && first[i + 1] && first[i - stride] && first[i + stride];
+    if (inside) core++;
+    if (same[i] === frames.length) continue;
+    if (inside) return false;
+    changed = true;
+  }
+  return changed && core >= 16;
+}
+
 // 엔진 normal 뷰는 화면 오른쪽과 아래쪽이 양수다. Unity의 위쪽을 +Y로 하고 앞면 Z를 복원한다.
 function normalsAt(idx, cap) {
   const out = new Uint8Array(idx.length * 4);
@@ -229,6 +259,8 @@ export function createDecomposer(scene) {
         const steps = m.spec.steps ?? null;
         const mv = cellsOf(expand(m.frames.map((x) => x?.mov ?? null), steps), W);
         if (!mv) { warnings.push(`mover ${m.spec.id}: nothing differs from the static render (is it hidden by hide=${m.spec.id}?)`); continue; }
+        if (m.spec.warnEdgeOnly !== false && edgeOnly(m.frames, W))
+          warnings.push(`mover ${m.spec.id}: 위치를 맞추면 테두리만 변합니다. 안쪽 그림도 움직이는지 확인하세요. 의도한 효과면 이 mover에 "warnEdgeOnly": false를 쓰세요.`);
         let ownerId = null, best = -1;
         for (const [v, n] of m.owner) if (n > best) { best = n; ownerId = v; }
         const painted = ownerId !== null && ownerId !== 255 && ownerOf(ownerId) >= 0;

@@ -30,6 +30,49 @@ layer names; a layer a mover passes through is split into `_back` / `_front`), m
 builds a prefab with a loop clip and an Animator from it (`unity.md`). `build/<id>.recompose.png` shows engine |
 recomposed | difference × 8 for frame 0; a scrolling scene also writes `build/<id>.scroll.png`.
 
+### 움직이는 부분만 분리하기
+
+정지층은 물체가 지나간 뒤 드러날 자리까지 채운다.
+[선반 예제](../../../examples/relief/README.md)를 복사한 작업 폴더 `$work`에서
+`assets/shelf/asset.json`의 `"size"` 줄 바로 앞에 두 줄을 넣는다.
+
+```text
+"loop": { "seconds": 1, "fps": 8 },
+"movers": [{ "id": "bead" }],
+```
+
+같은 폴더의 `main.js`에서 import 목록에 `makeStyle`을 더하고 `const app` 앞에 아래를 넣는다.
+
+```js
+const hidden = (new URLSearchParams(location.search).get('hide') || '').split(',');
+const bead = makeStyle({ z: 0.25, occ: 0, outline: null });
+let x = 0;
+```
+
+마지막의 `update() {}`부터 `boxes: () => [],`까지 다음으로 바꾼다.
+`hide=bead`일 때 사각형만 빼야 배경과 움직이는 그림이 따로 나온다.
+
+```js
+update() {},
+time(t) { x = 56 + Math.round(24 * Math.sin(2 * Math.PI * t)); },
+render(r) {
+  if (hidden.includes('bead')) return;
+  r.batch.style(bead);
+  r.batch.rect(x, 4, 6, 6, wood[8]);
+},
+inspect: () => ({ loop: 1 }), boxes: () => [],
+```
+
+```powershell
+node skills/pxa/scripts/pxa.mjs build shelf -C $work
+node skills/pxa/scripts/pxa.mjs preview shelf --no-gif -C $work
+```
+
+`build/out/shelf/shelf__bead.png`와 `build/shelf.preview.png`를 본다. 잔상이 있으면 정지층과 `hide` 조건을 확인한다.
+`seam`은 한 주기 뒤와 시작이 같은지 검사한다. 그림의 중심을 맞춘 뒤 테두리만 변하면 경고만 한다.
+상하좌우가 모두 채워진 안쪽 픽셀이 16개 미만이면 건너뛴다. 반짝임을 의도했다면 해당 항목에만
+`{"id":"bead","warnEdgeOnly":false}`처럼 설정한다.
+
 ### Scene lights (`lights`, opt-in)
 
 `"lights": true` (or `{ "halo": "baked" | "runtime", "glow": true, "reach": 16 }`) adds two manifest sections; the
