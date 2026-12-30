@@ -21,6 +21,18 @@ const SCENE = path.join(REPO, 'examples/scenes/assets/harbour');
 const NO_CHROME = 'no Chrome / Edge found: GPU scene tests skipped (install one, or set CHROME=<path to the browser executable>)';
 const chrome = findChrome();
 
+test('PX_GPU 오타는 대체 백엔드가 있어도 doctor와 build 모두 실패한다', { skip: chrome ? false : NO_CHROME }, () => {
+  const opts = { env: { PX_GPU: 'vulakn' } };
+  const d = cli(['doctor', '--json'], opts);
+  assert.equal(d.code, 3, d.out);
+  const gpu = d.json().checks.find(c => c.id === 'gpu');
+  assert.match(gpu.detail, /vulakn/);
+  if (gpu.backend) assert.ok(gpu.hint.includes('PX_GPU='));
+  const b = cli(['build', 'backdrop', '-C', exampleWorkspace('scenes')], opts);
+  assert.equal(b.code, 3);
+  assert.match(b.out + b.err, /vulakn[\s\S]*PX_GPU=/);
+});
+
 test('renderer patches P18 / P19 are opt-in: default renders equal the 0.3.0 upstream renderer', { skip: chrome ? false : NO_CHROME }, async (t) => {
   const upstreamText = fs.readFileSync(path.join(REPO, 'UPSTREAM.md'), 'utf8');
   const synced = /Engine base:\s*`([0-9a-f]{7,40})`/.exec(upstreamText)[1];

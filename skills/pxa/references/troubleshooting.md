@@ -11,15 +11,18 @@ the workspace (`<workspace>`, `<engine>`, `<pxa>`, `~`): no absolute paths.
 | `pixelcore skill not found` | `skills/pxa/engine-0.3`을 복원하거나 보존본이 없을 때 `PXA_PIXELCORE`로 호환 0.3.0 폴더 지정 |
 | `no pinned engine in .pxa/engine` | `pxa init` in the workspace (`.pxa/engine` is meant to be committed) |
 | `a scene renders on the GPU and needs Chrome or Edge` | install Chrome / Edge or set `CHROME=<path to the browser executable>` (Windows: the default install folders are searched; set it when Chrome lives elsewhere) |
-| `the browser could not start a WebGL2 page`, shader link errors | **Windows: set `PX_GPU=vulkan`** (the default ANGLE D3D11 backend compiles the engine shaders for minutes; before pixelcore 0.3.0 it failed). `PX_GPU=swiftshader` works everywhere but is much slower. `pxa doctor` probes the backends in order (Windows vulkan → swiftshader, macOS metal → swiftshader) and says which one works |
+| `the browser could not start a WebGL2 page`, shader link errors | `pxa doctor`는 빌드에 쓸 첫 번째 설정이 실패하면 대체 설정이 작동해도 실패로 표시한다. 안내에서 쓰는 셸의 명령만 실행한 뒤 다시 검사한다. `swiftshader`는 느리다. |
 | `writing … failed` (`write failed`) | the output folder is read-only or a file is locked (Unity, a virus scanner); pxa retries renames briefly, then gives up for that asset only |
 
-Typical Windows shell setup for GPU assets (scenes, props):
+Windows PowerShell에서 장면과 소품을 만들 때는 아래처럼 설정한다. Chrome을 자동으로 찾으면 첫 줄은 생략한다.
 
-```sh
-export CHROME="C:/Program Files/Google/Chrome/Application/chrome.exe"   # only if not found automatically
-export PX_GPU=vulkan
+```powershell
+$env:CHROME = "$env:ProgramFiles/Google/Chrome/Application/chrome.exe"
+$env:PX_GPU = "vulkan"
+node skills/pxa/scripts/pxa.mjs doctor
 ```
+
+명령 프롬프트는 `set PX_GPU=vulkan`을 쓴다. macOS와 Linux의 sh 계열 셸에서 소프트웨어 렌더링을 선택하려면 `export PX_GPU=swiftshader`를 쓴다.
 
 ## Build results
 

@@ -3,7 +3,7 @@
 //   new --from   start from an example · agents   the guide an AI agent of the game project reads
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadWorkspace, listAssets, PROJECT_FILE } from './spec.mjs';
+import { loadWorkspace, listAssets, missingStyle, PROJECT_FILE } from './spec.mjs';
 import { build, inputKey } from './build.mjs';
 import { upToDate } from './incremental.mjs';
 import { engineHash, PXA_ROOT, listFiles } from './engine.mjs';
@@ -95,7 +95,7 @@ export function newFrom(wsDir, type, id, from, o = {}) {
   const style = o.style ?? ex.style, target = path.join(ws.dir, 'styles', `${style}.json`), done = [];
   if (!exists(target)) {
     const src = path.join(ex.ws, 'styles', `${style}.json`);
-    if (!exists(src)) throw new PxaError(`style "${style}" not found in styles/`, EXIT.USAGE);
+    if (!exists(src)) throw missingStyle(ws, style);
     fs.copyFileSync(src, target);
     done.push(`styles/${style}.json`);
   }

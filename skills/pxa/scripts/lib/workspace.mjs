@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pinEngine, engineHash, PXA_ROOT } from './engine.mjs';
-import { PROJECT_FILE, loadWorkspace } from './spec.mjs';
+import { PROJECT_FILE, loadWorkspace, missingStyle } from './spec.mjs';
 import { PxaError, EXIT, canonicalJSON, isId, posix } from './util.mjs';
 import { writeAtomic, exists } from './io.mjs';
 import { validate, loadSchema, formatErrors } from './schema.mjs';
@@ -105,7 +105,7 @@ export function newAsset(wsDir, type, id, o = {}) {
   const spec = readTemplate('character.asset.json');
   spec.id = id;
   spec.style = o.style ?? ws.defaults.style;
-  if (!exists(path.join(ws.dir, 'styles', `${spec.style}.json`))) throw new PxaError(`style "${spec.style}" not found in styles/`, EXIT.USAGE);
+  if (!exists(path.join(ws.dir, 'styles', `${spec.style}.json`))) throw missingStyle(ws, spec.style);
   writeAtomic(file, canonicalJSON(spec));
   return { file: posix(path.relative(ws.dir, file)) };
 }

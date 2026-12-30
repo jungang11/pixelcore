@@ -27,6 +27,25 @@ node examples/relief/compare.mjs $work
 Invoke-Item "$work/build/compare.png"
 ```
 
+## 높이로 노멀 만들기
+
+복사한 `$work/assets/shelf/main.js`의 import 목록에 `formHeight`를 더한다.
+`bricks`에서 `formBevel(block)`을 아래 식으로 바꾼다. `"normal": ["bricks", "surface"]`는 유지한다.
+
+```js
+formHeight(formFlat(), { height: (u, v) => 2 * Math.sin(u * 0.8), depth: 0 })
+```
+
+가로 좌표에 따라 높이가 바뀌어 세로 골이 생긴다. `depth: 0`은 층 순서를 유지한다.
+높이 배열에서 읽을 때는 양옆과 위아래도 조회하므로 범위 밖 좌표는 가장 가까운 끝 칸으로 맞춘다.
+
+```powershell
+node skills/pxa/scripts/pxa.mjs build shelf -C $work
+node examples/relief/compare.mjs $work
+```
+
+`$work/build/compare.png`에서 좌우 조명에 따라 벽의 밝은 줄이 옮겨 가는지 본다.
+
 ## 한 층만 고르거나 끄기
 
 출력된 `$work/assets/shelf/asset.json`에서 `"normal": ["bricks", "surface"],` 줄을 고치고 **build**만 다시 실행한다.

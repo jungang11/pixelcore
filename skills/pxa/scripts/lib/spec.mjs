@@ -226,9 +226,18 @@ export function listAssets(ws) {
     .filter((e) => e.isDirectory() && fs.existsSync(path.join(root, e.name, 'asset.json'))).map((e) => e.name).sort();
 }
 
+export function missingStyle(ws, id) {
+  const dir = path.join(ws.dir, 'styles');
+  const ids = fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true })
+    .filter(e => e.isFile() && e.name.endsWith('.json')).map(e => e.name.slice(0, -5)).filter(isId).sort() : [];
+  const fix = ids.length ? `style에 다음 이름 중 하나를 쓰세요: ${ids.join(', ')}` : 'pxa init으로 기본 스타일을 만드세요.';
+  return new PxaError(`style "${id}" not found: styles/${id}.json. ${fix}`, EXIT.USAGE);
+}
+
 /** load and validate a style; fill defaults */
 export function loadStyle(ws, id) {
   const rel = `styles/${id}.json`;
+  if (!fs.existsSync(path.join(ws.dir, rel))) throw missingStyle(ws, id);
   const s = readJSON(path.join(ws.dir, rel), `style "${id}"`, rel);
   check('style', s, path.join(ws.dir, rel), rel);
   if (s.id !== id) throw new PxaError(`${rel}: id "${s.id}" must equal the file name "${id}"`, EXIT.USAGE);

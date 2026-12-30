@@ -64,6 +64,24 @@ test('인체 두 크기, 대표 그림 1×와 4×, 증분 재사용과 look 상�
   assert.ok(fs.existsSync(file('build/custom.png')));
 });
 
+test('물건 안내의 JSON은 starter만으로 색과 노멀을 내보낸다', () => {
+  const guide = fs.readFileSync(new URL('../references/vfx.md', import.meta.url), 'utf8');
+  const asset = JSON.parse(guide.split('## 글자로 물건 만들기')[1].split('```json')[1].split('```')[0]);
+  const dir = tmpDir('locket');
+  initWorkspace(dir);
+  const folder = path.join(dir, 'assets', asset.id);
+  fs.mkdirSync(folder);
+  writeJSON(path.join(folder, 'asset.json'), asset);
+  const r = cli(['build', asset.id, '-C', dir]);
+  assert.equal(r.code, 0, r.out);
+  for (const name of ['locket.png', 'locket__normal.png'])
+    assert.ok(fs.existsSync(path.join(dir, 'build/out/locket', name)));
+  writeJSON(path.join(folder, 'asset.json'), { ...asset, style: 'missing' });
+  const bad = cli(['build', asset.id, '-C', dir]);
+  assert.equal(bad.code, 2);
+  assert.match(bad.out + bad.err, /missing.*starter/);
+});
+
 test('draw의 양수 y는 위로, 줄은 아래로, tidy는 선택 가능하다', async () => {
   const dir = file('assets/seed');
   fs.mkdirSync(dir);

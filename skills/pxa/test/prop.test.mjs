@@ -45,6 +45,8 @@ test('prop spec: defaults, style light, rows, source hash; every problem reporte
   const bad = (spec, files, style, re) => assert.throws(() => loadProp(propWs(spec, files, style), spec.id ?? 'keg'),
     (e) => e.code === EXIT.USAGE && re.test([e.message, ...(e.details ?? [])].join('\n')), String(re));
   bad({ ...PROP, type: 'scene' }, undefined, undefined, /schema/);
+  bad({ ...PROP, normal: true }, undefined, undefined, /normal.*object.*draw/);
+  bad({ ...PROP, style: 'absent' }, undefined, undefined, /absent.*dock/);
   bad({ ...PROP, size: [4, 20] }, undefined, undefined, /schema/);
   bad({ ...PROP, animations: [{ name: 'idle' }, { name: 'idle' }] }, undefined, undefined, /twice/);
   bad({ ...PROP, pivot: [0, 10] }, undefined, undefined, /pivot\[0\]/);

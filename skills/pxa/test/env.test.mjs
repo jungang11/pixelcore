@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chromeCandidates, gpuOrder, nodeOk } from '../scripts/lib/env.mjs';
+import { chromeCandidates, gpuOrder, gpuHint, nodeOk } from '../scripts/lib/env.mjs';
 import { engineHash, listFiles, upstream } from '../scripts/lib/engine.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -33,6 +33,8 @@ test('GPU backend order: Windows vulkan then swiftshader; PX_GPU first', () => {
   assert.deepEqual(gpuOrder('darwin', {}), ['metal', 'swiftshader']);
   assert.deepEqual(gpuOrder('linux', { PX_GPU: 'swiftshader' }), ['swiftshader', 'hardware']);
   assert.deepEqual(gpuOrder('win32', { PX_GPU: 'auto' }), ['vulkan', 'swiftshader']);
+  assert.match(gpuHint('vulkan', 'win32'), /\$env:PX_GPU="vulkan".*set PX_GPU=vulkan/);
+  assert.match(gpuHint('metal', 'darwin'), /export PX_GPU=metal/);
 });
 
 test('node version gate', () => {

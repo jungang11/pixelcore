@@ -44,17 +44,47 @@ they change; no frame is painted. Examples to copy: `examples/vfx/assets/` (`fx_
 | `beam` | `w`, `h`, `soft` | a pillar of light |
 | `draw` | `frames` (lists of rows), `keys` | a shape placed by hand |
 
-## Objects (`"type": "object"`)
+## 글자로 물건 만들기
 
-A chest, a lever, a brazier, an item: things you place px by px. Same spec, only layers of kind `draw`; the place's light
-falls on them, the pivot is the middle of the base. One animation per state (`closed`, `open`), or frames for a moving one:
+| 무엇을 만들까 | 선택과 좌표 |
+|---|---|
+| 인물이나 긴 동작을 글자 파일로 편집 | `sprite`의 `@ 0 at -4 -9`는 피벗에서 왼쪽 4칸, 위 9칸이다. 아래가 +Y다. |
+| 작은 물건을 JSON에 직접 그리기 | `object`의 `draw.at: [-4, 9]`도 같은 자리다. 위가 +Y다. 두 형식 모두 첫 줄부터 아래로 쓴다. |
+| 장면 조명과 그림자를 미리 구운 소품 | [prop](scenes-props.md)은 Chrome에서 그린다. 노멀이 필요하면 아래처럼 새 `object`에 소품을 글자로 다시 그리고 `"normal": true`를 켠다. `prop.js`는 자동 변환되지 않는다. |
+
+저장소 루트에서 시작한다. 이미 `work`가 있으면 초기화를 건너뛴다.
+
+```sh
+node skills/pxa/scripts/pxa.mjs init work
+```
+
+`work/assets/locket/asset.json`을 만들고 아래를 저장한다. 기본 `starter`의 쇠와 옷 색을 쓴다.
 
 ```json
-{ "schema": 1, "id": "obj_lever", "type": "object", "style": "adventure_hd", "cell": [24, 32], "pivot": [12, 30],
-  "animations": [ { "name": "up", "fps": 1, "frames": 1, "layers": [ { "kind": "draw", "at": [-2, 2], "keys": { "a": "iron:0", "b": "iron:2" }, "frames": [["..aa", ".abb"]] } ] } ] }
+{ "schema": 1, "id": "locket", "type": "object", "style": "starter",
+  "cell": [12, 12], "pivot": [6, 10], "normal": true, "tidy": false,
+  "animations": [{ "name": "idle", "fps": 1, "frames": 1, "layers": [{
+    "kind": "draw", "at": [-4, 9],
+    "keys": { "a": "steel:2", "b": "steel:4", "c": "top:3", "d": "top:1" },
+    "frames": [[
+      "...aa...",
+      "..abba..",
+      "...aa...",
+      ".aaaaaa.",
+      "abbbbbaa",
+      "abccccaa",
+      "abccddaa",
+      ".aaddaa.",
+      "..aaaa.."
+    ]]
+  }] }] }
 ```
-`draw.at`은 피벗에서 첫 줄 왼쪽 칸까지의 거리다. **오른쪽과 위가 양수**다. 줄은 아래로 쓴다.
-높이 2칸을 발 위에 놓으려면 `at: [-2, 2]`로 시작한다. `sprite`의 @와 `body.patches`는 아래가 양수다.
+
+```sh
+node skills/pxa/scripts/pxa.mjs build locket -C work
+```
+
+`work/build/out/locket/`에 `locket.png`와 `locket__normal.png`가 생긴다.
 기본 정리(`tidy`)는 8방향에 같은 색이 없는 1px을 주변 다수 색으로 바꾸거나 공중이면 지운다.
 눈이나 씨앗 한 칸을 살리려면 `asset.json` 최상위에 `"tidy": false`를 둔다. 모든 레이어에 적용된다.
 

@@ -11,7 +11,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { upstream } from './engine.mjs';
-import { findChrome, gpuOrder } from './env.mjs';
+import { findChrome, gpuOrder, gpuHint } from './env.mjs';
 import { PxaError, EXIT } from './util.mjs';
 
 const TYPES = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.html': 'text/html', '.png': 'image/png', '.css': 'text/css' };
@@ -104,7 +104,7 @@ export async function openScene(o) {
     if (page) await page.close().catch(() => {});
     await srv.close();
     throw new PxaError(`the browser could not start a WebGL2 page (${String(e.message ?? e).split('\n')[0]})`, EXIT.ENV,
-      { hint: 'run `pxa doctor`; on Windows set PX_GPU=vulkan (the default D3D11 backend is far slower and can time out)' });
+      { hint: `pxa doctor로 확인하세요. 다른 설정 시도 → ${gpuHint(gpuOrder()[1])}` });
   }
   let captures = 0, loads = 0, size = o.size, fixed = { ...(o.params ?? {}) };
   const session = {

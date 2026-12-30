@@ -43,6 +43,7 @@ export function loadProp(ws, id) {
     throw new PxaError(`${rel}: ${e.code === 'ENOENT' ? 'not found' : `invalid JSON (${e.message})`}`, EXIT.USAGE);
   }
   const errors = validate(loadSchema('prop'), a);
+  for (const e of errors) if (e.path === 'normal') e.message = 'prop은 노멀을 지원하지 않습니다. object의 draw 레이어에 다시 그리고 normal: true를 쓰세요 (references/vfx.md).';
   if (errors.length) throw new PxaError(`${rel}: ${errors.length} schema error(s)`, EXIT.USAGE, { details: formatErrors(rel, errors) });
   const errs = [], E = (p, m) => errs.push(`${rel}: ${p}: ${m}`);
   if (a.id !== id) E('id', `"${a.id}" must equal the folder name "${id}"`);
