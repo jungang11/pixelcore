@@ -13,7 +13,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 /** what goes into Tools~: [folder, what of it stays out] */
 export const TOOLS = [
   ['skills/pxa', /^test(\/|$)/],
-  ['skills/pixelcore', /^(?!assets(?:$|\/engine(?:$|\/))|SKILL\.md$)/],
+  ['skills/pixelcore', /^(?!assets(?:$|\/engine(?:$|\/))|scripts(?:$|\/lib(?:$|\/png\.mjs$))|SKILL\.md$)/],
   ['examples', /(^|\/)(\.pxa|build)(\/|$)/],
 ];
 const LICENSES = ['LICENSE', 'NOTICE.md'];

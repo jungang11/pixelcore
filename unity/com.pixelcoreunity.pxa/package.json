@@ -14,7 +14,7 @@
     },
     {
       "displayName": "Firelight",
-      "description": "URP 2D에서 Firelight.unity를 열고 Play를 누르세요. 화로의 불과 노멀 맵을 각각 켜고 끄며 벽돌과 바닥을 비교할 수 있습니다.",
+      "description": "Open Firelight.unity in URP 2D and press Play. Toggle the fire and normal maps separately to compare the brick wall and floor.",
       "path": "Samples~/Firelight"
     }
   ],

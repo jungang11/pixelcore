@@ -62,7 +62,7 @@ export function expected(root = ROOT) {
         // 스프라이트의 픽셀 설정과 보조 텍스처 연결은 Unity에서 저장한 값을 유지한다.
         const saved = fs.readFileSync(meta, 'utf8').replace(/\r\n/g, '\n');
         if (!/^TextureImporter:$/m.test(saved) || !/^guid: [a-f0-9]{32}$/m.test(saved))
-          throw new Error(`${rel}.meta: Unity에서 텍스처 설정을 먼저 저장하세요.`);
+          throw new Error(`${rel}.meta: Save the texture settings in Unity first.`);
         text = saved.replace(/^guid: [a-f0-9]{32}$/m, `guid: ${guidOf(rel)}`);
       }
       out.push({ rel, meta, text });

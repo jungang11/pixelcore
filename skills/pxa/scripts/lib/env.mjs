@@ -7,7 +7,7 @@ import path from 'node:path';
 import http from 'node:http';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { upstream } from './engine.mjs';
+import { pinEngine, upstream } from './engine.mjs';
 
 /**
  * Chrome / Edge / Chromium candidates for a platform, most preferred first. Pure (testable): no file access.
@@ -113,12 +113,16 @@ function serveProbe(engineDir) {
  * @returns {Promise<{ ok: boolean, backend: string | null, tried: { backend: string, ok: boolean, error?: string, renderer?: string }[] }>}
  */
 export async function probeGpu(chromePath, o = {}) {
-  const up = upstream();
+  const up = upstream('0.3');
   const { launch } = await import(pathToFileURL(path.join(up.root, 'scripts/harness.mjs')).href);
-  const server = await serveProbe(up.engine);
-  const base = `http://127.0.0.1:${server.address().port}`;
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pxa-probe-'));
+  let server;
   const tried = [];
   try {
+    // createBiped와 층 패치는 프로젝트에 고정할 때만 들어간다.
+    pinEngine(tmp);
+    server = await serveProbe(path.join(tmp, '.pxa/engine'));
+    const base = `http://127.0.0.1:${server.address().port}`;
     for (const backend of o.backends ?? gpuOrder()) {
       let page = null;
       const entry = { backend, ok: false };
@@ -142,7 +146,8 @@ export async function probeGpu(chromePath, o = {}) {
     }
     return { ok: false, backend: null, tried };
   } finally {
-    server.close();
+    server?.close();
+    fs.rmSync(tmp, { recursive: true, force: true });
   }
 }
 
@@ -155,7 +160,7 @@ export async function doctor(o = {}) {
   const add = (id, ok, required, detail, hint) => checks.push({ id, ok, required, detail, ...(hint && !ok ? { hint } : {}) });
   add('node', nodeOk(), true, `v${process.versions.node}`, 'install Node.js 22 or newer');
   let up = null;
-  try { up = upstream(); add('pixelcore', true, true, `pixelcore ${up.version}`); } catch (e) { add('pixelcore', false, true, e.message, e.hint); }
+  try { upstream('0.3'); up = upstream(); add('pixelcore', true, true, `pixelcore ${up.version}`); } catch (e) { add('pixelcore', false, true, e.message, e.hint); }
   add('write', writable(o.cwd ?? process.cwd()) && writable(os.tmpdir()), true, 'current folder and temp folder', 'run from a folder you can write to');
   const ff = ffmpegVersion();
   add('ffmpeg', !!ff, false, ff ? `ffmpeg ${ff}` : 'not found (GIF previews are skipped)', 'optional: install ffmpeg for GIF previews');
