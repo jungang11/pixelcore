@@ -9,6 +9,7 @@
     "schema": { "const": 1 },
     "id": { "$ref": "#/$defs/id" },
     "type": { "const": "scene" },
+    "normal": { "type": "array", "items": { "$ref": "#/$defs/id" }, "minItems": 1, "uniqueItems": true, "description": "노멀 맵을 내보낼 정적 층 또는 이동 요소의 최종 id 목록" },
     "size": { "type": "array", "items": { "type": "integer", "minimum": 16, "maximum": 2048 }, "minItems": 2, "maxItems": 2, "description": "the page's view [w, h] in px" },
     "module": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+\\.m?js$", "patternText": "a file name next to asset.json, e.g. \"main.js\"", "default": "main.js" },
     "scroll": {

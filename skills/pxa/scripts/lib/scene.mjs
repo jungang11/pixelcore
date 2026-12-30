@@ -127,7 +127,7 @@ export function followLights(model, dec) {
 /** the scene spec without its `layout` key (editor data, D-32; same object when there is none) */
 const withoutLayout = (a) => { if (!('layout' in a)) return a; const { layout, ...rest } = a; return rest; };
 /** the scene spec without its `lights` key (same object when there is none) */
-const withoutLights = (a) => { if (!('lights' in a)) return a; const { lights, ...rest } = a; return rest; };
+const withoutLights = ({ lights, normal, ...rest }) => rest;
 
 /**
  * Decide what to do with existing outputs (05 §8, scene form): every listed PNG must still match the old manifest.
@@ -152,7 +152,11 @@ export function planSceneWrite(outDir, manPath, files, manifest, o, show = (f) =
     throw new PxaError(`${show(path.basename(manPath))} exists and was not written by pxa for a scene`, EXIT.CONFLICT, { hint: '--adopt takes it over (overwrites), --force ignores every protection' });
   }
   if (!verifySceneIntegrity(old)) throw new PxaError(`${show(path.basename(manPath))} was edited by hand (integrity mismatch)`, EXIT.CONFLICT, { hint: 'restore it from VCS, or --force to overwrite' });
-  const oldTex = new Map((old.textures ?? []).map((t) => [t.file, t]));
+  const oldTex = new Map();
+  for (const t of old.textures ?? []) {
+    oldTex.set(t.file, t);
+    if (t.normal) oldTex.set(t.normal.file, t.normal);
+  }
   for (const t of oldTex.values()) {
     const b = readIf(path.join(outDir, t.file));
     if (b !== null && sha256(b) !== t.sha256) throw new PxaError(`${show(t.file)} was edited by hand (sha256 differs from the manifest)`, EXIT.CONFLICT, { hint: 'restore it, or --force to overwrite' });
@@ -200,7 +204,9 @@ export async function captureScene(ws, model, png, log = () => {}) {
     }
     const layers = info.classes.filter((c) => c.kind !== 'sky').map((c) => ({ name: c.name, id: info.ids.indexOf(c.name), parallax: [c.px, c.py] }));
     if (!layers.length) throw new PxaError('the scene page uploaded no baked layers (app.setLayers)', EXIT.GATE);
-    const D = createDecomposer({ W, H, N, layers });
+    const normal = new Set(model.spec.normal);
+    const D = createDecomposer({ W, H, N, layers, normal });
+    const form = async () => ({ normal: (await s.capture('normal')).data, em: emissiveMask(await s.capture('emissive')).mask });
     const at = (f) => s.seek(f / fps);
     // the static render: every item hidden; a second time at T/2 (nothing may change with time)
     await at(0);
@@ -215,7 +221,8 @@ export async function captureScene(ws, model, png, log = () => {}) {
       await s.mask({ layers: [L.name], sky: li === 0, batch: false });
       await at(0);
       D.addMask(L.name, { final: (await s.capture('final')).data, depth: (await s.capture('depth')).data, id: (await s.capture('layer')).data,
-        ...(LT ? { em: emissiveMask(await s.capture('emissive')).mask } : {}) });
+        ...([...normal].some(id => id === L.name || id.startsWith(L.name + '_')) ? await form() :
+          LT ? { em: emissiveMask(await s.capture('emissive')).mask } : {}) });
     }
     await s.mask(null);
     log(`static: ${layers.length} layers`);
@@ -225,7 +232,8 @@ export async function captureScene(ws, model, png, log = () => {}) {
       const ks = m.steps ? Array.from({ length: m.steps }, (_, k) => k) : Array.from({ length: N }, (_, f) => f);
       for (const k of ks) {
         await at(m.steps ? (k * N) / m.steps : k);
-        D.addMoverFrame(h, k, { final: (await s.capture('final')).data, depth: (await s.capture('depth')).data, id: k === 0 ? (await s.capture('layer')).data : null });
+        D.addMoverFrame(h, k, { final: (await s.capture('final')).data, depth: (await s.capture('depth')).data, id: k === 0 ? (await s.capture('layer')).data : null,
+          ...(normal.has(m.id) ? await form() : {}) });
       }
       log(`mover ${m.id}: ${ks.length} frames`);
     }
@@ -288,6 +296,8 @@ export async function captureScene(ws, model, png, log = () => {}) {
       }
       meas.scrollCover = scrollCover(dec.elements, W, H, VW, sx);
     }
+    for (const id of normal) if (!dec.elements.some(e => e.id === id && e.cells[0].normal))
+      throw new PxaError(`normal: "${id}"는 출력되는 정적 층 또는 이동 요소의 id여야 합니다.`, EXIT.USAGE);
     if (LT) followLights(model, dec);   // after the scroll crop: a light whose band was dropped is on the play plane
     t.verify = now();
     return { dec, meas, info, layers, check, t, gpu: s.gpu, captures: s.captures, loads: s.loads };
@@ -310,6 +320,7 @@ export function sceneGates(model, cap, packed) {
   // (fx `add` / `add-linear`) hold light, not colours: left out
   const allowed = new Set(cap.info.palette ?? []), used = new Set(), foreign = new Set();
   const added = new Set(packed.manifest.layers.filter((L) => L.blend === 'add' || L.blend === 'add-linear').map((L) => L.texture));
+  for (const t of packed.manifest.textures) if (t.normal) added.add(t.normal.file);
   for (const f of packed.files) if (!added.has(f.file)) for (let i = 0; i < f.data.length; i += 4) if (f.data[i + 3]) { const c = (f.data[i] << 16) | (f.data[i + 1] << 8) | f.data[i + 2]; used.add(c); if (cap.info.palette && !allowed.has(c)) foreign.add(c); }
   g('palette', 'T0', used.size <= 256 && foreign.size === 0, { colors: used.size, budget: 256, ...(cap.info.palette ? {} : { level: 'warn', note: 'the page has no registered palette: not checked' }),
     ...(used.size > 256 ? { first: `${used.size} colours > 256` } : foreign.size ? { first: `${foreign.size} colour(s) outside the page palette`, fix: 'an unsnapped colour (UI or a pass after the grade?)' } : {}) });

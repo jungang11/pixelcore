@@ -92,6 +92,115 @@ namespace PixelcoreUnity.Pxa.Editor.Tests
             File.WriteAllText(Manifest, PxaJson.Compact(tree), new System.Text.UTF8Encoding(false));
         }
 
+        static void ImportProbe()
+        {
+            AssetDatabase.StartAssetEditing();
+            try
+            {
+                foreach (var file in Directory.GetFiles(PxaTestUtil.FixturePath("scene-normal")))
+                {
+                    string path = Dir + "/" + Path.GetFileName(file);
+                    File.Copy(file, path);
+                    AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+                }
+            }
+            finally { AssetDatabase.StopAssetEditing(); }
+        }
+
+        static Sprite Panel() => AssetDatabase.LoadAssetAtPath<GameObject>(Dir + "/probe.prefab")
+            .transform.Find("panel/sprite").GetComponent<SpriteRenderer>().sprite;
+
+        [Test]
+        public void SceneNormals_ImportReimportChangeAndDisable()
+        {
+            const string man = Dir + "/probe.pxa.json", png = Dir + "/probe__panel.png", map = Dir + "/probe__panel__normal.png";
+            ImportProbe();
+            Texture2D Normal(Sprite sprite)
+            {
+                var textures = new SecondarySpriteTexture[sprite.GetSecondaryTextureCount()];
+                sprite.GetSecondaryTextures(textures);
+                return System.Array.Find(textures, t => t.name == "_NormalMap").texture;
+            }
+            Assert.AreEqual(map, AssetDatabase.GetAssetPath(Normal(Panel())));
+            Assert.AreEqual(TextureImporterType.NormalMap, ((TextureImporter)AssetImporter.GetAtPath(map)).textureType);
+            Assert.IsNull(Normal(PxaTestUtil.LoadSprites(Dir + "/yard__back.png")["yard__back"]));
+            long id = FileId(Panel());
+            AssetDatabase.ImportAsset(png, ImportAssetOptions.ForceUpdate);
+            Assert.AreEqual(map, AssetDatabase.GetAssetPath(Normal(Panel())));
+            var tree = PxaTestUtil.LoadTree(man);
+            var panel = (Dictionary<string, object>)((List<object>)tree["textures"])[0];
+            PxaTestUtil.RecolourPng(map, new RectInt(0, 0, 8, 24), new Color32(204, 128, 230, 255));
+            AssetDatabase.ImportAsset(map, ImportAssetOptions.ForceUpdate);
+            Assert.AreEqual("stale", PxaSceneImport.Sync(man).State);
+            ((Dictionary<string, object>)panel["normal"])["sha256"] = PxaManifest.FileSha256(map);
+            PxaTestUtil.WriteManifest(man, tree);
+            AssetDatabase.ImportAsset(man, ImportAssetOptions.ForceUpdate);
+            Assert.AreEqual("built", PxaSceneImport.Sync(man).State);
+            Assert.AreEqual(map, AssetDatabase.GetAssetPath(Normal(Panel())));
+            panel.Remove("normal");
+            PxaTestUtil.WriteManifest(man, tree);
+            AssetDatabase.ImportAsset(man, ImportAssetOptions.ForceUpdate);
+            Assert.IsNull(Normal(Panel()));
+            Assert.IsTrue(File.Exists(map));
+            Assert.AreEqual(id, FileId(Panel()));
+        }
+
+#if PXA_URP
+        [Test]
+        public void SceneNormals_LightFromBothSides()
+        {
+            if (!PxaSceneImport.Renderer2DActive()) Assert.Ignore("URP 2D Renderer 필요");
+            ImportProbe();
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            var rt = RenderTexture.GetTemporary(256, 192, 24);
+            var old = RenderTexture.active;
+            var image = new Texture2D(256, 192, TextureFormat.RGBA32, false);
+            GameObject Make(string name)
+            {
+                var go = new GameObject(name);
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go, scene);
+                return go;
+            }
+            try
+            {
+                var sr = Make("panel").AddComponent<SpriteRenderer>();
+                sr.sprite = Panel();
+                sr.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Lit-Default.mat");
+                var camera = Make("view").AddComponent<Camera>();
+                camera.scene = scene;
+                camera.overrideSceneCullingMask = UnityEditor.SceneManagement.EditorSceneManager.GetSceneCullingMask(scene);
+                camera.clearFlags = CameraClearFlags.SolidColor;
+                camera.backgroundColor = Color.magenta;
+                camera.transform.position = new Vector3(.5f, -.375f, -10);
+                camera.orthographic = true;
+                camera.orthographicSize = .375f;
+                camera.targetTexture = rt;
+                var light = Make("point").AddComponent<UnityEngine.Rendering.Universal.Light2D>();
+                light.lightType = UnityEngine.Rendering.Universal.Light2D.LightType.Point;
+                light.pointLightOuterRadius = 3;
+                PxaForm.Use(light, .25f);
+                foreach (int side in new[] { -1, 1 })
+                {
+                    light.transform.position = new Vector3(.5f + side, -.375f, 0);
+                    light.SendMessage("LateUpdate"); // 편집 모드에서 렌더 전에 광원의 경계와 메시를 갱신한다.
+                    camera.Render();
+                    RenderTexture.active = rt;
+                    image.ReadPixels(new Rect(0, 0, 256, 192), 0, 0);
+                    image.Apply();
+                    float a = image.GetPixel(96, 96).grayscale, b = image.GetPixel(160, 96).grayscale;
+                    Assert.Greater((b - a) * side, .02f, $"조명 {side}, 왼쪽 {a}, 오른쪽 {b}");
+                }
+            }
+            finally
+            {
+                RenderTexture.active = old;
+                UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene);
+                RenderTexture.ReleaseTemporary(rt);
+                Object.DestroyImmediate(image);
+            }
+        }
+#endif
+
         [Test]
         public void Textures_GetSpritesWithStableIds()
         {

@@ -70,6 +70,14 @@ export function makeSceneManifest(model, elements, o) {
     const bytes = o.encodePNG({ width: img.width, height: img.height, data: img.data }, { alpha: true });
     files.push({ file, bytes, width: img.width, height: img.height, data: img.data });
     textures.push({ file, width: img.width, height: img.height, filter: 'point', alpha: 'binary', sha256: sha256(bytes), pixels: pixelHash(img.width, img.height, img.data), sprites });
+    if (e.cells[0].normal) {
+      const cells = e.cells.map(c => ({ width: c.width, height: c.height, data: c.normal }));
+      const n = e.kind === 'static' ? cells[0] : packCells(cells, model.padding, model.maxTextureSize);
+      for (let i = 0; i < n.data.length; i += 4) if (!n.data[i + 3]) n.data.set([128, 128, 255, 0], i);
+      const name = `${id}__${e.id}__normal.png`, png = o.encodePNG(n, { alpha: true });
+      textures.at(-1).normal = { file: name, sha256: sha256(png) };
+      files.push({ file: name, bytes: png, width: n.width, height: n.height, data: n.data });
+    }
     layers.push(entry);
   });
   // scene lights (D-28): one texture per glow element (a static-like sprite at `at`), drawn just above its element
@@ -130,6 +138,13 @@ export function sceneManifestProblems(m) {
       const [x, y, w, h] = s.rect;
       if (x < 0 || y < 0 || w < 1 || h < 1 || x + w > t.width || y + h > t.height) P.push(`sprite "${s.name}": rect outside ${t.file}`);
     }
+  }
+  for (const t of files.values()) if (t.normal !== undefined) {
+    const file = t.file.slice(0, -4) + '__normal.png';
+    if (t.normal?.file !== file || !/^[a-f0-9]{64}$/.test(t.normal?.sha256) || files.has(file.toLowerCase()))
+      P.push(`${t.file}: 노멀 파일 이름, 중복 또는 해시 오류`);
+    if (!m.layers?.some(l => l.texture === t.file && ['static', 'mover'].includes(l.kind) && l.blend === 'over'))
+      P.push(`${t.file}: 노멀을 지원하지 않는 층`);
   }
   const ids = new Set();
   for (const L of m.layers ?? []) {

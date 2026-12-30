@@ -19,7 +19,8 @@ namespace PixelcoreUnity.Pxa.Editor
         {
             if (!path.EndsWith(Suffix, StringComparison.OrdinalIgnoreCase)) return null;
             var png = path.Substring(0, path.Length - Suffix.Length) + ".png";
-            return File.Exists(PxaManifest.ManifestPathFor(png)) ? png : null;
+            var man = PxaManifest.ManifestPathFor(png);
+            return File.Exists(man) && !PxaSceneManifest.IsSceneManifest(man) ? png : null;
         }
 
         /// <summary>From OnPreprocessTexture of the map itself.</summary>
@@ -36,14 +37,17 @@ namespace PixelcoreUnity.Pxa.Editor
         }
 
         /// <summary>Gives the sheet its map (or takes a lost one away). True when the sheet is being imported again because of it.</summary>
-        public static bool Link(TextureImporter sheet, string png)
+        public static bool Link(TextureImporter sheet, string png) => Link(sheet, png, true);
+
+        internal static bool Link(TextureImporter sheet, string png, bool enabled)
         {
-            var map = AssetDatabase.LoadAssetAtPath<Texture2D>(png.Substring(0, png.Length - 4) + Suffix);
+            var path = png.Substring(0, png.Length - 4) + Suffix;
+            var map = enabled ? AssetDatabase.LoadAssetAtPath<Texture2D>(path) : null;
             var now = sheet.secondarySpriteTextures ?? Array.Empty<SecondarySpriteTexture>();
             var has = now.FirstOrDefault(t => t.name == Property);
             if (has.texture == map) return false;
             // a map somebody else has set stays when pxa has none
-            if (map == null && has.texture != null && !AssetDatabase.GetAssetPath(has.texture).EndsWith(Suffix, StringComparison.OrdinalIgnoreCase)) return false;
+            if (map == null && has.texture != null && !string.Equals(AssetDatabase.GetAssetPath(has.texture), path, StringComparison.OrdinalIgnoreCase)) return false;
             var next = now.Where(t => t.name != Property).ToList();
             if (map != null) next.Add(new SecondarySpriteTexture { name = Property, texture = map });
             sheet.secondarySpriteTextures = next.ToArray();

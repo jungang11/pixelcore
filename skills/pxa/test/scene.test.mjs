@@ -219,6 +219,53 @@ function sceneWs(asset, files = { 'main.js': '// scene page\n' }) {
 }
 const SPEC = { schema: 1, id: 'yard', type: 'scene', size: [64, 32], loop: { seconds: 2, fps: 10 }, movers: [{ id: 'cart', steps: 4 }], fx: [{ id: 'spark' }] };
 
+test('선택한 층의 가림 복원, 축, 발광 제외, 스크롤과 이동 셀의 노멀', () => {
+  for (const normal of [true, [], ['back', 'back'], ['Bad']])
+    assert.throws(() => loadScene(sceneWs({ ...SPEC, normal }), 'yard'), e => e.code === EXIT.USAGE);
+  const off = loadScene(sceneWs(SPEC), 'yard'), on = loadScene(sceneWs({ ...SPEC, normal: ['back'] }), 'yard');
+  assert.notEqual(off.sourceHash, on.sourceHash);
+  assert.equal(off.lightHash, on.lightHash);
+  const D = createDecomposer({ W, H, N, layers: LAYERS, normal: new Set(['back', 'cart']) });
+  D.setBase(scene());
+  const mask = img(), normal = new Uint8Array(W * H * 4).fill(128), em = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) put(mask, x, y, A, 10, 1);
+  normal.set([204, 52], 9 * 4);
+  em[10] = 1;
+  D.addMask('back', { ...mask, normal, em });
+  const h = D.addMover({ id: 'cart', influence: false });
+  for (let f = 0; f < N; f++) D.addMoverFrame(h, f, { ...scene({ mover: 0 }), normal: new Uint8Array(normal.length).fill(f % 2 ? 72 : 184), em });
+  const { elements } = cropForScroll(D.finish().elements, W, 12, 4);
+  const back = elements.find(e => e.id === 'back'), cart = elements.find(e => e.id === 'cart');
+  assert.equal(cart.cells.length, 2);
+  assert.deepEqual(cart.frames.map(f => f.cell), [0, 1, 0, 1]);
+  const p = pack(elements);
+  assert.deepEqual(sceneManifestProblems(p.manifest), []);
+  const maps = p.files.filter(f => f.file.endsWith('__normal.png'));
+  assert.equal(maps.length, 2);
+  const px = x => Array.from(maps[0].data.slice((x - back.at[0]) * 4, (x - back.at[0] + 1) * 4));
+  assert.deepEqual(px(8), [128, 128, 255, 255]);
+  assert.ok(px(9)[0] > 128 && px(9)[1] > 128);
+  assert.deepEqual(px(10), [128, 128, 255, 0]);
+  assert.deepEqual([...maps[1].data.slice(0, 4)], [128, 128, 255, 0]);
+  const dir = tmpDir('scene-normal'), man = path.join(dir, 'yard.pxa.json');
+  fs.writeFileSync(man, p.text);
+  const plan = () => planSceneWrite(dir, man, p.files, p.manifest, {});
+  for (const file of p.files.filter(f => !maps.includes(f))) fs.writeFileSync(path.join(dir, file.file), file.bytes);
+  assert.equal(plan().action, 'write');
+  for (const file of maps) fs.writeFileSync(path.join(dir, file.file), file.bytes);
+  assert.equal(plan().action, 'unchanged');
+  const plain = pack(elements.map(e => ({ ...e, cells: e.cells.map(({ normal, ...c }) => c) })));
+  assert.deepEqual(planSceneWrite(dir, man, plain.files, plain.manifest, {}).stale, maps.map(m => m.file));
+  fs.writeFileSync(man, plain.text);
+  assert.throws(plan, e => e.code === EXIT.CONFLICT && /previous manifest/.test(e.message));
+  fs.writeFileSync(man, p.text);
+  fs.writeFileSync(path.join(dir, maps[0].file), 'edited');
+  assert.throws(plan, e => e.code === EXIT.CONFLICT);
+  p.manifest.textures[0].normal.file = p.manifest.textures[1].file;
+  assert.ok(sceneManifestProblems(p.manifest).length);
+  assert.equal(verifySceneIntegrity(p.manifest), false);
+});
+
 test('scene spec: schema, ids, steps, module, banned calls; source hash ignores notes', () => {
   const ws = sceneWs(SPEC);
   const m = loadScene(ws, 'yard');

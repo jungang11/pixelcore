@@ -9,6 +9,7 @@ namespace PixelcoreUnity.Pxa.Editor
         public string File;
         public int Width, Height;
         public string Sha256;
+        public string NormalFile, NormalSha256;
         public PxaSpriteInfo[] Sprites;
         /// <summary>jsonHash of this texture entry plus the scene ppu: the key the importer records in userData.</summary>
         public string Key;
@@ -204,6 +205,15 @@ namespace PixelcoreUnity.Pxa.Editor
                     Sha256 = Str(Req(to, "sha256"), at + ".sha256"),
                 };
                 var key = new Dictionary<string, object>(to) { ["ppu"] = (double)Ppu };
+                if (to.TryGetValue("normal", out var normal))
+                {
+                    var n = Obj(normal, at + ".normal");
+                    t.NormalFile = Str(Req(n, "file"), at + ".normal.file");
+                    t.NormalSha256 = Str(Req(n, "sha256"), at + ".normal.sha256");
+                    if (t.NormalFile != Path.GetFileNameWithoutExtension(t.File) + PxaNormalMap.Suffix ||
+                        t.NormalSha256.Length != 64 || !Array.TrueForAll(t.NormalSha256.ToCharArray(), Uri.IsHexDigit))
+                        Errors.Add(at + ".normal 파일명 또는 SHA-256 오류");
+                }
                 t.Key = "scene:" + PxaJson.Hash(key);
                 if (!t.File.StartsWith(AssetId + Separator, StringComparison.Ordinal) || !t.File.EndsWith(".png", StringComparison.Ordinal)
                     || t.File.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || t.File.Contains("/"))
@@ -294,6 +304,10 @@ namespace PixelcoreUnity.Pxa.Editor
                 Layers[i] = L;
             }
             Array.Sort(Layers, (a, c) => a.Order.CompareTo(c.Order));
+            foreach (var t in Textures)
+                if (t.NormalFile != null && (files.ContainsKey(t.NormalFile) ||
+                    !Array.Exists(Layers, l => l.Texture == t.File && (l.Kind == "static" || l.Kind == "mover") && l.Blend == "over")))
+                    Errors.Add(t.File + " 노멀 파일 충돌 또는 지원하지 않는 층");
             ReadLights(root, files, ids);
         }
 

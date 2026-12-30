@@ -1,0 +1,93 @@
+{
+  "asset": {
+    "id": "probe",
+    "sourceHash": "sha256:41e6c7312e8384bdb7f2b3ddefaadd0734fcc2ab31797798b3daf96850253f9b",
+    "type": "scene"
+  },
+  "format": "pxa-scene",
+  "generator": {
+    "engine": "pixelcore 0.3.0+pxa.9",
+    "engineHash": "sha256:96a353e7599fd333ea8d3a8c191d30990573bb33bd5ac4800b224c475c1d97cb",
+    "gpu": "vulkan",
+    "name": "pxa",
+    "renderer": "gpu",
+    "version": "0.2.0"
+  },
+  "integrity": "sha256:efd0aba4da5f55868ea51d1947844133f86a8851a6624c77ae2e64b2282775cc",
+  "layers": [
+    {
+      "at": [0, 0],
+      "blend": "over",
+      "depth": [51, 51],
+      "id": "panel",
+      "kind": "static",
+      "order": 0,
+      "parallax": [0.5, 0.5],
+      "size": [32, 24],
+      "sprite": "probe__panel",
+      "texture": "probe__panel.png"
+    },
+    {
+      "at": [4, 6],
+      "blend": "over",
+      "depth": [148, 148],
+      "id": "surface",
+      "kind": "static",
+      "order": 1,
+      "parallax": [1, 1],
+      "size": [24, 6],
+      "sprite": "probe__surface",
+      "texture": "probe__surface.png"
+    }
+  ],
+  "lighting": "baked",
+  "loop": { "fps": 1, "frames": 1, "seconds": 0 },
+  "palette": ["#404040", "#909090"],
+  "ppu": 32,
+  "schema": 1,
+  "size": [32, 24],
+  "textures": [
+    {
+      "alpha": "binary",
+      "file": "probe__panel.png",
+      "filter": "point",
+      "height": 24,
+      "normal": {
+        "file": "probe__panel__normal.png",
+        "sha256": "1b627de24988f276756171f09884ffdb05d8db47dc4f31a1d114cbbc42981588"
+      },
+      "pixels": "sha256:145ce746a4df08306b79b3e9c5dcb1bca108d15fb834886ff00b7e6796961bb0",
+      "sha256": "9617c148500e94cdf5fc71e2dfa793af5881fffc9d1936261963371f0761679c",
+      "sprites": [
+        {
+          "id": "47f10973f614eded2caa5d62e4349405",
+          "name": "probe__panel",
+          "pivot": [0, 0],
+          "rect": [0, 0, 32, 24]
+        }
+      ],
+      "width": 32
+    },
+    {
+      "alpha": "binary",
+      "file": "probe__surface.png",
+      "filter": "point",
+      "height": 6,
+      "normal": {
+        "file": "probe__surface__normal.png",
+        "sha256": "b8c7f5277ef3037cf916c5d1467d911a610ffbbf1b00b37eba8e29c22f7a9118"
+      },
+      "pixels": "sha256:3f3239e88d8d50f763fafc4ca1bbca6908a4eeaa24f182946813a3e6c071a05b",
+      "sha256": "dbe1ea4f02decffa63a8eb11825e87faa292e9ce43dd6a134c17669c102614d9",
+      "sprites": [
+        {
+          "id": "67742cfd7570ee0f216ada0e8c0584a9",
+          "name": "probe__surface",
+          "pivot": [0, 0],
+          "rect": [0, 0, 24, 6]
+        }
+      ],
+      "width": 24
+    }
+  ]
+}

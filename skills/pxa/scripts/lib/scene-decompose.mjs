@@ -44,12 +44,28 @@ function bboxOf(sp, W) {
 /** a w × h cell holding the px of `sp` that fall into the rectangle at (x0, y0) */
 function cellOf(sp, W, x0, y0, w, h) {
   const data = new Uint8Array(w * h * 4);
+  const normal = sp.normal && new Uint8Array(data.length);
   for (let k = 0; k < sp.idx.length; k++) {
     const p = sp.idx[k], x = (p % W) - x0, y = ((p / W) | 0) - y0;
     if (x < 0 || y < 0 || x >= w || y >= h) continue;
     data.set(sp.rgba.subarray(k * 4, k * 4 + 4), (y * w + x) * 4);
+    if (normal) normal.set(sp.normal.subarray(k * 4, k * 4 + 4), (y * w + x) * 4);
   }
-  return { width: w, height: h, data };
+  return { width: w, height: h, data, ...(normal && { normal }) };
+}
+
+// 엔진 normal 뷰는 화면 오른쪽과 아래쪽이 양수다. Unity의 위쪽을 +Y로 하고 앞면 Z를 복원한다.
+function normalsAt(idx, cap) {
+  const out = new Uint8Array(idx.length * 4);
+  idx.forEach((p, k) => {
+    if (cap.em[p]) return;
+    const x = cap.normal[p * 4] - 128, y = 128 - cap.normal[p * 4 + 1];
+    const length = Math.max(127, Math.hypot(x, y));
+    const z = Math.sqrt(Math.max(0, 127 ** 2 - x * x - y * y));
+    const encode = v => Math.round((1 + v / length) * 127.5);
+    out.set([encode(x), encode(y), encode(z), 255], k * 4);
+  });
+  return out;
 }
 
 const keyOf = (data) => { let h1 = 0x811c9dc5 | 0, h2 = 0x12345 | 0; for (let i = 0; i < data.length; i++) { h1 = Math.imul(h1 ^ data[i], 16777619); h2 = Math.imul(h2 + data[i], 2654435761); } return `${data.length}:${h1 >>> 0}:${h2 >>> 0}`; };
@@ -74,7 +90,8 @@ export function cellsOf(frames, W, o = {}) {
     if (!b) { out.push({ cell: -1, at: trimmed ? [0, 0] : [ux0, uy0] }); return; }
     const at = /** @type {[number, number]} */ (trimmed ? [b[0], b[1]] : [ux0, uy0]);
     const c = cellOf(sp, W, at[0], at[1], w, h), k = keyOf(c.data);
-    const same = (seen.get(k) ?? []).find((i) => Buffer.compare(cells[i].data, c.data) === 0);   // the key is a hash: compare bytes
+    const same = (seen.get(k) ?? []).find((i) => Buffer.compare(cells[i].data, c.data) === 0 &&
+      (!c.normal || Buffer.compare(cells[i].normal, c.normal) === 0));
     if (same !== undefined) { out.push({ cell: same, at }); return; }
     seen.set(k, [...(seen.get(k) ?? []), cells.length]);
     out.push({ cell: cells.length, at });
@@ -84,7 +101,7 @@ export function cellsOf(frames, W, o = {}) {
 }
 
 /**
- * @param {{ W: number, H: number, N: number, layers: { name: string, id: number, parallax: [number, number] }[] }} scene
+ * @param {{ W: number, H: number, N: number, normal?: Set<string>, layers: { name: string, id: number, parallax: [number, number] }[] }} scene
  *   layers far → near; id = the 'layer' view byte of that layer
  */
 export function createDecomposer(scene) {
@@ -119,6 +136,7 @@ export function createDecomposer(scene) {
         } else if (dmax(cap.final, i, base.final, i) >= minI) inf.push(p);
       }
       m.frames[k] = { mov: sparse(mov, cap.final), inf: sparse(inf, cap.final) };
+      if (cap.normal) m.frames[k].mov.normal = normalsAt(mov, cap);
     },
     /** an fx item: spec { id, z?, mode?: 'over' | 'add' | 'add-linear' } */
     addFx(spec) { fxs.push({ spec, frames: [] }); return fxs.length - 1; },
@@ -172,6 +190,7 @@ export function createDecomposer(scene) {
           const sp = { idx: Uint32Array.from(s.px), rgba: new Uint8Array(s.px.length * 4) };
           s.px.forEach((p, j) => { const src = s.from[j] ? mk.final : base.final, i = p * 4; sp.rgba.set([src[i], src[i + 1], src[i + 2], 255], j * 4); });
           const b = bboxOf(sp, W);
+          if (scene.normal?.has(id)) sp.normal = normalsAt(sp.idx, mk);
           const el = { id, kind: 'static', layer: L.name, li, parallax: L.parallax, depth: [s.lo, s.hi], key: s.lo, rank: 0,
             cells: [cellOf(sp, W, b[0], b[1], b[2], b[3])], frames: null, at: [b[0], b[1]], px: s.px.length, filled: s.from.reduce((a, v) => a + v, 0) };
           // scene lights (opt-in, D-28): the element's px that the 'emissive' view marks, in their final colours
@@ -326,9 +345,13 @@ export function cropForScroll(elements, bw, viewW, x) {
     const x0 = Math.max(c0, ax), x1 = Math.min(c1, ax + c.width);
     if (x0 >= x1) { dropped.push(e.id); continue; }
     if (x0 === ax && x1 === ax + c.width) { out.push(e); continue; }
-    const w = x1 - x0, data = new Uint8Array(w * c.height * 4);
-    for (let y = 0; y < c.height; y++) data.set(c.data.subarray((y * c.width + (x0 - ax)) * 4, (y * c.width + (x1 - ax)) * 4), y * w * 4);
-    out.push({ ...e, cells: [{ width: w, height: c.height, data }], at: [x0, e.at[1]] });
+    const w = x1 - x0;
+    const crop = src => {
+      const data = new Uint8Array(w * c.height * 4);
+      for (let y = 0; y < c.height; y++) data.set(src.subarray((y * c.width + (x0 - ax)) * 4, (y * c.width + (x1 - ax)) * 4), y * w * 4);
+      return data;
+    };
+    out.push({ ...e, cells: [{ width: w, height: c.height, data: crop(c.data), ...(c.normal && { normal: crop(c.normal) }) }], at: [x0, e.at[1]] });
   }
   return { elements: out, dropped };
 }

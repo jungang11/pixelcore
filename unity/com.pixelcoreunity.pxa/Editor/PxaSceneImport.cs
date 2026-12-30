@@ -53,6 +53,11 @@ namespace PixelcoreUnity.Pxa.Editor
             if (!m.IsScene) return;
             ctx.DependsOnSourceAsset(man);
             if (!m.Ok) return;
+            if (Array.Exists(m.Textures, x => x.NormalFile == Path.GetFileName(pngPath)))
+            {
+                PxaNormalMap.Preprocess(ti);
+                return;
+            }
             var t = m.TextureFor(Path.GetFileName(pngPath));
             if (t == null) return;
             if (!string.Equals(t.Sha256, PxaManifest.FileSha256Cached(pngPath), StringComparison.OrdinalIgnoreCase)) return;   // stale: keep
@@ -151,6 +156,18 @@ namespace PixelcoreUnity.Pxa.Editor
                 }
                 var ti = AssetImporter.GetAtPath(png) as TextureImporter;
                 if (ti == null) { r.State = "waiting"; return r; }
+                if (t.NormalFile != null)
+                {
+                    string path = dir + "/" + t.NormalFile;
+                    if (!File.Exists(path)) { r.State = "waiting"; return r; }
+                    if (!string.Equals(PxaManifest.FileSha256Cached(path), t.NormalSha256, StringComparison.OrdinalIgnoreCase))
+                    { r.State = "stale"; return r; }
+                    var map = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+                    if (map == null) { r.State = "waiting"; return r; }
+                    if ((AssetImporter.GetAtPath(path) as TextureImporter)?.textureType != TextureImporterType.NormalMap)
+                        reimport.Add(path);
+                    else if (map.width != t.Width || map.height != t.Height) { r.State = "invalid"; return r; }
+                }
                 if (ti.userData != PxaTextureImport.UserDataFor(t.Key)) reimport.Add(png);
             }
             if (reimport.Count > 0)
@@ -173,6 +190,12 @@ namespace PixelcoreUnity.Pxa.Editor
             }
 
             var sprites = new Dictionary<string, Sprite>(StringComparer.Ordinal);
+            foreach (var t in m.Textures)
+            {
+                var png = dir + "/" + t.File;
+                if (PxaNormalMap.Link((TextureImporter)AssetImporter.GetAtPath(png), png, t.NormalFile != null))
+                { r.State = "reimporting"; return r; }
+            }
             foreach (var t in m.Textures)
                 foreach (var o in AssetDatabase.LoadAllAssetsAtPath(dir + "/" + t.File))
                     if (o is Sprite sp) sprites[sp.name] = sp;
