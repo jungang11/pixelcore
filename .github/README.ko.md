@@ -11,6 +11,10 @@
 
 ![수리공의 렌치 공격, 날아오르는 조종사, 태엽 딱정벌레와 항구의 아이템 여덟 개](../skills/pxa/showcase.png)
 
+![해 질 무렵의 동지 관측소와 망원경, 움직이는 열기구와 굴뚝 연기](../examples/solstice/solstice.gif)
+
+**동지 관측소** · 원작 pixelcore 0.4.0 + PXA 패치로 코드만으로 만든 배경입니다. 구리 돔과 돌벽을 그리고, 열기구와 새 떼, 굴뚝 연기와 물빛을 따로 움직였습니다. [10개 층과 노멀 맵, 광원 8개를 만드는 법](../examples/solstice/README.md)
+
 > **PXA는 [xikhar/pixelcore](https://github.com/xikhar/pixelcore)(MIT, © 2026 Shikhar)를 바탕으로 한 독립 포크**이며 공식 제품이 아닙니다.
 > 원작 스킬과 엔진, [원작 README](../README.md)가 함께 들어 있습니다.
 
@@ -63,7 +67,7 @@ Unity 프로젝트에 넣는 방법은 [시작 안내](../skills/pxa/README.ko.m
 
 - 직접 그린 그림이나 내 프로젝트용으로 생성한 자세 그림을 쓰세요. 남의 그림과 게임 캡처는 넣지 마세요.
 - AI가 만든 그림은 직접 봐야 합니다. 자세마다 도구 모양이 달라질 수 있고, 검사가 살펴볼 프레임을 알려줍니다.
-- 원작 스킬은 pixelcore 0.4.0 그대로 들어 있습니다. PXA는 [수정한 0.3.0 엔진](../UPSTREAM.md)을 따로 보존해 기존 그림이 똑같이 나오고, [새 선택 이펙트](../skills/pxa/references/pixelcore-04.md)에는 0.4.0을 씁니다.
+- 새 프로젝트는 [원작 0.4.0 + PXA 패치](../UPSTREAM.md)를 사용합니다. [기존 엔진을 그대로 쓰거나 전환하는 방법](../skills/pxa/references/pixelcore-04.md)을 참고하세요.
 - 새로 쓴 코드는 MIT, © 2026 jungang11입니다. 권리 구분은 [NOTICE](../NOTICE.md)에 있습니다.
 
 문제가 생기면 OS, 버전, 실패하는 가장 짧은 명령을 적어 [이슈](https://github.com/jungang11/pixelcore/issues)로 알려주세요.

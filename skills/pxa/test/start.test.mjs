@@ -69,6 +69,7 @@ test('물건 안내의 JSON은 starter만으로 색과 노멀을 내보낸다', 
   const asset = JSON.parse(guide.split('## 글자로 물건 만들기')[1].split('```json')[1].split('```')[0]);
   const dir = tmpDir('locket');
   initWorkspace(dir);
+  assert.equal(readJSON(path.join(dir, 'pxa.project.json')).engine.version, '0.4.0+pxa.9');
   const folder = path.join(dir, 'assets', asset.id);
   fs.mkdirSync(folder);
   writeJSON(path.join(folder, 'asset.json'), asset);

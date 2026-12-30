@@ -113,7 +113,7 @@ but warned (its baked background moves with the light). Scenes without `follows`
 정적 층과 이동 요소의 최종 `layers[].id`를 중복 없이 적는다. 분할된 층은 `surface_front`처럼 분할 후 이름을 쓴다.
 효과, 그림자·조명 변화, 발광 전용 층은 선택할 수 없다. 출력을 끄려면 키를 생략한다.
 
-고정 엔진 0.3.0+pxa.9의 `normal` 뷰를 사용한다. 색과 같은 위치에서 표면 방향을 읽고 화면 아래쪽이 양수인 Y를 뒤집는다.
+PXA 패치가 적용된 0.4와 0.3의 `normal` 뷰를 사용한다. 색과 같은 위치에서 표면 방향을 읽고 화면 아래쪽이 양수인 Y를 뒤집는다.
 평면은 RGB (128, 128, 255)다. 그림에 표면 방향이 없으면 평면으로 나오므로 그릴 때 `formRelief` 등으로 방향을 지정한다.
 색 PNG와 같은 배치의 `<scene>__<element>__normal.png`와 그 SHA-256을 색 텍스처 항목의 `normal`에 기록한다.
 Unity 장면 임포터는 이를 Sprite의 `_NormalMap`으로 연결한다. 키를 빼고 빌드하면 기존 PNG는 남고 연결만 해제된다.
@@ -158,3 +158,13 @@ of `halo` rebuilds them. Other light settings (`glow`, `reach`) do not rebuild p
 3. Change the page / module / spec and build again; unchanged assets report `up to date` and cost nothing.
    A scene build is the slow step (harbour, 19 elements: about 140 s; the static backdrop: a few seconds).
 4. Look at the preview once; a person signs it off.
+
+## 물건이 배경에 붙인 것처럼 보일 때
+
+- 물건과 맞닿은 틈이나 테가 바탕의 곡면을 따르는가?
+- 물건의 뿌리가 틈 안쪽이나 가장자리에 일부 가려지는가?
+- 빛의 방향과 그늘 색이 주변과 같고, 그림자는 받는 면 안에 떨어지는가?
+- 채도와 외곽선의 굵기·명도가 건물과 어울리는가?
+- 흑백과 실제 표시 크기에서도 물건이 어디에 연결되는지 보이는가?
+
+![관측소 망원경 수정 전과 후. 아래는 흑백 비교](../../../examples/solstice/telescope.png)

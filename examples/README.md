@@ -1,5 +1,7 @@
 # Examples
 
+[동지 관측소](solstice/README.md)는 원작 0.4.0 + PXA 패치로 그린 코드 전용 배경이다. 새 프로젝트는 0.4, 기존 프로젝트는 기록된 계열을 쓴다.
+
 `sd-hero/` is one workspace with a roster that meets the quality bar of `Docs/Project/15` (the folder keeps its name
 so existing references stay valid). Styles: `seaside` (tier hi, proportion stylized: 6-step hue-shifted ramps,
 selective coloured outline), `seaside_hd` (tier hd, about 64 px, the seaside colours in 4-step ramps, the detail pass;

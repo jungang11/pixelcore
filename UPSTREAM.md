@@ -5,12 +5,14 @@
 | Upstream project | pixelcore — https://github.com/xikhar/pixelcore (MIT, © 2026 Shikhar) |
 | Upstream paths in this repository | `skills/pixelcore/**`, `LICENSE`, `README.md`, `CHANGELOG.md`, `.gitignore` |
 | Synced commit: `d136d71` | pixelcore 0.4.0 원본. README.md에만 P23·P24 유지 |
-| Engine base: `8c77ab4` | PXA 기본 엔진 `skills/pxa/engine-0.3/`은 0.3.0+pxa.9 (P1–P22). 보존 커밋 `8a7e3d2` |
+| Engine base: `8c77ab4` | PXA 보존 엔진 `skills/pxa/engine-0.3/`은 0.3.0+pxa.9 (P1–P22). 보존 커밋 `8a7e3d2` |
 
 Remotes (names only; URLs are local configuration):
 
 - `upstream` — the pixelcore repository above (fetch only).
 - `origin` — this fork.
+
+새 프로젝트는 원작 0.4.0 + PXA 패치(`0.4.0+pxa.9`)로 고정한다. [조립 방법](skills/pxa/engine-0.4/README.md)과 [선택 방법](skills/pxa/references/pixelcore-04.md)을 참고한다. 기존 프로젝트의 계열은 유지한다.
 
 ## Sync history
 
@@ -56,7 +58,7 @@ Remotes (names only; URLs are local configuration):
 ## Engine patches
 
 아래 표는 0.3.0 당시 경로와 이력이다. 현재 경로는 `skills/pixelcore/`를 `skills/pxa/engine-0.3/`으로 바꿔 읽는다.
-0.4.0에는 적용하지 않는다. 보존본은 `8a7e3d2`에서 복구한다. 비교 대상은 계속 `8c77ab4`다.
+0.4.0 원본은 그대로 둔다. 고정할 때만 P18·19와 P20·21 일부를 문맥 패치로 적용하고 기존 캐릭터와 삭제된 장면 API를 보존본에서 가져온다. 보존본은 `8a7e3d2`에서 복구한다. 비교 대상은 계속 `8c77ab4`다.
 
 Default output (no new option given) is byte-identical to the 0.3.0 base for every patch below. Output does change
 between patch levels for assets that use the eye options: with `eyeW` ≥ 2 or `eyeH` a P1–P6 engine draws eye px off

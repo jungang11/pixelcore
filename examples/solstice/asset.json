@@ -1,0 +1,8 @@
+{
+  "schema": 1, "id": "solstice", "type": "scene", "size": [480, 270],
+  "module": "main.js", "scroll": { "x": 96 },
+  "loop": { "seconds": 4, "fps": 12 },
+  "lights": { "halo": "runtime" },
+  "movers": [{"id":"smoke"},{"id":"balloon"},{"id":"birds"},{"id":"glitter"}],
+  "normal": ["sky","peaks","lake","ridge","surface","fore","smoke","balloon","birds","glitter"]
+}

@@ -1,9 +1,9 @@
-# pixelcore 0.4.0 선택 기능
+# 원작 pixelcore 0.4.0 + PXA 패치
 
 ## 프로젝트 단위 선택
 
-기본 엔진은 0.3.0+pxa.9다. [동지 관측소](../../../examples/solstice/README.md)는 0.4.0+pxa.9를 명시한다.
-새 폴더는 `pxa init work04 --engine 0.4`로 만든다. 기존 프로젝트는 복사본에서 `pxa init work04 --engine 0.4 --update-engine`으로 전환한 뒤 다시 빌드해 비교한다. 0.3으로 돌아갈 때는 같은 명령에 `--engine 0.3`을 쓴다.
+처음 고정하는 프로젝트는 기본으로 `0.4.0+pxa.9`를 사용한다. [동지 관측소](../../../examples/solstice/README.md)에서 층 분리, 조명, 연기와 노멀을 확인할 수 있다.
+새 폴더는 `pxa init work04`로 만든다. 보존본이 필요하면 `--engine 0.3`을 붙인다. 기존 프로젝트는 복사본에서 `pxa init work04 --engine 0.4 --update-engine`으로 전환한 뒤 다시 빌드해 비교한다. 0.3으로 돌아갈 때는 같은 명령에 `--engine 0.3`을 쓴다.
 일반 `init`, `engine status`, `engine update`는 프로젝트에 기록한 계열을 유지한다. 고정본 조립에 원작 0.4와 보존본 0.3이 모두 필요하다. [패치 적용 방식](../engine-0.4/README.md)을 참고한다.
 
 ## 불과 연기를 투명 시트로 만들기
@@ -24,7 +24,7 @@ node skills/pxa/scripts/pxa.mjs build fx_burst04 -C work04
 - `kind: "matter04"`인 레이어만 0.4.0의 `createMatter`로 계산한다. 단발 애니메이션 전용이며 `material`은 `fire` 또는 `smoke`, `radius`는 2~32 px(기본 7)다.
 - 불은 36틱, 연기는 152틱의 움직임을 지정한 프레임 수에 맞춰 추출한다. `fps`로 재생 속도를 정한다. `at`은 피벗에서 오른쪽과 위쪽으로 이동할 정수 쌍이다. 위쪽 여백을 충분히 둔다.
 - 원작의 입자 위치와 온도를 PXA가 밀도와 함께 읽어 `ramp`로 칠한다. 원작의 화면 조명과 후처리는 포함하지 않는다. 레이어끼리 물질이 섞이지 않는다.
-- 이 예제 명령에서 고정 엔진은 `0.3.0+pxa.9`다. 선택 기능은 옆의 `skills/pixelcore/assets/engine`도 사용하고 그 해시를 입력 해시에 포함한다. 그대로 재현하려면 도구와 원작 버전도 함께 고정한다.
+- 이 예제 명령에서 고정 엔진은 `0.4.0+pxa.9`다. 선택 기능은 옆의 `skills/pixelcore/assets/engine`도 사용하고 그 해시를 입력 해시에 포함한다. 그대로 재현하려면 도구와 원작 버전도 함께 고정한다.
 
 ## 브라우저 없이 원작 장면 확인하기
 

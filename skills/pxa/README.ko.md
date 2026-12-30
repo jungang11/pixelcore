@@ -22,7 +22,7 @@ git clone https://github.com/jungang11/pixelcore.git pixelcore
 node pixelcore/skills/pxa/scripts/pxa.mjs --version
 ```
 
-이 안내의 기준은 0.2.0이다. 견본과 엔진, Unity 임포터까지 쓰려면 저장소 전체를 유지한다.
+이 안내의 기준은 PXA 0.2.0이다. 새 프로젝트는 원작 0.4.0 + PXA 패치를 쓰고 기존 고정본은 유지한다. 보존본을 쓰려면 초기화할 때 `--engine 0.3`을 붙인다. 견본과 엔진, Unity 임포터까지 쓰려면 저장소 전체를 유지한다.
 CLI는 별도 패키지 설치 없이 실행된다. 에이전트에 두 스킬을 등록하려면 프로젝트 루트에서
 `npx skills add ../pixelcore --skill pxa --skill pixelcore`를 실행한다. 아래 예제는 복제한 저장소의 CLI를 쓴다.
 최상위 README의 원작 설치 명령은 원작 스킬만 받는다.

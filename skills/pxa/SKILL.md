@@ -16,7 +16,7 @@ metadata:
 남의 그림과 게임 캡처는 입력 금지다. 직접 그리거나 이번 작업용으로 생성한 자세 그림만 trace로 받는다.
 ID는 영문 소문자로 시작하고 숫자와 단일 밑줄을 쓴다(fisher_boy). 생성된 PNG와 manifest는 수정하지 않는다.
 
-Node 22 이상과 동봉된 skills/pxa/engine-0.3을 쓴다. 인물에는 브라우저와 Unity가 필요 없다. 저장소 루트에서 아래 명령을 실행한다. 이미 작업공간이 있으면 init을 건너뛰고 work를 그 경로로 바꾼다.
+Node 22 이상과 저장소 전체를 쓴다. 새 프로젝트는 [원작 0.4.0 + PXA 패치](references/pixelcore-04.md)를 쓰고 기존 고정본은 유지한다. 인물에는 브라우저와 Unity가 필요 없다. 저장소 루트에서 아래 명령을 실행한다. 이미 작업공간이 있으면 init을 건너뛰고 work를 그 경로로 바꾼다.
 ```sh
 node skills/pxa/scripts/pxa.mjs init work
 ```

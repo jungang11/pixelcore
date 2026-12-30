@@ -11,6 +11,10 @@ Work with the AI you have, with a local model, or without any AI.
 
 ![Mechanic, flying pilot, wind-up beetle and eight skyport items](../skills/pxa/showcase.png)
 
+![Solstice Observatory at sunset with a telescope, drifting balloon and chimney smoke](../examples/solstice/solstice.gif)
+
+**Solstice Observatory** · A background drawn entirely in code with pixelcore 0.4.0 and PXA patches. The balloon, birds, smoke and lake reflections move independently. [Build the ten layers, normal maps and eight lights](../examples/solstice/README.md).
+
 > **PXA is an independent fork of [xikhar/pixelcore](https://github.com/xikhar/pixelcore)** (MIT, © 2026 Shikhar) and not an
 > official pixelcore product. The original skill, its engine and [its README](../README.md) are included.
 
@@ -65,7 +69,7 @@ FLUX.2 Klein 4B fp8 generated these five pose sheets. PXA traced them into sprit
 
 - Use your own drawings, or pose sheets generated for your project. Do not import other people's art or game screenshots.
 - AI output needs a look: tools can change shape between poses. The checks point at frames to review.
-- The original skill is included as pixelcore 0.4.0, unmodified. PXA keeps its own [patched 0.3.0 engine](../UPSTREAM.md), so existing art builds the same, and uses 0.4.0 for [new optional effects](../skills/pxa/references/pixelcore-04.md).
+- New workspaces use [pixelcore 0.4.0 with PXA patches](../UPSTREAM.md). Existing projects keep their pinned engine. [Choose an engine](../skills/pxa/references/pixelcore-04.md).
 - New code is MIT, © 2026 jungang11. See [NOTICE](../NOTICE.md) for what belongs to whom.
 
 [Report a problem](https://github.com/jungang11/pixelcore/issues) with your OS, the version and the shortest command that fails.
